@@ -310,12 +310,10 @@ test("a startup document deep link is never also treated as a local .hightex pat
     "../electron/managers/file-open-manager.ts",
     {
       "../service/deep-link-service": {
-        DeepLinkService: {
-          isDeepLink: () => ({
-            handle: async () => {
-              handled++;
-            },
-          }),
+        DeepLinkService: class {
+          static isDeepLink() { return new this(); }
+          toString() { return link; }
+          async handle() { handled++; }
         },
       },
     },
@@ -337,6 +335,9 @@ test("opening documents recreates a closed main window once and waits for its pr
     "node:url": { fileURLToPath },
     "../workspaces/runtime": { WorkspaceRuntime: {} },
     "../updater/facade": { UpdaterFacade: class {} },
+    "electron-store": class { get() { return []; } },
+    "../service/external-reference-inbox": { ExternalReferenceInbox: class {} },
+    "../server/reference-connector-server": { ReferenceConnectorServer: class {} },
   });
   const calls: string[] = [];
   const window = {

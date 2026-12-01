@@ -28,7 +28,7 @@ export class DeepLinkService {
   }
   async handle() {
     const response = await Controller.handle(this.url);
-    if (this.url.hostname === "document" && !response.ok) {
+    if (["document", "reference"].includes(this.url.hostname) && !response.ok) {
       dialog.showErrorBox("HighTex", await response.text());
     }
     if (this.url.hostname === "auth") {

@@ -1,5 +1,16 @@
 import { ipcRenderer, contextBridge, webUtils } from "electron";
 
+contextBridge.exposeInMainWorld("externalReferences", {
+  pending: () => ipcRenderer.invoke("external-references:pending"),
+  dismiss: id => ipcRenderer.invoke("external-references:dismiss", id),
+  complete: (id, result) => ipcRenderer.invoke("external-references:complete", id, result),
+  onChange(callback) {
+    const listener = () => callback();
+    ipcRenderer.on("external-references:changed", listener);
+    return () => ipcRenderer.removeListener("external-references:changed", listener);
+  },
+} satisfies Window["externalReferences"]);
+
 contextBridge.exposeInMainWorld("editorPDFExperimental", {
   onProgress(requestId, callback) {
     const listener = (_event: Electron.IpcRendererEvent, id: string, progress: EditorPDFProgress) => {

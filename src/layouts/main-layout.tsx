@@ -21,6 +21,8 @@ import { MultiSelectProvider } from "@/context/multi-select-context";
 import { WorkspaceAccessGuard } from "@/components/workspace-access-guard";
 import { WorkspaceWelcomeDialog } from "@/components/workspace-welcome-dialog";
 import { WindowTitleSlave } from "@/slaves/window-title";
+import { ExternalReferenceDialog } from "@/components/citation/external-reference-dialog";
+import { useIPC } from "@/hooks/use-ipc";
 const applyTheme = (theme: "light" | "dark" | "system") => {
   const root = document.documentElement;
 
@@ -67,6 +69,7 @@ export const MainLayout = () => {
                     <LoginModal />
                     <WorkspaceWelcomeDialog />
                     <WorkspaceAccessGuard>
+                      {!useIPC("application").application?.editorDocumentId && <ExternalReferenceDialog />}
                       <Outlet />
                     </WorkspaceAccessGuard>
                   </LogoutModalProvider>

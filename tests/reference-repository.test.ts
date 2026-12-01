@@ -7,6 +7,8 @@ import { ReferenceRepository } from "../src/editor/storage/reference-repository"
 import { CiteUtils } from "bibtex.js";
 import { referenceEditValues } from "../src/utils/reference-edit";
 import { citationAuthors } from "../src/utils/citation-authors";
+import { externalReferenceBibliography, externalReferenceCitation } from "../src/utils/external-reference";
+import { validateExternalReference } from "../shared/external-reference";
 
 Dexie.dependencies.indexedDB = indexedDB;
 Dexie.dependencies.IDBKeyRange = IDBKeyRange;
@@ -231,4 +233,21 @@ test("existing author editing also omits abstracts and retains other metadata", 
   const updated = new CiteUtils(stored!.bib);
   expect(citationAuthors(updated)).toEqual(["New Writer"]);
   expect(updated.getCite()).not.toHaveProperty("abstract");
+});
+
+test("external references import through the library owner, reuse retries and preserve document sources", async () => {
+  await seed();
+  const before = await db.chapters.toArray();
+  const citation = externalReferenceCitation({ id: "delivery", workspaceId: "workspace", reference: validateExternalReference({
+    title: "External source", url: "https://example.org/research", year: "2026", authors: ["Research Group"],
+  }) });
+  const bib = externalReferenceBibliography(citation, referenceEditValues(citation));
+  const first = await references.importBibtex(bib, { reuseEquivalent: true });
+  const retry = await references.importBibtex(bib, { reuseEquivalent: true });
+  expect(first.errors).toEqual([]);
+  expect(first.records).toHaveLength(1);
+  expect(retry.records[0].key).toBe(first.records[0].key);
+  expect(await db.cite.count()).toBe(5);
+  expect((await references.all()).find(cite => cite.getTitle() === "External source")).toBeDefined();
+  expect(await db.chapters.toArray()).toEqual(before);
 });

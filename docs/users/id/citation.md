@@ -79,3 +79,20 @@ sudah diubah di tempat lain, batalkan pengeditan dan buka kembali detailnya
 sebelum mengubah data terbaru.
 
 > **Penting:** Jangan hanya menuliskan referensi secara manual di dalam dokumen. Agar sumber masuk ke Daftar Pustaka otomatis, sumber tersebut harus digunakan melalui citation HighTex.
+
+## Referensi dari Chrome
+
+Extension tersedia sebagai proyek terpisah di `hightex-ext`. Buka halaman sumber,
+klik ikon HighTex, lalu klik **Simpan ke HighTex**. Workspace Desktop yang
+tersambung terlihat di popup. Referensi langsung masuk ke pustaka workspace itu
+tanpa form kedua di Desktop. Jika penulis atau tahun belum tersedia, lengkapi
+langsung di popup sebelum menyimpan.
+
+Di Google Scholar, gunakan **Simpan ke HighTex** pada hasil atau **Export BibTeX
+to HighTex** pada dialog **Cite**. DOI dan impor beberapa referensi juga tersedia
+di extension. **Riwayat** menunjukkan apakah Desktop sudah mengonfirmasi
+penyimpanan atau referensi masih menunggu koneksi.
+
+Jika Desktop belum terbuka, extension meminta Chrome membukanya dan mempertahankan
+referensi dalam antrean. Detail pemasangan terdapat dalam
+`hightex-ext/docs/desktop-connector.md`.
