@@ -4,6 +4,9 @@ import Dexie from "dexie";
 import { indexedDB, IDBKeyRange } from "fake-indexeddb";
 import { HighTexDB } from "../src/editor/storage/hightex-db";
 import { ReferenceRepository } from "../src/editor/storage/reference-repository";
+import { CiteUtils } from "bibtex.js";
+import { referenceEditValues } from "../src/utils/reference-edit";
+import { citationAuthors } from "../src/utils/citation-authors";
 
 Dexie.dependencies.indexedDB = indexedDB;
 Dexie.dependencies.IDBKeyRange = IDBKeyRange;
@@ -181,4 +184,51 @@ test("document reference imports roll back with their draft and serialize concur
   await references.importDocument("recovery", [{ key: "recovery-archive", bib }]);
   expect(await db.cite.count()).toBe(2);
   expect((await db.cite.where("documentId").equals("a").first())?.bib).toBe(bib);
+});
+
+test("metadata edits persist under the existing key and owner without changing document citations", async () => {
+  await seed();
+  const bib = "@book{original,title={Original},author={Writer},year={2026},abstract={Keep me},custom={Keep too}}";
+  await db.cite.put({ key: "first", documentId: "a", bib });
+  const chapters = await db.chapters.toArray();
+  const original = new CiteUtils(bib).setId("first");
+  await references.updateDetails(original, { ...referenceEditValues(original), title: "Updated", doi: "10.1234/updated" });
+  const stored = await db.cite.get("first");
+  expect(stored).toMatchObject({ key: "first", documentId: "a" });
+  expect(stored?.bib).toContain("custom = {Keep too}");
+  expect(stored?.bib).not.toContain("abstract");
+  expect(new CiteUtils(stored!.bib).getTitle()).toBe("Updated");
+  expect((await references.all()).find(cite => cite.getId() === "first")?.getTitle()).toBe("Updated");
+  expect(await db.chapters.toArray()).toEqual(chapters);
+});
+
+test("edits reject stale or deleted references and failed writes leave stored data intact", async () => {
+  const bib = "@book{original,title={Original},author={Writer},year={2026}}";
+  const original = new CiteUtils(bib).setId("same-key");
+  const values = { ...referenceEditValues(original), title: "Edited" };
+  await expect(references.updateDetails(original, values)).rejects.toThrow();
+  expect(await db.cite.count()).toBe(0);
+  await db.cite.put({ key: "same-key", bib: bib.replace("Original", "Someone else's change") });
+  await expect(references.updateDetails(original, values)).rejects.toThrow();
+  expect((await db.cite.get("same-key"))?.bib).toContain("Someone else's change");
+  await db.cite.put({ key: "same-key", bib });
+  const fail = () => { throw Error("write failed"); };
+  db.cite.hook("updating", fail);
+  try {
+    await expect(references.updateDetails(original, values)).rejects.toThrow("write failed");
+    expect((await db.cite.get("same-key"))?.bib).toBe(bib);
+  } finally {
+    db.cite.hook("updating").unsubscribe(fail);
+  }
+});
+
+test("existing author editing also omits abstracts and retains other metadata", async () => {
+  const bib = "@book{original,title={Original},author={Writer},year={2026},abstract={Keep me},custom={Keep too}}";
+  await db.cite.put({ key: "same-key", bib });
+  await references.updateAuthors(new CiteUtils(bib).setId("same-key"), ["New Writer"]);
+  const stored = await db.cite.get("same-key");
+  expect(stored?.bib).toContain("custom = {Keep too}");
+  const updated = new CiteUtils(stored!.bib);
+  expect(citationAuthors(updated)).toEqual(["New Writer"]);
+  expect(updated.getCite()).not.toHaveProperty("abstract");
 });

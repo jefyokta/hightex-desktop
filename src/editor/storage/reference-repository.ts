@@ -3,7 +3,8 @@ import { CiteUtils } from "bibtex.js";
 import { HighTexDB } from "./hightex-db";
 import { contentAssets } from "@/utils/content-assets";
 import { isCitationValid, parseBibtexInput } from "@/utils/citation";
-import { bibliographyWithAuthors, type CitationAuthor } from "@/utils/citation-authors";
+import type { CitationAuthor } from "@/utils/citation-authors";
+import { bibliographyWithDetails, referenceEditValues, type ReferenceEditValues } from "@/utils/reference-edit";
 import { t } from "@/utils/lang";
 import type { UsageChapter } from "../document/reference-usage";
 
@@ -99,7 +100,7 @@ export class ReferenceRepository {
       const records: CiteRecord[] = [];
       const additions: CiteRecord[] = [];
       for (const entry of entries) {
-        const signature = reuseEquivalent ? metadataSignature(entry.cite) : undefined;
+        const signature = reuseEquivalent ? metadataSignature(new CiteUtils(entry.bib)) : undefined;
         const existing = signature ? signatures.get(signature) : undefined;
         if (existing) {
           records.push(existing);
@@ -119,7 +120,18 @@ export class ReferenceRepository {
   }
 
   async updateAuthors(citation: CiteUtils, authors: CitationAuthor[]) {
-    await this.db.cite.update(citation.getId(), { bib: bibliographyWithAuthors(citation, authors) });
+    await this.updateDetails(citation, { ...referenceEditValues(citation), authors });
+  }
+
+  async updateDetails(citation: CiteUtils, values: ReferenceEditValues) {
+    await this.db.transaction("rw", this.db.cite, async () => {
+      const record = await this.db.cite.get(citation.getId());
+      if (!record) throw Error(t("citation.viewer.edit_missing"));
+      const current = new CiteUtils(record.bib).setId(record.key);
+      if (metadataSignature(current) !== metadataSignature(citation)) throw Error(t("citation.viewer.edit_conflict"));
+      const bib = bibliographyWithDetails(record.bib, current, values);
+      if (bib !== record.bib) await this.db.cite.update(record.key, { bib });
+    });
   }
 
   /** Flush current chapter buffers without committing settings or exporting archives. */

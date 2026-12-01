@@ -110,7 +110,7 @@ export function Citation() {
           </div>
         )}
         {!loading && !error && filtered.length > 0 && (
-          <EditorCitationList citations={filtered} onEdit={authors.edit} usage={usage} onNavigateUsage={location => void navigateUsage({
+          <EditorCitationList citations={filtered} onEdit={authors.edit} onSave={library.updateDetails} usage={usage} onNavigateUsage={location => void navigateUsage({
             pluginId: "reference-usage", code: "usage", message: location.excerpt, severity: "warning",
             chapterId: location.chapterId, path: location.path, nodeId: location.nodeId,
           })} />

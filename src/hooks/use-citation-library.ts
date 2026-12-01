@@ -6,6 +6,7 @@ import { useReferenceCatalog } from "./use-reference-catalog";
 import { t } from "@/utils/lang";
 import { confirm } from "@/utils/confirm";
 import type { CitationAuthor } from "@/utils/citation-authors";
+import type { ReferenceEditValues } from "@/utils/reference-edit";
 
 const feedbackToastId = "citation-feed-back";
 
@@ -67,6 +68,10 @@ export function useCitationLibrary() {
     await repository.updateAuthors(citation, authors);
   }, [repository]);
 
+  const updateDetails = useCallback(async (citation: CiteUtils, values: ReferenceEditValues) => {
+    await repository.updateDetails(citation, values);
+  }, [repository]);
+
   return {
     citations,
     loading: status === "loading",
@@ -78,5 +83,6 @@ export function useCitationLibrary() {
     deleteCitation,
     importBibtex,
     updateAuthors,
+    updateDetails,
   };
 }

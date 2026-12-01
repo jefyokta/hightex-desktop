@@ -19,18 +19,6 @@ export function useCitationAuthors(saveAuthors: (citation: CiteUtils, authors: C
     if (!pending.current) setCitation(null);
   };
 
-  const update = (index: number, author: CitationAuthor) => {
-    setAuthors(current => current.map((value, position) => position === index ? author : value));
-  };
-
-  const add = (kind: "person" | "name") => {
-    setAuthors(current => [...current, kind === "person" ? { firstName: "", lastName: "" } : ""]);
-  };
-
-  const remove = (index: number) => {
-    setAuthors(current => current.filter((_, position) => position !== index));
-  };
-
   const save = async () => {
     if (!citation || pending.current) return;
     pending.current = true;
@@ -47,5 +35,5 @@ export function useCitationAuthors(saveAuthors: (citation: CiteUtils, authors: C
     }
   };
 
-  return { open: citation !== null, authors, saving, edit, close, update, add, remove, save };
+  return { open: citation !== null, authors, saving, edit, close, save, setAuthors };
 }

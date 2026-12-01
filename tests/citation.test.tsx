@@ -47,6 +47,16 @@ test("parseBibtexInput ignores Zotero-only fields and preserves valid BibTeX fie
   expect(result.entries[0].bib).not.toContain("file=");
 });
 
+test("citation imports exclude abstracts from both metadata and stored BibTeX", () => {
+  const { entries, errors } = parseBibtexInput("@article{source,title={Title},author={Writer},year={2026},abstract={Do not store},abstractNote={Do not store either},doi={10.1234/source}}");
+  expect(errors).toEqual([]);
+  expect(entries).toHaveLength(1);
+  expect(entries[0].bib).not.toMatch(/abstract/i);
+  expect(entries[0].cite.getCite()).not.toHaveProperty("abstract");
+  expect(entries[0].cite.getCite()).not.toHaveProperty("abstractNote");
+  expect(entries[0].bib).toContain("10.1234/source");
+});
+
 test("author editing supports people and organization names without changing publication metadata", () => {
   const citation = new CiteUtils({
     id: "source", type: "book", title: "Original title", DOI: "10.1234/example",
