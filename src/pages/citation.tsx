@@ -28,6 +28,7 @@ export const Citation = () => {
     filtered,
     deleteCitation,
     importBibtex,
+    updateDetails,
   } = useCitationLibrary();
   const bibtex = useBibtexImport(importBibtex);
   const zotero = useZoteroImport(importBibtex);
@@ -114,7 +115,7 @@ export const Citation = () => {
               )}
             </div>
           ) : (
-            <CitationList cites={filtered} onDelete={deleteCitation} usage={usage} />
+            <CitationList cites={filtered} onDelete={deleteCitation} usage={usage} onSave={updateDetails} />
           )}
         </div>
       </section>

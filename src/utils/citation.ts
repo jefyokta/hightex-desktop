@@ -1,6 +1,7 @@
-import { bibToObject, objectToBib, CiteUtils } from "bibtex.js";
+import { bibToObject, CiteUtils } from "bibtex.js";
 //@ts-ignore
 import Cite from "citation-js";
+import { citationBibtex } from "./citation-serialization";
 export function formatBibliography(entries: readonly string[]): string {
   if (!entries.length) return "";
   return new Cite(entries.join("\n")).format("bibliography", {
@@ -42,6 +43,7 @@ const normalizeBibtexKeys = (content: string) => {
 
 const sanitizeCslItem = (item: any) => {
   const ignoredFields = new Set([
+    "abstract",
     "abstractNote",
     "file",
     "attachments",
@@ -137,7 +139,7 @@ export const parseBibtexInput = (content: string) => {
         id: key,
         "citation-key": key,
       };
-      const bib = objectToBib(normalized as any);
+      const bib = citationBibtex(normalized, "text");
       const cite = new CiteUtils(normalized).setId(key);
 
       return {

@@ -1,11 +1,17 @@
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { memo, useMemo } from "react";
 import type { CiteUtils } from "bibtex.js";
-import { Copy, Quote, Trash } from "lucide-react";
+import { BookOpen, Copy, Trash } from "lucide-react";
 import { t } from "@/utils/lang";
 import { toast } from "sonner";
 import { CitationUsage, type ReferenceUsageView } from "./citation-usage";
 import { CitationPages } from "./citation-pages";
+import { Button } from "@/components/ui/button";
+import { referenceDetails } from "@/utils/reference-details";
+import { ReferenceViewer } from "./reference-viewer";
+import { ReferenceSourceLink } from "./reference-source-link";
+import { ReferenceType } from "./reference-type";
+import type { SaveReference } from "@/utils/reference-edit";
 
 const copyCitation = async (text: string) => {
   try {
@@ -21,25 +27,27 @@ type CitationRowProps = {
   onDelete: (id: string) => void;
   onCopy: (text: string) => void;
   usage?: ReferenceUsageView;
+  onSave?: SaveReference;
 };
 
 export const CitationList = memo(function CitationList({
   cites,
   onDelete,
   usage,
+  onSave,
 }: Omit<CitationRowProps, "cite" | "onCopy"> & { cites: CiteUtils[] }) {
   useAppLanguage();
   return (
     <CitationPages citations={cites}>{page => (
-    <div className="h-full divide-y divide-muted/40 overflow-y-auto rounded-xl">
+    <div className="space-y-3 pb-4">
       {page.map((cite) => (
         <div
           data-tour="reference-library"
           data-citation-key={cite.getId()}
           key={cite.getId()}
-          className="px-3 py-2 transition hover:bg-muted/30"
+          className="rounded-xl border bg-card transition-colors hover:border-primary/25"
         >
-          <CitationRow cite={cite} onDelete={onDelete} onCopy={copyCitation} usage={usage} />
+          <CitationRow cite={cite} onDelete={onDelete} onCopy={copyCitation} usage={usage} onSave={onSave} />
         </div>
       ))}
     </div>
@@ -47,54 +55,57 @@ export const CitationList = memo(function CitationList({
   );
 });
 
-const CitationRow = ({ cite, onDelete, onCopy, usage }: CitationRowProps) => {
+const CitationRow = ({ cite, onDelete, onCopy, usage, onSave }: CitationRowProps) => {
   const citation = useMemo(() => cite.toCite(), [cite]);
+  const details = useMemo(() => referenceDetails(cite), [cite]);
 
   return (
-    <div className="group flex items-start justify-between gap-4 px-4 py-4 transition hover:bg-neutral-50 dark:hover:bg-neutral-900/40">
+    <div className="group flex items-start justify-between gap-3 p-5">
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <Quote className="h-4 w-4 shrink-0 text-neutral-400" />
-
-          <div className="truncate text-sm font-medium text-neutral-900 dark:text-neutral-100">
-            {cite.getTitle() || t("editor.expandable.citation.untitled")}
-          </div>
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
+          <BookOpen aria-hidden="true" className="size-3.5" />
+          {details.year && <span className="font-medium">{details.year}</span>}
+          {details.type && <span className="rounded-md bg-muted px-1.5 py-0.5"><ReferenceType type={details.type} /></span>}
         </div>
-
-        <div className="mt-2 pl-6">
-          <div className="truncate text-sm text-neutral-500 dark:text-neutral-400">
+        <ReferenceViewer citation={cite} usage={usage} onSave={onSave}>
+          <button type="button" className="block rounded-sm text-left text-sm font-semibold leading-relaxed hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]">
+            {details.title || t("editor.expandable.citation.untitled")}
+          </button>
+        </ReferenceViewer>
+        <div className="mt-1.5">
+          <div className="text-xs leading-relaxed text-muted-foreground">
             {cite.toCiteA()}
           </div>
-          <CitationUsage referenceKey={cite.getId()} usage={usage} />
-
-          <div className="mt-3 border-l border-neutral-200 pl-3 dark:border-neutral-800">
-            <pre className="break-all whitespace-pre-wrap text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-              {citation}
-            </pre>
+          {details.publication && <p className="mt-1 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{details.publication}</p>}
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <ReferenceViewer citation={cite} usage={usage} onSave={onSave} />
+            {details.doi && <ReferenceSourceLink href={details.doi.url}>DOI <span className="max-w-56 truncate">{details.doi.label}</span></ReferenceSourceLink>}
+            {details.sourceLink && <ReferenceSourceLink href={details.sourceLink}>{t("citation.viewer.sources")}</ReferenceSourceLink>}
           </div>
+          <CitationUsage referenceKey={cite.getId()} usage={usage} />
         </div>
       </div>
 
-      <div className="flex items-center gap-1 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-        <button
+      <div className="flex shrink-0 items-center gap-1">
+        <Button
           type="button"
           onClick={() => onCopy(citation)}
-          className="flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-neutral-100 dark:hover:bg-neutral-800"
+          variant="ghost" size="icon-sm"
           aria-label={t("citation.copy")}
           title={t("citation.copy")}
         >
-          <Copy className="h-4 w-4 text-neutral-500" />
-        </button>
+          <Copy className="size-3.5 text-muted-foreground" />
+        </Button>
 
-        <button
+        <Button
           type="button"
           onClick={() => onDelete(cite.getId())}
-          className="flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-red-50 dark:hover:bg-red-900/20"
+          variant="ghost" size="icon-sm" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
           aria-label={t("citation.delete")}
           title={t("citation.delete")}
         >
-          <Trash className="h-4 w-4 text-neutral-500 hover:text-red-500" />
-        </button>
+          <Trash className="size-3.5" />
+        </Button>
       </div>
     </div>
   );

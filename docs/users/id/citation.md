@@ -52,4 +52,30 @@ Referensi lokal yang masih dipakai dalam dokumen tidak dapat dihapus. HighTex
 menampilkan dokumen dan bab yang menggunakannya, termasuk sitasi berkelompok dan
 sitasi di dalam tabel.
 
+## Melihat detail dan membuka sumber
+
+Di **Pustaka Sitasi**, klik judul referensi atau **Lihat detail**. Tombol
+**Lihat detail** juga tersedia pada daftar sitasi di sidebar editor dan tampilan
+referensi dokumen yang dibagikan.
+
+Panel detail menampilkan metadata yang tersedia, seperti penulis, jurnal,
+penerbit, tahun, volume, dan halaman. Gunakan tab **APA** atau **BibTeX**
+untuk menyalin referensi dalam format tersebut.
+
+Jika referensi menyertakan DOI atau URL sumber HTTPS yang valid, klik tautannya
+untuk membuka sumber di browser utama. Tautan DOI dan sumber juga dapat dibuka
+langsung dari kartu pustaka. Referensi tanpa tautan tetap dapat dilihat; HighTex
+tidak menambahkan metadata yang belum tersedia.
+
+Untuk memperbaiki referensi pustaka, tekan **Edit referensi** di panel detail.
+Judul, jenis referensi, penulis/editor, detail publikasi, DOI, dan URL
+dapat diubah. Tekan **Simpan** untuk menyimpan atau **Batal** untuk membuang
+perubahan. Perubahan berlaku di semua dokumen yang menggunakan referensi
+tersebut; key referensi tetap sama. Referensi dalam snapshot dokumen yang
+dibagikan tetap hanya-baca.
+
+Jika penyimpanan gagal, isian tetap tersedia untuk dicoba kembali. Jika referensi
+sudah diubah di tempat lain, batalkan pengeditan dan buka kembali detailnya
+sebelum mengubah data terbaru.
+
 > **Penting:** Jangan hanya menuliskan referensi secara manual di dalam dokumen. Agar sumber masuk ke Daftar Pustaka otomatis, sumber tersebut harus digunakan melalui citation HighTex.
