@@ -210,6 +210,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
+          RELEASE_TITLE: "${{ github.ref_name == 'v1.8.0' && 'HighTex Desktop 1.8.0: Reference Update' || github.ref_name }}"
         run: |
           if [ "${{ needs.changelog.outputs.has_notes }}" == "true" ]; then
             NOTES_ARGS="--notes-file release-notes/RELEASE_NOTE.md"
@@ -218,10 +219,10 @@ jobs:
           fi
 
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" $NOTES_ARGS
+            gh release edit "$GITHUB_REF_NAME" --title "$RELEASE_TITLE" $NOTES_ARGS
             gh release upload "$GITHUB_REF_NAME" release-assets/* --clobber
           else
             gh release create "$GITHUB_REF_NAME" release-assets/* \
-              --title "$GITHUB_REF_NAME" \
+              --title "$RELEASE_TITLE" \
               $NOTES_ARGS
           fi
