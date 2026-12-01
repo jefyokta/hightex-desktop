@@ -119,6 +119,7 @@ declare global {
     detail: Record<number, { start: number; end: number }>;
   };
   interface Window {
+    externalReferences: import("../../shared/external-reference").ExternalReferencesAPI;
     application: {
       readonly isDev: boolean;
       inspectElement(x: number, y: number): void;

@@ -2,6 +2,7 @@ import { AuthRouter } from "./auth";
 import { AppHost } from "./app";
 import { Router } from "./contract";
 import { DocumentRouter } from "./document";
+import { ReferenceRouter } from "./reference";
 import { workspaceHost, workspaceIdFromUrl } from "../../workspaces/identity";
 import { WorkspaceRuntime } from "../../workspaces/runtime";
 import { WorkspaceRegistry } from "../../workspaces/registry";
@@ -11,6 +12,7 @@ export class Controller {
     app: new AppHost(),
     auth: new AuthRouter(),
     document: new DocumentRouter(),
+    reference: new ReferenceRouter(),
   };
 
   static handle(url: URL) {

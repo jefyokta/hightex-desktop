@@ -14,6 +14,7 @@ export class FileOpenManager {
     private readonly callback: FileOpenCallback,
     private readonly onCli?: CliOpenCallback,
     extensions: string[] = [".hightex", ".hts", ".ht"],
+    private readonly onDeepLink?: (url: string) => Promise<void>,
   ) {
     this.extensions = extensions.map((e) =>
       e.startsWith(".") ? e.toLowerCase() : `.${e.toLowerCase()}`,
@@ -52,7 +53,7 @@ export class FileOpenManager {
           this.pendingLinks.push(deeplink.toString());
           return;
         }
-        void Promise.resolve(deeplink.handle()).catch(() => {});
+        void this.handleLink(deeplink.toString());
         return;
       }
       const file = this.extractFromArgs(argv);
@@ -68,7 +69,7 @@ export class FileOpenManager {
   flush() {
     this.ready = true;
     for (const url of this.pendingLinks.splice(0))
-      void new DeepLinkService(url).handle().catch(() => {});
+      void this.handleLink(url);
     for (const file of this.pendingFiles) {
       this.emit(file);
     }
@@ -76,7 +77,7 @@ export class FileOpenManager {
     this.pendingFiles = [];
 
     const startupLink = DeepLinkService.isDeepLink(process.argv);
-    if (startupLink) void Promise.resolve(startupLink.handle()).catch(() => {});
+    if (startupLink) void this.handleLink(startupLink.toString());
     const startupFile = this.extractFromArgs(process.argv);
 
     if (startupFile) {
@@ -93,6 +94,15 @@ export class FileOpenManager {
         filePath,
         error,
       );
+    }
+  }
+
+  private async handleLink(url: string) {
+    try {
+      if (this.onDeepLink) await this.onDeepLink(url);
+      else await new DeepLinkService(url).handle();
+    } catch (error) {
+      console.error("[FileOpenManager] Failed to handle deep link:", error);
     }
   }
 
