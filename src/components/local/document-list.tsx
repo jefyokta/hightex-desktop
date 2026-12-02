@@ -36,7 +36,7 @@ import { RecoveryDialog } from "./recovery-dialog";
 interface Props {
   documents: HighTexDocument[];
   categories: Category[];
-  onSave: (id: string, metadata: DocumentMetadata) => Promise<void>;
+  onSave: (id: string, metadata: DocumentMetadata, original?: HighTexDocument) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onDeleteMany: (ids: string[]) => Promise<string[]>;
   onExport: (id: string) => Promise<boolean>;
@@ -409,11 +409,11 @@ export const DocumentList = ({
       {dialog && (
         <DocumentDialog
           key={dialog === "new" ? "new" : dialog.id}
-          document={dialog === "new" ? undefined : dialog}
+          document={dialog === "new" ? undefined : documents.find(document => document.id === dialog.id) ?? dialog}
           categories={categories}
           onClose={() => setDialog(null)}
-          onSave={(metadata) =>
-            dialog === "new" ? onCreate(metadata) : onSave(dialog.id, metadata)
+          onSave={(metadata, original) =>
+            dialog === "new" ? onCreate(metadata) : onSave(dialog.id, metadata, original)
           }
         />
       )}

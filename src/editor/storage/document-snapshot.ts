@@ -15,7 +15,7 @@ import { t } from "@/utils/lang";
 /** Read metadata, chapters and assets from a single committed database revision. */
 export async function readDocumentSnapshot(
   documentId: string,
-  options: { academic?: CloudAcademicData; draft?: HighTexDocument } = {},
+  options: { academic?: CloudAcademicData; draft?: HighTexDocument; draftOriginal?: HighTexDocument } = {},
   db = HighTexDB.getInstance(),
 ): Promise<DocumentSnapshot> {
   const workspaceProfile = await getWorkspaceAuthorProfile();
@@ -35,7 +35,7 @@ export async function readDocumentSnapshot(
         throw new HighTexExportError(
           t("error.htx.document_not_found_for_export"),
         );
-      const document = previewDocumentDraft(current, options.draft);
+      const document = previewDocumentDraft(current, options.draft, options.draftOriginal);
       const chapters = await db.chapters
         .where("id")
         .startsWith(`${documentId}.`)

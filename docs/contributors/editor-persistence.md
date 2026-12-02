@@ -63,6 +63,15 @@ profile refresh updates both the editable copy and baseline, without making a
 clean panel dirty or discarding metadata edits. A completed save accepts its
 captured document as the baseline; edits made during that write remain pending.
 
+The settings owner observes the document record across windows. It rebases local
+edits against the last accepted record: untouched fields adopt incoming values,
+while edited fields remain pending. Nested configuration fields merge separately,
+so changing a local official's name does not overwrite a new NIP from another
+window. Saves and archive snapshots apply that same merge inside the existing
+document transaction/read snapshot. The main details dialog uses its opening/latest
+record as the baseline and treats keyword languages as independently editable;
+the sidebar continues to preserve keywords saved on the abstract paper.
+
 Keywords are saved independently on the abstract paper. The generated sheet marks
 its existing keyword paragraph with `data-abstract-keywords`; the editing shell
 adds click/keyboard activation without inserting controls into the measured line.
