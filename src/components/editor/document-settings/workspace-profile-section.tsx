@@ -40,7 +40,7 @@ function ProfileValue({ label, value }: { label: string; value?: string }) {
   return (
     <div className="min-w-0">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="truncate text-sm">{value?.trim() || "—"}</p>
+      <p className="truncate text-sm">{value?.trim() || "-"}</p>
     </div>
   );
 }

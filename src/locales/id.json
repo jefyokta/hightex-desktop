@@ -1301,7 +1301,7 @@
     "copy": "Salinan",
     "restore": "Pulihkan",
     "not_linked_status": "Belum ditautkan",
-    "kp_local": "Dokumen KP — tersedia secara lokal",
+    "kp_local": "Dokumen KP - tersedia secara lokal",
     "download_version": "Unduh versi {date}"
   },
   "error": {

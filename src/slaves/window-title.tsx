@@ -36,7 +36,7 @@ export const WindowTitleSlave = () => {
   const branch = activeDocument?.parentId
     ? activeDocument.branchName?.trim()
     : undefined;
-  const title = [name, branch, "HighTex"].filter(Boolean).join(" — ");
+  const title = [name, branch, "HighTex"].filter(Boolean).join(" - ");
 
   useEffect(() => {
     document.title = title;

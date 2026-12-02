@@ -179,7 +179,7 @@ export function LecturerPicker({
         </PopoverContent>
       </Popover>
       <p className="text-xs text-muted-foreground">
-        {t("lecturers.nip_label")}: {value.nip || "—"}
+        {t("lecturers.nip_label")}: {value.nip || "-"}
       </p>
       {adding && (
         <LecturerEditor

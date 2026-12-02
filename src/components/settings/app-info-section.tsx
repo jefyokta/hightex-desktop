@@ -34,7 +34,7 @@ export function AppInfoSection() {
           </div>
 
           <span className="font-mono text-sm text-foreground">
-            {version ?? "—"}
+            {version ?? "-"}
           </span>
         </div>
 
