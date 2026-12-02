@@ -2,6 +2,7 @@ import { usePrintable } from "@/hooks/use-printable";
 // import { ParsedItalic } from "@/utils/parse-italic";
 import { formatDate } from "@/utils/date";
 import { name } from "@/utils/name";
+import { ParsedItalic } from "@/utils/parse-italic";
 
 export const UniversityConsent = () => {
   const { document, profile } = usePrintable();
@@ -10,7 +11,7 @@ export const UniversityConsent = () => {
   const doc = document.getDocument();
   return (
     <section className="introduction page-break new-page">
-      {/* <h1
+      <h1
         className="chapter"
         id="univ-consent"
         style={{ textTransform: "uppercase" }}
@@ -18,8 +19,8 @@ export const UniversityConsent = () => {
         Lembar Pengesahan Program Studi
       </h1>
       <h1 className="chapter">
-        <ParsedItalic text={document.getDocument().title} />
-      </h1> */}
+        <ParsedItalic text={doc.title} />
+      </h1>
 
       <div
         style={{
