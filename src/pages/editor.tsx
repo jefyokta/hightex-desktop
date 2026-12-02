@@ -51,6 +51,8 @@ import { EditorPagination } from "@/editor/pagination";
 import { PaginationStatus } from "@/components/editor/pagination-status";
 import { SectionCompositionEditor } from "@/components/editor/section-composition-editor";
 import { hasChapterComposition } from "@/document-engine/adapters/editor-composition";
+import { DocumentMetadataObserver } from "@/editor/document/metadata-observer";
+import { paginationReport } from "@/editor/pagination/report-error";
 
 export const Editor: React.FC = () => {
   const { zoom, showZoomUI, containerRef, zoomIn, zoomOut } = useZoom();
@@ -59,12 +61,28 @@ export const Editor: React.FC = () => {
   const [loadedChapter, setLoadedChapter] = useState<Chapter | null>(null);
   const [loadError, setLoadError] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [, refreshMetadata] = useState(0);
   const chapterId = `${id}.${chapter ?? "1"}${version ? `.${version}` : ""}`;
   const currentChapter =
     loadedChapter?.getId() === chapterId ? loadedChapter : null;
   const { config } = useConfig();
 
   const [editorKey, setEditorKey] = useState(uniqId());
+
+  useEffect(() => {
+    if (!currentChapter) return;
+    const observer = new DocumentMetadataObserver(currentChapter.document, () => {
+      Chapter.setInstance(currentChapter);
+      refreshMetadata(revision => revision + 1);
+      setLoadError("");
+    }, error => {
+      setLoadError(error instanceof Error ? error.message : String(error));
+      const report = paginationReport(error, `Refreshing document metadata ${currentChapter.getDocumentId()}`);
+      if (report) throw report;
+      toast.error(t("open_file.open_failed"), { description: error instanceof Error ? error.message : String(error) });
+    });
+    return () => observer.stop();
+  }, [currentChapter]);
 
   useEffect(() => {
     const off = Manager.app.on(

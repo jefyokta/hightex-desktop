@@ -760,6 +760,7 @@
       "experimental_notice": "Tata letak editor masih eksperimental. Gunakan ekspor PDF experimental untuk mengikuti halaman bagian yang dapat diedit.",
       "numbering_updating": "Memperbarui nomor halaman dokumen...",
       "numbering_failed": "Nomor halaman dokumen belum tersedia. Ekspor akan memeriksa sumber lagi.",
+      "category_excluded": "Bab ini di luar kategori yang dipilih. Isinya tetap tersimpan dan tidak disertakan dalam ekspor PDF.",
       "retry": "Coba tata letak lagi",
       "disable": "Matikan mode halaman",
       "disable_save_failed": "Mode halaman dimatikan untuk bab ini, tetapi preferensinya belum tersimpan. Matikan lewat Pengaturan sebelum membuka bab lain.",

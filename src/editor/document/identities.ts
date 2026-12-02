@@ -40,6 +40,16 @@ export class DocumentIdentities {
     );
   }
 
+  /** Reserve newly available chapters without discarding reservations from live buffers. */
+  async include(chapterIds: string[]) {
+    const stored = await this.db.chapters.bulkGet(chapterIds);
+    for (const chapter of stored) {
+      if (!chapter || this.chapters.has(chapter.id)) continue;
+      this.remember(chapter.id, Array.from(identityNodes(chapter.content), node => node.attrs?.id)
+        .filter((id): id is string => typeof id === "string" && Boolean(id)));
+    }
+  }
+
   async prepare(documentId: string, chapterIds: string[]) {
     const result = await this.db.transaction(
       "rw",

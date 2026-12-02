@@ -15,6 +15,7 @@ import { HighTexDB } from "../src/editor/storage/hightex-db";
 import { Exporter } from "../src/utils/htx/exporter";
 import { HighTexImporter } from "../src/utils/import-v2";
 import { DocumentFileSource } from "../src/editor/document/files/source";
+import { Document } from "../src/editor/document";
 import { DocumentRecoveries } from "../src/editor/document/files/recoveries";
 import { listDocumentBranches, mergeDocumentBranch } from "../src/editor/storage/document-branches";
 import {
@@ -85,6 +86,23 @@ beforeAll(async () => {
 beforeEach(async () => {
   setWorkspace(emptyAuthorProfile());
   await Promise.all(db.tables.map((table) => table.clear()));
+});
+
+test("metadata scheme refresh keeps the live document owner and existing identity reservations", async () => {
+  const data = makeDocument("scheme-owner");
+  await db.documents.put(data);
+  await db.chapters.put({ id: "scheme-owner.3", content: [{ type: "paragraph", attrs: { id: "added-source" }, content: [{ type: "text", text: "Preserved content" }] }] });
+  const before = await captureDraft(db, data.id);
+  const document = Document.fromSnapshot(data, category);
+  const first = document.chapters.find(chapter => chapter.getChapter() === "1");
+  document.identities.remember("scheme-owner.1", ["live-buffer"]);
+  const next: Category = { ...category, id: 2, chapters: [{ chapter: "1", title: "New chapter title" }, { chapter: "3", title: "Added chapter" }] };
+  await document.refreshMetadata({ ...data, category: "2" }, next, () => true);
+  expect(document.chapters.every(chapter => chapter.document === document)).toBe(true);
+  expect(document.chapters.find(chapter => chapter.getChapter() === "1")).toBe(first);
+  expect(document.identities.reserved("scheme-owner.3").has("live-buffer")).toBe(true);
+  expect(document.identities.reserved("scheme-owner.1").has("added-source")).toBe(true);
+  expect(await captureDraft(db, data.id)).toEqual(before);
 });
 
 describe("file-backed opening", () => {

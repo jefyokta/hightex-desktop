@@ -10,6 +10,7 @@ import type { Editor } from "@tiptap/core";
 import { liveQuery } from "dexie";
 import type { Chapter } from "@/editor/chapter/chapter";
 import { Storage } from "@/editor/storage";
+import { Document as DocumentContext } from "@/editor/document";
 import { SectionComposition } from "@/document-engine/composition/section-composition";
 import { chapterCompositionDefinition, hasChapterComposition } from "@/document-engine/adapters/editor-composition";
 import {
@@ -55,14 +56,15 @@ export function SectionCompositionEditor({
         const data =
           input ??
           (await Storage.instance.getDocument(chapter.getDocumentId()));
-        if (!data || !chapter.document.category)
+        if (!data)
           throw Error("Section source is unavailable");
         const profile = await resolveWorkspaceDocumentProfile(data);
+        const category = await DocumentContext.resolveCategory(data.category);
         if (!alive || current !== generation || editor.isDestroyed) return;
         const source = editor.state.doc.firstChild;
         const next = chapterCompositionDefinition(
           { ...data, profile },
-          chapter.document.category,
+          category,
           key,
           source?.type.name === "heading" && source.attrs.level === 1,
         );
@@ -91,12 +93,14 @@ export function SectionCompositionEditor({
     };
     const offProfile = useIPC("profile").profile?.onChange?.(identityChanged),
       offSession = useIPC("session").session?.onChange?.(identityChanged);
+    const offCategories = useIPC("hightex").hightex.onCategoriesChanged?.(() => { void refresh(); });
     return () => {
       alive = false;
       generation++;
       subscription.unsubscribe();
       offProfile?.();
       offSession?.();
+      offCategories?.();
     };
   }, [chapter, editor, enabled]);
 

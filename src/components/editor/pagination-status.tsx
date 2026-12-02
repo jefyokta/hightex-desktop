@@ -91,6 +91,8 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
                   >
                     {state.numbering?.error
                       ? t("editor.pagination.numbering_failed")
+                      : state.numbering?.excluded
+                        ? t("editor.pagination.category_excluded")
                       : !state.numbering || state.numbering.pending
                         ? t("editor.pagination.numbering_updating")
                         : null}

@@ -146,6 +146,7 @@ export function observeDocumentSources(
   });
   const offProfile = useIPC("profile").profile?.onChange?.(changed);
   const offSession = useIPC("session").session?.onChange?.(changed);
+  const offCategories = useIPC("hightex").hightex?.onCategoriesChanged?.(changed);
   const stop = () => {
     if (stopped) return;
     stopped = true;
@@ -153,6 +154,7 @@ export function observeDocumentSources(
     images.dispose();
     offProfile?.();
     offSession?.();
+    offCategories?.();
     signal.removeEventListener("abort", stop);
     reject(new DOMException("Comparison cancelled", "AbortError"));
   };

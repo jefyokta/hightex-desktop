@@ -1,0 +1,8 @@
+<!doctype html>
+<title>Isolated metadata writer</title>
+<script type="module">
+  import { HighTexDB } from "/src/editor/storage/hightex-db.ts";
+  window.metadataDB = new HighTexDB();
+  await window.metadataDB.open();
+  window.metadataReady = true;
+</script>

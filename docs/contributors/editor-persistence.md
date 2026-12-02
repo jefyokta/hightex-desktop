@@ -72,6 +72,22 @@ document transaction/read snapshot. The main details dialog uses its opening/lat
 record as the baseline and treats keyword languages as independently editable;
 the sidebar continues to preserve keywords saved on the abstract paper.
 
+`DocumentMetadataObserver` belongs to the mounted editor document. Record and
+category-catalog changes refresh its metadata and chapter scheme through
+`Document.refreshMetadata`, retaining live `Chapter` objects and their editor
+bindings. Newly included chapters load graphs and identity reservations without
+repairing or writing authored content. The subscription stops on chapter/document
+unmount; metadata updates never call `warm()` over a running editor. If a category
+excludes the active chapter, it remains editable with its history and stored source,
+and the pagination status explains that it is excluded from the document's PDF.
+
+PDF preparation resolves the category from the captured stored document's category
+ID, including exports requested through a previously warmed/frozen `Document`.
+The category cached when a window opened cannot choose the current PDF template.
+Catalog notifications also invalidate layout/numbering and generated composition.
+Internship fields follow the selected category variant; retained internship
+settings do not force an unrelated category to behave as an internship.
+
 Keywords are saved independently on the abstract paper. The generated sheet marks
 its existing keyword paragraph with `data-abstract-keywords`; the editing shell
 adds click/keyboard activation without inserting controls into the measured line.
