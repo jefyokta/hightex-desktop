@@ -145,8 +145,10 @@ export class DocumentNumberingView {
           error,
           `Nomor halaman dokumen ${chapter.getDocumentId()}`,
         );
-        if (report)
-          throw report.setId(`pagination-numbering:${chapter.getDocumentId()}`);
+        if (report) {
+          report.setId(`pagination-numbering:${chapter.getDocumentId()}`);
+          throw report;
+        }
       }
     } finally {
       if (this.task === task) this.task = undefined;
