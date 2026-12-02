@@ -402,6 +402,9 @@ app
       debugTimer.unref();
     }
     await until("window.ready&&window.editor");
+    if (process.env.HIGHTEX_FOREWORD) {
+      await require('./editor-foreword.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
+    }
     if (process.env.HIGHTEX_NATIVE_LIST_CAPTION) {
       await require('./editor-native-list-caption.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
     }

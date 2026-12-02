@@ -6,7 +6,7 @@ exports.run = async ({execute,artifacts}) => {
   const result=await execute(`
     setPages(false);await waitSaved();
     const {abstractCompositionInput}=await import('/tests/helpers/abstract-composition-input.tsx');
-    const {abstractCompositionDefinition}=await import('/src/document-engine/adapters/abstract-composition.tsx');
+    const {chapterCompositionDefinition}=await import('/src/document-engine/adapters/editor-composition.tsx');
     const {SectionComposition}=await import('/src/document-engine/composition/section-composition.ts');
     const {ReadOnlyChapter}=await import('/src/editor/chapter/read-only-chapter.ts');
     const {measureEditor}=await import('/src/editor/pagination/measurement/measure-chapter.ts');
@@ -50,7 +50,7 @@ exports.run = async ({execute,artifacts}) => {
         const english=variant==='prefix-en',input=abstractCompositionInput(english),data=structuredClone(input.document);
         if(variant==='keywords-id')data.keywords.indonesian=Array.from({length:220},(_,i)=>'KUNCI'+i+' _dokumen_ penelitian panjang');
         if(english)data.altTitle='PREFIX-BEGIN '+('Long generated title preserving complete text. '.repeat(190))+' PREFIX-END';
-        const definition=abstractCompositionDefinition(data,{id:1,name:'Fixture',variant:'thesis',chapters:[]},english?'abstract-en':'abstract',false);
+        const definition=chapterCompositionDefinition(data,{id:1,name:'Fixture',variant:'thesis',chapters:[]},english?'abstract-en':'abstract',false);
         const source=input.schema.nodeFromJSON({type:'doc',content:[p(sentence.repeat(10)),p('BODY-END')]});
         const sourceBefore=JSON.stringify(source.toJSON()),entry=create(definition,source);let replay;
         try {
@@ -108,14 +108,14 @@ exports.runLive = async ({execute,until,artifacts}) => {
   await execute(`
     setPages(false);
     const {SectionComposition}=await import('/src/document-engine/composition/section-composition.ts');
-    const {abstractCompositionDefinition}=await import('/src/document-engine/adapters/abstract-composition.tsx');
+    const {chapterCompositionDefinition}=await import('/src/document-engine/adapters/editor-composition.tsx');
     window.generatedLive={source:JSON.stringify(editor.getJSON()),selection:JSON.stringify(editor.state.selection.toJSON()),history:JSON.stringify(historyDepth()),
       stored:JSON.stringify((await db.chapters.get('fixture.abstract')).content)};
     generatedLive.mount=async count=>{
       const data=await db.documents.get('fixture');
       data.keywords={...data.keywords,indonesian:Array.from({length:count},(_,i)=>'KUNCI'+i+' _dokumen_ penelitian panjang')};
       await db.documents.put(data);
-      const definition=abstractCompositionDefinition(data,{id:1,name:'Fixture',variant:'thesis',chapters:[]},'abstract',true);
+      const definition=chapterCompositionDefinition(data,{id:1,name:'Fixture',variant:'thesis',chapters:[]},'abstract',true);
       const body=editor.view.dom.parentElement,page=editor.view.dom.closest('.page');
       const next=new SectionComposition(document,definition);next.body.append(body);
       generatedLive.shell?.element.remove();page.prepend(next.element);generatedLive.shell=next;

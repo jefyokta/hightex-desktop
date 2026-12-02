@@ -50,7 +50,8 @@ export class SectionComposition {
     this.body.dataset.sectionCompositionBody = "";
     this.element.dataset.sectionComposition = "";
     this.element.classList.add("document-template-content");
-    this.element.classList.remove("new-page");
+    // Legacy print boundaries are replaced by the shared section planner.
+    this.element.classList.remove("new-page", "page-break");
     const blocks = new Map<string, HTMLElement>();
     const addBlock = (element: HTMLElement, slot: string) => {
       const children = Array.from(element.children);

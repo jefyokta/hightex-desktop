@@ -50,6 +50,19 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* The generated signature retains template presentation inside an editor page. */
+.document-template-content .foreword-signature {
+  border: 0;
+  max-width: none !important;
+  table-layout: auto;
+}
+.document-template-content .foreword-signature h4 {
+  text-align: inherit;
+}
+.document-template-content .foreword-signature td {
+  padding: 0;
+  min-width: 0;
+}
 @scope (.document-template-content) to ([data-section-composition-body]) {
   h1,
   h2,

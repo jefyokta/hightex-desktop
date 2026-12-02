@@ -11,7 +11,7 @@ import { liveQuery } from "dexie";
 import type { Chapter } from "@/editor/chapter/chapter";
 import { Storage } from "@/editor/storage";
 import { SectionComposition } from "@/document-engine/composition/section-composition";
-import { abstractCompositionDefinition } from "@/document-engine/adapters/abstract-composition";
+import { chapterCompositionDefinition, hasChapterComposition } from "@/document-engine/adapters/editor-composition";
 import {
   invalidateWorkspaceAuthorProfile,
   resolveWorkspaceDocumentProfile,
@@ -24,7 +24,7 @@ import { t } from "@/utils/lang";
 import { useAppLanguage } from "@/hooks/use-app-language";
 
 /** Mount only generated presentation around the existing EditorContent; never replace its state. */
-export function AbstractCompositionEditor({
+export function SectionCompositionEditor({
   chapter,
   editor,
   enabled,
@@ -46,7 +46,7 @@ export function AbstractCompositionEditor({
     setError("");
     if (!enabled || !editor) return;
     const key = chapter.getChapter();
-    if (key !== "abstract" && key !== "abstract-en") return;
+    if (!hasChapterComposition(key)) return;
     let alive = true,
       generation = 0;
     const refresh = async (input?: HighTexDocument) => {
@@ -56,11 +56,11 @@ export function AbstractCompositionEditor({
           input ??
           (await Storage.instance.getDocument(chapter.getDocumentId()));
         if (!data || !chapter.document.category)
-          throw Error("Abstract source is unavailable");
+          throw Error("Section source is unavailable");
         const profile = await resolveWorkspaceDocumentProfile(data);
         if (!alive || current !== generation || editor.isDestroyed) return;
         const source = editor.state.doc.firstChild;
-        const next = abstractCompositionDefinition(
+        const next = chapterCompositionDefinition(
           { ...data, profile },
           chapter.document.category,
           key,
