@@ -88,6 +88,18 @@ beforeEach(async () => {
   await Promise.all(db.tables.map((table) => table.clear()));
 });
 
+test("document title variables read saved metadata instead of values cached before the settings change", async () => {
+  await db.documents.put(makeDocument("metadata-vars"));
+  await db.setVar("title", "Old title", "metadata-vars");
+  await db.setVar("altTitle", "Old English title", "metadata-vars");
+  await db.updateDocument({ ...makeDocument("metadata-vars"), title: "New title", altTitle: "New English title" });
+  expect(await db.getVar("title", "metadata-vars")).toBe("New title");
+  expect(await db.getVar("altTitle", "metadata-vars")).toBe("New English title");
+  const listed = new Map((await db.getVarsOnlyOn("metadata-vars")).map(row => [row.name, row.value]));
+  expect([listed.get("title"), listed.get("altTitle")]).toEqual(["New title", "New English title"]);
+  expect((await db.documentVariables.get(["metadata-vars", "title"]))?.value).toBe("Old title");
+});
+
 test("metadata scheme refresh keeps the live document owner and existing identity reservations", async () => {
   const data = makeDocument("scheme-owner");
   await db.documents.put(data);
