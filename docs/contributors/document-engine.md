@@ -31,6 +31,12 @@ modules. IPC names and the legacy PDF path remain independent.
   fragmentation. It never creates a Tiptap view or converts templates into editor
   nodes. It retains text size and validates content bounds before returning pages.
 
+Both active-editor and stored/frozen-document PDF preparation resolve the category
+from the captured document record, then freeze that definition for the render.
+The category cached in a warmed editing context is not the export authority.
+Category catalog updates invalidate live source dependencies and numbering as well
+as the mounted generated shell, including changes to a definition with the same ID.
+
 `ChapterLayoutCompiler` owns editable-section measurement and publication. It takes
 resolved model/source, geometry, composition, portable image resources and dependency
 hashes. It builds the canonical content surface, waits for fonts/images, runs the

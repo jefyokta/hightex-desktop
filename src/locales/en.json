@@ -760,6 +760,7 @@
       "experimental_notice": "Experimental editor layout. Use experimental PDF export to follow the pages of editable sections.",
       "numbering_updating": "Updating document page numbers...",
       "numbering_failed": "Document page numbers are unavailable. Export will check the source again.",
+      "category_excluded": "This chapter is outside the selected category. Its content is retained and excluded from PDF export.",
       "retry": "Try page layout again",
       "disable": "Turn off page view",
       "disable_save_failed": "Page view is off for this chapter, but the preference could not be saved. Turn it off in Settings before opening another chapter.",

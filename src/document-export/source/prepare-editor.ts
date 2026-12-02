@@ -28,11 +28,11 @@ export async function prepareEditorExport(editor: Editor, signal: AbortSignal): 
   const category = chapter.document.category;
   if (!category)
     throw new EditorPDFStateError(t("editor.pagination.pdf_editor_not_ready"));
-  const frozenCategory = structuredClone(category);
   const version = chapter.getVersion() ?? undefined;
   const images = new PageImageSnapshot(editor.view);
   const visibleText = chapterRenderedText(editor.view, 0, source.content.size);
   const { data, model, sourceHash } = await readExportDocument(chapter.getDocumentId(), signal, version);
+  const frozenCategory = structuredClone(await Document.resolveCategory(data.category));
   signal.throwIfAborted();
   const next = !editor.isDestroyed && paginationKey.getState(editor.state);
   if (

@@ -13,8 +13,9 @@ export async function editorDocumentNumbers(
     const engine = await rendering.render(signal);
     const sections = engine.sections;
     const current = sections.find((section) => section.id === input.active.id);
-    if (!current)
-      throw Error("Active chapter is absent from document numbering");
+    // A category change can exclude the chapter still being edited. Keep its
+    // source/history available without assigning it a page in the exported document.
+    if (!current) return { labels: [], excluded: true };
     return { labels: [...current.labels] };
   } finally {
     rendering.destroy();

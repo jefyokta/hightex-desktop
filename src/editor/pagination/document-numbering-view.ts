@@ -131,9 +131,10 @@ export class DocumentNumberingView {
         if (!task.signal.aborted) this.invalidate();
         return;
       }
-      if (result.labels.length !== latest.layout.pages)
+      if (!result.excluded && result.labels.length !== latest.layout.pages)
         throw Error(`Document and editor page counts differ for ${chapter.getId()}: document=${result.labels.length}, editor=${latest.layout.pages}`);
-      this.publish({ labels: result.labels, pending: false });
+      this.publish({ labels: result.excluded ? Array(latest.layout.pages).fill("") : result.labels,
+        excluded: result.excluded, pending: false });
     } catch (error) {
       if (!task.signal.aborted && !this.destroyed) {
         this.publish({

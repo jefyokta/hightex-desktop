@@ -106,12 +106,11 @@ export class EditorLayoutSource {
           chapter.getDocumentId(),
           revision.signal,
         );
-        if (!chapter.document.category)
-          throw Error(`Chapter ${chapter.getId()} has no document category`);
+        const category = await Document.resolveCategory(snapshot.document.category);
         const model = documentSnapshotModel(
           Document.fromSnapshot(
             snapshot.document,
-            chapter.document.category,
+            category,
             chapter.getVersion() ?? undefined,
           ),
           await documentRenderModel(snapshot),

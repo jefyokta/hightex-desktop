@@ -22,6 +22,7 @@ export interface PaginationState {
   numbering?: DocumentNumberingState;
 }
 export interface DocumentNumberingState {
+  excluded?: boolean;
   diagnostic?: PaginationDiagnostic;
   labels?: string[];
   pending: boolean;

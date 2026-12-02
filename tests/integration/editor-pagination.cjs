@@ -402,6 +402,9 @@ app
       debugTimer.unref();
     }
     await until("window.ready&&window.editor");
+    if (process.env.HIGHTEX_CATEGORY_UPDATES) {
+      await require('./editor-category-updates.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
+    }
     if (process.env.HIGHTEX_FOREWORD) {
       await require('./editor-foreword.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
     }
