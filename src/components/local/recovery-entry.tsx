@@ -21,6 +21,7 @@ export function RecoveryEntry({ document, formatDate, busy, disabled, onOpen, on
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm font-medium break-words">{recovery.sourceTitle}</h3>
+          {document.branchName && <p className="mt-1 text-xs break-words">{document.branchName}</p>}
           <p className="mt-1 text-xs text-muted-foreground">{formatDate.format(recovery.createdAt)}</p>
           <p title={recovery.sourceFile} className="mt-2 line-clamp-2 text-xs break-all text-muted-foreground">
             {recovery.sourceFile || t("recovery.local_document")}

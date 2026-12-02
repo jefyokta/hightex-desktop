@@ -494,6 +494,9 @@ async function captureScreenshot(name) {
     assert.deepEqual(fs.readFileSync(savePath), reloadBytes);
     const recovery = await execute("return (await window.db.documents.toArray()).find(doc=>doc.recovery?.sourceDocumentId==='save-as'&&!doc.file)");
     assert.ok(recovery, "the editor version was preserved in Recovery");
+    assert.equal(recovery.title, "Close fixture");
+    assert.equal(recovery.parentId, "save-as");
+    assert.equal(recovery.branchName, "Pemulihan autosave");
     assert.equal(recovery.recovery.sourceFile, savePath);
     assert.ok(await execute(`return JSON.stringify((await window.db.chapters.get(${JSON.stringify(recovery.id+'.1')})).content).includes('Recovered after external edit')`));
     await execute(`document.querySelector('[data-tour="editor-save-menu"]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerType:'mouse'}))`);
@@ -505,7 +508,7 @@ async function captureScreenshot(name) {
     await execute("document.documentElement.classList.add('dark')");
     await captureScreenshot("recovery-dialog-dark.png");
     await execute("[...document.querySelectorAll('[data-document-recoveries] button')].find(item=>item.textContent==='Simpan salinan…').click()");
-    await until(() => fs.readdirSync(profile).some(name=>name.includes('Pemulihan autosave')&&name.endsWith('.hightex')), "recovery exported");
+    await until(() => fs.existsSync(path.join(profile, "Close fixture.hightex")), "recovery exported with its authored title");
     await until(() => execute("return !document.querySelector('[data-document-recoveries] article button').disabled"), "recovery export complete");
     await execute("document.querySelector('[data-document-recoveries] button[aria-label=\"Hapus salinan pemulihan\"]').click()");
     await until(() => execute("return [...document.querySelectorAll('[role=dialog]')].some(dialog=>!dialog.hasAttribute('data-document-recoveries'))"), "recovery delete confirmation");

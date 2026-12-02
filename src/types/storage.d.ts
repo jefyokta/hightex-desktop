@@ -117,6 +117,8 @@ declare global {
       sourceFile?: string;
       createdAt: number;
       revision: string;
+      /** Revision after asset/reference remapping, used to detect edits before reuse. */
+      preservedRevision?: string;
     };
     min?: boolean;
   }

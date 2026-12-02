@@ -16,7 +16,7 @@ import {
 } from "@/utils/htx/draft-transfer";
 
 const REVISION_PREFIX = "document-v1:";
-const documentRevision = async (buffer: Uint8Array) => {
+export const documentBranchRevision = async (buffer: Uint8Array) => {
   const model = readImportModel(buffer);
   const workspace = await getWorkspaceAuthorProfile();
   const { title, altTitle, category, keywords } = model.document;
@@ -160,10 +160,25 @@ export async function createDocumentBranch(
     });
 
   const { buffer } = await new Exporter(sourceDocumentId).buildExport();
-  const parentRevision = await documentRevision(buffer);
+  const parentRevision = await documentBranchRevision(buffer);
+  const prepared = await prepareDocumentBranch(source, name, buffer, parentRevision);
+  const before = await captureDraft(db, prepared.state.document.id);
+  await installDraft(db, prepared, before);
+  Manager.app.dispatch("document:updated", {
+    document: prepared.state.document,
+  });
+  return prepared.state.document;
+}
+
+/** Prepare an independent branch from a frozen archive, without warming an editor. */
+export async function prepareDocumentBranch(
+  source: HighTexDocument,
+  name: string,
+  buffer: Uint8Array,
+  parentRevision?: string,
+) {
   const model = readImportModel(buffer);
   const id = crypto.randomUUID();
-  const before = await captureDraft(db, id);
   const categories = await useIPC("hightex").hightex.categories();
   const prepared = await prepareDraftImport(
     model,
@@ -171,17 +186,13 @@ export async function createDocumentBranch(
     categories,
     `branch_${id}_`,
   );
-  prepared.state.document.parentId = rootId;
+  prepared.state.document.parentId = source.parentId || source.id;
   prepared.state.document.branchName = name;
   prepared.state.document.parentRevision = parentRevision;
   prepared.state.document.authorProfileMode = "workspace";
   delete prepared.state.document.file;
   delete prepared.state.document.cloudAcademic;
-  await installDraft(db, prepared, before);
-  Manager.app.dispatch("document:updated", {
-    document: prepared.state.document,
-  });
-  return prepared.state.document;
+  return prepared;
 }
 
 export async function mergeDocumentBranch(branchId: string) {
@@ -209,7 +220,7 @@ export async function mergeDocumentBranch(branchId: string) {
 
   const mainArchive = await new Exporter(main.id).buildExport();
   const matches = branch.parentRevision.startsWith(REVISION_PREFIX)
-    ? (await documentRevision(mainArchive.buffer)) === branch.parentRevision
+    ? (await documentBranchRevision(mainArchive.buffer)) === branch.parentRevision
     : await matchesLegacyRevision(mainArchive, branch);
   if (!matches) {
     throw new ShouldNotified({
@@ -237,7 +248,7 @@ export async function mergeDocumentBranch(branchId: string) {
 
   const mergedArchive = await new Exporter(main.id).buildExport();
   await db.documents.update(branch.id, {
-    parentRevision: await documentRevision(mergedArchive.buffer),
+    parentRevision: await documentBranchRevision(mergedArchive.buffer),
   });
   Manager.app.dispatch("document:updated", {
     document: prepared.state.document,

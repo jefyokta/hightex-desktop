@@ -16,12 +16,23 @@ editable chapter. Chapter navigation reuses that session and never reloads the
 archive over live editing. Documents without a source path and historical versions
 keep their existing storage flow.
 
-Before installing the source, a differing local autosave is preserved as a separate
-document with a recovery title, its own asset ownership and no source file path.
-The notification offers an action to open it. New recovery copies are grouped in
-**Recovery** in the dashboard and editor save menu, with their source path and
-creation time; they do not crowd the regular document list. Copies can be opened,
-exported through a save dialog, or deleted through the existing confirmation flow.
+Before installing the source, a differing local autosave is preserved as a local
+branch with the original authored title, its own asset ownership and no source
+file path. Its localized recovery label belongs to `branchName`, so it does not
+enter covers, exported titles or filenames. Recoveries of an existing branch are
+siblings under the same main document. The notification offers an action to open
+the branch. It also appears in **Recovery** in the dashboard and editor save menu,
+with its source path and creation time, and in the document's branch list.
+Recoveries can be opened, exported through a save dialog, or deleted through the
+existing confirmation flow. Older standalone recovery copies remain accessible.
+
+Recovery checks and installation share the draft write transaction: repeated or
+concurrent preservation of the same source revision reuses an unchanged recovery.
+The stored post-import revision detects edits after asset/reference remapping;
+an edited recovery is retained and a new branch receives a distinct name. A failed
+installation rolls back the complete branch. Once the file version is installed,
+a new recovery records that normalized parent's revision through the existing
+branch owner, retaining its normal comparison and merge conflict handling.
 The file is never rewritten by opening it. A missing or unreadable source falls
 back to the existing autosave with a warning. An invalid archive or a source whose
 document ID changed leaves the draft intact and shows a retryable opening error.

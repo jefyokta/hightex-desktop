@@ -67,8 +67,8 @@ export const DocumentList = ({
   const importRef = useRef<HTMLInputElement>(null);
   const { selected, setSelected, clear, toggleSelect } =
     useMultiSelect<string>("documents");
-  const listedDocuments = useMemo(() => documents.filter(document => !document.recovery), [documents]);
-  const recoveries = documents.length - listedDocuments.length;
+  const listedDocuments = useMemo(() => documents.filter(document => !document.recovery || document.parentId), [documents]);
+  const recoveries = documents.filter(document => document.recovery).length;
   const visible = useMemo(
     () => filterDocuments(listedDocuments, query, category, sort),
     [listedDocuments, query, category, sort],
