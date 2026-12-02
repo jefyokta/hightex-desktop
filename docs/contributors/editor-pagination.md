@@ -8,7 +8,7 @@ Legacy PDF code and IPC remain for compatibility and the deferred cloud viewer.
 This integration does not turn bounded fixture results into whole-corpus or
 release acceptance.
 
-## Composite abstract sections
+## Composite editable sections
 
 Abstract editors include their existing
 template metadata and keyword suffix around the editable body. `SectionComposition`
@@ -18,6 +18,18 @@ they are not authored ProseMirror nodes. An existing source H1 occupies the
 template's title slot, with a derived outline anchor when needed. Keyword editing
 controls sit outside the measured sheet, and metadata updates preserve the editor
 instance, selection and history.
+
+The foreword uses the same composition lifecycle. Its existing `Foreword` sheet
+supplies the date, signature space, author and NIM after the editable body.
+`editor-composition.tsx` selects the existing sheet; `SectionCompositionEditor`
+subscribes to document/profile changes without writing generated content into
+the source. Both the category adapter and live editor use this definition.
+Signature presentation belongs to `document-template.css`, including isolation
+from authored table borders and heading alignment. The bounded fixture is
+`HIGHTEX_FOREWORD=1 HIGHTEX_EDITOR_PDF_PIPELINE=1` with the existing Electron runner.
+`SectionComposition` removes legacy `new-page` and `page-break` classes from the
+template shell: the shared planner owns section breaks, and the editor's dashed
+page-break affordance must not style a generated content wrapper.
 
 Content whitespace, wrapping and ligature rules are persistent in `editor.css`.
 Do not depend on Tiptap's injected stylesheet surviving navigation: its lifetime
@@ -40,7 +52,7 @@ experimental transport namespace accepts canonical v3 only; the legacy PDF
 implementation and IPC are separate.
 
 Every editable section now uses the canonical context renderer, with optional
-abstract composition. Capture does not reuse the active editor's plan or wrapper
+template composition. Capture does not reuse the active editor's plan or wrapper
 DOM. Ordinary editor NodeViews still need complete presentation and editing
 acceptance; the mixed application fixture is one bounded proof. See the
 [document engine](document-engine.md) and [PDF flow](editor-pdf-experimental.md).

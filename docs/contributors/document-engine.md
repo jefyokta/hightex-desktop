@@ -25,7 +25,8 @@ modules. IPC names and the legacy PDF path remain independent.
 - `editor` renders authored Tiptap sections with the existing editor planner,
   source mappings and one canonical context per section. Every chapter compiles
   from the committed snapshot through the same renderer; the active editor's
-  wrappers and plan are not reused. Abstract composition is optional input.
+  wrappers and plan are not reused. Template composition for abstracts and the
+  foreword is optional input.
 - `template` renders category HTML using its own CSS and native CSS column
   fragmentation. It never creates a Tiptap view or converts templates into editor
   nodes. It retains text size and validates content bounds before returning pages.

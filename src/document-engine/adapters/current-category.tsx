@@ -16,7 +16,7 @@ import { contentAssets } from "@/utils/content-assets";
 import { sortAliases } from "@/utils/sort-aliases";
 import { aliasKey } from "@/utils/alias-key";
 import type { ChapterRenderIssue } from "@/types/chapter-content";
-import { editorCompositionDefinition } from "./abstract-composition";
+import { chapterCompositionDefinition, editorCompositionDefinition, hasChapterComposition } from "./editor-composition";
 
 /** Assemble current category content through its existing template/schema owners. */
 export class DocumentSections {
@@ -79,7 +79,10 @@ export class DocumentSections {
         nodes: chapter.sourceContent(content.get(id)),
         className: chapter.getHtmlClass(),
         numbering: "roman",
-        composition,
+        // sourceContent supplies an editable H1 even when storage has no heading.
+        composition: composition ?? (hasChapterComposition(id)
+          ? chapterCompositionDefinition(input.document, input.category, id, true)
+          : undefined),
       });
     };
     Array.from(root.children).forEach((template, index) => {
@@ -96,17 +99,14 @@ export class DocumentSections {
       const title = firstHeading?.textContent?.trim() ?? "";
       if (firstHeading && !firstHeading.id) firstHeading.id = id;
       if (target) {
-        if (["abstract", "abstract-en"].includes(target.chapterId)) {
-          const nodes = content.get(target.chapterId);
-          // The authored heading stays editable and occupies the template title slot.
-          const headingFromSource =
-            nodes?.[0]?.type === "heading" && nodes[0].attrs?.level === 1;
+        if (hasChapterComposition(target.chapterId)) {
+          // sourceContent owns the heading fallback; its H1 occupies this slot.
           addEditor(
             target.chapterId,
             editorCompositionDefinition(
               template as HTMLElement,
               target.selector,
-              Boolean(headingFromSource),
+              true,
             ),
           );
         } else addEditor(target.chapterId);

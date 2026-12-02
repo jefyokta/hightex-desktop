@@ -49,7 +49,8 @@ import { documentFiles } from "@/editor/document/files/source";
 import { refreshCloudAcademic } from "@/cloud/academic-data";
 import { EditorPagination } from "@/editor/pagination";
 import { PaginationStatus } from "@/components/editor/pagination-status";
-import { AbstractCompositionEditor } from "@/components/editor/abstract-composition-editor";
+import { SectionCompositionEditor } from "@/components/editor/section-composition-editor";
+import { hasChapterComposition } from "@/document-engine/adapters/editor-composition";
 
 export const Editor: React.FC = () => {
   const { zoom, showZoomUI, containerRef, zoomIn, zoomOut } = useZoom();
@@ -251,9 +252,7 @@ const EditorComponent = ({ chapter }: { chapter: Chapter }) => {
   const navigationTargets = useRef(params);
   navigationTargets.current = params;
   const { config } = useConfig();
-  const composite = Boolean(
-    ["abstract", "abstract-en"].includes(chapter.getChapter()),
-  );
+  const composite = hasChapterComposition(chapter.getChapter());
   const [ready, setReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [hasNavigationTarget, setHasNavigationTarget] = useState(false);
@@ -393,7 +392,7 @@ const EditorComponent = ({ chapter }: { chapter: Chapter }) => {
         }
         className={`page ${chapter.getHtmlClass()} bg-white dark:bg-neutral-900! rounded-md shadow-[0_8px_30px_rgba(0,0,0,0.06)]`}
       >
-        <AbstractCompositionEditor
+        <SectionCompositionEditor
           chapter={chapter}
           editor={editor}
           enabled={composite && ready}
@@ -404,7 +403,7 @@ const EditorComponent = ({ chapter }: { chapter: Chapter }) => {
             lang={config?.language || "id-ID"}
             editor={editor}
           />
-        </AbstractCompositionEditor>
+        </SectionCompositionEditor>
         {!composite && chapter.getDecorator()}
         <BubbleMenu editor={editor} />
         <TableMenu editor={editor} />

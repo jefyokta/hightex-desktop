@@ -13,7 +13,7 @@ export const Foreword = () => {
 
       <div style={{ lineHeight: "1.5" }} className="foreword"></div>
 
-      <table style={{ width: "100%", marginTop: "1cm" }}>
+      <table className="foreword-signature" style={{ width: "100%", marginTop: "1cm" }}>
         <tbody>
           <tr>
             <td style={{ width: "5cm" }}></td>
