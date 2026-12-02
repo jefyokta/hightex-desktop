@@ -5,7 +5,7 @@ import { Exporter } from "@/utils/htx/exporter";
 import { documentFileRevision } from "./revision";
 import { documentRecoveries } from "./recoveries";
 import { fileBaselines } from "./baselines";
-import type { ChapterBuffer, DocumentFileStatus } from "./contracts";
+import type { ChapterBuffer, DocumentFileStatus, RecoveryDocument } from "./contracts";
 import { Manager } from "../../manager";
 import { toast } from "sonner";
 import { t } from "@/utils/lang";
@@ -116,16 +116,18 @@ export class DocumentFileSource {
     if (importer.actualDocumentId !== documentId)
       throw Error(t("open_file.source_identity_changed"));
 
+    let recovery: RecoveryDocument | undefined;
     if (stored) {
       const archive = await new Exporter(documentId).buildExport();
       const baseline = await fileBaselines.find(path, documentId);
       const expected = baseline?.draftRevision ?? await documentFileRevision(bytes);
       if (await documentFileRevision(archive.buffer) !== expected)
-        await this.recover(stored, archive.buffer);
+        recovery = await this.recover(stored, archive.buffer);
     }
 
     const document = await importer.import();
     const normalized = await new Exporter(documentId).buildExport();
+    if (recovery) await documentRecoveries.acceptSource(recovery, documentId, normalized.buffer);
     await this.saved(documentId, normalized.buffer);
     this.awaitingNormalization.set(documentId, bytes);
     Manager.app.dispatch("document:updated", { document });
@@ -134,12 +136,13 @@ export class DocumentFileSource {
   private async recover(stored: HighTexDocument, bytes: Uint8Array) {
     const recovery = await documentRecoveries.preserve(stored, bytes);
     toast.info(t("open_file.recovery_saved"), {
-      description: recovery.title,
+      description: recovery.branchName,
       action: {
         label: t("open_file.open_recovery"),
         onClick: () => useIPC("editor").editor.open(recovery.id),
       },
     });
+    return recovery;
   }
 }
 

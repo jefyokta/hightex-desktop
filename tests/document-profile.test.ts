@@ -15,6 +15,8 @@ import { HighTexDB } from "../src/editor/storage/hightex-db";
 import { Exporter } from "../src/utils/htx/exporter";
 import { HighTexImporter } from "../src/utils/import-v2";
 import { DocumentFileSource } from "../src/editor/document/files/source";
+import { DocumentRecoveries } from "../src/editor/document/files/recoveries";
+import { listDocumentBranches, mergeDocumentBranch } from "../src/editor/storage/document-branches";
 import {
   emptyAuthorProfile,
   resolveDocumentProfile,
@@ -99,6 +101,7 @@ describe("file-backed opening", () => {
       editor: {
         sourceFile: async (_id: string, path?: string) => path,
         open: async (id: string, path?: string) => { opened.push([id, path]); },
+        has: async () => false,
       },
     });
     window.hightex.readFile = async () => {
@@ -158,7 +161,10 @@ describe("file-backed opening", () => {
     expect((await db.documents.get(id))?.title).toBe(`Document ${id}`);
     expect((await db.chapters.get(`${id}.1`))?.content[0].content?.[0].text).toBe("From disk");
     const recovery = (await db.documents.toArray()).find((document) => document.id !== id)!;
-    expect(recovery.title).toBe("Unsaved title — Autosave recovery");
+    expect(recovery.title).toBe("Unsaved title");
+    expect(recovery.parentId).toBe(id);
+    expect(recovery.branchName).toBe("Autosave recovery");
+    expect(recovery.parentRevision).toStartWith("document-v1:");
     expect(recovery.file).toBeUndefined();
     const recovered = parseHighTexV2((await new Exporter(recovery.id).buildExport()).buffer);
     expect(recovered.chapters.find((chapter) => chapter.id === "1")?.content[0].content?.[0].text).toBe("Unsaved paragraph");
@@ -166,6 +172,85 @@ describe("file-backed opening", () => {
     expect(new TextDecoder().decode(Object.values(recovered.images)[0].bytes)).toBe("original pixels");
     expect(await db.getAliases(recovery.id)).toContainEqual({ key: "API", value: "Draft abbreviation" });
     expect(recovered.variables).toContainEqual({ name: "location", value: "Draft location" });
+  });
+
+  test("autosave recovery is a mergeable branch of the installed file without changing its title", async () => {
+    const id = await storedFile();
+    const files = new DocumentFileSource();
+    await files.saved(id, source);
+    await db.chapters.put({ id: `${id}.1`, content: [{ type: "paragraph", content: [{ type: "text", text: "Recovered body" }] }] });
+    await files.load(id);
+    const [main, branch] = await listDocumentBranches(id);
+    expect(main.id).toBe(id);
+    expect(branch.title).toBe(main.title);
+    expect(branch.branchName).toBe("Autosave recovery");
+    const archive = parseHighTexV2((await new Exporter(branch.id).buildExport()).buffer);
+    expect(archive.document.title).toBe(main.title);
+    await mergeDocumentBranch(branch.id);
+    expect(JSON.stringify((await db.chapters.get(`${id}.1`))?.content)).toContain("Recovered body");
+    expect((await db.documents.get(id))?.file).toBe("/source.hightex");
+  });
+
+  test("autosave recovery reuses concurrent identical drafts but retains edits to an existing recovery", async () => {
+    const id = await storedFile();
+    const original = (await db.documents.get(id))!;
+    const before = await captureDraft(db, id);
+    const firstService = new DocumentRecoveries(), secondService = new DocumentRecoveries();
+    const [first, second] = await Promise.all([
+      firstService.preserve(original, source), secondService.preserve(original, source),
+    ]);
+    expect(first.id).toBe(second.id);
+    expect(await db.documents.count()).toBe(2);
+    await db.chapters.put({ id: `${first.id}.1`, content: [{ type: "paragraph", content: [{ type: "text", text: "Edited recovery" }] }] });
+    const third = await secondService.preserve(original, source);
+    expect(third.id).not.toBe(first.id);
+    expect(third.title).toBe(original.title);
+    expect(third.branchName).toBe("Autosave recovery 2");
+    expect(JSON.stringify((await db.chapters.get(`${first.id}.1`))?.content)).toContain("Edited recovery");
+    expect((await firstService.preserve(original, source)).id).toBe(third.id);
+    expect(await db.documents.count()).toBe(3);
+    expect(await captureDraft(db, id)).toEqual(before);
+  });
+
+  test("autosave recovery failure rolls back the branch and leaves the unsaved source intact", async () => {
+    const id = await storedFile();
+    await db.cite.put({ key: "recovery-failure", documentId: id, bib: "@book{failure,title={Recovery failure}}" });
+    await db.chapters.put({ id: `${id}.1`, content: [{ type: "paragraph", content: [{ type: "cite", attrs: { cite: "recovery-failure" } }] }] });
+    const before = await captureDraft(db, id);
+    const failWrite = (_key: unknown, cite: CiteRecord) => {
+      if (cite.documentId !== id) throw Error("Recovery reference write failed");
+    };
+    db.cite.hook("creating", failWrite);
+    try {
+      await expect(new DocumentFileSource().load(id)).rejects.toThrow("Recovery reference write failed");
+      expect(await captureDraft(db, id)).toEqual(before);
+      expect(await db.documents.count()).toBe(1);
+      expect(await db.cite.count()).toBe(1);
+    } finally {
+      db.cite.hook("creating").unsubscribe(failWrite);
+    }
+  });
+
+  test("autosave recovery of a file-backed branch stays under the main document and keeps merge conflicts", async () => {
+    const id = await storedFile();
+    const main = { ...makeDocument("main"), title: "Main title" };
+    await db.documents.put(main);
+    await db.chapters.put({ id: "main.1", content: [{ type: "paragraph", content: [{ type: "text", text: "Main body" }] }] });
+    await db.documents.update(id, { parentId: main.id, branchName: "Existing branch", title: "Branch title" });
+    source = (await new Exporter(id).buildExport()).buffer;
+    const files = new DocumentFileSource();
+    await files.saved(id, source);
+    await db.chapters.put({ id: `${id}.1`, content: [{ type: "paragraph", content: [{ type: "text", text: "Branch draft" }] }] });
+    await files.load(id);
+    const recovery = (await new DocumentRecoveries().list(id))[0];
+    expect(recovery.title).toBe("Branch title");
+    expect(recovery.parentId).toBe(main.id);
+    expect((await db.documents.get(id))?.branchName).toBe("Existing branch");
+    expect((await listDocumentBranches(id)).map(document => document.id)).toContain(recovery.id);
+    await db.documents.update(main.id, { title: "Changed main" });
+    await expect(mergeDocumentBranch(recovery.id)).rejects.toThrow();
+    expect(JSON.stringify((await db.chapters.get(`${recovery.id}.1`))?.content)).toContain("Branch draft");
+    expect((await db.documents.get(main.id))?.title).toBe("Changed main");
   });
 
   test("navigation reuses the load and a clean reopening does not create recovery copies", async () => {
@@ -239,7 +324,7 @@ describe("file-backed opening", () => {
     unavailable = false;
     await new DocumentFileSource().load(id);
     expect((await db.documents.toArray()).map((document) => document.title)).toContain(
-      "Keep these edits — Autosave recovery",
+      "Keep these edits",
     );
   });
 
@@ -268,7 +353,7 @@ describe("file-backed opening", () => {
     expect((await db.documents.get(id))?.title).toBe("Edits before reconnecting");
     await new DocumentFileSource().load(id);
     expect((await db.documents.toArray()).map((document) => document.title)).toContain(
-      "Edits before reconnecting — Autosave recovery",
+      "Edits before reconnecting",
     );
   });
 

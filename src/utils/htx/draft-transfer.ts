@@ -23,7 +23,7 @@ export interface PreparedDraft {
   references: CiteRecord[];
 }
 
-const tables = (db: HighTexDB) => [
+export const draftTables = (db: HighTexDB) => [
   db.documents,
   db.chapters,
   db.images,
@@ -36,7 +36,7 @@ export const captureDraft = async (
   db: HighTexDB,
   id: string,
 ): Promise<DraftState> =>
-  db.transaction("r", tables(db), async () => ({
+  db.transaction("r", draftTables(db), async () => ({
     document: await db.documents.get(id),
     chapters: await db.chapters.where("id").startsWith(`${id}.`).toArray(),
     images: await db.images.where("documentId").equals(id).toArray(),
@@ -275,7 +275,7 @@ export const installDraft = async (
     prepared.state.document.parentRevision = before.document.parentRevision;
   }
   const expected = await draftRevision(before);
-  await db.transaction("rw", tables(db), async () => {
+  await db.transaction("rw", draftTables(db), async () => {
     if (
       (await Dexie.waitFor(draftRevision(await captureDraft(db, id)))) !==
       expected
@@ -303,7 +303,7 @@ export const rollbackDraft = async (
 ) => {
   const id = prepared.state.document.id;
   const expected = await draftRevision(prepared.state);
-  await db.transaction("rw", tables(db), async () => {
+  await db.transaction("rw", draftTables(db), async () => {
     if (
       (await Dexie.waitFor(draftRevision(await captureDraft(db, id)))) !==
       expected
