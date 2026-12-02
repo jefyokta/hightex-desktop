@@ -211,7 +211,7 @@ export class DocumentSections {
       fallback.textContent =
         issue === groupedIssue
           ? "Daftar pustaka ditampilkan per entri karena pemformatan gabungan gagal."
-          : `[${issue.key || "?"}] — Referensi tidak tersedia`;
+          : `[${issue.key || "?"}] - Referensi tidak tersedia`;
       fallback.style.color = "#b91c1c";
       bibliography.append(fallback);
     }

@@ -92,7 +92,7 @@ export function FormDraftRecovery({
                               .map((item: { code: string }) => item.code)
                               .join(", ") || t("forms.no_selection")
                           : option.value}{" "}
-                      — {option.sources.map(documentName).join(", ")}
+                      - {option.sources.map(documentName).join(", ")}
                     </option>
                   ))}
                 </NativeSelect>

@@ -1301,7 +1301,7 @@
     "copy": "Copy",
     "restore": "Restore",
     "not_linked_status": "Not linked",
-    "kp_local": "KP document — available locally",
+    "kp_local": "KP document - available locally",
     "download_version": "Download version from {date}"
   },
   "error": {
