@@ -87,6 +87,8 @@ The category cached when a window opened cannot choose the current PDF template.
 Catalog notifications also invalidate layout/numbering and generated composition.
 Internship fields follow the selected category variant; retained internship
 settings do not force an unrelated category to behave as an internship.
+The live variable API reads `title` and `altTitle` from the current document row,
+matching snapshot rendering, rather than returning values cached during warm-up.
 
 Keywords are saved independently on the abstract paper. The generated sheet marks
 its existing keyword paragraph with `data-abstract-keywords`; the editing shell

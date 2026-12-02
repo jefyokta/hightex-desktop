@@ -274,7 +274,10 @@ export class HighTexDB extends Dexie {
         )
       : undefined;
     return [
-      ...variables.filter((variable) => !isProfileVariable(variable.name)),
+      ...variables.filter((variable) => !isProfileVariable(variable.name) && !["title", "altTitle"].includes(variable.name)),
+      ...(document ? ["title", "altTitle"].map(name => ({
+        documentId, name, value: document[name as "title" | "altTitle"],
+      })) : []),
       ...Object.entries(getProfileVariables(profile)).map(([name, value]) => ({
         documentId,
         name,
@@ -284,6 +287,10 @@ export class HighTexDB extends Dexie {
   }
 
   async getVar(name: string, documentId = "global") {
+    if (name === "title" || name === "altTitle") {
+      const document = await this.documents.get(documentId);
+      if (document) return document[name];
+    }
     if (isProfileVariable(name)) {
       const document = await this.documents.get(documentId);
       const profile = document
