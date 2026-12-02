@@ -20,7 +20,7 @@ export async function flushDocumentChanges(documentId: string, editor: Editor | 
 export async function captureDocumentArchive(documentId: string, editor: Editor | null, chapter: Chapter | null) {
   await flushDocumentChanges(documentId, editor, chapter);
   const draft = documentDrafts.get(documentId);
-  const archive = await new Exporter(documentId).buildExport(undefined, draft?.document);
+  const archive = await new Exporter(documentId).buildExport(undefined, draft?.document, draft?.original);
   return {
     ...archive, draft,
     fileName: `${archive.document.title.replace(/[^a-zA-Z0-9-_. ]/g, "-")}.hightex`,

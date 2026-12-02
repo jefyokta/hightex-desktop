@@ -58,10 +58,11 @@ export class Exporter {
     };
   }
 
-  async buildExport(academic?: CloudAcademicData, draft?: HighTexDocument) {
+  async buildExport(academic?: CloudAcademicData, draft?: HighTexDocument, draftOriginal?: HighTexDocument) {
     const snapshot = await readDocumentSnapshot(this.documentId, {
       academic,
       draft,
+      draftOriginal,
     });
     const { document } = snapshot;
     // A new writer prevents deleted chapters/images surviving a second export.

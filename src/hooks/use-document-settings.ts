@@ -1,7 +1,8 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { useCallback, useEffect, useState } from "react";
 import { HighTexDB } from "@/editor/storage/hightex-db";
-import { documentDrafts } from "@/editor/document-drafts";
+import { documentDrafts, previewDocumentDraft } from "@/editor/document-drafts";
+import { liveQuery, type Subscription } from "dexie";
 import { Manager } from "@/editor/manager";
 import { refreshCloudAcademic } from "@/cloud/academic-data";
 import {
@@ -29,23 +30,32 @@ export function useDocumentSettings(documentId?: string) {
     if (!documentId) return;
     let mounted = true;
     let profileRevision = 0;
+    let documentRevision = 0;
+    let subscription: Subscription | undefined;
 
     const load = async () => {
       const status = await refreshCloudAcademic(documentId);
-      const stored = await db.documents.get(documentId);
-      if (!stored || !mounted) return;
       const available = await useIPC("hightex").hightex.categories();
       if (!mounted) return;
-      const profile = await getWorkspaceAuthorProfile();
-      if (!mounted) return;
-      const document: HighTexDocument = {
-        ...stored,
-        authorProfileMode: "workspace",
-        profile: resolveAuthorProfile(stored, profile),
-      };
       setCategories(available);
       setAcademic(status);
-      setDraft({ document, original: document });
+      subscription = liveQuery(() => db.documents.get(documentId)).subscribe({
+        next: stored => {
+          const revision = ++documentRevision;
+          if (!stored) return;
+          void getWorkspaceAuthorProfile().then(profile => {
+            if (!mounted || revision !== documentRevision) return;
+            const document: HighTexDocument = {
+              ...stored, authorProfileMode: "workspace", profile: resolveAuthorProfile(stored, profile),
+            };
+            setDraft(current => ({
+              document: previewDocumentDraft(document, current?.document, current?.original),
+              original: document,
+            }));
+          }).catch(error => console.error("Could not refresh document settings", error));
+        },
+        error: error => console.error("Could not observe document settings", error),
+      });
     };
 
     const refreshProfile = () => {
@@ -75,6 +85,7 @@ export function useDocumentSettings(documentId?: string) {
 
     return () => {
       mounted = false;
+      subscription?.unsubscribe();
       offProfile?.();
       offSession?.();
       offCategories?.();
@@ -88,7 +99,8 @@ export function useDocumentSettings(documentId?: string) {
     if (!document) return;
     const saved = await db.transaction("rw", db.documents, async () => {
       const current = await db.documents.get(document.id);
-      return db.updateDocument({ ...document, keywords: current?.keywords ?? document.keywords, authorProfileMode: "workspace" });
+      if (!current) throw Error("Document unavailable");
+      return db.updateDocument(previewDocumentDraft(current, document, draft?.original));
     });
     const profile = await getWorkspaceAuthorProfile();
     const resolved: HighTexDocument = {
@@ -102,11 +114,11 @@ export function useDocumentSettings(documentId?: string) {
         original: resolved,
       };
     });
-  }, [db, document]);
+  }, [db, document, draft?.original]);
 
   useEffect(() => {
     if (!document || !dirty) return;
-    const pending = { document, commit: persistDraft };
+    const pending = { document, original: draft?.original, commit: persistDraft };
     documentDrafts.set(document.id, pending);
     Manager.app.dispatch("document:draft-changed", { documentId: document.id, pending: true });
     return () => {
@@ -114,7 +126,7 @@ export function useDocumentSettings(documentId?: string) {
       documentDrafts.delete(document.id);
       Manager.app.dispatch("document:draft-changed", { documentId: document.id, pending: false });
     };
-  }, [document, dirty, persistDraft]);
+  }, [document, dirty, persistDraft, draft?.original]);
 
   const save = async () => {
     setSaving(true);
@@ -154,7 +166,7 @@ export function useDocumentSettings(documentId?: string) {
   };
 
   const selectedCategory = categories.find(category => String(category.id) === document?.category);
-  const isIntern = selectedCategory?.variant === "intern" || Boolean(document?.config.intern);
+  const isIntern = selectedCategory ? selectedCategory.variant === "intern" : Boolean(document?.config.intern);
 
   return { document, categories, academic, dirty, saving, isIntern, save, update, updateConfig, selectCategory };
 }

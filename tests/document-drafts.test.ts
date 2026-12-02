@@ -52,3 +52,37 @@ test("settings drafts cannot overwrite keywords saved directly on the abstract",
   expect(preview.title).toBe("Pending title");
   expect(preview.keywords).toEqual(stored.keywords);
 });
+
+test("settings rebase keeps external category/details and only reapplies locally edited fields", () => {
+  const original = { ...current, config: { kaprodi: { name: "Old head", nip: "OLD" }, intern: { onsite_at: "Saved company" } } };
+  const local = { ...original, title: "Local title", config: { ...original.config, kaprodi: { ...original.config.kaprodi, name: "Local head" } } };
+  const remote = { ...original, category: "2", altTitle: "External title", file: "/moved.hightex",
+    config: { ...original.config, kaprodi: { name: "External head", nip: "NEW" } },
+    keywords: { indonesian: ["Latest keyword"], english: [] } };
+  const before = JSON.stringify([original, local, remote]);
+  expect(previewDocumentDraft(remote, local, original)).toMatchObject({
+    title: "Local title", altTitle: "External title", category: "2", file: "/moved.hightex",
+    config: { kaprodi: { name: "Local head", nip: "NEW" }, intern: { onsite_at: "Saved company" } },
+    keywords: remote.keywords,
+  });
+  expect(JSON.stringify([original, local, remote])).toBe(before);
+});
+
+test("settings rebase preserves an explicit local category choice and independent date changes", () => {
+  const original = { ...current, config: { statementDate: new Date("2026-01-01"), validityDate: new Date("2026-02-01") } };
+  const local = { ...original, category: "3", config: { ...original.config, statementDate: new Date("2026-03-01") } };
+  const remote = { ...original, category: "2", config: { ...original.config, validityDate: new Date("2026-04-01") } };
+  const merged = previewDocumentDraft(remote, local, original);
+  expect(merged.category).toBe("3");
+  expect(merged.config.statementDate).toEqual(local.config.statementDate);
+  expect(merged.config.validityDate).toEqual(remote.config.validityDate);
+});
+
+test("main details drafts retain a category changed elsewhere and merge edited keyword languages", () => {
+  const original = { ...current, keywords: { indonesian: ["Original"], english: ["Original English"] } };
+  const local = { ...original, title: "Main window title", keywords: { ...original.keywords, indonesian: ["Edited keyword"] } };
+  const remote = { ...original, category: "2", keywords: { ...original.keywords, english: ["External English"] } };
+  expect(previewDocumentDraft(remote, local, original, { keywords: true })).toMatchObject({
+    title: "Main window title", category: "2", keywords: { indonesian: ["Edited keyword"], english: ["External English"] },
+  });
+});

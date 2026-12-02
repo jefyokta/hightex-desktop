@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { t } from "@/utils/lang";
 import { normalizeAuthorProfile } from "@/utils/document-profile";
 import { liveQuery } from "dexie";
+import { previewDocumentDraft } from "@/editor/document-drafts";
 
 export const Dashboard = () => {
   useAppLanguage();
@@ -130,10 +131,12 @@ export const Dashboard = () => {
     }
   };
 
-  const saveDocument = async (id: string, metadata: DocumentMetadata) => {
-    const current = await db.documents.get(id);
-    if (!current) throw Error("Document unavailable");
-    await db.updateDocument({ ...current, ...metadata });
+  const saveDocument = async (id: string, metadata: DocumentMetadata, original?: HighTexDocument) => {
+    await db.transaction("rw", db.documents, async () => {
+      const current = await db.documents.get(id);
+      if (!current) throw Error("Document unavailable");
+      await db.updateDocument(previewDocumentDraft(current, { ...current, ...metadata }, original, { keywords: true }));
+    });
     toast.success(t("dashboard.saved"));
   };
   const deleteDocument = async (id: string) => {

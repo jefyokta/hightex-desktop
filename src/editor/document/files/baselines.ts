@@ -51,6 +51,7 @@ export class FileBaselines {
     } else {
       const snapshot = await readDocumentSnapshot(documentId, {
         draft: documentDrafts.get(documentId)?.document,
+        draftOriginal: documentDrafts.get(documentId)?.original,
       });
       // An uncommitted editor buffer must never be reported as a clean file.
       if (buffer) {
