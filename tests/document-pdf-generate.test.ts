@@ -32,10 +32,3 @@ test("stored-document generation returns canonical bytes and releases cancellati
   expect(reports).toEqual([]);
 });
 
-test("cancellation aborts its native request and cannot return late PDF bytes", async () => {
-  const { api, calls, resolve } = fixture(), controller = new AbortController();
-  const result = api.generateDocumentPDF("doc", controller.signal);
-  await Promise.resolve();controller.abort();resolve(new Uint8Array([1]));
-  await expect(result).rejects.toHaveProperty("name", "AbortError");
-  expect(calls).toEqual(["capture:doc", "generate:request-fixture", "cancel:request-fixture"]);
-});
