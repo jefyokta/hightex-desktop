@@ -25,11 +25,15 @@ export class DocumentRecoveries {
   async preserve(source: HighTexDocument, bytes: Uint8Array): Promise<RecoveryDocument> {
     const db = HighTexDB.getInstance();
     const revision = await documentFileRevision(bytes);
-    const name = t("open_file.recovery_branch");
+    const createdAt = Date.now();
+    const date = new Date(createdAt);
+    const pad = (value: number) => String(value).padStart(2, "0");
+    const timestamp = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}.${pad(date.getMinutes())}.${pad(date.getSeconds())}`;
+    const name = `${t("open_file.recovery_branch")} · ${timestamp}`;
     const prepared = await prepareDocumentBranch(source, name, bytes);
     prepared.state.document.recovery = {
       sourceDocumentId: source.id, sourceTitle: source.title,
-      sourceFile: source.file, createdAt: Date.now(), revision,
+      sourceFile: source.file, createdAt, revision,
     };
     const before = await captureDraft(db, prepared.state.document.id);
     await getWorkspaceAuthorProfile();
