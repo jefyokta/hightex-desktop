@@ -2483,5 +2483,35 @@
         }
       }
     }
+  },
+  "document_versions": {
+    "title": "Storage and versions",
+    "description": "Workspace edits, the .hightex file, cloud versions, and submissions are saved separately.",
+    "workspace": "Workspace on this device",
+    "local_unknown": "Autosave is active. The latest editor changes have not been checked here yet.",
+    "local_checked": "The current editor changes were confirmed in local storage.",
+    "local_failed": "Local storage could not be confirmed. Retry before closing the document.",
+    "settings_draft": "Some document settings are still a draft. Apply those settings before treating them as saved.",
+    "check_local": "Check local save",
+    "file": ".hightex file",
+    "cloud": "Cloud version",
+    "offline": "Offline. Cloud status has not been checked.",
+    "remote_unknown": "Cloud status has not been checked.",
+    "cloud_unlinked": "This document is not linked to a cloud document in the current account.",
+    "cloud_missing": "The linked cloud version is not available.",
+    "cloud_known": "The cloud version has not changed since the last upload or accepted download.",
+    "cloud_changed": "The cloud version has changed. Review it before uploading.",
+    "cloud_time": "Cloud version updated: {date}",
+    "local_not_compared": "The current editor content has not been compared with this cloud version.",
+    "remote_failed": "Cloud or account status could not be confirmed. Refresh to check again.",
+    "manage_cloud": "Open cloud workspace",
+    "submissions": "Latest submission to each recipient",
+    "submission_unknown": "Submission history has not been confirmed.",
+    "submission_empty": "No submissions are recorded for this document.",
+    "snapshot_unavailable": "The archive has been removed; the submission record remains.",
+    "immutable_hint": "Editing or uploading to cloud does not change a submission that has already been sent.",
+    "manage_submissions": "Open submissions",
+    "checked": "Last checked: {date}",
+    "refresh": "Refresh cloud and submissions"
   }
 }

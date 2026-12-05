@@ -9,6 +9,7 @@ import { t } from "@/utils/lang";
 import { ToolbarButton } from "./toolbar-button";
 import { DocumentFileStatus, describeSaveState } from "./document-file-status";
 import { RecoveryDialog } from "../local/recovery-dialog";
+import { DocumentVersionSummary } from "./document-version-summary";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger,
@@ -18,6 +19,7 @@ export function DocumentSaveActions({ editor, chapter }: { editor: Editor | null
   useAppLanguage();
   const { save, reload, refresh, locate, reveal, state } = useSaveDocument(editor, chapter);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [versionsOpen, setVersionsOpen] = useState(false);
   const presentation = describeSaveState(state);
 
   return (
@@ -45,6 +47,9 @@ export function DocumentSaveActions({ editor, chapter }: { editor: Editor | null
           <DropdownMenuContent align="end" className="w-80 p-1.5">
             <DocumentFileStatus state={state} presentation={presentation} />
             <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => setVersionsOpen(true)}>
+              <History /> {t("document_versions.title")}
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void save()}>
               <Save /> {t("editor.save.action")}
               <DropdownMenuShortcut>{isMac ? "⌘S" : "Ctrl+S"}</DropdownMenuShortcut>
@@ -70,6 +75,7 @@ export function DocumentSaveActions({ editor, chapter }: { editor: Editor | null
         </DropdownMenu>
       </div>
       <RecoveryDialog open={recoveryOpen} onOpenChange={setRecoveryOpen} sourceDocumentId={chapter.document.id} />
+      {versionsOpen && <DocumentVersionSummary key={chapter.getId()} open={versionsOpen} onOpenChange={setVersionsOpen} editor={editor} chapter={chapter} state={state} onSave={() => void save()} />}
     </>
   );
 }

@@ -2483,5 +2483,35 @@
         }
       }
     }
+  },
+  "document_versions": {
+    "title": "Penyimpanan dan versi",
+    "description": "Perubahan workspace, file .hightex, versi cloud, dan pengajuan disimpan secara terpisah.",
+    "workspace": "Workspace di perangkat ini",
+    "local_unknown": "Autosave aktif. Perubahan editor terbaru belum diperiksa dari ringkasan ini.",
+    "local_checked": "Perubahan editor saat ini telah dikonfirmasi tersimpan di perangkat.",
+    "local_failed": "Penyimpanan lokal belum dapat dikonfirmasi. Coba lagi sebelum menutup dokumen.",
+    "settings_draft": "Sebagian pengaturan dokumen masih berupa draft. Terapkan pengaturan tersebut sebelum menganggapnya tersimpan.",
+    "check_local": "Periksa simpan lokal",
+    "file": "File .hightex",
+    "cloud": "Versi cloud",
+    "offline": "Sedang offline. Status cloud belum diperiksa.",
+    "remote_unknown": "Status cloud belum diperiksa.",
+    "cloud_unlinked": "Dokumen ini belum terhubung ke dokumen cloud pada akun yang aktif.",
+    "cloud_missing": "Versi cloud yang terhubung tidak tersedia.",
+    "cloud_known": "Versi cloud belum berubah sejak unggahan atau unduhan yang diterima terakhir.",
+    "cloud_changed": "Versi cloud telah berubah. Periksa sebelum mengunggah.",
+    "cloud_time": "Versi cloud diperbarui: {date}",
+    "local_not_compared": "Isi editor saat ini belum dibandingkan dengan versi cloud ini.",
+    "remote_failed": "Status cloud atau akun belum dapat dikonfirmasi. Muat ulang untuk memeriksa kembali.",
+    "manage_cloud": "Buka workspace cloud",
+    "submissions": "Pengajuan terakhir ke setiap penerima",
+    "submission_unknown": "Riwayat pengajuan belum terkonfirmasi.",
+    "submission_empty": "Belum ada pengajuan tercatat untuk dokumen ini.",
+    "snapshot_unavailable": "Berkas arsip sudah dihapus; riwayat pengajuan tetap tersedia.",
+    "immutable_hint": "Mengedit atau mengunggah ke cloud tidak mengubah pengajuan yang sudah dikirim.",
+    "manage_submissions": "Buka pengajuan",
+    "checked": "Terakhir diperiksa: {date}",
+    "refresh": "Muat ulang cloud dan pengajuan"
   }
 }
