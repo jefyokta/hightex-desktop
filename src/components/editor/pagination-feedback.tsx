@@ -60,20 +60,22 @@ export function PaginationFeedback({ editor }: { editor: Editor | null }) {
   useEffect(() => {
     if (!open) return;
     let active = true;
-    void useIPC("hightex").hightex.version().then(
-      (version) => {
-        if (!active) return;
-        setDiagnostics(
-          (previous) => previous && { ...previous, appVersion: version },
-        );
-        setLoading(false);
-      },
-      () => {
-        if (!active) return;
-        setVersionFailed(true);
-        setLoading(false);
-      },
-    );
+    void useIPC("hightex")
+      .hightex.version()
+      .then(
+        (version) => {
+          if (!active) return;
+          setDiagnostics(
+            (previous) => previous && { ...previous, appVersion: version },
+          );
+          setLoading(false);
+        },
+        () => {
+          if (!active) return;
+          setVersionFailed(true);
+          setLoading(false);
+        },
+      );
     return () => {
       active = false;
     };

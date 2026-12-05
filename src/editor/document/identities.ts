@@ -45,8 +45,13 @@ export class DocumentIdentities {
     const stored = await this.db.chapters.bulkGet(chapterIds);
     for (const chapter of stored) {
       if (!chapter || this.chapters.has(chapter.id)) continue;
-      this.remember(chapter.id, Array.from(identityNodes(chapter.content), node => node.attrs?.id)
-        .filter((id): id is string => typeof id === "string" && Boolean(id)));
+      this.remember(
+        chapter.id,
+        Array.from(
+          identityNodes(chapter.content),
+          (node) => node.attrs?.id,
+        ).filter((id): id is string => typeof id === "string" && Boolean(id)),
+      );
     }
   }
 

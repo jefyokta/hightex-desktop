@@ -58,7 +58,8 @@ export const StudentSubmission = ({
   const assertCurrent = async (context: CloudSession) => {
     if (
       !alive.current ||
-      (await useIPC("hightex").hightex.cloud.context()).sessionId !== context.sessionId
+      (await useIPC("hightex").hightex.cloud.context()).sessionId !==
+        context.sessionId
     )
       throw new Error("submission_error:session_changed");
   };
@@ -75,7 +76,10 @@ export const StudentSubmission = ({
       await Promise.all(
         local.map(async (doc) => [
           doc.id,
-          await useIPC("hightex").hightex.cloud.binding(context.sessionId, doc.id),
+          await useIPC("hightex").hightex.cloud.binding(
+            context.sessionId,
+            doc.id,
+          ),
         ]),
       ),
     );
@@ -94,7 +98,9 @@ export const StudentSubmission = ({
       if (response.data.ownerId !== context.accountId)
         throw new Error("submission_error:forbidden");
       items = response.data.items;
-      const availableRecipients = await useIPC("hightex").hightex.submission.recipients({
+      const availableRecipients = await useIPC(
+        "hightex",
+      ).hightex.submission.recipients({
         sessionId: review.data.sessionId,
       });
       if (!availableRecipients.ok)
@@ -168,7 +174,10 @@ export const StudentSubmission = ({
     bindings[selectedDoc.id]?.serverDocumentId === current.document_id,
   );
   const recipient = recipients.find((item) => item.id === recipientId);
-  const latestToRecipient = recipientSubmissionHistory({ documentId: current?.document_id ?? "", recipientId }, history).slice(-1)[0];
+  const latestToRecipient = recipientSubmissionHistory(
+    { documentId: current?.document_id ?? "", recipientId },
+    history,
+  ).slice(-1)[0];
   const active = history.some(
     (item) => item.recipientId === recipientId && item.status !== "reviewed",
   );
@@ -235,10 +244,18 @@ export const StudentSubmission = ({
         kind: "local",
         filename: "submission.hightex",
       });
-      if (submissionDocumentProblems({ title: model.document.title, profile: model.document.profile, chapters: model.chapters }).length)
+      if (
+        submissionDocumentProblems({
+          title: model.document.title,
+          profile: model.document.profile,
+          chapters: model.chapters,
+        }).length
+      )
         throw new Error("submission_error:invalid_document");
       await assertCurrent(session);
-      const prepared = await useIPC("hightex").hightex.submission.workflow.prepare({
+      const prepared = await useIPC(
+        "hightex",
+      ).hightex.submission.workflow.prepare({
         recipientId: recipient.id,
         sessionId: session.sessionId,
         file: artifact.file,
@@ -268,8 +285,12 @@ export const StudentSubmission = ({
       if (!session) return;
       await assertCurrent(session);
       const result = check
-        ? await useIPC("hightex").hightex.submission.workflow.reconcile(session.sessionId)
-        : await useIPC("hightex").hightex.submission.workflow.submit(session.sessionId);
+        ? await useIPC("hightex").hightex.submission.workflow.reconcile(
+            session.sessionId,
+          )
+        : await useIPC("hightex").hightex.submission.workflow.submit(
+            session.sessionId,
+          );
       await assertCurrent(session);
       setAttempt(result);
       await load();
@@ -286,7 +307,9 @@ export const StudentSubmission = ({
       )
         return;
       await assertCurrent(session);
-      await useIPC("hightex").hightex.submission.workflow.discard(session.sessionId);
+      await useIPC("hightex").hightex.submission.workflow.discard(
+        session.sessionId,
+      );
       await load();
     });
 
@@ -463,8 +486,14 @@ export const StudentSubmission = ({
             <p className="text-xs text-muted-foreground">
               {t("submission_student.archive_policy")}
             </p>
-            <Button size="sm" variant="outline" disabled={busy || !linked || !latestToRecipient}
-              onClick={() => setCompareOpen(true)}>{t("mentoring.compare")}</Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy || !linked || !latestToRecipient}
+              onClick={() => setCompareOpen(true)}
+            >
+              {t("mentoring.compare")}
+            </Button>
             <p className="text-xs text-muted-foreground">
               {t("submission_student.version_limit")}
             </p>
@@ -515,11 +544,23 @@ export const StudentSubmission = ({
                   {t("submission_student.open_cloud")}
                 </Link>
               )}
-              {loaded && selectedDoc && linked && session && current && category && recipient && <SubmissionDocumentCheck
-                key={`${session.sessionId}:${selectedDoc.id}:${recipient.id}:${current.sha256}`}
-                documentId={selectedDoc.id} category={category} session={session} serverDocumentId={current.document_id}
-                recipientId={recipient.id}
-                disabled={busy || !online} />}
+              {loaded &&
+                selectedDoc &&
+                linked &&
+                session &&
+                current &&
+                category &&
+                recipient && (
+                  <SubmissionDocumentCheck
+                    key={`${session.sessionId}:${selectedDoc.id}:${recipient.id}:${current.sha256}`}
+                    documentId={selectedDoc.id}
+                    category={category}
+                    session={session}
+                    serverDocumentId={current.document_id}
+                    recipientId={recipient.id}
+                    disabled={busy || !online}
+                  />
+                )}
             </div>
           </>
         )}
@@ -534,8 +575,15 @@ export const StudentSubmission = ({
           />
         </div>
       )}
-      {selectedDoc && linked && latestToRecipient && <LocalSubmissionComparison key={`${selectedDoc.id}:${latestToRecipient.id}`}
-        open={compareOpen} onOpenChange={setCompareOpen} documentId={selectedDoc.id} previous={latestToRecipient} />}
+      {selectedDoc && linked && latestToRecipient && (
+        <LocalSubmissionComparison
+          key={`${selectedDoc.id}:${latestToRecipient.id}`}
+          open={compareOpen}
+          onOpenChange={setCompareOpen}
+          documentId={selectedDoc.id}
+          previous={latestToRecipient}
+        />
+      )}
     </section>
   );
 };

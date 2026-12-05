@@ -40,8 +40,13 @@ export function chapterSnapshotSource(
   };
   const source = schema.nodeFromJSON({
     type: "doc",
-    content: chapterTrailingContent(schema, migrateGridContent(content)).map((node, index) =>
-      visit(node, String(index), presentation?.maybeChild(index) ?? undefined),
+    content: chapterTrailingContent(schema, migrateGridContent(content)).map(
+      (node, index) =>
+        visit(
+          node,
+          String(index),
+          presentation?.maybeChild(index) ?? undefined,
+        ),
     ),
   });
   source.check();

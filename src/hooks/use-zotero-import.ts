@@ -25,14 +25,32 @@ export function useZoteroImport(
   const { selected, toggleSelect, clear, addSelected } =
     useMultiSelect<string>("zotero");
   const remote = useZoteroSearch(query, zotero, open);
-  const search = useMemo(() => createCitationSearch(items, item => ({
-    key: item.key, title: item.title, year: item.date ?? "", doi: item.doi ?? "",
-    authors: (item.creators ?? []).map(author => [author.firstName, author.lastName, author.name].filter(Boolean).join(" ")).join(" "),
-  })), [items]);
-  const visibleItems = useMemo(() => [...new Map([
-    ...search(query).map(item => [item.key, item] as const),
-    ...remote.items.map(item => [item.key, item] as const),
-  ]).values()], [search, query, remote.items]);
+  const search = useMemo(
+    () =>
+      createCitationSearch(items, (item) => ({
+        key: item.key,
+        title: item.title,
+        year: item.date ?? "",
+        doi: item.doi ?? "",
+        authors: (item.creators ?? [])
+          .map((author) =>
+            [author.firstName, author.lastName, author.name]
+              .filter(Boolean)
+              .join(" "),
+          )
+          .join(" "),
+      })),
+    [items],
+  );
+  const visibleItems = useMemo(
+    () => [
+      ...new Map([
+        ...search(query).map((item) => [item.key, item] as const),
+        ...remote.items.map((item) => [item.key, item] as const),
+      ]).values(),
+    ],
+    [search, query, remote.items],
+  );
 
   const refreshConnection = async () => {
     if (pending.current) return;
@@ -73,7 +91,11 @@ export function useZoteroImport(
     const { host, port } = zotero;
     setLoading(true);
     try {
-      const references = await useIPC("zotero").zotero.listItems(host, port, 100);
+      const references = await useIPC("zotero").zotero.listItems(
+        host,
+        port,
+        100,
+      );
       setItems(references || []);
       clear();
       if (!references?.length) {
@@ -109,7 +131,9 @@ export function useZoteroImport(
         description: t("citation.zotero.select_reference"),
       });
     }
-    const selectedItems = visibleItems.filter((item) => selected.includes(item.key));
+    const selectedItems = visibleItems.filter((item) =>
+      selected.includes(item.key),
+    );
     if (!selectedItems.length) {
       throw new ShouldNotified({
         message: "Zotero import failed",
@@ -163,7 +187,10 @@ export function useZoteroImport(
     openImport,
     items: visibleItems,
     query,
-    setQuery: (query: string) => { clear(); setQuery(query); },
+    setQuery: (query: string) => {
+      clear();
+      setQuery(query);
+    },
     searching: remote.loading,
     searchUnavailable: remote.unavailable,
     loading,

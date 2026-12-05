@@ -50,21 +50,34 @@ export const SubmissionSnapshotViewer = ({
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const profile = resolveDocumentProfile(snapshot.document);
-  const [panel, setPanel] = useState<"revisions" | "references" | null>(showRevisions ? "revisions" : null);
+  const [panel, setPanel] = useState<"revisions" | "references" | null>(
+    showRevisions ? "revisions" : null,
+  );
   useEffect(() => {
     if (showRevisions) setPanel("revisions");
   }, [showRevisions]);
   const [compareOpen, setCompareOpen] = useState(false);
-  const [source, setSource] = useState<{ node: JSONContent; chapterId: string }>();
+  const [source, setSource] = useState<{
+    node: JSONContent;
+    chapterId: string;
+  }>();
   const showSource = (anchor: RevisionAnchor) => {
     const node = resolveRevisionAnchor(snapshot, anchor);
-    if (!node) { toast.info(t("mentoring.source_stale")); return; }
+    if (!node) {
+      toast.info(t("mentoring.source_stale"));
+      return;
+    }
     setSource({ node, chapterId: anchor.chapterId });
   };
   const showUsage = (location: UsageLocation) => {
-    let nodes = snapshot.chapters.find(chapter => chapter.id === location.chapterId)?.content;
+    let nodes = snapshot.chapters.find(
+      (chapter) => chapter.id === location.chapterId,
+    )?.content;
     let node: JSONContent | undefined;
-    for (const index of location.path) { node = nodes?.[index]; nodes = node?.content; }
+    for (const index of location.path) {
+      node = nodes?.[index];
+      nodes = node?.content;
+    }
     if (node) setSource({ node, chapterId: location.chapterId });
   };
 
@@ -205,7 +218,15 @@ export const SubmissionSnapshotViewer = ({
           <LockKeyhole className="size-3" />
           {t("submission_review.read_only")}
         </Badge>
-        {snapshot.source.kind === "submission" && <Button size="sm" variant="outline" onClick={() => setCompareOpen(true)}>{t("mentoring.compare")}</Button>}
+        {snapshot.source.kind === "submission" && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setCompareOpen(true)}
+          >
+            {t("mentoring.compare")}
+          </Button>
+        )}
         <Button
           size="sm"
           variant="outline"
@@ -241,10 +262,22 @@ export const SubmissionSnapshotViewer = ({
         </Alert>
       )}
       <div className="flex flex-wrap items-center gap-3 w-full pb-2 border-b border-border/40">
-        {snapshot.source.kind === "submission" && <Button size="sm" variant={panel === "revisions" ? "secondary" : "ghost"}
-          onClick={() => setPanel(panel === "revisions" ? null : "revisions")}>{t("mentoring.revisions")}</Button>}
-        <Button size="sm" variant={panel === "references" ? "secondary" : "ghost"}
-          onClick={() => setPanel(panel === "references" ? null : "references")}>{t("citation.title")}</Button>
+        {snapshot.source.kind === "submission" && (
+          <Button
+            size="sm"
+            variant={panel === "revisions" ? "secondary" : "ghost"}
+            onClick={() => setPanel(panel === "revisions" ? null : "revisions")}
+          >
+            {t("mentoring.revisions")}
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant={panel === "references" ? "secondary" : "ghost"}
+          onClick={() => setPanel(panel === "references" ? null : "references")}
+        >
+          {t("citation.title")}
+        </Button>
         <div className="flex items-center gap-2 min-w-35 text-xs">
           <Eye className="w-4 h-4 opacity-60 shrink-0" />
           {t("submission_review.full_document")}
@@ -286,27 +319,52 @@ export const SubmissionSnapshotViewer = ({
         </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
-      <PreviewFrame
-        src={`/submission/print/${encodeURIComponent(snapshot.document.id)}?request=${frameKey}`}
-        frameKey={frameKey}
-        frameRef={frameRef}
-        zoom={zoom}
-        layoutIndicator={layoutIndicator}
-        loading={loading}
-        onRendered={() => setLoading(false)}
-        onError={() => {
-          setError(t("submission_review.errors.preview_failed"));
-          setLoading(false);
-        }}
-      />
-      {panel && <aside aria-label={t(panel === "references" ? "citation.title" : "mentoring.revisions")}
-        className="max-h-[50vh] shrink-0 overflow-y-auto rounded-xl border bg-background p-4 lg:max-h-none lg:w-96">
-        {panel === "revisions" ? <GuidanceRevisions snapshot={snapshot} onSource={showSource} onAccessDenied={onAccessDenied} />
-          : <SnapshotReferenceList snapshot={snapshot} onNavigate={showUsage} />}
-      </aside>}
+        <PreviewFrame
+          src={`/submission/print/${encodeURIComponent(snapshot.document.id)}?request=${frameKey}`}
+          frameKey={frameKey}
+          frameRef={frameRef}
+          zoom={zoom}
+          layoutIndicator={layoutIndicator}
+          loading={loading}
+          onRendered={() => setLoading(false)}
+          onError={() => {
+            setError(t("submission_review.errors.preview_failed"));
+            setLoading(false);
+          }}
+        />
+        {panel && (
+          <aside
+            aria-label={t(
+              panel === "references" ? "citation.title" : "mentoring.revisions",
+            )}
+            className="max-h-[50vh] shrink-0 overflow-y-auto rounded-xl border bg-background p-4 lg:max-h-none lg:w-96"
+          >
+            {panel === "revisions" ? (
+              <GuidanceRevisions
+                snapshot={snapshot}
+                onSource={showSource}
+                onAccessDenied={onAccessDenied}
+              />
+            ) : (
+              <SnapshotReferenceList
+                snapshot={snapshot}
+                onNavigate={showUsage}
+              />
+            )}
+          </aside>
+        )}
       </div>
-      <SubmissionComparisonDialog snapshot={snapshot} open={compareOpen} onOpenChange={setCompareOpen} />
-      <RevisionSourceDialog snapshot={snapshot} node={source?.node} chapterId={source?.chapterId} onClose={() => setSource(undefined)} />
+      <SubmissionComparisonDialog
+        snapshot={snapshot}
+        open={compareOpen}
+        onOpenChange={setCompareOpen}
+      />
+      <RevisionSourceDialog
+        snapshot={snapshot}
+        node={source?.node}
+        chapterId={source?.chapterId}
+        onClose={() => setSource(undefined)}
+      />
     </main>
   );
 };

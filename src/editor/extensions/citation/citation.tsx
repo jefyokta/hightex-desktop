@@ -23,10 +23,7 @@ type CitationItemProps = {
   onRemove?: () => void;
 };
 
-const CitationItem = ({
-  cite,
-  onRemove,
-}: CitationItemProps) => {
+const CitationItem = ({ cite, onRemove }: CitationItemProps) => {
   const utils = new CiteUtils(cite.bib).setId(cite.key);
 
   return (
@@ -56,7 +53,6 @@ const CitationItem = ({
           <X size={15} />
         </button>
       )}
-
     </div>
   );
 };
@@ -138,7 +134,6 @@ export const Citation: React.FC<NodeViewProps> = ({
     });
   };
 
-
   return (
     <NodeViewWrapper as="span">
       <Popover
@@ -200,7 +195,16 @@ export const Citation: React.FC<NodeViewProps> = ({
               </div>
 
               <div className="p-3">
-                {open && <ReferencePicker autoFocus query={search} onQueryChange={setSearch} zotero={config?.zotero} selectedKeys={citeIds} onChoose={addCitation} />}
+                {open && (
+                  <ReferencePicker
+                    autoFocus
+                    query={search}
+                    onQueryChange={setSearch}
+                    zotero={config?.zotero}
+                    selectedKeys={citeIds}
+                    onChoose={addCitation}
+                  />
+                )}
               </div>
             </>
           ) : (

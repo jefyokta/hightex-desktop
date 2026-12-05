@@ -32,9 +32,9 @@
 }
 @media (max-width: 480px) {
   .pagination-controls {
-  padding: 10px;
-}
+    padding: 10px;
+  }
   .pagination-mode-summary {
-  min-width: 160px;
-}
+    min-width: 160px;
+  }
 }

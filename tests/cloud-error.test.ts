@@ -63,16 +63,25 @@ test("cloud diagnostic references survive IPC in both languages without exposing
   for (const language of ["id", "en"] as const) {
     setCurrentLanguage(language);
     const main = new MainCloudError("http_500", { errorId: id });
-    const ipc = reconstructMainError(new Error(`Error invoking remote method: ${main.message}`), () => new CloudError());
+    const ipc = reconstructMainError(
+      new Error(`Error invoking remote method: ${main.message}`),
+      () => new CloudError(),
+    );
     expect(ipc).toBeInstanceOf(CloudError);
     expect((ipc as CloudError).errorId).toBe(id);
-    expect((ipc as CloudError).description).toBe(`${t("cloud.errors.request_failed")} ${t("cloud.error_reference", { id })}`);
+    expect((ipc as CloudError).description).toBe(
+      `${t("cloud.errors.request_failed")} ${t("cloud.error_reference", { id })}`,
+    );
     const converted = CloudError.from(main);
     expect(converted.errorId).toBe(id);
     expect(converted.code).toBe("http_500");
-    const unsafe = new MainCloudError("http_500", { errorId: "PRIVATE SQL token=secret" });
+    const unsafe = new MainCloudError("http_500", {
+      errorId: "PRIVATE SQL token=secret",
+    });
     expect(unsafe.errorId).toBeUndefined();
     expect(unsafe.message).not.toContain("PRIVATE");
-    expect(CloudError.from(unsafe).description).toBe(t("cloud.errors.request_failed"));
+    expect(CloudError.from(unsafe).description).toBe(
+      t("cloud.errors.request_failed"),
+    );
   }
 });

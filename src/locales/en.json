@@ -5,7 +5,15 @@
     "section_empty": "The configured section “{title}” has no written content.",
     "pending_revision": "Revision work remains on submission #{submission}",
     "revisions_unknown": "Submission revisions could not be checked. Open revision requests to confirm the remaining work.",
-    "resource": { "image": "The image is unavailable in this version.", "citation": "The citation source is missing or unreadable.", "reference": "The reference target was not found.", "variable": "The variable value is unavailable.", "math": "The formula could not be rendered.", "link": "The link is invalid or its destination within the document was not found.", "font": "A font for this section could not be loaded." },
+    "resource": {
+      "image": "The image is unavailable in this version.",
+      "citation": "The citation source is missing or unreadable.",
+      "reference": "The reference target was not found.",
+      "variable": "The variable value is unavailable.",
+      "math": "The formula could not be rendered.",
+      "link": "The link is invalid or its destination within the document was not found.",
+      "font": "A font for this section could not be loaded."
+    },
     "action": "Check document",
     "idle": "Document content has not been checked.",
     "scanning": "Checking the saved version…",
@@ -16,7 +24,12 @@
     "cancelled": "The check was cancelled.",
     "details": "View findings",
     "open_editor": "Open editor to fix",
-    "problem": { "title": "The document title is missing.", "name": "The author name is missing.", "nim": "The student number is missing.", "content": "The document has no content." }
+    "problem": {
+      "title": "The document title is missing.",
+      "name": "The author name is missing.",
+      "nim": "The student number is missing.",
+      "content": "The document has no content."
+    }
   },
   "usage": {
     "count": "Occurrences: {count}",

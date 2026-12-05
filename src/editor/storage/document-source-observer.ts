@@ -46,43 +46,47 @@ export function observeDocumentSources(
     }
   };
   const images = new DocumentImageObserver(
-    db.images, ids, changed, failed, options.compareContent !== false,
+    db.images,
+    ids,
+    changed,
+    failed,
+    options.compareContent !== false,
   );
   const subscription = liveQuery(() =>
     db.transaction(
       "r",
-      [
-        db.documents,
-        db.chapters,
-        db.cite,
-        db.aliases,
-        db.documentVariables,
-      ],
+      [db.documents, db.chapters, db.cite, db.aliases, db.documentVariables],
       async () => {
         const chapters = await db.chapters
           .where("id")
           .startsWithAnyOf(ids.map((id) => `${id}.`))
           .toArray();
         const assets = contentAssets(chapters);
-        const [documents, references, aliases, variables] =
-          await Promise.all([
-            db.documents.bulkGet(ids),
-            db.cite
-              .filter(
-                (row) =>
-                  !row.documentId ||
-                  ids.includes(row.documentId) ||
-                  assets.references.has(row.key),
-              )
-              .toArray(),
-            db.aliases.where("documentId").anyOf(ids).toArray(),
-            db.documentVariables
-              .where("documentId")
-              .anyOf(ids)
-              .filter((row) => !isStaticVar(row.name))
-              .toArray(),
-          ]);
-        return { documents, chapters, references, aliases, variables, imageIds: assets.images };
+        const [documents, references, aliases, variables] = await Promise.all([
+          db.documents.bulkGet(ids),
+          db.cite
+            .filter(
+              (row) =>
+                !row.documentId ||
+                ids.includes(row.documentId) ||
+                assets.references.has(row.key),
+            )
+            .toArray(),
+          db.aliases.where("documentId").anyOf(ids).toArray(),
+          db.documentVariables
+            .where("documentId")
+            .anyOf(ids)
+            .filter((row) => !isStaticVar(row.name))
+            .toArray(),
+        ]);
+        return {
+          documents,
+          chapters,
+          references,
+          aliases,
+          variables,
+          imageIds: assets.images,
+        };
       },
     ),
   ).subscribe({
@@ -102,18 +106,18 @@ export function observeDocumentSources(
           }
           const buffer = options.chapterBuffer;
           const documents = options.ignoreFileMetadata
-            ? snapshot.documents.map(document => {
+            ? snapshot.documents.map((document) => {
                 if (!document) return document;
                 const { updatedAt: _, file: __, ...content } = document;
                 return content;
               })
             : buffer
-            ? snapshot.documents.map((document) => {
-                if (!document) return document;
-                const { updatedAt: _, ...content } = document;
-                return content;
-              })
-            : snapshot.documents;
+              ? snapshot.documents.map((document) => {
+                  if (!document) return document;
+                  const { updatedAt: _, ...content } = document;
+                  return content;
+                })
+              : snapshot.documents;
           // Layout needs change detection, not a canonical archive digest. Native
           // JSON comparison avoids sorting every nested authored attribute on
           // each save; different key order can only cause a safe invalidation.
@@ -146,7 +150,8 @@ export function observeDocumentSources(
   });
   const offProfile = useIPC("profile").profile?.onChange?.(changed);
   const offSession = useIPC("session").session?.onChange?.(changed);
-  const offCategories = useIPC("hightex").hightex?.onCategoriesChanged?.(changed);
+  const offCategories =
+    useIPC("hightex").hightex?.onCategoriesChanged?.(changed);
   const stop = () => {
     if (stopped) return;
     stopped = true;

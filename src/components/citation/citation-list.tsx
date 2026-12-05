@@ -38,24 +38,38 @@ export const CitationList = memo(function CitationList({
 }: Omit<CitationRowProps, "cite" | "onCopy"> & { cites: CiteUtils[] }) {
   useAppLanguage();
   return (
-    <CitationPages citations={cites}>{page => (
-    <div className="space-y-3 pb-4">
-      {page.map((cite) => (
-        <div
-          data-tour="reference-library"
-          data-citation-key={cite.getId()}
-          key={cite.getId()}
-          className="rounded-xl border bg-card transition-colors hover:border-primary/25"
-        >
-          <CitationRow cite={cite} onDelete={onDelete} onCopy={copyCitation} usage={usage} onSave={onSave} />
+    <CitationPages citations={cites}>
+      {(page) => (
+        <div className="space-y-3 pb-4">
+          {page.map((cite) => (
+            <div
+              data-tour="reference-library"
+              data-citation-key={cite.getId()}
+              key={cite.getId()}
+              className="rounded-xl border bg-card transition-colors hover:border-primary/25"
+            >
+              <CitationRow
+                cite={cite}
+                onDelete={onDelete}
+                onCopy={copyCitation}
+                usage={usage}
+                onSave={onSave}
+              />
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
-    )}</CitationPages>
+      )}
+    </CitationPages>
   );
 });
 
-const CitationRow = ({ cite, onDelete, onCopy, usage, onSave }: CitationRowProps) => {
+const CitationRow = ({
+  cite,
+  onDelete,
+  onCopy,
+  usage,
+  onSave,
+}: CitationRowProps) => {
   const citation = useMemo(() => cite.toCite(), [cite]);
   const details = useMemo(() => referenceDetails(cite), [cite]);
 
@@ -65,10 +79,17 @@ const CitationRow = ({ cite, onDelete, onCopy, usage, onSave }: CitationRowProps
         <div className="mb-2 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
           <BookOpen aria-hidden="true" className="size-3.5" />
           {details.year && <span className="font-medium">{details.year}</span>}
-          {details.type && <span className="rounded-md bg-muted px-1.5 py-0.5"><ReferenceType type={details.type} /></span>}
+          {details.type && (
+            <span className="rounded-md bg-muted px-1.5 py-0.5">
+              <ReferenceType type={details.type} />
+            </span>
+          )}
         </div>
         <ReferenceViewer citation={cite} usage={usage} onSave={onSave}>
-          <button type="button" className="block rounded-sm text-left text-sm font-semibold leading-relaxed hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]">
+          <button
+            type="button"
+            className="block rounded-sm text-left text-sm font-semibold leading-relaxed hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]"
+          >
             {details.title || t("editor.expandable.citation.untitled")}
           </button>
         </ReferenceViewer>
@@ -76,11 +97,24 @@ const CitationRow = ({ cite, onDelete, onCopy, usage, onSave }: CitationRowProps
           <div className="text-xs leading-relaxed text-muted-foreground">
             {cite.toCiteA()}
           </div>
-          {details.publication && <p className="mt-1 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{details.publication}</p>}
+          {details.publication && (
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+              {details.publication}
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             <ReferenceViewer citation={cite} usage={usage} onSave={onSave} />
-            {details.doi && <ReferenceSourceLink href={details.doi.url}>DOI <span className="max-w-56 truncate">{details.doi.label}</span></ReferenceSourceLink>}
-            {details.sourceLink && <ReferenceSourceLink href={details.sourceLink}>{t("citation.viewer.sources")}</ReferenceSourceLink>}
+            {details.doi && (
+              <ReferenceSourceLink href={details.doi.url}>
+                DOI{" "}
+                <span className="max-w-56 truncate">{details.doi.label}</span>
+              </ReferenceSourceLink>
+            )}
+            {details.sourceLink && (
+              <ReferenceSourceLink href={details.sourceLink}>
+                {t("citation.viewer.sources")}
+              </ReferenceSourceLink>
+            )}
           </div>
           <CitationUsage referenceKey={cite.getId()} usage={usage} />
         </div>
@@ -90,7 +124,8 @@ const CitationRow = ({ cite, onDelete, onCopy, usage, onSave }: CitationRowProps
         <Button
           type="button"
           onClick={() => onCopy(citation)}
-          variant="ghost" size="icon-sm"
+          variant="ghost"
+          size="icon-sm"
           aria-label={t("citation.copy")}
           title={t("citation.copy")}
         >
@@ -100,7 +135,9 @@ const CitationRow = ({ cite, onDelete, onCopy, usage, onSave }: CitationRowProps
         <Button
           type="button"
           onClick={() => onDelete(cite.getId())}
-          variant="ghost" size="icon-sm" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          variant="ghost"
+          size="icon-sm"
+          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
           aria-label={t("citation.delete")}
           title={t("citation.delete")}
         >

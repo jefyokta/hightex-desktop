@@ -2,7 +2,13 @@ import { AlertCircle, Link2, LoaderCircle, UploadCloud } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { CloudCommit } from "@/cloud/documents";
 import type { RemoteDocumentTask } from "@/hooks/use-remote-documents";
@@ -28,9 +34,21 @@ interface Props {
 }
 
 export function CloudUploadForm({
-  documents, selectedId, selectedDocument, current, isLinked, isIntern,
-  cloudAhead, loaded, busy, task, pushHint, commitMessage,
-  onSelectDocument, onCommitMessageChange, onPush,
+  documents,
+  selectedId,
+  selectedDocument,
+  current,
+  isLinked,
+  isIntern,
+  cloudAhead,
+  loaded,
+  busy,
+  task,
+  pushHint,
+  commitMessage,
+  onSelectDocument,
+  onCommitMessageChange,
+  onPush,
 }: Props) {
   return (
     <section className="rounded-2xl bg-neutral-50 p-5 dark:bg-neutral-900">
@@ -160,9 +178,7 @@ export function CloudUploadForm({
           </p>
           <Button
             onClick={() => onPush(false)}
-            disabled={
-              Boolean(pushHint)
-            }
+            disabled={Boolean(pushHint)}
             className="ml-auto w-full sm:w-auto"
             aria-describedby="cloud-push-readiness"
             title={pushHint || t("remote.save_local_to_cloud")}

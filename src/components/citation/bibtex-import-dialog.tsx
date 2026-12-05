@@ -101,7 +101,11 @@ export const BibtexImportDialog = ({ form }: Props) => {
             {t("common.cancel")}
           </Button>
 
-          <Button onClick={form.submit} disabled={form.importing || !bibText.trim()} aria-busy={form.importing}>
+          <Button
+            onClick={form.submit}
+            disabled={form.importing || !bibText.trim()}
+            aria-busy={form.importing}
+          >
             {t("citation.import")}
           </Button>
         </DialogFooter>

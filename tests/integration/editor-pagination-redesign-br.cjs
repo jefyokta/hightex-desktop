@@ -1,9 +1,14 @@
-const fs = require('node:fs');
-const path = require('node:path');
-const assert = require('node:assert/strict');
-const { measureContent, compareContent } = require('./editor-pdf-geometry.cjs');
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const { measureContent, compareContent } = require("./editor-pdf-geometry.cjs");
 
-exports.recordHardBreakFragments = async ({ execute, until, editorPDFTest, artifacts }) => {
+exports.recordHardBreakFragments = async ({
+  execute,
+  until,
+  editorPDFTest,
+  artifacts,
+}) => {
   await execute(`
     setPages(false);
     const text=value=>({type:'text',text:value}),br=()=>({type:'hardBreak'});
@@ -19,27 +24,54 @@ exports.recordHardBreakFragments = async ({ execute, until, editorPDFTest, artif
     await prepareComparison(input);editor.commands.setContent(input);await waitSaved();await prepareComparison(editor.getJSON());
     setPages(true);await document.fonts.ready;
   `);
-  await until('layoutReady()&&!layout().error');
-  const report = await recordCurrentFragments({ execute, editorPDFTest, artifacts }, 'hard-break-fragments', ['internal BR before long wrapped continuation across pages', 'nested list', 'leading BR', 'consecutive BR', 'trailing BR', 'short unsplit control', 'following paragraph']);
-  const baseline=await execute('return {source:editor.getJSON(),cuts:layout().breaks}');
-  const cut=baseline.cuts.find(cut=>cut.kind==='line');
-  assert(cut, 'The BR fixture must have a measured paragraph cut');
-  report.boundaryCases=[];
-  for(const offset of [-1,0,1]) {
-    const position=cut.from+offset;
+  await until("layoutReady()&&!layout().error");
+  const report = await recordCurrentFragments(
+    { execute, editorPDFTest, artifacts },
+    "hard-break-fragments",
+    [
+      "internal BR before long wrapped continuation across pages",
+      "nested list",
+      "leading BR",
+      "consecutive BR",
+      "trailing BR",
+      "short unsplit control",
+      "following paragraph",
+    ],
+  );
+  const baseline = await execute(
+    "return {source:editor.getJSON(),cuts:layout().breaks}",
+  );
+  const cut = baseline.cuts.find((cut) => cut.kind === "line");
+  assert(cut, "The BR fixture must have a measured paragraph cut");
+  report.boundaryCases = [];
+  for (const offset of [-1, 0, 1]) {
+    const position = cut.from + offset;
     await execute(`
       setPages(false);editor.commands.setContent(${JSON.stringify(baseline.source)});
       editor.commands.insertContentAt(${position},{type:'hardBreak'});
       await waitSaved();await prepareComparison(editor.getJSON());setPages(true);
     `);
-    await until('layoutReady()&&!layout().error');
-    const result=await recordCurrentFragments({execute,editorPDFTest,artifacts},'hard-break-cut-'+(offset<0?'before':offset>0?'after':'at'),['authored BR '+offset+' from measured page cut']);
-    report.boundaryCases.push({originalCut:cut.from,insertedAt:position,offset,...result});
+    await until("layoutReady()&&!layout().error");
+    const result = await recordCurrentFragments(
+      { execute, editorPDFTest, artifacts },
+      "hard-break-cut-" + (offset < 0 ? "before" : offset > 0 ? "after" : "at"),
+      ["authored BR " + offset + " from measured page cut"],
+    );
+    report.boundaryCases.push({
+      originalCut: cut.from,
+      insertedAt: position,
+      offset,
+      ...result,
+    });
   }
   return report;
 };
 
-async function recordCurrentFragments({ execute, editorPDFTest, artifacts }, name, cases) {
+async function recordCurrentFragments(
+  { execute, editorPDFTest, artifacts },
+  name,
+  cases,
+) {
   const before = await execute(`return {
     source:editor.getJSON(),stored:await db.chapters.get('fixture.1'),selection:editor.state.selection.toJSON(),history:historyDepth(),
     plan:layout(),geometry:paginationGeometry(),
@@ -47,8 +79,10 @@ async function recordCurrentFragments({ execute, editorPDFTest, artifacts }, nam
   }`);
   const report = { cases, pages: before.plan.pages };
   let printed;
-  editorPDFTest.inspectPrint(async win => {
-    printed = await win.webContents.executeJavaScript(`(${measureContent.toString()})(Array.from(document.querySelectorAll('.editor-page-fragment'),(paper,index)=>({root:paper.querySelector('.tiptap'),paper,page:index+1})))`);
+  editorPDFTest.inspectPrint(async (win) => {
+    printed = await win.webContents.executeJavaScript(
+      `(${measureContent.toString()})(Array.from(document.querySelectorAll('.editor-page-fragment'),(paper,index)=>({root:paper.querySelector('.tiptap'),paper,page:index+1})))`,
+    );
   });
   try {
     const captured = await execute(`
@@ -58,16 +92,41 @@ async function recordCurrentFragments({ execute, editorPDFTest, artifacts }, nam
     `);
     report.capture = captured;
     if (captured.ok) {
-      fs.writeFileSync(path.join(artifacts, name + '.html'), await execute('return redesignBRSnapshot.html'));
-      await execute('await window.editorPDFExperimental.export(redesignBRSnapshot,crypto.randomUUID())');
-      fs.copyFileSync(editorPDFTest.outputs.at(-1), path.join(artifacts, name + '.pdf'));
-      try { report.visual = { equivalent: true, ...compareContent(before.live, printed, 0.75) }; }
-      catch(error) { report.visual = { equivalent: false, message: error.message }; }
+      fs.writeFileSync(
+        path.join(artifacts, name + ".html"),
+        await execute("return redesignBRSnapshot.html"),
+      );
+      await execute(
+        "await window.editorPDFExperimental.export(redesignBRSnapshot,crypto.randomUUID())",
+      );
+      fs.copyFileSync(
+        editorPDFTest.outputs.at(-1),
+        path.join(artifacts, name + ".pdf"),
+      );
+      try {
+        report.visual = {
+          equivalent: true,
+          ...compareContent(before.live, printed, 0.75),
+        };
+      } catch (error) {
+        report.visual = { equivalent: false, message: error.message };
+      }
     }
-    const after = await execute('return {source:editor.getJSON(),stored:await db.chapters.get("fixture.1"),selection:editor.state.selection.toJSON(),history:historyDepth()}');
-    report.sourceUnchanged = ['source', 'stored', 'selection', 'history'].every(key => JSON.stringify(before[key]) === JSON.stringify(after[key]));
-    fs.writeFileSync(path.join(artifacts, name + '.json'), JSON.stringify({ report, before, printed }, null, 2));
-    assert.equal(report.sourceUnchanged, true, 'BR capture changed source, selection, history or storage');
+    const after = await execute(
+      'return {source:editor.getJSON(),stored:await db.chapters.get("fixture.1"),selection:editor.state.selection.toJSON(),history:historyDepth()}',
+    );
+    report.sourceUnchanged = ["source", "stored", "selection", "history"].every(
+      (key) => JSON.stringify(before[key]) === JSON.stringify(after[key]),
+    );
+    fs.writeFileSync(
+      path.join(artifacts, name + ".json"),
+      JSON.stringify({ report, before, printed }, null, 2),
+    );
+    assert.equal(
+      report.sourceUnchanged,
+      true,
+      "BR capture changed source, selection, history or storage",
+    );
     return report;
   } finally {
     editorPDFTest.inspectPrint(undefined);

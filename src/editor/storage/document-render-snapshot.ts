@@ -1,6 +1,9 @@
 import { readDocumentSnapshot } from "./document-snapshot";
 import { abortable } from "@/utils/abortable";
-import { getWorkspaceAuthorProfile, resolveAuthorProfile } from "@/utils/document-profile";
+import {
+  getWorkspaceAuthorProfile,
+  resolveAuthorProfile,
+} from "@/utils/document-profile";
 
 /** Freeze stored content with the same workspace author shown by the editing application. */
 export async function readDocumentRenderSnapshot(

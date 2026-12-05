@@ -8,7 +8,10 @@ import { Manager } from "@/editor/manager";
 import { Exporter } from "@/utils/htx/exporter";
 import { t } from "@/utils/lang";
 
-export function useDocumentRecoveries(sourceDocumentId?: string, enabled = true) {
+export function useDocumentRecoveries(
+  sourceDocumentId?: string,
+  enabled = true,
+) {
   const [documents, setDocuments] = useState<RecoveryDocument[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string>();
@@ -16,17 +19,23 @@ export function useDocumentRecoveries(sourceDocumentId?: string, enabled = true)
 
   useEffect(() => {
     if (!enabled) return;
-    const subscription = liveQuery(() => documentRecoveries.list(sourceDocumentId)).subscribe({
-      next: documents => {
+    const subscription = liveQuery(() =>
+      documentRecoveries.list(sourceDocumentId),
+    ).subscribe({
+      next: (documents) => {
         setDocuments(documents);
         setError("");
       },
-      error: error => setError(error instanceof Error ? error.message : String(error)),
+      error: (error) =>
+        setError(error instanceof Error ? error.message : String(error)),
     });
     return () => subscription.unsubscribe();
   }, [sourceDocumentId, enabled]);
 
-  const run = async (id: string, action: () => Promise<unknown>): Promise<boolean> => {
+  const run = async (
+    id: string,
+    action: () => Promise<unknown>,
+  ): Promise<boolean> => {
     if (pending.current) return false;
     pending.current = true;
     setBusy(id);
@@ -46,11 +55,13 @@ export function useDocumentRecoveries(sourceDocumentId?: string, enabled = true)
 
   const open = (id: string) => run(id, () => useIPC("editor").editor.open(id));
   const remove = (id: string) => run(id, () => Manager.deleteDocument(id));
-  const saveCopy = (id: string) => run(id, async () => {
-    if (await useIPC("editor").editor.has(id)) await useIPC("editor").editor.flush(id);
-    const result = await new Exporter(id).export({ showDialog: true });
-    if (!result.canceled) toast.success(t("recovery.exported"));
-  });
+  const saveCopy = (id: string) =>
+    run(id, async () => {
+      if (await useIPC("editor").editor.has(id))
+        await useIPC("editor").editor.flush(id);
+      const result = await new Exporter(id).export({ showDialog: true });
+      if (!result.canceled) toast.success(t("recovery.exported"));
+    });
 
   return { documents, error, busy, open, remove, saveCopy };
 }

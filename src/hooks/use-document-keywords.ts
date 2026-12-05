@@ -6,15 +6,20 @@ import { Manager } from "@/editor/manager";
 export type KeywordLanguage = keyof Keywords;
 
 /** Patch only one language against the latest metadata, leaving other edits intact. */
-export function useDocumentKeywords(documentId: string, language: KeywordLanguage) {
+export function useDocumentKeywords(
+  documentId: string,
+  language: KeywordLanguage,
+) {
   const [keywords, setKeywords] = useState<string[]>();
   const [error, setError] = useState("");
   useEffect(() => {
     setKeywords(undefined);
     setError("");
-    const subscription = liveQuery(() => HighTexDB.getInstance().documents.get(documentId)).subscribe({
-      next: document => setKeywords(document?.keywords[language]),
-      error: cause => setError(String(cause)),
+    const subscription = liveQuery(() =>
+      HighTexDB.getInstance().documents.get(documentId),
+    ).subscribe({
+      next: (document) => setKeywords(document?.keywords[language]),
+      error: (cause) => setError(String(cause)),
     });
     return () => subscription.unsubscribe();
   }, [documentId, language]);
@@ -24,7 +29,11 @@ export function useDocumentKeywords(documentId: string, language: KeywordLanguag
     const updated = await db.transaction("rw", db.documents, async () => {
       const current = await db.documents.get(documentId);
       if (!current) throw Error("Document is unavailable");
-      const next = { ...current, keywords: { ...current.keywords, [language]: values }, updatedAt: new Date() };
+      const next = {
+        ...current,
+        keywords: { ...current.keywords, [language]: values },
+        updatedAt: new Date(),
+      };
       await db.documents.put(next);
       return next;
     });

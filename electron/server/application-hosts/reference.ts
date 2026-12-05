@@ -10,14 +10,27 @@ export class ReferenceRouter extends Router {
       return new Response("HighTex connector ready.");
     }
     let reference;
-    try { reference = parseExternalReferenceLink(url); }
-    catch (error) { return new Response(error instanceof Error ? error.message : "Invalid external reference", { status: 400 }); }
+    try {
+      reference = parseExternalReferenceLink(url);
+    } catch (error) {
+      return new Response(
+        error instanceof Error ? error.message : "Invalid external reference",
+        { status: 400 },
+      );
+    }
     try {
       await Application.instance.openExternalReference(reference);
-      return new Response("Review the reference in HighTex before saving it.", { status: 202 });
+      return new Response("Review the reference in HighTex before saving it.", {
+        status: 202,
+      });
     } catch (error) {
       LoggerService.write(error, "reference:open");
-      return new Response(error instanceof Error ? error.message : "Could not open the external reference", { status: 500 });
+      return new Response(
+        error instanceof Error
+          ? error.message
+          : "Could not open the external reference",
+        { status: 500 },
+      );
     }
   }
 }

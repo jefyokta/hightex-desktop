@@ -20,26 +20,43 @@ export function legacyAbstractComposition(input: {
   const FrontPages = StaticPages.create(input.category.variant ?? "thesis");
   const root = document.createElement("div");
   root.innerHTML = renderToStaticMarkup(
-    <PrintableContextProvider value={{
-      document: context,
-      profile: resolveDocumentProfile(input.document),
-      ready: true,
-      pageMode: "full",
-      inFrame: false,
-    }}>
+    <PrintableContextProvider
+      value={{
+        document: context,
+        profile: resolveDocumentProfile(input.document),
+        ready: true,
+        pageMode: "full",
+        inFrame: false,
+      }}
+    >
       <FrontPages />
     </PrintableContextProvider>,
   );
-  const references: { chapter: string; section: HTMLElement; body: HTMLElement }[] = [];
+  const references: {
+    chapter: string;
+    section: HTMLElement;
+    body: HTMLElement;
+  }[] = [];
   for (const { target } of [new AbstractIDBuilder(), new AbstractENBuilder()]) {
     const body = root.querySelector<HTMLElement>(target.selector);
-    const chapter = context.chapters.find(chapter => chapter.getChapter() === target.chapterId);
+    const chapter = context.chapters.find(
+      (chapter) => chapter.getChapter() === target.chapterId,
+    );
     if (!body || !chapter) continue;
-    const stored = input.model.chapters.find(chapter => chapter.id === target.chapterId);
+    const stored = input.model.chapters.find(
+      (chapter) => chapter.id === target.chapterId,
+    );
     const source = chapter.sourceContent(stored?.content);
-    const nodes = source[0]?.type === "heading" && source[0].attrs?.level === 1 ? source.slice(1) : source;
+    const nodes =
+      source[0]?.type === "heading" && source[0].attrs?.level === 1
+        ? source.slice(1)
+        : source;
     createLegacyDocumentParser().render(nodes as NodeI[], body);
-    references.push({ chapter: target.chapterId, body, section: body.closest("section")! });
+    references.push({
+      chapter: target.chapterId,
+      body,
+      section: body.closest("section")!,
+    });
   }
   return references;
 }

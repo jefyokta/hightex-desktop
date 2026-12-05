@@ -281,15 +281,29 @@ export const installDraft = async (
       expected
     )
       throw new CloudError("local_changed");
-    const references = await new ReferenceRepository(db).importDocument(id, prepared.references);
+    const references = await new ReferenceRepository(db).importDocument(
+      id,
+      prepared.references,
+    );
     const rewrite = (node: JSONContent): JSONContent => ({
       ...node,
-      ...(node.type === "cite" && typeof node.attrs?.cite === "string" ? {
-        attrs: { ...node.attrs, cite: node.attrs.cite.split("|").map(key => references.keys.get(key) ?? key).join("|") },
-      } : {}),
+      ...(node.type === "cite" && typeof node.attrs?.cite === "string"
+        ? {
+            attrs: {
+              ...node.attrs,
+              cite: node.attrs.cite
+                .split("|")
+                .map((key) => references.keys.get(key) ?? key)
+                .join("|"),
+            },
+          }
+        : {}),
       ...(node.content ? { content: node.content.map(rewrite) } : {}),
     });
-    prepared.state.chapters = prepared.state.chapters.map(chapter => ({ ...chapter, content: chapter.content.map(rewrite) }));
+    prepared.state.chapters = prepared.state.chapters.map((chapter) => ({
+      ...chapter,
+      content: chapter.content.map(rewrite),
+    }));
     prepared.references = references.records;
     await replace(db, id, prepared.state);
   });

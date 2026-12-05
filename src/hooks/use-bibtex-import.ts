@@ -3,7 +3,9 @@ import { bibToObject } from "bibtex.js";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { toast } from "sonner";
 
-export function useBibtexImport(importBibtex: (content: string) => Promise<number>) {
+export function useBibtexImport(
+  importBibtex: (content: string) => Promise<number>,
+) {
   const [open, setOpen] = useState(false);
   const [bibText, setBibText] = useState("");
   const [doiLink, setDoiLink] = useState("");

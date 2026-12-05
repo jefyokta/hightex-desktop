@@ -8,17 +8,19 @@ export class DefaultNodeAction extends NodeAction {
   protected readonly nodeType = null;
 
   public items({ editor, target }: ContextMenuContext): NodeActionItem[] {
-    return [{
-      key: "delete-node",
-      label: t("editor.context_menu.delete"),
-      icon: <Trash2 className="size-4" />,
-      danger: true,
-      onClick: () => {
-        const { selection } = editor.state;
-        if (selection instanceof TextSelection && !selection.empty)
-          editor.commands.deleteSelection();
-        else target.delete(editor);
+    return [
+      {
+        key: "delete-node",
+        label: t("editor.context_menu.delete"),
+        icon: <Trash2 className="size-4" />,
+        danger: true,
+        onClick: () => {
+          const { selection } = editor.state;
+          if (selection instanceof TextSelection && !selection.empty)
+            editor.commands.deleteSelection();
+          else target.delete(editor);
+        },
       },
-    }];
+    ];
   }
 }

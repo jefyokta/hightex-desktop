@@ -109,29 +109,61 @@ const chapterSchema = new Schema({
       attrs: { id: { default: null }, level: { default: 1 } },
     },
     figure: { group: "block", atom: true, attrs: { id: { default: null } } },
-    list: { group: "block", content: "paragraph+", attrs: { id: { default: null } } },
+    list: {
+      group: "block",
+      content: "paragraph+",
+      attrs: { id: { default: null } },
+    },
     text: {},
   },
 });
 
 test("snapshot trailing content matches a heading-only editor without changing stored input", () => {
-  const input = [{ type: "heading", attrs: { id: "title" }, content: [{ type: "text", text: "Empty chapter" }] }];
+  const input = [
+    {
+      type: "heading",
+      attrs: { id: "title" },
+      content: [{ type: "text", text: "Empty chapter" }],
+    },
+  ];
   const before = JSON.stringify(input);
   const source = chapterSnapshotSource(chapterSchema, input, "chapter.2");
   expect(source.childCount).toBe(2);
   expect(source.lastChild?.type.name).toBe("paragraph");
   expect(source.lastChild?.attrs.id).toBe("snapshot-chapter.2-1");
   expect(source.firstChild?.attrs.id).toBe("title");
-  expect(source.eq(chapterSnapshotSource(chapterSchema, source.toJSON().content, "chapter.2"))).toBe(true);
+  expect(
+    source.eq(
+      chapterSnapshotSource(
+        chapterSchema,
+        source.toJSON().content,
+        "chapter.2",
+      ),
+    ),
+  ).toBe(true);
   expect(JSON.stringify(input)).toBe(before);
   const presented = chapterSchema.node("doc", null, [
-    source.firstChild!, chapterSchema.node("paragraph", { id: "live-trailing" }),
+    source.firstChild!,
+    chapterSchema.node("paragraph", { id: "live-trailing" }),
   ]);
-  expect(chapterSnapshotSource(chapterSchema, input, "chapter.2", presented).eq(presented)).toBe(true);
+  expect(
+    chapterSnapshotSource(chapterSchema, input, "chapter.2", presented).eq(
+      presented,
+    ),
+  ).toBe(true);
   const changed = chapterSchema.node("doc", null, [
-    source.firstChild!, chapterSchema.node("paragraph", { id: "live-trailing" }, chapterSchema.text("Unsaved change")),
+    source.firstChild!,
+    chapterSchema.node(
+      "paragraph",
+      { id: "live-trailing" },
+      chapterSchema.text("Unsaved change"),
+    ),
   ]);
-  expect(chapterSnapshotSource(chapterSchema, input, "chapter.2", changed).eq(changed)).toBe(false);
+  expect(
+    chapterSnapshotSource(chapterSchema, input, "chapter.2", changed).eq(
+      changed,
+    ),
+  ).toBe(false);
 });
 
 test("snapshot trailing normalization preserves every authored blank and final block", () => {
@@ -146,7 +178,11 @@ test("snapshot trailing normalization preserves every authored blank and final b
   expect(source.child(2).attrs.id).toBe("blank-two");
   for (const final of [
     { type: "figure", attrs: { id: "last-figure" } },
-    { type: "list", attrs: { id: "last-list" }, content: [{ type: "paragraph", attrs: { id: "list-item" } }] },
+    {
+      type: "list",
+      attrs: { id: "last-list" },
+      content: [{ type: "paragraph", attrs: { id: "list-item" } }],
+    },
   ]) {
     const input = [blanks[0], final];
     const before = JSON.stringify(input);

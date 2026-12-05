@@ -5,8 +5,21 @@ import copyrightNotice from "../../../COPYRIGHT?raw";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { executeInteractively } from "@/utils/execute-interactively";
 import { t } from "@/utils/lang";
 import { UpdaterSettings } from "./updater-settings";
@@ -14,7 +27,9 @@ import { UpdaterSettings } from "./updater-settings";
 export function AppInfoSection() {
   const [licenseOpen, setLicenseOpen] = useState(false);
   const [version, setVersion] = useState<string | null>(null);
-  useEffect(() => { void useIPC("hightex").hightex.version().then(setVersion); }, []);
+  useEffect(() => {
+    void useIPC("hightex").hightex.version().then(setVersion);
+  }, []);
 
   return (
     <Card>

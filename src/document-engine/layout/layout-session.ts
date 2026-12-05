@@ -71,9 +71,7 @@ export class SectionLayoutSession {
 
   publish(job: SectionLayoutJob, result: SectionLayoutResult) {
     job.signal.throwIfAborted();
-    if (
-      this.active?.job !== job
-    )
+    if (this.active?.job !== job)
       throw new DOMException(
         "Stale section layout cannot be published",
         "AbortError",

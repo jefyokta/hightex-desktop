@@ -1,8 +1,8 @@
 // Shared native input measurements for normal chapters and the stress fixture.
-const assert = require('node:assert/strict');
-const { app } = require('electron');
+const assert = require("node:assert/strict");
+const { app } = require("electron");
 
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function stats(values) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -14,7 +14,7 @@ function stats(values) {
   };
 }
 
-async function installInputMetrics(execute, chapterId = 'fixture.1') {
+async function installInputMetrics(execute, chapterId = "fixture.1") {
   await execute(`
     if(${Boolean(process.env.HIGHTEX_LAYOUT_PROFILE)}&&!window.layoutProfileInstalled){
       window.layoutProfileInstalled=true;window.layoutProfile={phases:[],flow:{hit:0,miss:0}};
@@ -66,37 +66,66 @@ async function installInputMetrics(execute, chapterId = 'fixture.1') {
 }
 
 function sampleMemory(win) {
-  const renderer = app.getAppMetrics().find(metric => metric.pid === win.webContents.getOSProcessId());
-  const main = app.getAppMetrics().find(metric => metric.pid === process.pid);
+  const renderer = app
+    .getAppMetrics()
+    .find((metric) => metric.pid === win.webContents.getOSProcessId());
+  const main = app.getAppMetrics().find((metric) => metric.pid === process.pid);
   return { time: Date.now(), renderer: renderer?.memory, main: main?.memory };
 }
 
 async function settled(context, timeout = 12000) {
-  await context.until('!benchmark.state().pending&&!benchmark.state().measuring', timeout);
-  assert.equal(await context.execute('return benchmark.state().error'), false, 'Layout failed');
-  await context.execute('await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)');
-  assert.equal(await context.execute('return benchmark.state().pending'), false, 'Plan invalidated after settling');
+  await context.until(
+    "!benchmark.state().pending&&!benchmark.state().measuring",
+    timeout,
+  );
+  assert.equal(
+    await context.execute("return benchmark.state().error"),
+    false,
+    "Layout failed",
+  );
+  await context.execute(
+    "await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)",
+  );
+  assert.equal(
+    await context.execute("return benchmark.state().pending"),
+    false,
+    "Plan invalidated after settling",
+  );
 }
 
 async function inputBatch(context, kind, count) {
   const { execute, win } = context;
-  await execute('benchmark.keys=[];benchmark.inputs=[];benchmark.pending=[];benchmark.longTasks=[];benchmark.lastEdit=undefined;benchmark.beforeText=benchmark.editor.state.doc.textContent;benchmark.started=performance.now();if(window.layoutProfile){layoutProfile.phases=[];layoutProfile.flow={hit:0,miss:0}}');
+  await execute(
+    "benchmark.keys=[];benchmark.inputs=[];benchmark.pending=[];benchmark.longTasks=[];benchmark.lastEdit=undefined;benchmark.beforeText=benchmark.editor.state.doc.textContent;benchmark.started=performance.now();if(window.layoutProfile){layoutProfile.phases=[];layoutProfile.flow={hit:0,miss:0}}",
+  );
   for (let index = 0; index < count; index++) {
-    if(process.env.HIGHTEX_INPUT_CDP){
-      await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent',{type:'keyDown',key:'x',code:'KeyX',text:'x',unmodifiedText:'x',windowsVirtualKeyCode:88});
-      await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent',{type:'keyUp',key:'x',code:'KeyX',windowsVirtualKeyCode:88});
+    if (process.env.HIGHTEX_INPUT_CDP) {
+      await win.webContents.debugger.sendCommand("Input.dispatchKeyEvent", {
+        type: "keyDown",
+        key: "x",
+        code: "KeyX",
+        text: "x",
+        unmodifiedText: "x",
+        windowsVirtualKeyCode: 88,
+      });
+      await win.webContents.debugger.sendCommand("Input.dispatchKeyEvent", {
+        type: "keyUp",
+        key: "x",
+        code: "KeyX",
+        windowsVirtualKeyCode: 88,
+      });
     } else {
-    win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'X' });
-    win.webContents.sendInputEvent({ type: 'char', keyCode: 'x' });
-    win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'X' });
+      win.webContents.sendInputEvent({ type: "keyDown", keyCode: "X" });
+      win.webContents.sendInputEvent({ type: "char", keyCode: "x" });
+      win.webContents.sendInputEvent({ type: "keyUp", keyCode: "X" });
     }
-    if (kind === 'paced') {
+    if (kind === "paced") {
       await settled(context);
       await pause(35);
-    } else await pause(kind === 'overlap' ? 170 : 30);
+    } else await pause(kind === "overlap" ? 170 : 30);
   }
   await settled(context);
-  await execute('await benchmark.save()');
+  await execute("await benchmark.save()");
   const result = await execute(`
     const keys=benchmark.keys.map(key=>({...key,toFirstFrame:key.firstFrame-key.start,toSecondFrame:key.secondFrame-key.start,queueDelay:key.start-key.eventTime}));
     const reflows=benchmark.pending.map(item=>item.ready-item.edit);
@@ -110,20 +139,36 @@ async function inputBatch(context, kind, count) {
       stored:JSON.stringify((await db.chapters.get(benchmark.chapterId)).content)===JSON.stringify(benchmark.editor.getJSON().content),state:benchmark.state(),
       ...(window.layoutProfile?{profile:structuredClone(layoutProfile)}:{}),difference};
   `);
-  assert.equal(result.keys.length, count, 'Native key events missing');
-  assert.equal(result.textLength, result.expected, 'Native typed text differs: '+JSON.stringify(result.difference));
-  assert.equal(result.stored, true, 'Autosave differs from editor');
-  assert.ok(result.keys.every(key => Number.isFinite(key.toSecondFrame)), 'Incomplete frame timing');
+  assert.equal(result.keys.length, count, "Native key events missing");
+  assert.equal(
+    result.textLength,
+    result.expected,
+    "Native typed text differs: " + JSON.stringify(result.difference),
+  );
+  assert.equal(result.stored, true, "Autosave differs from editor");
+  assert.ok(
+    result.keys.every((key) => Number.isFinite(key.toSecondFrame)),
+    "Incomplete frame timing",
+  );
   return {
     ...result,
-    firstFrameMs: stats(result.keys.map(key => key.toFirstFrame)),
-    twoFrameMs: stats(result.keys.map(key => key.toSecondFrame)),
+    firstFrameMs: stats(result.keys.map((key) => key.toFirstFrame)),
+    twoFrameMs: stats(result.keys.map((key) => key.toSecondFrame)),
     reflowMs: result.reflows.length ? stats(result.reflows) : null,
   };
 }
 
 async function disposeInputMetrics(execute) {
-  await execute('benchmark.observer.disconnect();benchmark.editor.view.dom.removeEventListener("keydown",benchmark.onKey);benchmark.editor.view.dom.removeEventListener("beforeinput",benchmark.onBeforeInput);benchmark.editor.off("transaction",benchmark.onTransaction)');
+  await execute(
+    'benchmark.observer.disconnect();benchmark.editor.view.dom.removeEventListener("keydown",benchmark.onKey);benchmark.editor.view.dom.removeEventListener("beforeinput",benchmark.onBeforeInput);benchmark.editor.off("transaction",benchmark.onTransaction)',
+  );
 }
 
-module.exports = { stats, sampleMemory, settled, inputBatch, installInputMetrics, disposeInputMetrics };
+module.exports = {
+  stats,
+  sampleMemory,
+  settled,
+  inputBatch,
+  installInputMetrics,
+  disposeInputMetrics,
+};

@@ -2,8 +2,17 @@ export type DocumentSort = "updated" | "title" | "oldest";
 
 /** Recently updated authored main documents; recovery copies stay in their own flow. */
 export function recentDocuments(documents: HighTexDocument[]) {
-  return filterDocuments(documents.filter(doc => !doc.recovery && doc.updatedAt
-    && Number.isFinite(new Date(doc.updatedAt).getTime())), "", "all", "updated");
+  return filterDocuments(
+    documents.filter(
+      (doc) =>
+        !doc.recovery &&
+        doc.updatedAt &&
+        Number.isFinite(new Date(doc.updatedAt).getTime()),
+    ),
+    "",
+    "all",
+    "updated",
+  );
 }
 
 export function filterDocuments(

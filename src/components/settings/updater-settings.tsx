@@ -1,17 +1,30 @@
-import { AlertCircle, CheckCircle, Download, Loader2, RefreshCw } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle,
+  Download,
+  Loader2,
+  RefreshCw,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useAppUpdater } from "@/hooks/use-app-updater";
 import { t } from "@/utils/lang";
 
 export function UpdaterSettings() {
-  const { status, checking, canCheck, check, download, install } = useAppUpdater();
+  const { status, checking, canCheck, check, download, install } =
+    useAppUpdater();
   return (
     <div className="flex items-center justify-between">
       <div className="space-y-0.5">
         <Label>{t("settings.updater.label")}</Label>
 
-        <div className="mt-1"><UpdateStatus status={status} onDownload={download} onInstall={install} /></div>
+        <div className="mt-1">
+          <UpdateStatus
+            status={status}
+            onDownload={download}
+            onInstall={install}
+          />
+        </div>
       </div>
 
       <Button
@@ -34,7 +47,11 @@ export function UpdaterSettings() {
   );
 }
 
-function UpdateStatus({ status, onDownload, onInstall }: {
+function UpdateStatus({
+  status,
+  onDownload,
+  onInstall,
+}: {
   status: UpdaterStatus | null;
   onDownload(): Promise<void>;
   onInstall(): Promise<void>;

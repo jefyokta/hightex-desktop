@@ -16,9 +16,13 @@ export function useProfileDraft() {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    void useIPC("application").application.setProfileDraftBusy(busy).catch(console.error);
+    void useIPC("application")
+      .application.setProfileDraftBusy(busy)
+      .catch(console.error);
     return () => {
-      void useIPC("application").application.setProfileDraftBusy(false).catch(console.error);
+      void useIPC("application")
+        .application.setProfileDraftBusy(false)
+        .catch(console.error);
     };
   }, [busy]);
   const blocker = useBlocker(

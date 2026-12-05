@@ -89,12 +89,7 @@ export class PaginationInput<State extends InputState> {
   }
 
   private keyDown(view: EditorView, event: KeyboardEvent): boolean {
-    if (
-      view.composing ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey
-    )
+    if (view.composing || event.altKey || event.ctrlKey || event.metaKey)
       return false;
     if (event.key === "ArrowUp" || event.key === "ArrowDown")
       return this.verticalArrow(view, event);
@@ -136,17 +131,23 @@ export class PaginationInput<State extends InputState> {
   private verticalArrow(view: EditorView, event: KeyboardEvent): boolean {
     const { selection } = view.state;
     const layout = this.key.getState(view.state);
-    if (!layout?.enabled || !(selection instanceof TextSelection) ||
-        (!selection.empty && !event.shiftKey)) return false;
+    if (
+      !layout?.enabled ||
+      !(selection instanceof TextSelection) ||
+      (!selection.empty && !event.shiftKey)
+    )
+      return false;
     const down = event.key === "ArrowDown";
     const caret = view.coordsAtPos(selection.head, down ? -1 : 1);
     const breaks = layout.decorations.find(
-      selection.$head.start(), selection.$head.end(),
-      spec => spec.paginationBreak === true,
+      selection.$head.start(),
+      selection.$head.end(),
+      (spec) => spec.paginationBreak === true,
     );
     for (const gap of breaks) {
       if (gap.from !== gap.to) continue; // Block margins keep native navigation.
-      if (down ? selection.head >= gap.from : selection.head < gap.from) continue;
+      if (down ? selection.head >= gap.from : selection.head < gap.from)
+        continue;
       const before = view.coordsAtPos(gap.from - 1, -1);
       const after = view.coordsAtPos(gap.from, 1);
       const adjacent = down ? before : after;
@@ -159,9 +160,17 @@ export class PaginationInput<State extends InputState> {
       if (!hit || (down ? hit.pos < gap.from : hit.pos >= gap.from)) continue;
       // Chromium can skip the remaining paragraph around a tall uneditable
       // inline widget. Resolve only this crossing on the adjacent text line.
-      view.dispatch(view.state.tr.setSelection(TextSelection.create(
-        view.state.doc, event.shiftKey ? selection.anchor : hit.pos, hit.pos,
-      )).scrollIntoView());
+      view.dispatch(
+        view.state.tr
+          .setSelection(
+            TextSelection.create(
+              view.state.doc,
+              event.shiftKey ? selection.anchor : hit.pos,
+              hit.pos,
+            ),
+          )
+          .scrollIntoView(),
+      );
       return true;
     }
     return false;

@@ -11,25 +11,48 @@ export async function reviewRootLanguage() {
   const host = document.createElement("div");
   document.body.append(host);
   const listeners = new Set<(config: ConfigShape) => void>();
-  let language: SupportedLanguage = "en", subscriptions = 0;
+  let language: SupportedLanguage = "en",
+    subscriptions = 0;
   window.config = {
     ...original,
     get: () => ({ ...config, language }),
-    onChange: callback => {
+    onChange: (callback) => {
       subscriptions++;
       listeners.add(callback);
-      return () => { listeners.delete(callback); };
+      return () => {
+        listeners.delete(callback);
+      };
     },
   };
   const root = createRoot(host);
-  const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const frame = () =>
+    new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
   const Consumer = React.memo(function Consumer() {
     const language = useAppLanguage();
-    return <span>{language}:{t("common.cancel")}</span>;
+    return (
+      <span>
+        {language}:{t("common.cancel")}
+      </span>
+    );
   });
-  const result = { listeners: 0, subscriptions: 0, en: "", id: "", rootLanguage: "", cleanup: 0 };
+  const result = {
+    listeners: 0,
+    subscriptions: 0,
+    en: "",
+    id: "",
+    rootLanguage: "",
+    cleanup: 0,
+  };
   try {
-    root.render(<ConfigContextProvider>{[0, 1, 2].map(key => <Consumer key={key} />)}</ConfigContextProvider>);
+    root.render(
+      <ConfigContextProvider>
+        {[0, 1, 2].map((key) => (
+          <Consumer key={key} />
+        ))}
+      </ConfigContextProvider>,
+    );
     await frame();
     result.listeners = listeners.size;
     result.subscriptions = subscriptions;
@@ -60,9 +83,17 @@ export async function reviewConfigOwner() {
   window.config = {
     ...original,
     ready: async () => current,
-    get: () => { configReads++; return current; },
-    onChange: listener => { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    set: async patch => {
+    get: () => {
+      configReads++;
+      return current;
+    },
+    onChange: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    set: async (patch) => {
       patches.push(structuredClone(patch));
       current = {
         ...current,
@@ -84,17 +115,32 @@ export async function reviewConfigOwner() {
   const rootElement = document.createElement("div");
   document.body.append(rootElement);
   const root = createRoot(rootElement);
-  const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  function Consumer() { api = useConfig(); return <span>{api.config?.theme}:{t("common.cancel")}</span>; }
+  const frame = () =>
+    new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+  function Consumer() {
+    api = useConfig();
+    return (
+      <span>
+        {api.config?.theme}:{t("common.cancel")}
+      </span>
+    );
+  }
   try {
-    root.render(<ConfigContextProvider><Consumer /></ConfigContextProvider>);
+    root.render(
+      <ConfigContextProvider>
+        <Consumer />
+      </ConfigContextProvider>,
+    );
     await frame();
     const save = api!.saveConfig;
     // Reuse the initial callback after an unrelated update, as a long-lived UI action would.
     await save({ theme: "dark" });
     await save({ editor: { pagination: true } });
     await frame();
-    const preserved = api!.config?.theme === "dark" && api!.config.editor.pagination === true;
+    const preserved =
+      api!.config?.theme === "dark" && api!.config.editor.pagination === true;
     const stable = api!.saveConfig === save;
     await save({ language: "id" });
     await frame();
@@ -105,7 +151,15 @@ export async function reviewConfigOwner() {
     const beforeTranslations = configReads;
     for (let index = 0; index < 20; index++) t("common.cancel");
     const translationReads = configReads - beforeTranslations;
-    return { patches, preserved, stable, translated, reset, translationReads, listeners: listeners.size };
+    return {
+      patches,
+      preserved,
+      stable,
+      translated,
+      reset,
+      translationReads,
+      listeners: listeners.size,
+    };
   } finally {
     root.unmount();
     rootElement.remove();

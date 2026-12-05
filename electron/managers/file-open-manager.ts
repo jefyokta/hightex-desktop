@@ -68,8 +68,7 @@ export class FileOpenManager {
 
   flush() {
     this.ready = true;
-    for (const url of this.pendingLinks.splice(0))
-      void this.handleLink(url);
+    for (const url of this.pendingLinks.splice(0)) void this.handleLink(url);
     for (const file of this.pendingFiles) {
       this.emit(file);
     }

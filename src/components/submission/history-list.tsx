@@ -69,8 +69,8 @@ export const SubmissionHistoryList = ({
                 readyRevisionSubmissionIds.includes(item.id)
                   ? "mentoring.review_revisions"
                   : item.snapshotPurgedAt
-                  ? "submission_student.review_result"
-                  : "submission_review.open_snapshot",
+                    ? "submission_student.review_result"
+                    : "submission_review.open_snapshot",
               )}
             </Link>
           </Button>

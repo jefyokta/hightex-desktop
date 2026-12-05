@@ -217,12 +217,12 @@ function setupFixture(options: FixtureOptions = {}) {
     );
     return exports;
   }
-  modules["./platform"] = load<typeof import("../../electron/updater/platform")>(
-    "../../electron/updater/platform.ts",
-  );
-  const { UpdaterFacade } = load<typeof import("../../electron/updater/facade")>(
-    "../../electron/updater/facade.ts",
-  );
+  modules["./platform"] = load<
+    typeof import("../../electron/updater/platform")
+  >("../../electron/updater/platform.ts");
+  const { UpdaterFacade } = load<
+    typeof import("../../electron/updater/facade")
+  >("../../electron/updater/facade.ts");
   const sender = {
     send: (_channel: string, status: UpdaterStatus) => statuses.push(status),
   };
@@ -279,7 +279,7 @@ afterEach(async () => {
   serverPort = undefined;
   if (running?.listening) {
     await new Promise<void>((resolve, reject) => {
-      running.close(err => err ? reject(err) : resolve());
+      running.close((err) => (err ? reject(err) : resolve()));
     });
   }
   if (tempDir) {

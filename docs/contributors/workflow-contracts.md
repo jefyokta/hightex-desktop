@@ -7,19 +7,19 @@ Changing either side must preserve the other consumer or document a migration.
 
 ## Owners and current wire shapes
 
-| Operation | HTTP contract | Server owner | Desktop owner |
-| --- | --- | --- | --- |
-| Direct login | `POST /api/login`: `{data:{user,token}}` | `ExtensionController::login`, Sanctum | Session/auth integration; HTTP fixture verifies this compatibility endpoint |
-| Browser login | `POST /api/auth/desktop`, then `/exchange` | `DesktopAuthController` | `AuthClient`; browser/code lifecycle has its own fixtures |
-| Current account | `GET /api/me`: user under `message` | `ExtensionController::user`, `ApiAuth` | Account/session consumers |
-| Logout | `DELETE /api/logout`: `{message}`; token revoked | `ExtensionController::logout` | Auth/session transport |
-| Cloud versions | `GET /api/v2/documents/commits`: `{commits:[]}` | `DocumentSyncController::commits` | `CloudSyncClient.list` |
-| Cloud push | Multipart `POST /api/v2/documents/push`: `{changed,sha256}`; stale base is `409 conflict` | `DocumentSyncController`, `DocumentSyncService` | `CloudSyncClient.push` |
-| Cloud pull | `GET /api/v2/documents/pull`: bytes plus `X-HighTex-SHA256` and document ID; `204` empty, `404` unavailable | `DocumentSyncController::pull` | `CloudSyncClient.pull` and acceptance lifecycle |
-| Recipients | `GET /api/submission/recipients`: `{data:[{id,name,roles}]}` | `RecipientResolver`, API Submission controller | `SubmissionClient.recipients` |
-| Submit | `POST /api/submission`, explicit `recipient_id`: `201 {data:submission}` | `SubmissionService`, API Submission controller | `SubmissionClient.create` |
-| Submission file | `GET /api/submission/{id}/file`: immutable bytes and snapshot checksum/document ID | `SubmissionPolicy`, `SubmissionService.download` | `SubmissionClient.file` |
-| Revisions | GET/POST `/api/submission/{id}/revisions`, PATCH `/{revision}`: `{data:{document_id,submission_id,recipient_id,can_manage,can_progress,items}}` | `GuidanceRevisionController`, `GuidanceRevisions` | `GuidanceClient`, `shared/guidance-contract.ts` |
+| Operation       | HTTP contract                                                                                                                                   | Server owner                                      | Desktop owner                                                               |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------- |
+| Direct login    | `POST /api/login`: `{data:{user,token}}`                                                                                                        | `ExtensionController::login`, Sanctum             | Session/auth integration; HTTP fixture verifies this compatibility endpoint |
+| Browser login   | `POST /api/auth/desktop`, then `/exchange`                                                                                                      | `DesktopAuthController`                           | `AuthClient`; browser/code lifecycle has its own fixtures                   |
+| Current account | `GET /api/me`: user under `message`                                                                                                             | `ExtensionController::user`, `ApiAuth`            | Account/session consumers                                                   |
+| Logout          | `DELETE /api/logout`: `{message}`; token revoked                                                                                                | `ExtensionController::logout`                     | Auth/session transport                                                      |
+| Cloud versions  | `GET /api/v2/documents/commits`: `{commits:[]}`                                                                                                 | `DocumentSyncController::commits`                 | `CloudSyncClient.list`                                                      |
+| Cloud push      | Multipart `POST /api/v2/documents/push`: `{changed,sha256}`; stale base is `409 conflict`                                                       | `DocumentSyncController`, `DocumentSyncService`   | `CloudSyncClient.push`                                                      |
+| Cloud pull      | `GET /api/v2/documents/pull`: bytes plus `X-HighTex-SHA256` and document ID; `204` empty, `404` unavailable                                     | `DocumentSyncController::pull`                    | `CloudSyncClient.pull` and acceptance lifecycle                             |
+| Recipients      | `GET /api/submission/recipients`: `{data:[{id,name,roles}]}`                                                                                    | `RecipientResolver`, API Submission controller    | `SubmissionClient.recipients`                                               |
+| Submit          | `POST /api/submission`, explicit `recipient_id`: `201 {data:submission}`                                                                        | `SubmissionService`, API Submission controller    | `SubmissionClient.create`                                                   |
+| Submission file | `GET /api/submission/{id}/file`: immutable bytes and snapshot checksum/document ID                                                              | `SubmissionPolicy`, `SubmissionService.download`  | `SubmissionClient.file`                                                     |
+| Revisions       | GET/POST `/api/submission/{id}/revisions`, PATCH `/{revision}`: `{data:{document_id,submission_id,recipient_id,can_manage,can_progress,items}}` | `GuidanceRevisionController`, `GuidanceRevisions` | `GuidanceClient`, `shared/guidance-contract.ts`                             |
 
 The submission list has audience-dependent wire shapes; its existing decoder is
 `parseSubmissionList`. Revision items/events use the existing camelCase fields

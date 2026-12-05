@@ -51,11 +51,21 @@ export function chapterBlockChanges(before: unknown[], after: unknown[]) {
   }
   // The bounded matcher conservatively treats an unaligned middle as one change.
   // Stable suffixes still align even when the matrix limit is reached.
-  for (let i = leftEnd, j = rightEnd; i < left.length && j < right.length; i++, j++) matches.push([i, j]);
+  for (
+    let i = leftEnd, j = rightEnd;
+    i < left.length && j < right.length;
+    i++, j++
+  )
+    matches.push([i, j]);
   const changes: ChapterBlockChange[] = [];
-  let mainFrom = 0, branchFrom = 0;
+  let mainFrom = 0,
+    branchFrom = 0;
   for (const [mainTo, branchTo] of [...matches, [left.length, right.length]]) {
-    if (mainFrom < mainTo || branchFrom < branchTo) changes.push({ main: { from: mainFrom, to: mainTo }, branch: { from: branchFrom, to: branchTo } });
+    if (mainFrom < mainTo || branchFrom < branchTo)
+      changes.push({
+        main: { from: mainFrom, to: mainTo },
+        branch: { from: branchFrom, to: branchTo },
+      });
     mainFrom = mainTo + 1;
     branchFrom = branchTo + 1;
   }

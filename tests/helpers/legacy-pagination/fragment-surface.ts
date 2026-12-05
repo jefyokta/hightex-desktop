@@ -51,14 +51,16 @@ export class FragmentSurface {
       while (ancestor) {
         this.required.add(ancestor);
         if (listItems.has(ancestor))
-          firstParts.set(ancestor, Math.min(firstParts.get(ancestor) ?? Infinity, range.from));
+          firstParts.set(
+            ancestor,
+            Math.min(firstParts.get(ancestor) ?? Infinity, range.from),
+          );
         if (ancestor === view.dom) break;
         ancestor = ancestor.parentElement;
       }
     }
     for (const [item, from] of firstParts)
-      if (from > listItems.get(item)!.from + 1)
-        this.continuedItems.add(item);
+      if (from > listItems.get(item)!.from + 1) this.continuedItems.add(item);
   }
 
   clone(): HTMLElement {
@@ -75,8 +77,10 @@ export class FragmentSurface {
     clearPaginationPresentation(copy, true);
     const item = this.listItems.get(original);
     if (item) copy.dataset.fragmentListFrom = String(item.from);
-    if (item?.number !== undefined) copy.setAttribute("value", String(item.number));
-    if (this.continuedItems.has(original)) copy.dataset.fragmentListContinuation = "";
+    if (item?.number !== undefined)
+      copy.setAttribute("value", String(item.number));
+    if (this.continuedItems.has(original))
+      copy.dataset.fragmentListContinuation = "";
     return copy;
   }
 

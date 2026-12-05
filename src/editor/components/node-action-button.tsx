@@ -55,9 +55,11 @@ export const NodeActionButton: React.FC<NodeActionButtonProps> = ({
           align="end"
           sideOffset={8}
           className="w-max min-w-64 max-w-[calc(100vw-1rem)] font-sans"
-          onCloseAutoFocus={event => event.preventDefault()}
+          onCloseAutoFocus={(event) => event.preventDefault()}
         >
-          <DropdownMenuLabel>{label ?? t("editor.inline.options")}</DropdownMenuLabel>
+          <DropdownMenuLabel>
+            {label ?? t("editor.inline.options")}
+          </DropdownMenuLabel>
           <DropdownMenuSeparator />
           {items.map(({ Icon, onClick, label, danger }) => (
             <DropdownMenuItem

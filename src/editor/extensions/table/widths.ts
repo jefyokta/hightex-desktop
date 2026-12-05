@@ -49,7 +49,10 @@ export function fittedTableColumns(
   let remaining = available;
   const pending = new Set(widths.map((_, index) => index));
   while (pending.size) {
-    const weight = Array.from(pending).reduce((sum, index) => sum + fitted[index], 0);
+    const weight = Array.from(pending).reduce(
+      (sum, index) => sum + fitted[index],
+      0,
+    );
     const scale = remaining / weight;
     const small = Array.from(pending).filter(
       (index) => fitted[index] * scale < TABLE_CELL_MIN_WIDTH,
@@ -79,20 +82,18 @@ export function resizedTableColumns(
   if (neighbor < widths.length) {
     const pair = widths[column] + widths[neighbor];
     next[column] = Math.max(
-      TABLE_CELL_MIN_WIDTH, Math.min(pair - TABLE_CELL_MIN_WIDTH, requested),
+      TABLE_CELL_MIN_WIDTH,
+      Math.min(pair - TABLE_CELL_MIN_WIDTH, requested),
     );
     next[neighbor] = pair - next[column];
     return next;
   }
   const otherWidth = next.reduce(
-    (sum, width, index) => sum + (index === column ? 0 : width), 0,
+    (sum, width, index) => sum + (index === column ? 0 : width),
+    0,
   );
-  const maximum = Math.max(
-    TABLE_CELL_MIN_WIDTH, available - otherWidth,
-  );
-  next[column] = Math.max(
-    TABLE_CELL_MIN_WIDTH, Math.min(maximum, requested),
-  );
+  const maximum = Math.max(TABLE_CELL_MIN_WIDTH, available - otherWidth);
+  next[column] = Math.max(TABLE_CELL_MIN_WIDTH, Math.min(maximum, requested));
   return next;
 }
 
@@ -103,8 +104,14 @@ export function equalTableColumns(
   colspan: number,
   available: number,
 ): number[] {
-  const width = widths.slice(column, column + colspan).reduce((sum, value) => sum + value, 0) / colspan;
-  return fittedTableColumns(widths.map(() => width), available);
+  const width =
+    widths
+      .slice(column, column + colspan)
+      .reduce((sum, value) => sum + value, 0) / colspan;
+  return fittedTableColumns(
+    widths.map(() => width),
+    available,
+  );
 }
 
 /** One authored resize transaction; colspan/rowspan owners are written once. */
@@ -119,9 +126,11 @@ export function setTableColumnWidths(
     const cell = table.nodeAt(offset)!;
     const column = map.colCount(offset);
     const colwidth = widths.slice(column, column + cell.attrs.colspan);
-    if (cell.attrs.colwidth?.every(
-      (width: number, index: number) => width === colwidth[index],
-    ))
+    if (
+      cell.attrs.colwidth?.every(
+        (width: number, index: number) => width === colwidth[index],
+      )
+    )
       continue;
     transaction.setNodeMarkup(tablePos + 1 + offset, undefined, {
       ...cell.attrs,

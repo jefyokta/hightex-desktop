@@ -1,9 +1,9 @@
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 
-exports.run = async ({execute,artifacts}) => {
-  const report=await execute(`
+exports.run = async ({ execute, artifacts }) => {
+  const report = await execute(`
     setPages(false);await waitSaved();
     const {chapterPages}=await import('/src/document-engine/renderers/chapter-pages.ts');
     const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
@@ -36,13 +36,23 @@ exports.run = async ({execute,artifacts}) => {
     const styles=await Promise.all([resource.styles(),resource.styles()]);resource.assertCurrent();
     return {pages:33,nodes:660,beforeMs,afterMs,beforeReads,afterReads,equal:JSON.stringify(before)===JSON.stringify(after),firstOwner,resourceContract:styles[0]===styles[1]};
   `);
-  fs.writeFileSync(path.join(artifacts,'page-descriptors.json'),JSON.stringify(report,null,2));
-  assert.equal(report.equal,true);assert.equal(report.firstOwner,true);assert.equal(report.resourceContract,true);
-  assert.equal(report.afterReads,660);assert.ok(report.beforeReads>report.afterReads*30);
-  console.log('PASS page descriptor grouping:',artifacts,JSON.stringify(report));
+  fs.writeFileSync(
+    path.join(artifacts, "page-descriptors.json"),
+    JSON.stringify(report, null, 2),
+  );
+  assert.equal(report.equal, true);
+  assert.equal(report.firstOwner, true);
+  assert.equal(report.resourceContract, true);
+  assert.equal(report.afterReads, 660);
+  assert.ok(report.beforeReads > report.afterReads * 30);
+  console.log(
+    "PASS page descriptor grouping:",
+    artifacts,
+    JSON.stringify(report),
+  );
 };
 
-exports.runMapping = async ({execute, artifacts}) => {
+exports.runMapping = async ({ execute, artifacts }) => {
   const report = await execute(`
     setPages(false);await waitSaved();
     const {captureDocumentContexts}=await import('/src/document-export/snapshot/capture-contexts.ts');
@@ -70,13 +80,27 @@ exports.runMapping = async ({execute, artifacts}) => {
       return {views:snapshot.projection.views,targets:snapshot.projection.targets,links:snapshot.projection.links};
     }finally{context.remove()}
   `);
-  fs.writeFileSync(path.join(artifacts,'projection-mapping.json'),JSON.stringify(report,null,2));
-  assert.deepEqual(report.views,[{context:0,page:2},{context:0,page:1}]);
-  assert.deepEqual(report.targets.map(({id,page,x,y})=>({id,page,x,y})),[
-    {id:'destination-0',page:2,x:30,y:40},{id:'destination-1',page:1,x:30,y:40},
+  fs.writeFileSync(
+    path.join(artifacts, "projection-mapping.json"),
+    JSON.stringify(report, null, 2),
+  );
+  assert.deepEqual(report.views, [
+    { context: 0, page: 2 },
+    { context: 0, page: 1 },
   ]);
-  assert.deepEqual(report.links.map(({target,page,x,y})=>({target,page,x,y})),[
-    {target:'destination-1',page:2,x:30,y:40},{target:'destination-0',page:1,x:30,y:40},
-  ]);
-  console.log('PASS projection mapping:',artifacts,JSON.stringify(report));
+  assert.deepEqual(
+    report.targets.map(({ id, page, x, y }) => ({ id, page, x, y })),
+    [
+      { id: "destination-0", page: 2, x: 30, y: 40 },
+      { id: "destination-1", page: 1, x: 30, y: 40 },
+    ],
+  );
+  assert.deepEqual(
+    report.links.map(({ target, page, x, y }) => ({ target, page, x, y })),
+    [
+      { target: "destination-1", page: 2, x: 30, y: 40 },
+      { target: "destination-0", page: 1, x: 30, y: 40 },
+    ],
+  );
+  console.log("PASS projection mapping:", artifacts, JSON.stringify(report));
 };

@@ -17,7 +17,8 @@ function loadSource<T>(
   const ipc = loadIPCModule(extra);
   const sandbox = {
     exports: {} as T,
-    require: (name: string) => name === "@/hooks/use-ipc" ? ipc : modules[name],
+    require: (name: string) =>
+      name === "@/hooks/use-ipc" ? ipc : modules[name],
     URL,
     Response,
     Uint8Array,
@@ -228,76 +229,90 @@ test("second-instance deep links wait for core services, even after Electron is 
   expect(handled).toHaveLength(2);
 });
 
-test(
-  "renderer opens an existing file directly without an import choice",
-  async () => {
-    let receive!: (path: string) => Promise<void>;
-    const opened: string[] = [];
-    const { OpenFileSlave } = loadSource<
-      typeof import("../src/slaves/open-file")
-    >(
-      "../src/slaves/open-file.tsx",
-      {
-        react: { useEffect: (setup: () => void) => setup() },
-        "@/utils/import-v2": {
-          HighTexImporter: {
-            create: async (_file: File, path: string) => ({
-              open: async () => { opened.push(path); },
-            }),
-          },
-        },
-        "@/utils/lang": { t: (key: string) => key },
-        sonner: {
-          toast: { loading: () => "toast", error: () => {}, dismiss: () => {} },
-        },
-      },
-      {
-        navigator: { onLine: true },
-        window: {
-          workspaces: {
-            state: async () => ({
-              activeId: "local",
-              profiles: [{ id: "local", type: "local" }],
-            }),
-          },
-          hightex: {
-            onOpenFile: (cb: typeof receive) => {
-              receive = cb;
-              return () => {};
+test("renderer opens an existing file directly without an import choice", async () => {
+  let receive!: (path: string) => Promise<void>;
+  const opened: string[] = [];
+  const { OpenFileSlave } = loadSource<
+    typeof import("../src/slaves/open-file")
+  >(
+    "../src/slaves/open-file.tsx",
+    {
+      react: { useEffect: (setup: () => void) => setup() },
+      "@/utils/import-v2": {
+        HighTexImporter: {
+          create: async (_file: File, path: string) => ({
+            open: async () => {
+              opened.push(path);
             },
-            readFile: async () => archive,
-          },
+          }),
         },
       },
-    );
-    OpenFileSlave();
-    await receive("/doc.hightex");
-    expect(opened).toEqual(["/doc.hightex"]);
-  },
-);
+      "@/utils/lang": { t: (key: string) => key },
+      sonner: {
+        toast: { loading: () => "toast", error: () => {}, dismiss: () => {} },
+      },
+    },
+    {
+      navigator: { onLine: true },
+      window: {
+        workspaces: {
+          state: async () => ({
+            activeId: "local",
+            profiles: [{ id: "local", type: "local" }],
+          }),
+        },
+        hightex: {
+          onOpenFile: (cb: typeof receive) => {
+            receive = cb;
+            return () => {};
+          },
+          readFile: async () => archive,
+        },
+      },
+    },
+  );
+  OpenFileSlave();
+  await receive("/doc.hightex");
+  expect(opened).toEqual(["/doc.hightex"]);
+});
 
 test("source file resolution stays bound to the editor and prefers its explicit path", () => {
   const frame = { routingId: 1, processId: 1 };
   const event = { sender: { mainFrame: frame }, senderFrame: frame };
-  const state = { document: { id: "doc", filePath: undefined as string | undefined } };
-  let sourceFile!: (input: typeof event, id: string, path?: string) => string | undefined;
-  const { EditorHandler } = loadSource<typeof import("../electron/handlers/editor-handler")>(
-    "../electron/handlers/editor-handler.ts",
-    {
-      "@main/windows/editor-window": { EditorWindow: { getFromWindow: () => state } },
-      "@main/utilities/ipc-main": { IPCMain: { handle: (name: string, handler: typeof sourceFile) => {
-        if (name === "editor:source-file") sourceFile = handler;
-      } } },
-      electron: { BrowserWindow: { fromWebContents: () => ({}) } },
-      "../workspaces/runtime": { WorkspaceRuntime: {} },
+  const state = {
+    document: { id: "doc", filePath: undefined as string | undefined },
+  };
+  let sourceFile!: (
+    input: typeof event,
+    id: string,
+    path?: string,
+  ) => string | undefined;
+  const { EditorHandler } = loadSource<
+    typeof import("../electron/handlers/editor-handler")
+  >("../electron/handlers/editor-handler.ts", {
+    "@main/windows/editor-window": {
+      EditorWindow: { getFromWindow: () => state },
     },
-  );
+    "@main/utilities/ipc-main": {
+      IPCMain: {
+        handle: (name: string, handler: typeof sourceFile) => {
+          if (name === "editor:source-file") sourceFile = handler;
+        },
+      },
+    },
+    electron: { BrowserWindow: { fromWebContents: () => ({}) } },
+    "../workspaces/runtime": { WorkspaceRuntime: {} },
+  });
   EditorHandler.register({} as Parameters<typeof EditorHandler.register>[0]);
   expect(sourceFile(event, "doc", "/stored.hightex")).toBe("/stored.hightex");
   state.document.filePath = "/opened.hightex";
   expect(sourceFile(event, "doc", "/stored.hightex")).toBe("/opened.hightex");
-  expect(() => sourceFile(event, "other", "/other.hightex")).toThrow("forbidden");
-  expect(() => sourceFile({ ...event, senderFrame: { ...frame, routingId: 2 } }, "doc")).toThrow("forbidden");
+  expect(() => sourceFile(event, "other", "/other.hightex")).toThrow(
+    "forbidden",
+  );
+  expect(() =>
+    sourceFile({ ...event, senderFrame: { ...frame, routingId: 2 } }, "doc"),
+  ).toThrow("forbidden");
 });
 
 test("a startup document deep link is never also treated as a local .hightex path", () => {
@@ -311,9 +326,15 @@ test("a startup document deep link is never also treated as a local .hightex pat
     {
       "../service/deep-link-service": {
         DeepLinkService: class {
-          static isDeepLink() { return new this(); }
-          toString() { return link; }
-          async handle() { handled++; }
+          static isDeepLink() {
+            return new this();
+          }
+          toString() {
+            return link;
+          }
+          async handle() {
+            handled++;
+          }
         },
       },
     },
@@ -335,9 +356,15 @@ test("opening documents recreates a closed main window once and waits for its pr
     "node:url": { fileURLToPath },
     "../workspaces/runtime": { WorkspaceRuntime: {} },
     "../updater/facade": { UpdaterFacade: class {} },
-    "electron-store": class { get() { return []; } },
+    "electron-store": class {
+      get() {
+        return [];
+      }
+    },
     "../service/external-reference-inbox": { ExternalReferenceInbox: class {} },
-    "../server/reference-connector-server": { ReferenceConnectorServer: class {} },
+    "../server/reference-connector-server": {
+      ReferenceConnectorServer: class {},
+    },
   });
   const calls: string[] = [];
   const window = {

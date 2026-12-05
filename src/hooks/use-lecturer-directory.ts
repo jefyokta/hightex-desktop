@@ -39,7 +39,10 @@ export async function removeLecturer(id: string) {
 
 export async function importLecturers(data: unknown, filename?: string) {
   if (bootstrap) await bootstrap;
-  const result = await useIPC("hightex").hightex.lecturers.import(data, filename);
+  const result = await useIPC("hightex").hightex.lecturers.import(
+    data,
+    filename,
+  );
   publish({ data: result.data });
   return result;
 }

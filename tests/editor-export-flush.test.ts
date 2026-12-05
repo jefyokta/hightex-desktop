@@ -14,7 +14,8 @@ function loadSource<T>(
   const ipc = loadIPCModule(extra);
   const sandbox = {
     exports: {} as T,
-    require: (name: string) => name === "@/hooks/use-ipc" ? ipc : modules[name],
+    require: (name: string) =>
+      name === "@/hooks/use-ipc" ? ipc : modules[name],
     Error,
     setTimeout,
     clearTimeout,
@@ -106,9 +107,11 @@ function rendererFixture(ready: boolean) {
   let receive!: (request: string, documentId: string) => void;
   const replies: Array<{ request: string; error?: string }> = [];
   let complete!: (reply: { request: string; error?: string }) => void;
-  const completed = new Promise<{ request: string; error?: string }>(resolve => {
-    complete = resolve;
-  });
+  const completed = new Promise<{ request: string; error?: string }>(
+    (resolve) => {
+      complete = resolve;
+    },
+  );
   let resolveSave!: () => void;
   const saved = new Promise<void>((resolve) => {
     resolveSave = resolve;
@@ -116,16 +119,17 @@ function rendererFixture(ready: boolean) {
   const chapter = { getDocumentId: () => "doc" };
   const events = { getEditorChapter: () => (ready ? chapter : undefined) };
   const manager = { Manager: { emit: () => saved } };
-  const storage = { Storage: { instance: { waitForDocument: async () => {} } } };
-  const archive = loadSource<typeof import("../src/editor/document/files/archive")>(
-    "../src/editor/document/files/archive.ts",
-    {
-      "../../event": events,
-      "../../manager": manager,
-      "../../storage": storage,
-      "@/utils/lang": { t: () => en.editor.save.not_ready },
-    },
-  );
+  const storage = {
+    Storage: { instance: { waitForDocument: async () => {} } },
+  };
+  const archive = loadSource<
+    typeof import("../src/editor/document/files/archive")
+  >("../src/editor/document/files/archive.ts", {
+    "../../event": events,
+    "../../manager": manager,
+    "../../storage": storage,
+    "@/utils/lang": { t: () => en.editor.save.not_ready },
+  });
   const { EditorFlushSlave } = loadSource<
     typeof import("../src/slaves/editor-flush")
   >(
@@ -179,5 +183,8 @@ test("renderer acknowledges export flush only after its editor save completes", 
 test("a loading editor refuses export flush rather than saving its placeholder", async () => {
   const f = rendererFixture(false);
   f.receive("request", "doc");
-  expect(await f.completed).toEqual({ request: "request", error: en.editor.save.not_ready });
+  expect(await f.completed).toEqual({
+    request: "request",
+    error: en.editor.save.not_ready,
+  });
 });

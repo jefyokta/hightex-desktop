@@ -20,8 +20,13 @@ export async function inspectSubmissionChapterResources(
   signal = new AbortController().signal,
 ): Promise<ScanDiagnostic[]> {
   signal.throwIfAborted();
-  const source = getSchema(ChapterExtensions.contentSchema(section.getChapter())).nodeFromJSON({
-    type: "doc", content: model.chapters.find(chapter => chapter.id === section.getChapter())?.content ?? [],
+  const source = getSchema(
+    ChapterExtensions.contentSchema(section.getChapter()),
+  ).nodeFromJSON({
+    type: "doc",
+    content:
+      model.chapters.find((chapter) => chapter.id === section.getChapter())
+        ?.content ?? [],
   });
   const sourceHash = await sha256Text(JSON.stringify(source.toJSON()));
   signal.throwIfAborted();
@@ -30,27 +35,50 @@ export async function inspectSubmissionChapterResources(
   host.dataset.submissionResourceInspection = "";
   host.setAttribute("aria-hidden", "true");
   host.inert = true;
-  host.style.cssText = "position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none;contain:layout style";
+  host.style.cssText =
+    "position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none;contain:layout style";
   document.body.append(host);
   let chapter: ReadOnlyChapter | undefined;
   const findings: ScanDiagnostic[] = [];
   const finding = (kind: "image" | "font", path: number[]): ScanDiagnostic => ({
-    code: `resource.${kind}`, pluginId: "submission-content", severity: "warning",
-    chapterId: section.getId(), path, message: t(`submission_check.resource.${kind}`),
+    code: `resource.${kind}`,
+    pluginId: "submission-content",
+    severity: "warning",
+    chapterId: section.getId(),
+    path,
+    message: t(`submission_check.resource.${kind}`),
   });
   try {
-    chapter = new ReadOnlyChapter(host, source, model, context, images, undefined,
-      { sectionId: section.getId(), sourceHash });
+    chapter = new ReadOnlyChapter(
+      host,
+      source,
+      model,
+      context,
+      images,
+      undefined,
+      { sectionId: section.getId(), sourceHash },
+    );
     await chapter.waitForImages(signal);
     // Decoder completions may arrive out of order; keep source order in the result.
-    for (const issue of [...chapter.issues].sort((left, right) => (left.source?.from ?? 0) - (right.source?.from ?? 0))) {
+    for (const issue of [...chapter.issues].sort(
+      (left, right) => (left.source?.from ?? 0) - (right.source?.from ?? 0),
+    )) {
       // Missing IDs were already reported from source; this stage adds decode failures.
-      if (issue.kind !== "image" || !images.url(issue.key) || !issue.source) continue;
+      if (issue.kind !== "image" || !images.url(issue.key) || !issue.source)
+        continue;
       const position = source.resolve(issue.source.from);
-      findings.push(finding("image", Array.from({ length: position.depth + 1 }, (_, depth) => position.index(depth))));
+      findings.push(
+        finding(
+          "image",
+          Array.from({ length: position.depth + 1 }, (_, depth) =>
+            position.index(depth),
+          ),
+        ),
+      );
     }
-    try { await waitForContentFonts(chapter.view.dom, signal); }
-    catch {
+    try {
+      await waitForContentFonts(chapter.view.dom, signal);
+    } catch {
       signal.throwIfAborted();
       findings.push(finding("font", [0]));
     }

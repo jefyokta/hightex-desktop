@@ -17,7 +17,9 @@ export function installPageViewport(
     );
   const contexts = Array.from(bank.children) as HTMLElement[],
     overlays = Array.from(chrome.children) as HTMLElement[];
-  const watermarkBank = root.querySelector<HTMLElement>("[data-watermark-bank]");
+  const watermarkBank = root.querySelector<HTMLElement>(
+    "[data-watermark-bank]",
+  );
   const watermarks = Array.from(watermarkBank?.children ?? []) as HTMLElement[];
   contexts.forEach((context, index) => {
     if (context.dataset.printContext !== String(index))
@@ -37,15 +39,19 @@ export function installPageViewport(
   root.append(viewport);
   bank.style.cssText = chrome.style.cssText =
     "position:absolute;left:-100000px;top:0";
-  const baseStyle = `html,body {margin:0!important;padding:0!important;background:white!important}
+  const baseStyle =
+    `html,body {margin:0!important;padding:0!important;background:white!important}
     [data-print-viewport]{position:relative;overflow:hidden;margin:0;padding:0;font:12pt/1.5 "Times New Roman",serif;background:white;color:black}
     [data-print-viewport] *{break-before:auto!important;break-after:auto!important;break-inside:auto!important;orphans:1!important;widows:1!important}
     @media print{[data-context-bank],[data-chrome-bank],[data-watermark-bank],[data-editor-pdf-debug-controls]{display:none!important}}
-  ` + (snapshot.watermark ? `
+  ` +
+    (snapshot.watermark
+      ? `
     [data-print-context]{z-index:1}
     [data-print-context] > :is(.page,.document-template-page){background:transparent!important;--editor-paper:transparent!important}
     [data-print-watermark]{position:absolute;left:0;object-fit:cover;pointer-events:none;user-select:none;z-index:0}
-  ` : "");
+  `
+      : "");
   style.textContent = baseStyle;
   document.head.append(style);
   let paperSize = "";
@@ -58,8 +64,14 @@ export function installPageViewport(
       throw Error(
         "Editor PDF viewport fingerprint does not match the installed snapshot",
       );
-    if (!Number.isInteger(index) || index < 0 || index >= snapshot.pages ||
-        !Number.isInteger(count) || count < 1 || index + count > snapshot.pages)
+    if (
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= snapshot.pages ||
+      !Number.isInteger(count) ||
+      count < 1 ||
+      index + count > snapshot.pages
+    )
       throw Error(
         `Editor PDF viewport selection index=${index}, count=${count} is outside 0..${snapshot.pages - 1}`,
       );
@@ -68,7 +80,9 @@ export function installPageViewport(
     for (let offset = 1; offset < count; offset++) {
       const next = snapshot.projection.views[index + offset];
       if (next.context !== view.context || next.page !== view.page + offset)
-        throw Error(`Editor PDF viewport batch crosses a canonical context at page ${index + offset + 1}`);
+        throw Error(
+          `Editor PDF viewport batch crosses a canonical context at page ${index + offset + 1}`,
+        );
     }
     const context = contexts[view.context];
     if (selected !== undefined) {
@@ -79,11 +93,15 @@ export function installPageViewport(
         previous.style.top = "0px";
         bank.append(previous);
       }
-      for (const overlay of overlays.slice(selected, selected + selectedCount)) {
+      for (const overlay of overlays.slice(
+        selected,
+        selected + selectedCount,
+      )) {
         overlay.removeAttribute("style");
         chrome.append(overlay);
       }
-      for (const image of watermarks.slice(selected, selected + selectedCount)) watermarkBank?.append(image);
+      for (const image of watermarks.slice(selected, selected + selectedCount))
+        watermarkBank?.append(image);
     }
     const height = (count - 1) * geometry.stride + geometry.height;
     const size = `${geometry.width}px ${height}px`;
@@ -93,8 +111,7 @@ export function installPageViewport(
     }
     viewport.style.width = `${geometry.width}px`;
     viewport.style.height = `${height}px`;
-    context.style.top =
-      `${-(view.page - 1) * geometry.stride}px`;
+    context.style.top = `${-(view.page - 1) * geometry.stride}px`;
     const chromePages = overlays.slice(index, index + count);
     watermarks.slice(index, index + count).forEach((image, offset) => {
       image.style.cssText = `top:${offset * geometry.stride}px;width:${geometry.width}px;height:${geometry.height}px`;

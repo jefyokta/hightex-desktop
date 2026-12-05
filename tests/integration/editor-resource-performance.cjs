@@ -1,9 +1,9 @@
-const fs = require('node:fs');
-const path = require('node:path');
-const assert = require('node:assert/strict');
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
 
-exports.run = async ({execute,artifacts}) => {
-  const report=await execute(`
+exports.run = async ({ execute, artifacts }) => {
+  const report = await execute(`
     const {DocumentResources}=await import('/src/document-engine/resources/document-resources.ts');
     await waitSaved();setPages(false);await new Promise(requestAnimationFrame);
     const results=[];
@@ -26,8 +26,13 @@ exports.run = async ({execute,artifacts}) => {
     }finally{style.remove()}
     return {results,changed,guard,concurrent};
   `);
-  fs.writeFileSync(path.join(artifacts,'resource-performance.json'),JSON.stringify(report,null,2));
-  assert.ok(report.results.every(result=>result.same));assert.equal(report.changed,true);assert.equal(report.guard,true);
-  assert.equal(report.concurrent,true);
-  console.log('Resource performance:',artifacts,JSON.stringify(report));
+  fs.writeFileSync(
+    path.join(artifacts, "resource-performance.json"),
+    JSON.stringify(report, null, 2),
+  );
+  assert.ok(report.results.every((result) => result.same));
+  assert.equal(report.changed, true);
+  assert.equal(report.guard, true);
+  assert.equal(report.concurrent, true);
+  console.log("Resource performance:", artifacts, JSON.stringify(report));
 };

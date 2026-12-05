@@ -8,8 +8,18 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { CloudVersionCard } from "@/components/cloud/cloud-version-card";
 import { CloudUploadForm } from "@/components/cloud/cloud-upload-form";
-import { CloudVersionHistory, useCloudHistoryPanel } from "@/components/cloud/cloud-version-history";
-import { AlertCircle, CloudOff, History, LoaderCircle, RefreshCw, X } from "lucide-react";
+import {
+  CloudVersionHistory,
+  useCloudHistoryPanel,
+} from "@/components/cloud/cloud-version-history";
+import {
+  AlertCircle,
+  CloudOff,
+  History,
+  LoaderCircle,
+  RefreshCw,
+  X,
+} from "lucide-react";
 import { t } from "@/utils/lang";
 
 export const RemoteDocuments = () => {
@@ -30,7 +40,16 @@ export const RemoteDocuments = () => {
 const RemoteDocumentsContent = ({ online }: { online: boolean }) => {
   const cloud = useRemoteDocuments(online);
   const history = useCloudHistoryPanel();
-  const { current, archives, task, busy, loaded, notice, dismissNotice, refresh } = cloud;
+  const {
+    current,
+    archives,
+    task,
+    busy,
+    loaded,
+    notice,
+    dismissNotice,
+    refresh,
+  } = cloud;
   const pullingSha = task?.kind === "pull" ? (task.sha ?? "latest") : null;
 
   return (
@@ -134,7 +153,7 @@ const RemoteDocumentsContent = ({ online }: { online: boolean }) => {
           busy={busy}
           showSkeleton={!loaded && online && task?.kind === "refresh"}
           pullingSha={pullingSha}
-          onDownload={target => void cloud.download(target)}
+          onDownload={(target) => void cloud.download(target)}
         />
         <CloudUploadForm
           documents={cloud.documents}
@@ -151,7 +170,7 @@ const RemoteDocumentsContent = ({ online }: { online: boolean }) => {
           commitMessage={cloud.commitMessage}
           onSelectDocument={cloud.setSelectedId}
           onCommitMessageChange={cloud.setCommitMessage}
-          onPush={force => void cloud.push(force)}
+          onPush={(force) => void cloud.push(force)}
         />
       </div>
       <CloudVersionHistory
@@ -162,8 +181,10 @@ const RemoteDocumentsContent = ({ online }: { online: boolean }) => {
         canRestore={Boolean(cloud.selectedDocument)}
         open={history.open}
         onOpenChange={history.setOpen}
-        onDownload={sha256 => void cloud.download({ kind: "history", sha256 })}
-        onRestore={sha256 => void cloud.download({ kind: "restore", sha256 })}
+        onDownload={(sha256) =>
+          void cloud.download({ kind: "history", sha256 })
+        }
+        onRestore={(sha256) => void cloud.download({ kind: "restore", sha256 })}
       />
     </main>
   );

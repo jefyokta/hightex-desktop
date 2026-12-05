@@ -10,8 +10,8 @@ import {
   validateEditorPDFSnapshot,
 } from "../../shared/editor-pdf-contract";
 
-/** 
- * Validate snapshots, print native PDF bytes and atomically save the chosen file. 
+/**
+ * Validate snapshots, print native PDF bytes and atomically save the chosen file.
  */
 export class EditorPDFExperimentalService {
   constructor(
@@ -21,7 +21,11 @@ export class EditorPDFExperimentalService {
   async export(input: EditorPDFSnapshot, signal: AbortSignal) {
     signal.throwIfAborted();
     const snapshot = this.validatedSnapshot(input);
-    this.progress({stage:"destination",pages:snapshot.pages,completedPages:0});
+    this.progress({
+      stage: "destination",
+      pages: snapshot.pages,
+      completedPages: 0,
+    });
     const chosen = await dialog.showSaveDialog({
       title: "Export PDF",
       defaultPath: join(
@@ -39,7 +43,11 @@ export class EditorPDFExperimentalService {
       `.hightex-editor-${randomUUID()}.tmp`,
     );
     try {
-      this.progress({stage:"writing",pages:snapshot.pages,completedPages:snapshot.pages});
+      this.progress({
+        stage: "writing",
+        pages: snapshot.pages,
+        completedPages: snapshot.pages,
+      });
       await writeFile(temporary, bytes, { signal, flag: "wx" });
       signal.throwIfAborted();
       await rename(temporary, chosen.filePath);
@@ -51,7 +59,8 @@ export class EditorPDFExperimentalService {
 
   /** Development-only inspection of the exact snapshot used by the print host. */
   async debug(input: EditorPDFSnapshot, signal: AbortSignal): Promise<void> {
-    if (app.isPackaged) throw Error("HTML inspection is available only in development");
+    if (app.isPackaged)
+      throw Error("HTML inspection is available only in development");
     signal.throwIfAborted();
     const host = new EditorPDFHost(this.validatedSnapshot(input), true);
     try {
@@ -68,7 +77,9 @@ export class EditorPDFExperimentalService {
       createHash("sha256").update(editorPDFIdentity(snapshot)).digest("hex") !==
       snapshot.fingerprint
     )
-      throw Error(`Editor PDF snapshot identity mismatch: fingerprint does not match content (document ${snapshot.documentId}, version ${snapshot.version})`);
+      throw Error(
+        `Editor PDF snapshot identity mismatch: fingerprint does not match content (document ${snapshot.documentId}, version ${snapshot.version})`,
+      );
     return snapshot;
   }
 
@@ -87,19 +98,31 @@ export class EditorPDFExperimentalService {
   ): Promise<Uint8Array> {
     const host = new EditorPDFHost(snapshot);
     try {
-      this.progress({stage:"loading",pages:snapshot.pages,completedPages:0});
+      this.progress({
+        stage: "loading",
+        pages: snapshot.pages,
+        completedPages: 0,
+      });
       await host.open(signal);
       return await host.run(async () => {
-        const print = () => host.window.webContents.printToPDF({
-          printBackground: true,
-          preferCSSPageSize: true,
-          displayHeaderFooter: false,
-          margins: { top: 0, bottom: 0, left: 0, right: 0 },
-        });
-        const pdf = await this.printProjectedPages(snapshot, host, print, signal);
+        const print = () =>
+          host.window.webContents.printToPDF({
+            printBackground: true,
+            preferCSSPageSize: true,
+            displayHeaderFooter: false,
+            margins: { top: 0, bottom: 0, left: 0, right: 0 },
+          });
+        const pdf = await this.printProjectedPages(
+          snapshot,
+          host,
+          print,
+          signal,
+        );
         signal.throwIfAborted();
         if (pdf.getPageCount() !== snapshot.pages)
-          throw Error(`Editor PDF page count changed: expected ${snapshot.pages}, native PDF contains ${pdf.getPageCount()}`);
+          throw Error(
+            `Editor PDF page count changed: expected ${snapshot.pages}, native PDF contains ${pdf.getPageCount()}`,
+          );
         pdf.setTitle(snapshot.title.replace(/<[^>]*>/g, ""));
         pdf.setAuthor(snapshot.author);
         pdf.setCreator("HighTex Engine 2-beta");
@@ -133,55 +156,96 @@ export class EditorPDFExperimentalService {
     signal: AbortSignal,
   ) {
     const assembly = await PDFPageAssembly.create(signal);
-    this.progress({stage:"printing",pages:snapshot.pages,completedPages:0});
+    this.progress({
+      stage: "printing",
+      pages: snapshot.pages,
+      completedPages: 0,
+    });
     try {
-      for (const { index, count, view, geometry } of projectedBatches(snapshot, this.maxBatchPages)) {
+      for (const { index, count, view, geometry } of projectedBatches(
+        snapshot,
+        this.maxBatchPages,
+      )) {
         signal.throwIfAborted();
-        const section = snapshot.sections.find(section =>
-          index + 1 >= section.firstPage && index + 1 < section.firstPage + section.pages,
+        const section = snapshot.sections.find(
+          (section) =>
+            index + 1 >= section.firstPage &&
+            index + 1 < section.firstPage + section.pages,
         );
-        const range = count === 1 ? `page ${index + 1}/${snapshot.pages}`
-          : `pages ${index + 1}..${index + count}/${snapshot.pages}`;
+        const range =
+          count === 1
+            ? `page ${index + 1}/${snapshot.pages}`
+            : `pages ${index + 1}..${index + count}/${snapshot.pages}`;
         const location = `${range} (section ${section?.id}, context ${view.context}, local page ${view.page})`;
         try {
           // executeJavaScript loses thrown renderer reasons. Return the reason explicitly.
-          const failure = await host.run(() => host.window.webContents.executeJavaScript(`(()=>{
+          const failure = await host.run(
+            () =>
+              host.window.webContents.executeJavaScript(`(()=>{
             try { window.editorPDFViewport.select(${index},${JSON.stringify(snapshot.fingerprint)}${count > 1 ? `,${count}` : ""});return null; }
             catch(error) { return error instanceof Error ? error.message : String(error); }
-          })()`), `selecting ${location}`);
+          })()`),
+            `selecting ${location}`,
+          );
           if (failure) throw Error(failure);
           signal.throwIfAborted();
-          await assembly.append(await host.run(print, `printing ${location}`), { count, ...geometry });
+          await assembly.append(await host.run(print, `printing ${location}`), {
+            count,
+            ...geometry,
+          });
           signal.throwIfAborted();
-          this.progress({stage:"printing",pages:snapshot.pages,completedPages:index+count});
+          this.progress({
+            stage: "printing",
+            pages: snapshot.pages,
+            completedPages: index + count,
+          });
         } catch (cause) {
           signal.throwIfAborted();
-          throw new Error(`Editor PDF ${range}: ${cause instanceof Error ? cause.message : String(cause)} (section ${section?.id}, context ${view.context}, local page ${view.page})`, { cause });
+          throw new Error(
+            `Editor PDF ${range}: ${cause instanceof Error ? cause.message : String(cause)} (section ${section?.id}, context ${view.context}, local page ${view.page})`,
+            { cause },
+          );
         }
       }
-      this.progress({stage:"assembling",pages:snapshot.pages,completedPages:snapshot.pages});
+      this.progress({
+        stage: "assembling",
+        pages: snapshot.pages,
+        completedPages: snapshot.pages,
+      });
       return await host.run(
-        () => assembly.finish(snapshot.projection.targets, snapshot.projection.links),
+        () =>
+          assembly.finish(
+            snapshot.projection.targets,
+            snapshot.projection.links,
+          ),
         `assembling ${snapshot.pages} native pages and links`,
       );
     } finally {
       assembly.dispose();
     }
   }
-
 }
 
 /** Keep native strips within one canonical context and the existing paper budget. */
-export function* projectedBatches(snapshot: EditorPDFSnapshot, maxBatchPages = 4) {
-  for (let index = 0; index < snapshot.pages;) {
+export function* projectedBatches(
+  snapshot: EditorPDFSnapshot,
+  maxBatchPages = 4,
+) {
+  for (let index = 0; index < snapshot.pages; ) {
     const view = snapshot.projection.views[index],
       geometry = snapshot.projection.contexts[view.context];
-    const limit = Math.max(1, Math.min(maxBatchPages,
-      Math.floor((12000 - geometry.height) / geometry.stride) + 1));
+    const limit = Math.max(
+      1,
+      Math.min(
+        maxBatchPages,
+        Math.floor((12000 - geometry.height) / geometry.stride) + 1,
+      ),
+    );
     let count = 1;
     while (count < limit && index + count < snapshot.pages) {
       const next = snapshot.projection.views[index + count];
-      if (next.context !== view.context || next.page !== view.page + count) break;
+      if (next.context !== view.context || next.page !== view.page + count)
+        break;
       count++;
     }
     yield { index, count, view, geometry };

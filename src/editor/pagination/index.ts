@@ -13,7 +13,10 @@ import {
 } from "./state";
 export { paginationKey } from "./state";
 export type { PaginationOptions } from "./options";
-export type { PageNumberOptions, PageNumberPosition } from "./presentation/page-number";
+export type {
+  PageNumberOptions,
+  PageNumberPosition,
+} from "./presentation/page-number";
 export type {
   SectionOptions,
   SectionGroup,

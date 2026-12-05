@@ -143,9 +143,8 @@ function useOpenRef(reference: string, chapterId: string | undefined) {
 
   console.log(reference, chapterId);
   return useCallback(() => {
-
     // return
-    if (reference == '#') return
+    if (reference == "#") return;
     if (!chapterId) return;
 
     if (chapterId === Document.current?.getId()) {
@@ -217,7 +216,8 @@ function refLinkProps(
     className: cn(isBroken(status) && "text-destructive"),
     onClick: (e: MouseEvent) => {
       e.preventDefault();
-      if (status == "missing" || status == 'error') throw new ShouldNotified("the target component is missing")
+      if (status == "missing" || status == "error")
+        throw new ShouldNotified("the target component is missing");
       open();
     },
     // onKeyDown: (e: KeyboardEvent) => {
@@ -246,16 +246,24 @@ const RefPreview: FC<RefPreviewProps> = ({
   children,
 }) => (
   <PreviewCard>
-    <PreviewCardTrigger render={
-
-
-      (status == 'missing' || status == 'error' ? <span {...{
-        ...link, onClick: () => {
-          throw new ShouldNotified("The Target Component is missing")
-        }
-      }}>{label}</span> : <a {...link}>{label}</a>)
-
-    } />
+    <PreviewCardTrigger
+      render={
+        status == "missing" || status == "error" ? (
+          <span
+            {...{
+              ...link,
+              onClick: () => {
+                throw new ShouldNotified("The Target Component is missing");
+              },
+            }}
+          >
+            {label}
+          </span>
+        ) : (
+          <a {...link}>{label}</a>
+        )
+      }
+    />
 
     <PreviewCardPanel>
       {status === "ready" ? (
@@ -317,7 +325,6 @@ const ImageRef: FC<RefProps> = ({ reference, locate }) => {
 
   const open = useOpenRef(reference, image?.chapterId);
   const src = useImageSrc(image?.imgSrc);
-
 
   return (
     <RefPreview

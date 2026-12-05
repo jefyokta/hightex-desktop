@@ -6,7 +6,11 @@ import { ConfigContextProvider } from "./context/config-context";
 // The print host paints a frozen snapshot; loading editor/dashboard routes here
 // adds startup work without contributing to document layout.
 const App = React.lazy(() => import("./App.tsx"));
-const Print = React.lazy(() => import("./pages/editor-pdf-print").then(module => ({ default: module.EditorPDFPrint })));
+const Print = React.lazy(() =>
+  import("./pages/editor-pdf-print").then((module) => ({
+    default: module.EditorPDFPrint,
+  })),
+);
 const printing = window.location.pathname === "/experimental/editor-pdf/print";
 
 const Comment = createCommentClass(document);

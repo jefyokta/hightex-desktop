@@ -91,7 +91,6 @@ export const Row = ({
         }).format(date)
       : t("workspace.no_activity");
 
-
   return (
     <>
       <article
@@ -200,9 +199,12 @@ export const Row = ({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                {onCompareSubmission && <DropdownMenuItem onSelect={onCompareSubmission}>
-                  <GitCompareArrows />{t("mentoring.changes_since_submission")}
-                </DropdownMenuItem>}
+                {onCompareSubmission && (
+                  <DropdownMenuItem onSelect={onCompareSubmission}>
+                    <GitCompareArrows />
+                    {t("mentoring.changes_since_submission")}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={onEdit}>
                   <Pencil />
                   {t("dashboard.edit_document")}
@@ -214,11 +216,17 @@ export const Row = ({
                   <Download />
                   {t("dashboard.export_hightex")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void pdfRequest.prepare("export")}>
+                <DropdownMenuItem
+                  onSelect={() => void pdfRequest.prepare("export")}
+                >
                   <FileText />
                   {t("dashboard.export_pdf")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void pdfRequest.prepare("export", { watermark: true })}>
+                <DropdownMenuItem
+                  onSelect={() =>
+                    void pdfRequest.prepare("export", { watermark: true })
+                  }
+                >
                   <FileText />
                   {t("dashboard.export_watermark")}
                 </DropdownMenuItem>
@@ -263,7 +271,9 @@ export const Row = ({
                   disabled={busy || disabled}
                   onClick={() => {
                     setBranchesOpen(false);
-                    void run(() => useIPC("editor").editor.open(branch.id, branch.file));
+                    void run(() =>
+                      useIPC("editor").editor.open(branch.id, branch.file),
+                    );
                   }}
                 >
                   {t("dashboard.open")}

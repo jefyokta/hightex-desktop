@@ -43,9 +43,12 @@ export const OpenFileSlave = () => {
         }
       } catch (error) {
         toast.error(t("open_file.open_failed"), {
-          description: error instanceof ShouldNotified
-            ? error.description
-            : error instanceof Error ? error.message : String(error),
+          description:
+            error instanceof ShouldNotified
+              ? error.description
+              : error instanceof Error
+                ? error.message
+                : String(error),
         });
       }
     });

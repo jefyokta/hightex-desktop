@@ -2,22 +2,29 @@ import { ipcRenderer, contextBridge, webUtils } from "electron";
 
 contextBridge.exposeInMainWorld("externalReferences", {
   pending: () => ipcRenderer.invoke("external-references:pending"),
-  dismiss: id => ipcRenderer.invoke("external-references:dismiss", id),
-  complete: (id, result) => ipcRenderer.invoke("external-references:complete", id, result),
+  dismiss: (id) => ipcRenderer.invoke("external-references:dismiss", id),
+  complete: (id, result) =>
+    ipcRenderer.invoke("external-references:complete", id, result),
   onChange(callback) {
     const listener = () => callback();
     ipcRenderer.on("external-references:changed", listener);
-    return () => ipcRenderer.removeListener("external-references:changed", listener);
+    return () =>
+      ipcRenderer.removeListener("external-references:changed", listener);
   },
 } satisfies Window["externalReferences"]);
 
 contextBridge.exposeInMainWorld("editorPDFExperimental", {
   onProgress(requestId, callback) {
-    const listener = (_event: Electron.IpcRendererEvent, id: string, progress: EditorPDFProgress) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      id: string,
+      progress: EditorPDFProgress,
+    ) => {
       if (id === requestId) callback(progress);
     };
     ipcRenderer.on("experimental:editor-pdf:progress", listener);
-    return () => ipcRenderer.removeListener("experimental:editor-pdf:progress", listener);
+    return () =>
+      ipcRenderer.removeListener("experimental:editor-pdf:progress", listener);
   },
   debug: (snapshot, requestId) =>
     ipcRenderer.invoke("experimental:editor-pdf:debug", snapshot, requestId),
@@ -179,9 +186,9 @@ contextBridge.exposeInMainWorld("hightex", {
   },
   submission: {
     revisions: {
-      list: input => ipcRenderer.invoke("hightex:guidance:list", input),
-      create: input => ipcRenderer.invoke("hightex:guidance:create", input),
-      update: input => ipcRenderer.invoke("hightex:guidance:update", input),
+      list: (input) => ipcRenderer.invoke("hightex:guidance:list", input),
+      create: (input) => ipcRenderer.invoke("hightex:guidance:create", input),
+      update: (input) => ipcRenderer.invoke("hightex:guidance:update", input),
     },
     pdf: (input: SnapshotPDFInput) =>
       ipcRenderer.invoke("hightex:snapshot:pdf", input),
@@ -522,7 +529,8 @@ contextBridge.exposeInMainWorld("file", {
 contextBridge.exposeInMainWorld("editor", {
   locateSource: () => ipcRenderer.invoke("editor:locate-source"),
   reloadSource: () => ipcRenderer.invoke("editor:reload-source"),
-  ready: (buffer: Uint8Array, source?: Uint8Array) => ipcRenderer.invoke("editor:ready", buffer, source),
+  ready: (buffer: Uint8Array, source?: Uint8Array) =>
+    ipcRenderer.invoke("editor:ready", buffer, source),
   onCloseState(callback: (locked: boolean) => void) {
     const listener = (_event: Electron.IpcRendererEvent, locked: boolean) =>
       callback(locked);

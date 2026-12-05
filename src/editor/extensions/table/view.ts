@@ -1,6 +1,10 @@
 import { TableView } from "@tiptap/extension-table";
 import type { Node } from "@tiptap/pm/model";
-import { TABLE_CELL_MIN_WIDTH, fittedTableColumns, tableColumnWidths } from "./widths";
+import {
+  TABLE_CELL_MIN_WIDTH,
+  fittedTableColumns,
+  tableColumnWidths,
+} from "./widths";
 
 /** Read the resolved widths owned by the presenter, including fractional columns. */
 export function presentedTableColumns(table: HTMLTableElement) {
@@ -13,9 +17,13 @@ export function presentedTableColumns(table: HTMLTableElement) {
 export function tableWidthBudget(table: HTMLTableElement) {
   const wrapper = table.parentElement!;
   const style = getComputedStyle(wrapper);
-  const insets = style.boxSizing === "border-box"
-    ? parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth)
-    : 0;
+  const insets =
+    style.boxSizing === "border-box"
+      ? parseFloat(style.paddingLeft) +
+        parseFloat(style.paddingRight) +
+        parseFloat(style.borderLeftWidth) +
+        parseFloat(style.borderRightWidth)
+      : 0;
   return parseFloat(style.width) - insets;
 }
 
@@ -27,21 +35,31 @@ export function presentTableColumns(
 ) {
   const widths = preview ?? tableColumnWidths(node);
   const available = tableWidthBudget(table);
-  const fitted = available > 0
-    ? fittedTableColumns(widths, available)
-    : widths.map((width) => width ?? TABLE_CELL_MIN_WIDTH);
+  const fitted =
+    available > 0
+      ? fittedTableColumns(widths, available)
+      : widths.map((width) => width ?? TABLE_CELL_MIN_WIDTH);
   const columns = table.querySelector("colgroup")!;
-  while (columns.children.length > widths.length) columns.lastElementChild!.remove();
+  while (columns.children.length > widths.length)
+    columns.lastElementChild!.remove();
   fitted.forEach((width, index) => {
-    const column = (columns.children[index] ?? columns.appendChild(document.createElement("col"))) as HTMLTableColElement;
+    const column = (columns.children[index] ??
+      columns.appendChild(
+        document.createElement("col"),
+      )) as HTMLTableColElement;
     // Clear both properties: native TableView leaves width behind when it sets min-width.
     const css = `width: ${width}px;`;
-    if (column.dataset.columnWidth !== String(width) || column.style.minWidth || column.style.maxWidth) {
+    if (
+      column.dataset.columnWidth !== String(width) ||
+      column.style.minWidth ||
+      column.style.maxWidth
+    ) {
       column.style.cssText = css;
       column.dataset.columnWidth = String(width);
     }
   });
-  if (!table.classList.contains("chapter-table")) table.classList.add("chapter-table");
+  if (!table.classList.contains("chapter-table"))
+    table.classList.add("chapter-table");
   const total = fitted.reduce((sum, width) => sum + width, 0);
   if (table.dataset.columnWidth !== String(total) || table.style.minWidth) {
     table.style.width = `${total}px`;
@@ -65,10 +83,7 @@ class ChapterTableView extends TableView {
 }
 
 /** The same native columns and wrapper are used for editable and snapshot tables. */
-export function chapterTableView(
-  node: Node,
-  parentType?: string,
-) {
+export function chapterTableView(node: Node, parentType?: string) {
   const view = new ChapterTableView(node);
   const kind = parentType === "figureTable" ? "table" : "grid";
   view.dom.classList.add(kind === "table" ? "node-table" : "node-grid");

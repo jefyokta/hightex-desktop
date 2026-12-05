@@ -16,7 +16,11 @@ import { contentAssets } from "@/utils/content-assets";
 import { sortAliases } from "@/utils/sort-aliases";
 import { aliasKey } from "@/utils/alias-key";
 import type { ChapterRenderIssue } from "@/types/chapter-content";
-import { chapterCompositionDefinition, editorCompositionDefinition, hasChapterComposition } from "./editor-composition";
+import {
+  chapterCompositionDefinition,
+  editorCompositionDefinition,
+  hasChapterComposition,
+} from "./editor-composition";
 
 /** Assemble current category content through its existing template/schema owners. */
 export class DocumentSections {
@@ -80,9 +84,16 @@ export class DocumentSections {
         className: chapter.getHtmlClass(),
         numbering: "roman",
         // sourceContent supplies an editable H1 even when storage has no heading.
-        composition: composition ?? (hasChapterComposition(id)
-          ? chapterCompositionDefinition(input.document, input.category, id, true)
-          : undefined),
+        composition:
+          composition ??
+          (hasChapterComposition(id)
+            ? chapterCompositionDefinition(
+                input.document,
+                input.category,
+                id,
+                true,
+              )
+            : undefined),
       });
     };
     Array.from(root.children).forEach((template, index) => {

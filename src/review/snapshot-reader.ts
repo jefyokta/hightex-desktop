@@ -84,8 +84,11 @@ export const readSnapshot = async (
   source =
     source.kind === "submission"
       ? {
-          kind: "submission", session: { ...source.session },
-          documentId: source.documentId, submissionId: source.submissionId, sha256: source.sha256,
+          kind: "submission",
+          session: { ...source.session },
+          documentId: source.documentId,
+          submissionId: source.submissionId,
+          sha256: source.sha256,
         }
       : { kind: "local", filename: source.filename };
   const bytes = new Uint8Array(input);
@@ -311,7 +314,8 @@ export const readSnapshot = async (
     if (!Array.isArray(rows)) throw new SnapshotReadError("invalid_content");
     for (const row of rows) {
       const alias = object(row);
-      if (typeof alias.key !== "string" || typeof alias.value !== "string") throw new SnapshotReadError("invalid_content");
+      if (typeof alias.key !== "string" || typeof alias.value !== "string")
+        throw new SnapshotReadError("invalid_content");
       aliases.push({ key: alias.key, value: alias.value });
     }
   }
@@ -338,20 +342,39 @@ export const readSnapshot = async (
     renderModel: async () => ({
       document: structuredClone(document),
       config: structuredClone({ ...document.config }),
-      chapters: chapters.map(chapter => ({
-        id: ({ id: "abstract", en: "abstract-en" } as Record<string, string>)[chapter.id] ?? chapter.id,
+      chapters: chapters.map((chapter) => ({
+        id:
+          ({ id: "abstract", en: "abstract-en" } as Record<string, string>)[
+            chapter.id
+          ] ?? chapter.id,
         content: structuredClone([...chapter.content]),
       })),
       references: { ...references },
-      variables: Object.entries(variables).map(([name, value]) => ({ name, value })),
+      variables: Object.entries(variables).map(([name, value]) => ({
+        name,
+        value,
+      })),
       aliases: structuredClone(aliases),
       profile: profile ? structuredClone(profile) : undefined,
-      images: Object.fromEntries(await Promise.all([...images].map(async ([key, blob]) => [key, {
-        bytes: new Uint8Array(await blob.arrayBuffer()), mime: blob.type,
-      }]))),
-      ...(profile?.picture ? { profilePicture: {
-        bytes: new Uint8Array(await profile.picture.arrayBuffer()), mime: profile.picture.type,
-      } } : {}),
+      images: Object.fromEntries(
+        await Promise.all(
+          [...images].map(async ([key, blob]) => [
+            key,
+            {
+              bytes: new Uint8Array(await blob.arrayBuffer()),
+              mime: blob.type,
+            },
+          ]),
+        ),
+      ),
+      ...(profile?.picture
+        ? {
+            profilePicture: {
+              bytes: new Uint8Array(await profile.picture.arrayBuffer()),
+              mime: profile.picture.type,
+            },
+          }
+        : {}),
     }),
   });
 };

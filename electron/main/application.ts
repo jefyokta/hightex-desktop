@@ -29,16 +29,26 @@ import { WindowHandler } from "@main/handlers/window-handler";
 import { DeepLinkService } from "@main/service/deep-link-service";
 import { ApplicationRuntime } from "./application-runtime";
 import { WorkspaceRuntime } from "../workspaces/runtime";
-import { workspaceSectionRoutes, type WorkspaceSection, type ApplicationRoute } from "../../shared/application-navigation";
+import {
+  workspaceSectionRoutes,
+  type WorkspaceSection,
+  type ApplicationRoute,
+} from "../../shared/application-navigation";
 import { registerWorkspaceHandlers } from "../workspaces/handlers";
 import { EditorWindow } from "../windows/editor-window";
 import { UpdaterFacade } from "../updater/facade";
 import Store from "electron-store";
-import { ExternalReferenceInbox, type SavedReceipt } from "../service/external-reference-inbox";
+import {
+  ExternalReferenceInbox,
+  type SavedReceipt,
+} from "../service/external-reference-inbox";
 import { ReferenceConnectorServer } from "../server/reference-connector-server";
 import type { ReferenceConnectorSave } from "../../shared/reference-connector";
 import { registerExternalReferenceHandlers } from "../handlers/external-reference-handler";
-import type { ExternalReferenceInput, ExternalReferenceRequest } from "../../shared/external-reference";
+import type {
+  ExternalReferenceInput,
+  ExternalReferenceRequest,
+} from "../../shared/external-reference";
 
 export class Application {
   public profileDraftBusy = false;
@@ -51,19 +61,33 @@ export class Application {
   private pendingDocumentFiles: string[] = [];
   private linksReady = false;
   private readonly updater: UpdaterFacade;
-  private readonly referenceStore = new Store<{ pending: ExternalReferenceRequest[]; completed: SavedReceipt[] }>({ name: "external-references" });
+  private readonly referenceStore = new Store<{
+    pending: ExternalReferenceRequest[];
+    completed: SavedReceipt[];
+  }>({ name: "external-references" });
   readonly externalReferences = new ExternalReferenceInbox({
     get: () => this.referenceStore.get("pending", []),
-    set: pending => this.referenceStore.set("pending", pending),
+    set: (pending) => this.referenceStore.set("pending", pending),
     receipts: () => this.referenceStore.get("completed", []),
-    saveReceipts: completed => this.referenceStore.set("completed", completed),
+    saveReceipts: (completed) =>
+      this.referenceStore.set("completed", completed),
   });
   private readonly referenceConnector = new ReferenceConnectorServer({
     status: () => ({
-      state: WorkspaceRuntime.switching || WorkspaceRuntime.migrating ? "busy" : WorkspaceRuntime.profile ? "ready" : "workspace-required",
-      workspace: WorkspaceRuntime.profile ? { id: WorkspaceRuntime.profile.id, name: WorkspaceRuntime.profile.name } : null,
+      state:
+        WorkspaceRuntime.switching || WorkspaceRuntime.migrating
+          ? "busy"
+          : WorkspaceRuntime.profile
+            ? "ready"
+            : "workspace-required",
+      workspace: WorkspaceRuntime.profile
+        ? {
+            id: WorkspaceRuntime.profile.id,
+            name: WorkspaceRuntime.profile.name,
+          }
+        : null,
     }),
-    save: request => this.saveConnectorReference(request),
+    save: (request) => this.saveConnectorReference(request),
   });
 
   private readonly __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -170,12 +194,14 @@ export class Application {
         await this.handleCliArgs(args);
       },
       undefined,
-      url => this.handleDeepLink(url),
+      (url) => this.handleDeepLink(url),
     );
     this.fileOpen.bootstrap(app);
 
     app.whenReady().then(() => this.onReady());
-    app.on("will-quit", () => { void this.referenceConnector.stop(); });
+    app.on("will-quit", () => {
+      void this.referenceConnector.stop();
+    });
   }
 
   public createProtocol() {
@@ -344,12 +370,21 @@ export class Application {
   }
 
   public async openExternalReference(reference: ExternalReferenceInput) {
-    if (!WorkspaceRuntime.profile || WorkspaceRuntime.migrating || WorkspaceRuntime.switching)
-      throw Error("Open an active workspace in HighTex before sending a reference.");
+    if (
+      !WorkspaceRuntime.profile ||
+      WorkspaceRuntime.migrating ||
+      WorkspaceRuntime.switching
+    )
+      throw Error(
+        "Open an active workspace in HighTex before sending a reference.",
+      );
     this.externalReferences.enqueue(WorkspaceRuntime.profile.id, reference);
     if (!this.win || this.win.isDestroyed()) await this.createWindow();
     const window = this.win;
-    if (!window || window.isDestroyed()) throw Error("The reference review window was closed. Reopen HighTex to review pending references.");
+    if (!window || window.isDestroyed())
+      throw Error(
+        "The reference review window was closed. Reopen HighTex to review pending references.",
+      );
     if (window.isMinimized()) window.restore();
     window.show();
     window.focus();
@@ -357,18 +392,34 @@ export class Application {
   }
 
   public async openReferenceConnector() {
-    if (!this.win || this.win.isDestroyed()) await this.createWindow({}, WorkspaceRuntime.profile ? "/" : "/workspaces");
+    if (!this.win || this.win.isDestroyed())
+      await this.createWindow(
+        {},
+        WorkspaceRuntime.profile ? "/" : "/workspaces",
+      );
     if (this.win?.isMinimized()) this.win.restore();
     this.win?.show();
     this.win?.focus();
   }
 
   private async saveConnectorReference(request: ReferenceConnectorSave) {
-    if (!WorkspaceRuntime.profile || WorkspaceRuntime.switching || WorkspaceRuntime.migrating || WorkspaceRuntime.profile.id !== request.workspaceId)
+    if (
+      !WorkspaceRuntime.profile ||
+      WorkspaceRuntime.switching ||
+      WorkspaceRuntime.migrating ||
+      WorkspaceRuntime.profile.id !== request.workspaceId
+    )
       throw Error("Workspace HighTex berubah atau belum tersedia.");
-    const receipt = this.externalReferences.saved(request.workspaceId, request.id, request.reference);
+    const receipt = this.externalReferences.saved(
+      request.workspaceId,
+      request.id,
+      request.reference,
+    );
     if (receipt) return receipt;
-    this.externalReferences.enqueue(request.workspaceId, request.reference, { id: request.id, save: true });
+    this.externalReferences.enqueue(request.workspaceId, request.reference, {
+      id: request.id,
+      save: true,
+    });
     if (!this.win || this.win.isDestroyed()) await this.createWindow();
     this.win?.webContents.send("external-references:changed");
     return this.externalReferences.wait(request.workspaceId, request.id);
@@ -407,7 +458,11 @@ export class Application {
     this.updater.register();
     await this.createWindow();
     this.registerContextMenu();
-    await this.referenceConnector.start().catch(error => LoggerService.write(error, "reference:connector:start"));
+    await this.referenceConnector
+      .start()
+      .catch((error) =>
+        LoggerService.write(error, "reference:connector:start"),
+      );
     this.linksReady = true;
     for (const url of this.pendingLinks.splice(0))
       await this.handleDeepLink(url);

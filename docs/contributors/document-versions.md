@@ -3,12 +3,12 @@
 The editor's save menu opens **Storage and versions**. Workspace data, an external
 `.hightex` file, cloud content, and an immutable submission have separate owners.
 
-| Area | Owner and meaning |
-| --- | --- |
-| Workspace | Existing `flushDocumentChanges` and serialized writes confirm current editor changes when Check local save is selected. Settings drafts remain explicit. |
-| External file | `useSaveDocument`, `DocumentSaving` and `DocumentFileSource` retain the file path, outcome, missing/external-change state and baseline comparison. |
-| Cloud | `readDocumentVersions` reads the session, local binding and current server commit. Matching the binding means cloud has not changed since the last accepted transfer; it does not compare current editor content. |
-| Submission | The existing history client returns immutable receipts. The summary shows the newest server record per recipient, with its own status and timestamp. |
+| Area          | Owner and meaning                                                                                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workspace     | Existing `flushDocumentChanges` and serialized writes confirm current editor changes when Check local save is selected. Settings drafts remain explicit.                                                          |
+| External file | `useSaveDocument`, `DocumentSaving` and `DocumentFileSource` retain the file path, outcome, missing/external-change state and baseline comparison.                                                                |
+| Cloud         | `readDocumentVersions` reads the session, local binding and current server commit. Matching the binding means cloud has not changed since the last accepted transfer; it does not compare current editor content. |
+| Submission    | The existing history client returns immutable receipts. The summary shows the newest server record per recipient, with its own status and timestamp.                                                              |
 
 Local confirmation waits for the source observer's initial baseline and the
 existing flush/write promises. An editor update or observed source change clears

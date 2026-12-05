@@ -48,7 +48,7 @@ export const UniversityConsent = () => {
               marginTop: ".3cm",
             }}
           >
-            {(profile?.name)}
+            {profile?.name}
           </div>
           <div
             style={{
@@ -64,17 +64,22 @@ export const UniversityConsent = () => {
           Telah diperiksa dan disetujui sebagai Laporan Kerja Praktek
           <br />
           di Pekanbaru, pada tanggal{" "}
-          {formatDate(doc.config.intern?.validity ?? doc.config.validityDate)} <br />
+          {formatDate(
+            doc.config.intern?.validity ?? doc.config.validityDate,
+          )}{" "}
+          <br />
           Pembimbing Kerja Praktek
         </div>
 
-        <div style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          marginTop: "50pt",
-          marginBottom: "50pt"
-        }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            marginTop: "50pt",
+            marginBottom: "50pt",
+          }}
+        >
           <div style={{ textAlign: "center" }}>
             <span style={{ fontWeight: "bold" }}>
               {name(profile?.advisorName)}
@@ -90,23 +95,26 @@ export const UniversityConsent = () => {
               NIP. {profile?.advisorNip}
             </span>
           </div>
-
         </div>
 
         <div style={{ textAlign: "center" }}>
-          Mengetahui,<br />
+          Mengetahui,
+          <br />
           Ketua Program Studi Sistem Informasi <br />
           Fakultas Sains dan Teknologi <br />
           Unversitas Islam Negeri Sultan Syarif Kasim Riau <br />
-          Pekanbaru, pada tanggal {formatDate(doc.config.intern?.validity ?? doc.config.validityDate)}
+          Pekanbaru, pada tanggal{" "}
+          {formatDate(doc.config.intern?.validity ?? doc.config.validityDate)}
         </div>
-        <div style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          marginTop: "50pt",
-          marginBottom: "50pt"
-        }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            marginTop: "50pt",
+            marginBottom: "50pt",
+          }}
+        >
           <div style={{ textAlign: "center" }}>
             <span style={{ fontWeight: "bold" }}>
               {name(doc.config.kaprodi?.name)}
@@ -122,7 +130,6 @@ export const UniversityConsent = () => {
               NIP. {doc.config.kaprodi?.nip}
             </span>
           </div>
-
         </div>
         {/* <div
           style={{

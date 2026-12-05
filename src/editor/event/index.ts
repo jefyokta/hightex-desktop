@@ -25,7 +25,10 @@ export function getEditorChapter(editor: Editor): Chapter | undefined {
 
 export function isInitialEditorSource(editor: Editor): boolean {
   const session = editorSessions.get(editor);
-  return !editor.isDestroyed && Boolean(session?.ready && editor.state.doc.eq(session.initial!));
+  return (
+    !editor.isDestroyed &&
+    Boolean(session?.ready && editor.state.doc.eq(session.initial!))
+  );
 }
 
 /** An untouched or fully undone editor still represents its original stored source. */
@@ -36,7 +39,7 @@ export function getEditorChapterBuffer(editor: Editor) {
     id: session.chapter.getId(),
     content: isInitialEditorSource(editor)
       ? session.original
-      : editor.getJSON().content ?? [],
+      : (editor.getJSON().content ?? []),
   };
 }
 
@@ -71,10 +74,16 @@ export const events = {
     if (!active()) return false;
 
     const fixed = ContentFixer(migrated, editor.state.schema);
-    editor.commands.setContent({
-      ...fixed,
-      content: chapterTrailingContent(editor.state.schema, fixed.content ?? []),
-    }, { emitUpdate: false });
+    editor.commands.setContent(
+      {
+        ...fixed,
+        content: chapterTrailingContent(
+          editor.state.schema,
+          fixed.content ?? [],
+        ),
+      },
+      { emitUpdate: false },
+    );
     if ("fixTables" in editor.commands) editor.commands.fixTables();
     const identities = chapter.document?.identities;
     const ids = ensureUniqueId(editor, identities?.reserved(chapter.getId()));
@@ -109,12 +118,14 @@ export const events = {
     } finally {
       normalizing.delete(editor);
     }
-    const source = editor.state.doc, previous = session.lastSource;
+    const source = editor.state.doc,
+      previous = session.lastSource;
     // Storage owns write ordering; remember the requested source before awaiting
     // so undo cannot skip its restoration while an earlier edit is still saving.
     session.lastSource = source;
     try {
-      if (source.eq(session.initial!)) await chapter.restoreContent(session.original);
+      if (source.eq(session.initial!))
+        await chapter.restoreContent(session.original);
       else await chapter.setContent(editor.getJSON().content ?? []);
     } catch (error) {
       if (session.lastSource === source) session.lastSource = previous;

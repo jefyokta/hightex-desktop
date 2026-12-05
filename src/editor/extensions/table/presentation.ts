@@ -17,7 +17,8 @@ class TableWidthPresentation {
     if (
       this.view.isDestroyed ||
       columnResizingPluginKey.getState(this.view.state)?.dragging
-    ) return;
+    )
+      return;
     // Parent columns settle before nested containers are read.
     this.view.state.doc.descendants((node, pos) => {
       if (node.type.spec.tableRole !== "table") return;

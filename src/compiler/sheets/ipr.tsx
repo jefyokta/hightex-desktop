@@ -9,10 +9,11 @@ export const IPR = () => {
         <p className="paragraph">
           Tugas Akhir yang tidak diterbitkan ini terdaftar dan tersedia di
           Perpustakaan Universitas Islam Negeri Sultan Syarif Kasim Riau adalah
-          terbuka untuk umum, dengan ketentuan bahwa hak cipta ada pada peneliti.
-          Referensi kepustakaan diperkenankan dicatat, tetapi pengutipan atau
-          ringkasan hanya dapat dilakukan atas izin peneliti dan harus dilakukan
-          mengikuti kaedah dan kebiasaan ilmiah serta menyebutkan sumbernya.
+          terbuka untuk umum, dengan ketentuan bahwa hak cipta ada pada
+          peneliti. Referensi kepustakaan diperkenankan dicatat, tetapi
+          pengutipan atau ringkasan hanya dapat dilakukan atas izin peneliti dan
+          harus dilakukan mengikuti kaedah dan kebiasaan ilmiah serta
+          menyebutkan sumbernya.
         </p>
 
         <p className="paragraph">

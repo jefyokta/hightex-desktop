@@ -92,15 +92,15 @@ recovery copies committed in another editor window appear without an app restart
 
 File operations live in `src/editor/document/files/`:
 
-| Module | Responsibility |
-| --- | --- |
-| `source.ts` | Load the source once per session, preserve differing autosaves, and reconnect a moved file. |
-| `baselines.ts` | Persist and compare saved revisions, including pending settings and editor content. |
-| `revision.ts` | Compute the authored-content revision independently of archive metadata. |
-| `archive.ts` | Flush pending chapter writes and capture the same archive for toolbar Save and close-save. |
-| `saving.ts` | Own save state, source observation, native save outcomes, and reload across chapter navigation. |
-| `recoveries.ts` | Preserve and list recovery documents with their provenance. |
-| `contracts.ts` | Define file status, persisted baselines, recovery documents, and the editing-chapter interface. |
+| Module          | Responsibility                                                                                  |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `source.ts`     | Load the source once per session, preserve differing autosaves, and reconnect a moved file.     |
+| `baselines.ts`  | Persist and compare saved revisions, including pending settings and editor content.             |
+| `revision.ts`   | Compute the authored-content revision independently of archive metadata.                        |
+| `archive.ts`    | Flush pending chapter writes and capture the same archive for toolbar Save and close-save.      |
+| `saving.ts`     | Own save state, source observation, native save outcomes, and reload across chapter navigation. |
+| `recoveries.ts` | Preserve and list recovery documents with their provenance.                                     |
+| `contracts.ts`  | Define file status, persisted baselines, recovery documents, and the editing-chapter interface. |
 
 `useSaveDocument` connects the current editor through `EditingChapter.snapshot`
 and `EditingChapter.flush`; `DocumentSaving` does not own a Tiptap instance.

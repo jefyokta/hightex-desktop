@@ -1,6 +1,9 @@
 import type { DocumentRenderModel } from "@/types/document-snapshot";
 import type { PaginationGeometry } from "@/editor/pagination/options";
-import type { SectionGroup, SectionOptions } from "@/types/pagination/section-options";
+import type {
+  SectionGroup,
+  SectionOptions,
+} from "@/types/pagination/section-options";
 import type { DocumentResourceContext } from "@/document-engine/resources/contracts";
 import type { DocumentEngineOptions } from "@/types/document-engine";
 import { DocumentSections } from "@/document-engine/adapters/current-category";

@@ -8,22 +8,39 @@ import { mergeSectionOptions } from "../src/utils/section-options";
 import { mmToPx } from "../src/utils/units";
 
 test("editor group policies share geometry without leaking a selected override or mutating callers", () => {
-  const input = { sections: {
-    introduction: { margins: { left: 35 }, pageNumber: { format: "roman-upper" as const } },
-    content: { margins: { right: 25 } },
-  } };
+  const input = {
+    sections: {
+      introduction: {
+        margins: { left: 35 },
+        pageNumber: { format: "roman-upper" as const },
+      },
+      content: { margins: { right: 25 } },
+    },
+  };
   const baseline = structuredClone(input);
-  const next = mergePaginationOptions(input, { sections: {
-    introduction: { margins: { top: 20 } },
-    appendix: { pageNumber: { position: "top-center" } },
-  } });
-  expect(paginationGeometry(next, "introduction").margins.left).toBeCloseTo(mmToPx(35));
-  expect(paginationGeometry(next, "introduction").margins.top).toBeCloseTo(mmToPx(20));
-  expect(paginationGeometry(next, "introduction").pageNumberFormat).toBe("roman-upper");
-  expect(paginationGeometry(next, "content").margins.left).toBeCloseTo(mmToPx(30));
+  const next = mergePaginationOptions(input, {
+    sections: {
+      introduction: { margins: { top: 20 } },
+      appendix: { pageNumber: { position: "top-center" } },
+    },
+  });
+  expect(paginationGeometry(next, "introduction").margins.left).toBeCloseTo(
+    mmToPx(35),
+  );
+  expect(paginationGeometry(next, "introduction").margins.top).toBeCloseTo(
+    mmToPx(20),
+  );
+  expect(paginationGeometry(next, "introduction").pageNumberFormat).toBe(
+    "roman-upper",
+  );
+  expect(paginationGeometry(next, "content").margins.left).toBeCloseTo(
+    mmToPx(30),
+  );
   expect(paginationGeometry(next, "appendix").pageNumber).toBe("top-center");
   expect(input).toEqual(baseline);
-  expect(mergePaginationOptions(next, { sections: undefined }).sections).toBeUndefined();
+  expect(
+    mergePaginationOptions(next, { sections: undefined }).sections,
+  ).toBeUndefined();
 });
 
 test("each section inherits only the base defaults and cannot leak margins or footer placement", () => {

@@ -3,7 +3,11 @@ import type { PaginationDiagnostic } from "@/types/pagination/diagnostic";
 import { useScannerNavigation } from "@/hooks/use-scanner-navigation";
 import { t } from "@/utils/lang";
 import { Button } from "@/components/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { ChevronDown } from "lucide-react";
 
 export function PaginationDiagnostics({
@@ -20,7 +24,12 @@ export function PaginationDiagnostics({
       data-pagination-diagnostics
     >
       <CollapsibleTrigger asChild>
-        <Button type="button" variant="ghost" size="sm" className="group w-full justify-between px-3 text-xs">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="group w-full justify-between px-3 text-xs"
+        >
           {t("editor.pagination.diagnostics", { count: diagnostics.length })}
           <ChevronDown className="size-3 transition-transform group-data-[state=open]:rotate-180" />
         </Button>
@@ -48,10 +57,33 @@ export function PaginationDiagnostics({
   );
 }
 
-export function PaginationSourceAction({ issue, navigate }: { issue: PaginationDiagnostic; navigate: ReturnType<typeof useScannerNavigation> }) {
+export function PaginationSourceAction({
+  issue,
+  navigate,
+}: {
+  issue: PaginationDiagnostic;
+  navigate: ReturnType<typeof useScannerNavigation>;
+}) {
   if (!issue.source) return null;
-  return <Button type="button" size="sm" variant="outline" data-pagination-open-source onClick={() => void navigate({
-    pluginId: "pagination", code: issue.code, severity: issue.level === "fatal" ? "error" : "warning",
-    message: issue.message, chapterId: issue.source!.chapterId, nodeId: issue.source!.nodeId, source: issue.source,
-  })}>{t("editor.pagination.open_source")}</Button>;
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      data-pagination-open-source
+      onClick={() =>
+        void navigate({
+          pluginId: "pagination",
+          code: issue.code,
+          severity: issue.level === "fatal" ? "error" : "warning",
+          message: issue.message,
+          chapterId: issue.source!.chapterId,
+          nodeId: issue.source!.nodeId,
+          source: issue.source,
+        })
+      }
+    >
+      {t("editor.pagination.open_source")}
+    </Button>
+  );
 }

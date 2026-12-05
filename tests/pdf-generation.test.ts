@@ -318,7 +318,8 @@ test("print image readiness waits for decode and reports failed images", async (
   const failed = {
     querySelectorAll: () => [
       {
-        getAttribute: (name: string) => name === "src" ? "blob:missing" : null,
+        getAttribute: (name: string) =>
+          name === "src" ? "blob:missing" : null,
         closest: () => null,
         decode: async () => {
           throw new Error("Decode failed");

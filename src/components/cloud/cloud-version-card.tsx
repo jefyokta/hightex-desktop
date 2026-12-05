@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { ArrowDownToLine, Check, ChevronDown, Cloud, Copy, Link2, LoaderCircle } from "lucide-react";
+import {
+  ArrowDownToLine,
+  Check,
+  ChevronDown,
+  Cloud,
+  Copy,
+  Link2,
+  LoaderCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { CloudCommit } from "@/cloud/documents";
@@ -21,8 +29,15 @@ interface Props {
 }
 
 export function CloudVersionCard({
-  current, linkedDocument, selectedBinding, online, loaded,
-  busy, showSkeleton, pullingSha, onDownload,
+  current,
+  linkedDocument,
+  selectedBinding,
+  online,
+  loaded,
+  busy,
+  showSkeleton,
+  pullingSha,
+  onDownload,
 }: Props) {
   const [showTech, setShowTech] = useState(false);
 
@@ -128,7 +143,10 @@ export function CloudVersionCard({
                 label={t("remote.server_id")}
                 value={current.document_id}
               />
-              <TechRow label={t("remote.local_id")} value={linkedDocument?.id} />
+              <TechRow
+                label={t("remote.local_id")}
+                value={linkedDocument?.id}
+              />
               <TechRow label={t("remote.sha256")} value={current.sha256} />
               <TechRow
                 label={t("remote.selected_draft_base_sha256")}

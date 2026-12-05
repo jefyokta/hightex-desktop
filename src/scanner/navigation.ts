@@ -82,7 +82,12 @@ export function decodeScannerDiagnostic(
       )
         return;
     }
-    if (item.chapterRevision !== undefined && (typeof item.chapterRevision !== "string" || !/^[a-f0-9]{64}$/.test(item.chapterRevision))) return;
+    if (
+      item.chapterRevision !== undefined &&
+      (typeof item.chapterRevision !== "string" ||
+        !/^[a-f0-9]{64}$/.test(item.chapterRevision))
+    )
+      return;
     return diagnostic as EditorDiagnostic;
   } catch {
     return;
@@ -135,12 +140,23 @@ export async function focusEditorDiagnostic(
   signal?: AbortSignal,
 ): Promise<boolean> {
   if (editor.isDestroyed || signal?.aborted) return false;
-  const doc = editor.state.doc, selection = editor.state.selection;
-  const current = () => !editor.isDestroyed && !signal?.aborted && editor.state.doc === doc && editor.state.selection.eq(selection);
+  const doc = editor.state.doc,
+    selection = editor.state.selection;
+  const current = () =>
+    !editor.isDestroyed &&
+    !signal?.aborted &&
+    editor.state.doc === doc &&
+    editor.state.selection.eq(selection);
   if (diagnostic.chapterRevision) {
     const buffer = getEditorChapterBuffer(editor);
-    if (!buffer || await archiveSha256(new TextEncoder().encode(JSON.stringify(buffer.content))) !== diagnostic.chapterRevision
-      || !current()) return false;
+    if (
+      !buffer ||
+      (await archiveSha256(
+        new TextEncoder().encode(JSON.stringify(buffer.content)),
+      )) !== diagnostic.chapterRevision ||
+      !current()
+    )
+      return false;
   }
   if (!diagnostic.source) return focusScannerDiagnostic(editor, diagnostic);
   const source = diagnostic.source;

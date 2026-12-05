@@ -176,14 +176,24 @@ export class AdvisorClient {
             value.studentId === student.id,
         )
         .map(([, value]) => ({ id: value.documentId, title: value.title }));
-    const authorizedQueue = listed.items.filter(item => item.recipientId === session.accountId && item.ownerId && seen.has(item.ownerId));
+    const authorizedQueue = listed.items.filter(
+      (item) =>
+        item.recipientId === session.accountId &&
+        item.ownerId &&
+        seen.has(item.ownerId),
+    );
     return {
       session,
       students,
       queue: authorizedQueue,
-      ...(listed.readyRevisionSubmissionIds !== undefined ? {
-        readyRevisionSubmissionIds: listed.readyRevisionSubmissionIds.filter(id => authorizedQueue.some(item => item.id === id)),
-      } : {}),
+      ...(listed.readyRevisionSubmissionIds !== undefined
+        ? {
+            readyRevisionSubmissionIds:
+              listed.readyRevisionSubmissionIds.filter((id) =>
+                authorizedQueue.some((item) => item.id === id),
+              ),
+          }
+        : {}),
     };
   }
 

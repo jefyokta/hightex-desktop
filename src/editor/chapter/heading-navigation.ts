@@ -15,5 +15,6 @@ export function scrollToHeadingPath(editor: Editor, target: string): void {
     if (index < 0 || index >= node.childCount) return;
     node = node.child(index);
   }
-  if (node.type.name === "heading" && node.attrs.id) Manager.scrollTo(node.attrs.id);
+  if (node.type.name === "heading" && node.attrs.id)
+    Manager.scrollTo(node.attrs.id);
 }

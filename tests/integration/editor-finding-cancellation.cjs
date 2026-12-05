@@ -1,12 +1,22 @@
 // New navigation lifecycle cases only; no historical pagination/PDF scenarios.
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 exports.run = async ({ execute, until, win, artifacts }) => {
   const report = { complete: false, checks: [], failure: undefined };
-  const save = () => fs.writeFileSync(path.join(artifacts, 'finding-cancellation.json'), JSON.stringify(report, null, 2));
-  const check = value => { report.checks.push(value);save(); };
-  const settle = () => execute(`await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await new Promise(resolve=>setTimeout(resolve,100))`);
+  const save = () =>
+    fs.writeFileSync(
+      path.join(artifacts, "finding-cancellation.json"),
+      JSON.stringify(report, null, 2),
+    );
+  const check = (value) => {
+    report.checks.push(value);
+    save();
+  };
+  const settle = () =>
+    execute(
+      `await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await new Promise(resolve=>setTimeout(resolve,100))`,
+    );
   try {
     await execute(`
       await waitSaved();window.editor.sourceFile=async()=>undefined;window.application={isDev:false};
@@ -24,7 +34,10 @@ exports.run = async ({ execute, until, win, artifacts }) => {
       window.findingSourceBefore=JSON.stringify(await db.chapters.orderBy('id').toArray());
       window.mountApplication('/document/fixture/2');
     `);
-    await until(`applicationEditor?.isEditable&&applicationChapter()==='fixture.2'`, 20000);
+    await until(
+      `applicationEditor?.isEditable&&applicationChapter()==='fixture.2'`,
+      20000,
+    );
     await execute(`
       const {paginationKey}=await import('/src/editor/pagination/index.ts');window.findingReady=()=>!paginationKey.getState(applicationEditor.state).pending;
       window.findingHashMode='hold';window.heldFindingHashes=[];window.nativeFindingDigest=crypto.subtle.digest.bind(crypto.subtle);
@@ -36,26 +49,62 @@ exports.run = async ({ execute, until, win, artifacts }) => {
         return nativeFindingDigest(algorithm,input);
       };
     `);
-    await until(`findingReady()`);await settle();
-    await execute(`applicationEditor.commands.setTextSelection(3);window.findingEditorInstance=applicationEditor;requestFinding('A')`);
+    await until(`findingReady()`);
+    await settle();
+    await execute(
+      `applicationEditor.commands.setTextSelection(3);window.findingEditorInstance=applicationEditor;requestFinding('A')`,
+    );
     await until(`heldFindingHashes.length===1`);
-    await execute(`document.dispatchEvent(new WheelEvent('wheel',{deltaY:1}));heldFindingHashes.shift()()`);await settle();
-    assert.equal(await execute(`return applicationEditor.state.selection.from`), 3);
-    assert.equal(await execute(`return applicationEditor.state.selection.to`), 3);
+    await execute(
+      `document.dispatchEvent(new WheelEvent('wheel',{deltaY:1}));heldFindingHashes.shift()()`,
+    );
+    await settle();
+    assert.equal(
+      await execute(`return applicationEditor.state.selection.from`),
+      3,
+    );
+    assert.equal(
+      await execute(`return applicationEditor.state.selection.to`),
+      3,
+    );
     assert.deepEqual(await execute(`return window.errors`), []);
-    check('User wheel intent cancels a held source check without moving the unchanged caret or emitting an error');
+    check(
+      "User wheel intent cancels a held source check without moving the unchanged caret or emitting an error",
+    );
 
-    await execute(`requestFinding('A')`);await until(`heldFindingHashes.length===1`);
-    await execute(`requestFinding('B')`);await until(`heldFindingHashes.length===2`);
+    await execute(`requestFinding('A')`);
+    await until(`heldFindingHashes.length===1`);
+    await execute(`requestFinding('B')`);
+    await until(`heldFindingHashes.length===2`);
     await execute(`heldFindingHashes[1]()`);
-    await until(`applicationEditor.state.selection.from!==applicationEditor.state.selection.to`);
-    const expected = await execute(`const {resolveDiagnosticTarget}=await import('/node_modules/@hightex/scanner/dist/index.js');const target=resolveDiagnosticTarget(applicationEditor.state.doc,findingB);return{from:target.from,to:target.to}`);
-    await execute(`heldFindingHashes[0]();heldFindingHashes=[]`);await settle();
-    assert.deepEqual(await execute(`return{from:applicationEditor.state.selection.from,to:applicationEditor.state.selection.to}`), expected);
-    assert.equal(await execute(`return applicationEditor===findingEditorInstance`), true);
-    assert.equal(await execute(`return JSON.stringify(await db.chapters.orderBy('id').toArray())===findingSourceBefore`), true);
+    await until(
+      `applicationEditor.state.selection.from!==applicationEditor.state.selection.to`,
+    );
+    const expected = await execute(
+      `const {resolveDiagnosticTarget}=await import('/node_modules/@hightex/scanner/dist/index.js');const target=resolveDiagnosticTarget(applicationEditor.state.doc,findingB);return{from:target.from,to:target.to}`,
+    );
+    await execute(`heldFindingHashes[0]();heldFindingHashes=[]`);
+    await settle();
+    assert.deepEqual(
+      await execute(
+        `return{from:applicationEditor.state.selection.from,to:applicationEditor.state.selection.to}`,
+      ),
+      expected,
+    );
+    assert.equal(
+      await execute(`return applicationEditor===findingEditorInstance`),
+      true,
+    );
+    assert.equal(
+      await execute(
+        `return JSON.stringify(await db.chapters.orderBy('id').toArray())===findingSourceBefore`,
+      ),
+      true,
+    );
     assert.deepEqual(await execute(`return window.errors`), []);
-    check('A newer same-chapter finding wins when hashes finish out of order; the live editor and stored source stay intact');
+    check(
+      "A newer same-chapter finding wins when hashes finish out of order; the live editor and stored source stay intact",
+    );
 
     await execute(`
       const {ShouldReport}=await import('/src/exception/should-report.ts');window.navigationReports=[];window.automaticReports=0;
@@ -67,19 +116,39 @@ exports.run = async ({ execute, until, win, artifacts }) => {
     `);
     await until(`navigationReports.length===1`);
     const failure = await execute(`return navigationReports[0]`);
-    assert.equal(failure.cause, 'Fixture diagnostic hash failure');
-    assert.ok(failure.description.includes('Navigating fixture.2 diagnostic punctuation/'));
+    assert.equal(failure.cause, "Fixture diagnostic hash failure");
+    assert.ok(
+      failure.description.includes(
+        "Navigating fixture.2 diagnostic punctuation/",
+      ),
+    );
     assert.equal(failure.action, true);
     assert.deepEqual(await execute(`return window.errors`), [failure.message]);
     assert.equal(await execute(`return automaticReports`), 0);
-    assert.equal(await execute(`return JSON.stringify(await db.chapters.orderBy('id').toArray())===findingSourceBefore`), true);
-    check('Unexpected hash failure reaches ShouldReport with its cause and diagnostic context, offering a report action without submitting one');
+    assert.equal(
+      await execute(
+        `return JSON.stringify(await db.chapters.orderBy('id').toArray())===findingSourceBefore`,
+      ),
+      true,
+    );
+    check(
+      "Unexpected hash failure reaches ShouldReport with its cause and diagnostic context, offering a report action without submitting one",
+    );
     await execute(`crypto.subtle.digest=nativeFindingDigest`);
-    fs.writeFileSync(path.join(artifacts, 'finding-cancellation-editor.png'), (await win.webContents.capturePage()).toPNG());
-    report.complete = true;save();console.log('PASS finding navigation cancellation; artifacts:', artifacts);
+    fs.writeFileSync(
+      path.join(artifacts, "finding-cancellation-editor.png"),
+      (await win.webContents.capturePage()).toPNG(),
+    );
+    report.complete = true;
+    save();
+    console.log("PASS finding navigation cancellation; artifacts:", artifacts);
   } catch (error) {
-    report.failure = error.message;save();
-    fs.writeFileSync(path.join(artifacts, 'finding-cancellation-failed.png'), (await win.webContents.capturePage()).toPNG());
+    report.failure = error.message;
+    save();
+    fs.writeFileSync(
+      path.join(artifacts, "finding-cancellation-failed.png"),
+      (await win.webContents.capturePage()).toPNG(),
+    );
     throw error;
   }
 };

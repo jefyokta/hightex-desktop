@@ -6,7 +6,8 @@ export function useWorkspaces() {
   const [error, setError] = useState("");
   const refresh = useCallback(async () => {
     try {
-      if (useIPC("workspaces").workspaces) setState(await useIPC("workspaces").workspaces.state());
+      if (useIPC("workspaces").workspaces)
+        setState(await useIPC("workspaces").workspaces.state());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     }

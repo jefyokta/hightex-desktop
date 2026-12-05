@@ -29,8 +29,8 @@ export function CloudAccountSummary() {
     let alive = true;
     setFailed(false);
     const refreshProfile = () => {
-      void useIPC("profile").profile
-        .get()
+      void useIPC("profile")
+        .profile.get()
         .then((value) => {
           if (alive) setProfile(value);
         })
@@ -39,8 +39,8 @@ export function CloudAccountSummary() {
     refreshProfile();
     const offProfile = useIPC("profile").profile.onChange?.(refreshProfile);
     window.addEventListener("focus", refreshProfile);
-    void useIPC("profile").profile
-      .cachedCloud()
+    void useIPC("profile")
+      .profile.cachedCloud()
       .then((value) => {
         if (alive) setCached(value);
       })
@@ -48,8 +48,8 @@ export function CloudAccountSummary() {
         if (alive) setFailed(true);
       });
     if (online && userId)
-      void useIPC("account").account
-        .load()
+      void useIPC("account")
+        .account.load()
         .then((result) => {
           if (!alive) return;
           if (result.ok) setData(result.data);
@@ -145,8 +145,8 @@ export function CloudAccountSummary() {
             size="sm"
             disabled={!online || !userId}
             onClick={() => {
-              void useIPC("account").account
-                .settings(data.session.sessionId)
+              void useIPC("account")
+                .account.settings(data.session.sessionId)
                 .then((result) => {
                   if (!result.ok)
                     toast.error(t(`account_profile.errors.${result.error}`));

@@ -68,8 +68,19 @@ function fixture(initialImages: unknown[] = []) {
   const imageModule = { ...sandbox, exports: {} };
   vm.runInNewContext(
     ts.transpileModule(
-      readFileSync(new URL("../src/editor/storage/document-image-observer.ts", import.meta.url), "utf8"),
-      { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } },
+      readFileSync(
+        new URL(
+          "../src/editor/storage/document-image-observer.ts",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+      {
+        compilerOptions: {
+          module: ts.ModuleKind.CommonJS,
+          target: ts.ScriptTarget.ES2020,
+        },
+      },
     ).outputText,
     imageModule,
   );
@@ -77,8 +88,19 @@ function fixture(initialImages: unknown[] = []) {
   const sourceObserver = { ...sandbox, exports: {} };
   vm.runInNewContext(
     ts.transpileModule(
-      readFileSync(new URL("../src/editor/storage/document-source-observer.ts", import.meta.url), "utf8"),
-      { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } },
+      readFileSync(
+        new URL(
+          "../src/editor/storage/document-source-observer.ts",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+      {
+        compilerOptions: {
+          module: ts.ModuleKind.CommonJS,
+          target: ts.ScriptTarget.ES2020,
+        },
+      },
     ).outputText,
     sourceObserver,
   );
@@ -100,7 +122,8 @@ function fixture(initialImages: unknown[] = []) {
   );
   return {
     api: sandbox.exports,
-    sources: sourceObserver.exports as typeof import("../src/editor/storage/document-source-observer"),
+    sources:
+      sourceObserver.exports as typeof import("../src/editor/storage/document-source-observer"),
     flushed,
     compared: () => compared,
     stopped: () => stopped,
@@ -117,7 +140,7 @@ function fixture(initialImages: unknown[] = []) {
     observing: () => Boolean(observer),
   };
 }
-const tick = () => new Promise<void>(resolve => setImmediate(resolve));
+const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 const snapshot = (title: string) => ({
   documents: [{ title }],
   chapters: [],
@@ -128,10 +151,23 @@ const snapshot = (title: string) => ({
 });
 
 test("derived numbering watches source writes without hashing image blobs and unsubscribes on abort", async () => {
-  const f = fixture([{ blob: { arrayBuffer() { throw Error("Must not hash blobs"); } } }]);
+  const f = fixture([
+    {
+      blob: {
+        arrayBuffer() {
+          throw Error("Must not hash blobs");
+        },
+      },
+    },
+  ]);
   const controller = new AbortController();
   let changed = 0;
-  const watch = f.sources.observeDocumentSources(["main"], () => changed++, controller.signal, { compareContent: false });
+  const watch = f.sources.observeDocumentSources(
+    ["main"],
+    () => changed++,
+    controller.signal,
+    { compareContent: false },
+  );
   const source = snapshot("Before");
   f.emit(source);
   await watch.ready;
@@ -139,7 +175,15 @@ test("derived numbering watches source writes without hashing image blobs and un
   f.emit(source);
   await tick();
   expect(changed).toBe(1);
-  f.emitImages([{ blob: { arrayBuffer() { throw Error("Must not hash blobs"); } } }]);
+  f.emitImages([
+    {
+      blob: {
+        arrayBuffer() {
+          throw Error("Must not hash blobs");
+        },
+      },
+    },
+  ]);
   await tick();
   expect(changed).toBe(2);
   controller.abort();
@@ -152,22 +196,51 @@ test("derived numbering watches source writes without hashing image blobs and un
 });
 
 test("layout observation ignores only matching buffer autosaves and still detects external source or metadata changes", async () => {
-  const f = fixture(), controller = new AbortController();
-  let changed = 0, buffer = [{ type: "paragraph", content: [{ type: "text", text: "Before" }] }];
-  const current = () => ({ ...snapshot("Title"), documents: [{ title: "Title", updatedAt: 1 }],
-    chapters: [{ id: "main.1", content: structuredClone(buffer) }, { id: "main.2", content: [] }] });
-  const watch = f.sources.observeDocumentSources(["main"], () => changed++, controller.signal,
-    { chapterBuffer: { id: "main.1", content: () => buffer } });
-  f.emit(current());await watch.ready;
+  const f = fixture(),
+    controller = new AbortController();
+  let changed = 0,
+    buffer = [
+      { type: "paragraph", content: [{ type: "text", text: "Before" }] },
+    ];
+  const current = () => ({
+    ...snapshot("Title"),
+    documents: [{ title: "Title", updatedAt: 1 }],
+    chapters: [
+      { id: "main.1", content: structuredClone(buffer) },
+      { id: "main.2", content: [] },
+    ],
+  });
+  const watch = f.sources.observeDocumentSources(
+    ["main"],
+    () => changed++,
+    controller.signal,
+    { chapterBuffer: { id: "main.1", content: () => buffer } },
+  );
+  f.emit(current());
+  await watch.ready;
   buffer = [{ type: "paragraph", content: [{ type: "text", text: "Typed" }] }];
-  f.emit({ ...current(), documents: [{ title: "Title", updatedAt: 2 }] });await tick();
+  f.emit({ ...current(), documents: [{ title: "Title", updatedAt: 2 }] });
+  await tick();
   expect(changed).toBe(0);
-  const external = current();external.chapters[0].content = [];
-  f.emit(external);await tick();expect(changed).toBe(1);
-  f.emit(external);await tick();expect(changed).toBe(1);
-  const otherChapter = structuredClone(external);otherChapter.chapters[1].content = structuredClone(buffer);
-  f.emit(otherChapter);await tick();expect(changed).toBe(2);
-  f.emit({ ...otherChapter, documents: [{ title: "New title", updatedAt: 3 }] });await tick();expect(changed).toBe(3);
+  const external = current();
+  external.chapters[0].content = [];
+  f.emit(external);
+  await tick();
+  expect(changed).toBe(1);
+  f.emit(external);
+  await tick();
+  expect(changed).toBe(1);
+  const otherChapter = structuredClone(external);
+  otherChapter.chapters[1].content = structuredClone(buffer);
+  f.emit(otherChapter);
+  await tick();
+  expect(changed).toBe(2);
+  f.emit({
+    ...otherChapter,
+    documents: [{ title: "New title", updatedAt: 3 }],
+  });
+  await tick();
+  expect(changed).toBe(3);
   controller.abort();
 });
 

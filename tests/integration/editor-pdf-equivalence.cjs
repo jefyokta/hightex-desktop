@@ -48,7 +48,9 @@ function indexRows(targetLabels) {
               : 1,
           title: title.innerText,
           label: number.textContent,
-          targetLabel: targetLabels?.[row.dataset.headingId ?? row.dataset.captionId] ?? target?.dataset.pageLabel,
+          targetLabel:
+            targetLabels?.[row.dataset.headingId ?? row.dataset.captionId] ??
+            target?.dataset.pageLabel,
           dots: dots.textContent.length,
           wrapped: lines.length > 1,
           gap: page.left - dot.right,

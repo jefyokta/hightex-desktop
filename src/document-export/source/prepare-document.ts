@@ -12,9 +12,13 @@ export async function prepareDocumentExport(
   const appearance = document.documentElement.className;
   const version = typeof source === "string" ? undefined : source.getVersion();
   const { data, model, sourceHash } = await readExportDocument(
-    typeof source === "string" ? source : source.id, signal, version,
+    typeof source === "string" ? source : source.id,
+    signal,
+    version,
   );
-  const category = structuredClone(await Document.resolveCategory(data.category));
+  const category = structuredClone(
+    await Document.resolveCategory(data.category),
+  );
   signal.throwIfAborted();
   return {
     data,

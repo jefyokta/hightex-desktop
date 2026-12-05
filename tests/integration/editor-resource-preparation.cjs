@@ -1,8 +1,8 @@
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-exports.run = async ({execute,artifacts}) => {
-  const report=await execute(`
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+exports.run = async ({ execute, artifacts }) => {
+  const report = await execute(`
     setPages(false);await waitSaved();
     const {DocumentResources}=await import('/src/document-engine/resources/document-resources.ts');
     const root=document.createElement('div');document.body.append(root);
@@ -36,8 +36,16 @@ exports.run = async ({execute,artifacts}) => {
       return {reads,maxActive,assignments,same,serialMs,parallelMs,fingerprint:{reused,same:repeat.every(value=>value===first),changed,repeatMs}};
     }finally{crypto.subtle.digest=digest}
   `);
-  fs.writeFileSync(path.join(artifacts,'resource-preparation.json'),JSON.stringify(report,null,2));
-  assert.equal(report.reads,12);assert.equal(report.assignments,0);assert.equal(report.maxActive,4);assert.equal(report.same,true);
-  assert.equal(report.fingerprint.reused,true);assert.equal(report.fingerprint.same,true);assert.equal(report.fingerprint.changed,true);
-  console.log('PASS resource preparation:',artifacts,JSON.stringify(report));
+  fs.writeFileSync(
+    path.join(artifacts, "resource-preparation.json"),
+    JSON.stringify(report, null, 2),
+  );
+  assert.equal(report.reads, 12);
+  assert.equal(report.assignments, 0);
+  assert.equal(report.maxActive, 4);
+  assert.equal(report.same, true);
+  assert.equal(report.fingerprint.reused, true);
+  assert.equal(report.fingerprint.same, true);
+  assert.equal(report.fingerprint.changed, true);
+  console.log("PASS resource preparation:", artifacts, JSON.stringify(report));
 };

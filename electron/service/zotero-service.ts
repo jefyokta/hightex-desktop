@@ -1,4 +1,7 @@
-import type { ZoteroConnectionResult, ZoteroItem } from "../../shared/zotero-contract";
+import type {
+  ZoteroConnectionResult,
+  ZoteroItem,
+} from "../../shared/zotero-contract";
 import {
   buildZoteroItemBibtexUrl,
   buildZoteroItemListUrl,
@@ -26,14 +29,18 @@ export class ZoteroService {
   }
 
   async exportBibtex(key: string): Promise<string> {
-    const response = await this.get(buildZoteroItemBibtexUrl(this.host, this.port, key));
+    const response = await this.get(
+      buildZoteroItemBibtexUrl(this.host, this.port, key),
+    );
     return response.text();
   }
 
   async testConnection(): Promise<ZoteroConnectionResult> {
     const endpoint = { host: this.host, port: this.port };
     try {
-      const response = await this.fetch(buildZoteroTestUrl(this.host, this.port));
+      const response = await this.fetch(
+        buildZoteroTestUrl(this.host, this.port),
+      );
       if (!response.ok) {
         return {
           ...endpoint,
@@ -42,12 +49,17 @@ export class ZoteroService {
         };
       }
       await response.json();
-      return { ...endpoint, connected: true, message: "Connected to Zotero local API." };
+      return {
+        ...endpoint,
+        connected: true,
+        message: "Connected to Zotero local API.",
+      };
     } catch {
       return {
         ...endpoint,
         connected: false,
-        message: "Zotero connection failed. Please ensure Zotero Desktop is running and local API access is enabled in Settings.",
+        message:
+          "Zotero connection failed. Please ensure Zotero Desktop is running and local API access is enabled in Settings.",
       };
     }
   }
@@ -60,7 +72,9 @@ export class ZoteroService {
   private async get(url: string): Promise<Response> {
     const response = await this.fetch(url);
     if (!response.ok) {
-      throw new Error(`Zotero returned ${response.status} ${response.statusText}`);
+      throw new Error(
+        `Zotero returned ${response.status} ${response.statusText}`,
+      );
     }
     return response;
   }

@@ -9,18 +9,29 @@ interface Props {
   onChange?(value: boolean): void;
 }
 
-export function SettingSwitch({ label, description, value = false, onChange }: Props) {
+export function SettingSwitch({
+  label,
+  description,
+  value = false,
+  onChange,
+}: Props) {
   const id = useId();
   return (
     <div className="flex items-center justify-between">
       <div className="space-y-0.5">
         <Label htmlFor={id}>{label}</Label>
         {description && (
-          <p id={`${id}-description`} className="text-xs text-muted-foreground">{description}</p>
+          <p id={`${id}-description`} className="text-xs text-muted-foreground">
+            {description}
+          </p>
         )}
       </div>
-      <Switch id={id} checked={value} onCheckedChange={onChange}
-        aria-describedby={description ? `${id}-description` : undefined} />
+      <Switch
+        id={id}
+        checked={value}
+        onCheckedChange={onChange}
+        aria-describedby={description ? `${id}-description` : undefined}
+      />
     </div>
   );
 }

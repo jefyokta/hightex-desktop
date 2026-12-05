@@ -65,17 +65,48 @@ test("layout units convert both directions without rounding until the presentati
 
 test("reopening list content preserves authored identities and nested attributes", () => {
   const identity = { id: { default: null }, shouldUnique: { default: true } };
-  const schema = new Schema({ nodes: {
-    doc: { content: "block+" }, text: { group: "inline" },
-    paragraph: { group: "block", content: "inline*", attrs: identity },
-    orderedList: { group: "block", content: "listItem+", attrs: { ...identity, start: { default: 1 } } },
-    listItem: { content: "paragraph block*", attrs: identity },
-  } });
-  const source = schema.node("doc", null, schema.node("orderedList", { id: "list", start: 4 },
-    schema.node("listItem", { id: "item" }, [schema.node("paragraph", { id: "body" }, schema.text("Preserved")),
-      schema.node("orderedList", { id: "nested-list" }, schema.node("listItem", { id: "nested-item" },
-        schema.node("paragraph", { id: "nested-body" }, schema.text("Nested"))))]))).toJSON();
+  const schema = new Schema({
+    nodes: {
+      doc: { content: "block+" },
+      text: { group: "inline" },
+      paragraph: { group: "block", content: "inline*", attrs: identity },
+      orderedList: {
+        group: "block",
+        content: "listItem+",
+        attrs: { ...identity, start: { default: 1 } },
+      },
+      listItem: { content: "paragraph block*", attrs: identity },
+    },
+  });
+  const source = schema
+    .node(
+      "doc",
+      null,
+      schema.node(
+        "orderedList",
+        { id: "list", start: 4 },
+        schema.node("listItem", { id: "item" }, [
+          schema.node("paragraph", { id: "body" }, schema.text("Preserved")),
+          schema.node(
+            "orderedList",
+            { id: "nested-list" },
+            schema.node(
+              "listItem",
+              { id: "nested-item" },
+              schema.node(
+                "paragraph",
+                { id: "nested-body" },
+                schema.text("Nested"),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    )
+    .toJSON();
   const before = structuredClone(source);
-  expect(schema.nodeFromJSON(ContentFixer(source, schema)).toJSON()).toEqual(before);
+  expect(schema.nodeFromJSON(ContentFixer(source, schema)).toJSON()).toEqual(
+    before,
+  );
   expect(source).toEqual(before);
 });

@@ -1,6 +1,9 @@
 import type { Editor } from "@tiptap/core";
 import { useLayoutEffect } from "react";
-import { DocumentPDFProvider, useDocumentPDFRequest } from "@/context/document-pdf-context";
+import {
+  DocumentPDFProvider,
+  useDocumentPDFRequest,
+} from "@/context/document-pdf-context";
 import { useChapterStore } from "./use-chapter";
 import { PDFRequestStatus } from "@/components/editor/pdf-request-status";
 import {
@@ -39,9 +42,13 @@ function DocumentPDFSession({ editor }: { editor: Editor | null }) {
     if (!editor || editor.isDestroyed || !request?.busy) return;
     const editable = editor.isEditable;
     editor.setEditable(false, false);
-    return () => { if (!editor.isDestroyed) editor.setEditable(editable, false); };
+    return () => {
+      if (!editor.isDestroyed) editor.setEditable(editable, false);
+    };
   }, [editor, request?.busy]);
-  return request ? <PDFRequestStatus request={request} editor={editor ?? undefined} /> : null;
+  return request ? (
+    <PDFRequestStatus request={request} editor={editor ?? undefined} />
+  ) : null;
 }
 
 export const useCurrentEditor = () => useContext(EditorContext);

@@ -2,19 +2,19 @@
 
 Code follows the ownership boundary rather than the feature's experimental label:
 
-| Directory | Responsibility |
-| --- | --- |
-| `src/document-engine/layout/` | Canonical compiler, revision session, immutable publication, result cache and source locators |
-| `src/document-engine/composition/` | Generated shell around an editable body |
-| `src/document-engine/indexes/` | Document indexes and resolved rich outline titles |
-| `src/document-engine/projection/` | Canonical context viewports and source maps |
-| `src/document-engine/resources/` | Shared content fonts and portable CSS/image resources |
-| `src/document-engine/renderers/` | Editor/template adapters |
-| `src/editor/pagination/measurement/` | ProseMirror measuring copies, atomic fitting and image placement |
-| `src/editor/pagination/flow/` | Text flow, line measurement and page planning |
-| `src/editor/pagination/tables/` | Table grid, continuation and row planning |
-| `src/editor/pagination/presentation/` | Applying recorded decorations, furniture and page numbers |
-| `src/document-export/` | Preparing an export, snapshot transport, print installation and development inspection |
+| Directory                             | Responsibility                                                                                |
+| ------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `src/document-engine/layout/`         | Canonical compiler, revision session, immutable publication, result cache and source locators |
+| `src/document-engine/composition/`    | Generated shell around an editable body                                                       |
+| `src/document-engine/indexes/`        | Document indexes and resolved rich outline titles                                             |
+| `src/document-engine/projection/`     | Canonical context viewports and source maps                                                   |
+| `src/document-engine/resources/`      | Shared content fonts and portable CSS/image resources                                         |
+| `src/document-engine/renderers/`      | Editor/template adapters                                                                      |
+| `src/editor/pagination/measurement/`  | ProseMirror measuring copies, atomic fitting and image placement                              |
+| `src/editor/pagination/flow/`         | Text flow, line measurement and page planning                                                 |
+| `src/editor/pagination/tables/`       | Table grid, continuation and row planning                                                     |
+| `src/editor/pagination/presentation/` | Applying recorded decorations, furniture and page numbers                                     |
+| `src/document-export/`                | Preparing an export, snapshot transport, print installation and development inspection        |
 
 The pagination root contains the editor plugin, state, scheduling, input and
 diagnostics. Files are moved with their consumers; old paths have no forwarding
@@ -295,7 +295,7 @@ editable front matter and appendices. Templates do not emit chapter events.
 
 | Event             | Contract                                                                        |
 | ----------------- | ------------------------------------------------------------------------------- |
-| `start`           | Accepted run begins; total section count.              |
+| `start`           | Accepted run begins; total section count.                                       |
 | `section.before`  | Before the selected renderer; section, phase and pass.                          |
 | `section.after`   | Pagination/resources for that section are complete; page count.                 |
 | `chapter`         | One editable section completed, once; chapter ID, title and page count.         |
@@ -303,7 +303,7 @@ editable front matter and appendices. Templates do not emit chapter events.
 | `index.pass`      | One bounded index pass finished; pass number, changed IDs and stable flag.      |
 | `diagnostic`      | Classified issue with severity, code, target, cause and section context.        |
 | `rendered`        | Successful document assembled, numbered and checked; immutable result metadata. |
-| `error`           | Compilation stopped because a fatal issue prevents reliable output.              |
+| `error`           | Compilation stopped because a fatal issue prevents reliable output.             |
 | `cancel`          | Active run aborted, independently of compilation failure.                       |
 | `dispose`         | Engine-owned pages/listeners released; emitted once.                            |
 
@@ -453,7 +453,6 @@ session, but does not construct a read-only editor or run the planner. Known
 published results retain object identity across sessions; arbitrary frozen objects
 do not bypass the publication boundary. Cold compilation and reuse use the same
 source/options/dependency keys, independent of the active chapter.
-
 
 ### Content presentation and source diagnostics (implementation, 2026-11-18)
 
@@ -712,7 +711,6 @@ path with history disabled. `applyPaginationTransaction` remains the sole owner
 of plugin state transitions, including retention of visible composition during
 pending work. Source/options freshness, composition/font readiness and abort
 checks are lifecycle requirements, rather than assertions to remove during cleanup.
-
 
 Chapter targets are applied by `useChapterTarget` after the ready content mounts.
 The hook waits while local pagination is pending and follows content resizing or

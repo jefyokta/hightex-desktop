@@ -171,10 +171,7 @@ export class DocumentEngine {
     return index;
   }
 
-  private async renderIndexes(
-    run: DocumentEngineRun,
-    index: DocumentIndex,
-  ) {
+  private async renderIndexes(run: DocumentEngineRun, index: DocumentIndex) {
     if (
       !this.slots.some(
         ({ definition }) => definition.kind === "template" && definition.index,

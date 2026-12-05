@@ -106,7 +106,9 @@ export class EditorLayoutSource {
           chapter.getDocumentId(),
           revision.signal,
         );
-        const category = await Document.resolveCategory(snapshot.document.category);
+        const category = await Document.resolveCategory(
+          snapshot.document.category,
+        );
         const model = documentSnapshotModel(
           Document.fromSnapshot(
             snapshot.document,

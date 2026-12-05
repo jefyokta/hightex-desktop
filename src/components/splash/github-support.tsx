@@ -10,9 +10,11 @@ const repository = "https://github.com/jefyokta/hightex-desktop";
 export function GitHubSupport() {
   const openRepository = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    void useIPC("file").file.openExternal(repository).catch(() => {
-      toast.error(t("splash.github.open_failed"));
-    });
+    void useIPC("file")
+      .file.openExternal(repository)
+      .catch(() => {
+        toast.error(t("splash.github.open_failed"));
+      });
   };
 
   return (

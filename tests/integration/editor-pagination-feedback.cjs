@@ -119,7 +119,12 @@ exports.runFeedback = async ({ execute, until, win }) => {
   );
   await execute("failLayout()");
   await until("document.querySelector('[data-pagination-retry]')");
-  assert.equal(await execute("return !!document.querySelector('[data-pagination-disable]')"),false);
+  assert.equal(
+    await execute(
+      "return !!document.querySelector('[data-pagination-disable]')",
+    ),
+    false,
+  );
   await click("[data-pagination-retry]");
   await until("layoutReady()&&!layout().error");
   assert.equal(
@@ -151,7 +156,9 @@ exports.runFeedback = async ({ execute, until, win }) => {
   await until(
     "!document.querySelector('[data-pagination-feedback-copy]').disabled",
   );
-  const offlinePreview = await execute("return document.querySelector('[data-pagination-feedback-preview]').value");
+  const offlinePreview = await execute(
+    "return document.querySelector('[data-pagination-feedback-preview]').value",
+  );
   assert(offlinePreview.includes("HighTex: unknown"));
   assert(!offlinePreview.includes("disabled"));
   await click("[data-pagination-feedback-copy]");

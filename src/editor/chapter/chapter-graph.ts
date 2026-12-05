@@ -107,7 +107,11 @@ export class ChapterGraph {
     return (await this.sync()).equations;
   }
 
-  private static walk(nodes: JSONContent[], ctx: WalkContext, parentPath: number[] = []) {
+  private static walk(
+    nodes: JSONContent[],
+    ctx: WalkContext,
+    parentPath: number[] = [],
+  ) {
     for (const [index, node] of nodes.entries()) {
       const path = [...parentPath, index];
       this.handleNode(node, ctx, path);
@@ -118,7 +122,11 @@ export class ChapterGraph {
     }
   }
 
-  private static handleNode(node: JSONContent, ctx: WalkContext, path: number[]) {
+  private static handleNode(
+    node: JSONContent,
+    ctx: WalkContext,
+    path: number[],
+  ) {
     const chapterName = ctx.chapter.getChapter();
 
     if (node.type === "heading") {

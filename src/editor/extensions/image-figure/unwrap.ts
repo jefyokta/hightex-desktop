@@ -17,7 +17,14 @@ export function unwrapImageFigure(
   const figure = state.doc.nodeAt(from)!;
   const image = figure.firstChild!;
   const $from = state.doc.resolve(from);
-  if (!$from.parent.canReplaceWith($from.index(), $from.index() + 1, image.type, image.marks))
+  if (
+    !$from.parent.canReplaceWith(
+      $from.index(),
+      $from.index() + 1,
+      image.type,
+      image.marks,
+    )
+  )
     return null;
 
   return state.tr.replaceWith(from, from + figure.nodeSize, image);

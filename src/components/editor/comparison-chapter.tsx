@@ -1,4 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import type { JSONContent } from "@tiptap/core";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
 import type { ChapterBlockChange } from "@/editor/storage/comparison-blocks";
@@ -43,18 +49,31 @@ export function ComparisonChapter({
     let active = true;
     void (async () => {
       await document.fonts.ready;
-      await Promise.all(Array.from(root.querySelectorAll("img")).map(image => image.decode().catch(() => {})));
-      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      await Promise.all(
+        Array.from(root.querySelectorAll("img")).map((image) =>
+          image.decode().catch(() => {}),
+        ),
+      );
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
       if (!active) return;
       const target = focus
         ? root.children[Math.min(focus.from, root.children.length - 1)]
         : root.querySelector<HTMLElement>("[data-compare-change]");
-      const viewport = container.current?.closest<HTMLElement>("[data-comparison-scroll]");
+      const viewport = container.current?.closest<HTMLElement>(
+        "[data-comparison-scroll]",
+      );
       if (target && viewport && viewport.clientHeight) {
-        viewport.scrollTop += target.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 24;
+        viewport.scrollTop +=
+          target.getBoundingClientRect().top -
+          viewport.getBoundingClientRect().top -
+          24;
       }
     })();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [model, nodes, chapterId, side, changed, focus, active, retry]);
   useLayoutEffect(() => {
     if (!content.current) return;
@@ -97,7 +116,8 @@ export function ComparisonChapter({
   }, [model, nodes, chapterId, side, changed, inline, retry]);
   useLayoutEffect(() => {
     Array.from(content.current?.children ?? []).forEach((element, index) => {
-      if (focus && index >= focus.from && index < focus.to) element.setAttribute("data-compare-current", "true");
+      if (focus && index >= focus.from && index < focus.to)
+        element.setAttribute("data-compare-current", "true");
       else element.removeAttribute("data-compare-current");
     });
   }, [model, nodes, changed, focus, retry]);

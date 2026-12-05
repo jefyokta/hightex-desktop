@@ -5,11 +5,19 @@ const { mkdtempSync, writeFileSync } = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
 const assert = require("node:assert/strict");
-const artifacts = mkdtempSync(path.join(os.tmpdir(), "hightex-reference-usage-"));
+const artifacts = mkdtempSync(
+  path.join(os.tmpdir(), "hightex-reference-usage-"),
+);
 app.setPath("userData", artifacts);
 app.disableHardwareAcceleration();
 let vite, server, win;
-const deadline = setTimeout(() => { console.error("Usage fixture deadline"); app.exit(1); }, process.env.HIGHTEX_REFERENCE_GROWTH ? 180000 : 60000);
+const deadline = setTimeout(
+  () => {
+    console.error("Usage fixture deadline");
+    app.exit(1);
+  },
+  process.env.HIGHTEX_REFERENCE_GROWTH ? 180000 : 60000,
+);
 deadline.unref();
 const key = "local_a_internal_cite31";
 const html = `<!doctype html><html><body style="padding:24px"><div id="root"></div><script type="module">
@@ -72,91 +80,224 @@ const original=ReferenceRepository.prototype.usageChapters;
 ReferenceRepository.prototype.usageChapters=function(...args){if(window.failUsage)return Promise.reject(Error('Fixture read failure'));return original.apply(this,args)};
 window.show('library');window.ready=true;
 </script></body></html>`;
-const execute = code => win.webContents.executeJavaScript(`(async()=>await eval(${JSON.stringify(code)}))()`, true);
+const execute = (code) =>
+  win.webContents.executeJavaScript(
+    `(async()=>await eval(${JSON.stringify(code)}))()`,
+    true,
+  );
 async function until(code) {
   const limit = Date.now() + 10000;
-  while (!await execute(`Boolean(${code})`)) {
+  while (!(await execute(`Boolean(${code})`))) {
     if (Date.now() > limit) throw Error(`Timed out: ${code}`);
-    await new Promise(resolve => setTimeout(resolve, 30));
+    await new Promise((resolve) => setTimeout(resolve, 30));
   }
 }
 const row = `[data-citation-key="${key}"]`;
-const count = value => `${row} [data-citation-usage="${value}"]`;
-const clickUsage = () => execute(`document.querySelector(${JSON.stringify(row + ' [data-slot=collapsible-trigger]')}).click()`);
+const count = (value) => `${row} [data-citation-usage="${value}"]`;
+const clickUsage = () =>
+  execute(
+    `document.querySelector(${JSON.stringify(row + " [data-slot=collapsible-trigger]")}).click()`,
+  );
 
-app.whenReady().then(async () => {
-  const project = path.resolve(__dirname, "../..");
-  const { createServer: createVite } = await import("vite");
-  vite = await createVite({ configFile: false, root: project, cacheDir: path.join(artifacts, "vite"),
-    plugins: [(await import("@vitejs/plugin-react")).default(), (await import("@tailwindcss/vite")).default()],
-    resolve: { alias: { "@": path.join(project, "src") } }, server: { middlewareMode: true, hmr: false }, logLevel: "error" });
-  server = createServer(async (request, response) => {
-    if (request.url === "/") { response.setHeader("content-type", "text/html"); response.end(await vite.transformIndexHtml("/", html)); }
-    else if (process.env.HIGHTEX_IPC_FRAMES && request.url === "/ipc-frame") {
-      response.setHeader("content-type", "text/html");response.end(await vite.transformIndexHtml("/ipc-frame",require('./ipc-frames.cjs').html));
+app
+  .whenReady()
+  .then(async () => {
+    const project = path.resolve(__dirname, "../..");
+    const { createServer: createVite } = await import("vite");
+    vite = await createVite({
+      configFile: false,
+      root: project,
+      cacheDir: path.join(artifacts, "vite"),
+      plugins: [
+        (await import("@vitejs/plugin-react")).default(),
+        (await import("@tailwindcss/vite")).default(),
+      ],
+      resolve: { alias: { "@": path.join(project, "src") } },
+      server: { middlewareMode: true, hmr: false },
+      logLevel: "error",
+    });
+    server = createServer(async (request, response) => {
+      if (request.url === "/") {
+        response.setHeader("content-type", "text/html");
+        response.end(await vite.transformIndexHtml("/", html));
+      } else if (
+        process.env.HIGHTEX_IPC_FRAMES &&
+        request.url === "/ipc-frame"
+      ) {
+        response.setHeader("content-type", "text/html");
+        response.end(
+          await vite.transformIndexHtml(
+            "/ipc-frame",
+            require("./ipc-frames.cjs").html,
+          ),
+        );
+      } else
+        vite.middlewares(request, response, () => {
+          response.writeHead(404);
+          response.end();
+        });
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    win = new BrowserWindow({
+      show: false,
+      width: 1100,
+      height: 900,
+      webPreferences: { contextIsolation: true, backgroundThrottling: false },
+    });
+    const errors = [];
+    win.webContents.on("console-message", (event) => {
+      if (event.level === "error") {
+        errors.push(event.message);
+        console.error(event.message);
+      }
+    });
+    await win.loadURL(`http://127.0.0.1:${server.address().port}/`);
+    if (process.env.HIGHTEX_IPC_FRAMES) {
+      await require("./ipc-frames.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+        errors,
+      });
+      return;
     }
-    else vite.middlewares(request, response, () => { response.writeHead(404); response.end(); });
+    if (process.env.HIGHTEX_REFERENCE_GROWTH) {
+      await require("./reference-growth.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+        errors,
+        key,
+      });
+      return;
+    }
+    if (process.env.HIGHTEX_ZOTERO_METADATA) {
+      await require("./zotero-metadata.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+        errors,
+      });
+      return;
+    }
+    await until(
+      `window.ready && document.querySelector(${JSON.stringify(count(3))})`,
+    );
+    assert(!(await execute("window.sidebarTabs.includes('usage')")));
+    assert(
+      !(await execute(
+        `document.body.innerText.includes(${JSON.stringify(key)})`,
+      )),
+    );
+    assert(
+      await execute("document.body.innerText.includes('Readable Research')"),
+    );
+    await clickUsage();
+    await until(
+      `document.querySelector(${JSON.stringify(row)}).innerText.includes('Thesis B')`,
+    );
+    assert(
+      await execute(
+        `document.querySelector(${JSON.stringify(row)}).innerText.includes('Introduction')`,
+      ),
+    );
+    writeFileSync(
+      path.join(artifacts, "workspace.png"),
+      (await win.webContents.capturePage()).toPNG(),
+    );
+
+    await execute("show('editor')");
+    await until(`document.querySelector(${JSON.stringify(count(2))})`);
+    await execute(
+      `editing.commands.insertContentAt(editing.state.doc.content.size-1,{type:'cite',attrs:{cite:${JSON.stringify(key)}}})`,
+    );
+    await until(`document.querySelector(${JSON.stringify(count(3))})`);
+    assert.equal(
+      await execute("db.chapters.toArray().then(value=>JSON.stringify(value))"),
+      await execute("storedBefore"),
+    );
+    await clickUsage();
+    await until(
+      `document.querySelector(${JSON.stringify(row + " [data-slot=collapsible-content] button")})`,
+    );
+    assert(
+      !(await execute(
+        `document.querySelector(${JSON.stringify(row)}).innerText.includes('Thesis B')`,
+      )),
+    );
+    const source = await execute("JSON.stringify(editing.getJSON())");
+    await execute(
+      `[...document.querySelectorAll(${JSON.stringify(row + " [data-slot=collapsible-content] button")})].find(button=>button.innerText.includes('Introduction')).click()`,
+    );
+    assert.equal(
+      await execute("editing.state.selection.node?.type.name"),
+      "cite",
+    );
+    assert.equal(await execute("JSON.stringify(editing.getJSON())"), source);
+    writeFileSync(
+      path.join(artifacts, "editor.png"),
+      (await win.webContents.capturePage()).toPNG(),
+    );
+
+    await execute("show('snapshot')");
+    await until(`document.querySelector(${JSON.stringify(count(2))})`);
+    assert(
+      !(await execute("document.body.innerText.includes('Edit nama penulis')")),
+    );
+    await clickUsage();
+    await until(
+      `document.querySelector(${JSON.stringify(row + " [data-slot=collapsible-content] button")})`,
+    );
+    await execute(
+      `document.querySelector(${JSON.stringify(row + " [data-slot=collapsible-content] button")}).click()`,
+    );
+    assert.equal(await execute("navigations[0].chapterId"), "a.1");
+
+    await execute("window.failUsage=true;show('library')");
+    await until(
+      "document.body.innerText.includes('Pemakaian referensi belum dapat dibaca')",
+    );
+    assert(
+      !(await execute(`!!document.querySelector(${JSON.stringify(count(0))})`)),
+    );
+    await execute(
+      `window.failUsage=false;[...document.querySelectorAll(${JSON.stringify(row + " button")})].find(button=>button.textContent.trim()==='Coba lagi').click()`,
+    );
+    await until(`document.querySelector(${JSON.stringify(count(3))})`);
+    assert.equal(await execute("window.flushes"), 0);
+    assert.equal(
+      await execute("db.chapters.toArray().then(value=>JSON.stringify(value))"),
+      await execute("storedBefore"),
+    );
+    assert.deepEqual(errors, []);
+    console.log(
+      JSON.stringify({
+        result: "PASS",
+        scope:
+          "workspace/editor/snapshot reference rows, scoped counts, unsaved buffer, source navigation, read failure/retry and no writes/flush",
+        artifacts,
+      }),
+    );
+  })
+  .then(async () => {
+    clearTimeout(deadline);
+    win?.destroy();
+    server?.close();
+    await vite?.close();
+    app.exit(0);
+  })
+  .catch(async (error) => {
+    console.error(error);
+    if (win && !win.isDestroyed())
+      console.error(
+        await execute("document.body.innerText.slice(0,1800)").catch(() => ""),
+      );
+    clearTimeout(deadline);
+    win?.destroy();
+    server?.close();
+    await vite?.close();
+    app.exit(1);
   });
-  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-  win = new BrowserWindow({ show: false, width: 1100, height: 900, webPreferences: { contextIsolation: true, backgroundThrottling: false } });
-  const errors = [];
-  win.webContents.on("console-message", event => { if (event.level === "error") { errors.push(event.message); console.error(event.message); } });
-  await win.loadURL(`http://127.0.0.1:${server.address().port}/`);
-  if (process.env.HIGHTEX_IPC_FRAMES) {
-    await require('./ipc-frames.cjs').run({execute,until,win,artifacts,errors});
-    return;
-  }
-  if (process.env.HIGHTEX_REFERENCE_GROWTH) {
-    await require('./reference-growth.cjs').run({execute,until,win,artifacts,errors,key});
-    return;
-  }
-  if (process.env.HIGHTEX_ZOTERO_METADATA) {
-    await require('./zotero-metadata.cjs').run({execute,until,win,artifacts,errors});
-    return;
-  }
-  await until(`window.ready && document.querySelector(${JSON.stringify(count(3))})`);
-  assert(!await execute("window.sidebarTabs.includes('usage')"));
-  assert(!await execute(`document.body.innerText.includes(${JSON.stringify(key)})`));
-  assert(await execute("document.body.innerText.includes('Readable Research')"));
-  await clickUsage();
-  await until(`document.querySelector(${JSON.stringify(row)}).innerText.includes('Thesis B')`);
-  assert(await execute(`document.querySelector(${JSON.stringify(row)}).innerText.includes('Introduction')`));
-  writeFileSync(path.join(artifacts, "workspace.png"), (await win.webContents.capturePage()).toPNG());
-
-  await execute("show('editor')");
-  await until(`document.querySelector(${JSON.stringify(count(2))})`);
-  await execute(`editing.commands.insertContentAt(editing.state.doc.content.size-1,{type:'cite',attrs:{cite:${JSON.stringify(key)}}})`);
-  await until(`document.querySelector(${JSON.stringify(count(3))})`);
-  assert.equal(await execute("db.chapters.toArray().then(value=>JSON.stringify(value))"), await execute("storedBefore"));
-  await clickUsage();
-  await until(`document.querySelector(${JSON.stringify(row + ' [data-slot=collapsible-content] button')})`);
-  assert(!await execute(`document.querySelector(${JSON.stringify(row)}).innerText.includes('Thesis B')`));
-  const source = await execute("JSON.stringify(editing.getJSON())");
-  await execute(`[...document.querySelectorAll(${JSON.stringify(row + ' [data-slot=collapsible-content] button')})].find(button=>button.innerText.includes('Introduction')).click()`);
-  assert.equal(await execute("editing.state.selection.node?.type.name"), "cite");
-  assert.equal(await execute("JSON.stringify(editing.getJSON())"), source);
-  writeFileSync(path.join(artifacts, "editor.png"), (await win.webContents.capturePage()).toPNG());
-
-  await execute("show('snapshot')");
-  await until(`document.querySelector(${JSON.stringify(count(2))})`);
-  assert(!await execute("document.body.innerText.includes('Edit nama penulis')"));
-  await clickUsage();
-  await until(`document.querySelector(${JSON.stringify(row + ' [data-slot=collapsible-content] button')})`);
-  await execute(`document.querySelector(${JSON.stringify(row + ' [data-slot=collapsible-content] button')}).click()`);
-  assert.equal(await execute("navigations[0].chapterId"), "a.1");
-
-  await execute("window.failUsage=true;show('library')");
-  await until("document.body.innerText.includes('Pemakaian referensi belum dapat dibaca')");
-  assert(!await execute(`!!document.querySelector(${JSON.stringify(count(0))})`));
-  await execute(`window.failUsage=false;[...document.querySelectorAll(${JSON.stringify(row + ' button')})].find(button=>button.textContent.trim()==='Coba lagi').click()`);
-  await until(`document.querySelector(${JSON.stringify(count(3))})`);
-  assert.equal(await execute("window.flushes"), 0);
-  assert.equal(await execute("db.chapters.toArray().then(value=>JSON.stringify(value))"), await execute("storedBefore"));
-  assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ result: "PASS", scope: "workspace/editor/snapshot reference rows, scoped counts, unsaved buffer, source navigation, read failure/retry and no writes/flush", artifacts }));
-}).then(async () => { clearTimeout(deadline); win?.destroy(); server?.close(); await vite?.close(); app.exit(0); })
-.catch(async error => {
-  console.error(error);
-  if (win && !win.isDestroyed()) console.error(await execute("document.body.innerText.slice(0,1800)").catch(() => ""));
-  clearTimeout(deadline); win?.destroy(); server?.close(); await vite?.close(); app.exit(1);
-});

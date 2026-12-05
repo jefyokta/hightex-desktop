@@ -47,7 +47,9 @@ export const MainLayout = () => {
   useEffect(() => {
     applyTheme(theme);
     const system = window.matchMedia("(prefers-color-scheme: dark)");
-    const changed = () => { if (theme === "system") applyTheme(theme); };
+    const changed = () => {
+      if (theme === "system") applyTheme(theme);
+    };
     system.addEventListener("change", changed);
     return () => system.removeEventListener("change", changed);
   }, [theme]);
@@ -69,7 +71,9 @@ export const MainLayout = () => {
                     <LoginModal />
                     <WorkspaceWelcomeDialog />
                     <WorkspaceAccessGuard>
-                      {!useIPC("application").application?.editorDocumentId && <ExternalReferenceDialog />}
+                      {!useIPC("application").application?.editorDocumentId && (
+                        <ExternalReferenceDialog />
+                      )}
                       <Outlet />
                     </WorkspaceAccessGuard>
                   </LogoutModalProvider>

@@ -66,7 +66,9 @@ async function commit(context, text) {
 async function captureDuringComposition(context, save, report) {
   const { execute } = context;
   await begin(context);
-  await execute(`await ime.start('${context.print === false ? 'ready' : 'capture'}');ime.layouts=layouts`);
+  await execute(
+    `await ime.start('${context.print === false ? "ready" : "capture"}');ime.layouts=layouts`,
+  );
   await pause(250);
   report.waitBeforeUpdate = await execute(
     'return {result:ime.result,composing:editor.view.composing,layouts:layouts-ime.layouts,measuring:document.querySelectorAll("[data-pagination-measure]").length}',
@@ -93,17 +95,21 @@ async function captureDuringComposition(context, save, report) {
   assert.equal(report.waitAfterUpdate.layouts, 0);
   await commit(context, "日本語");
   await context.until('ime.result.status!=="pending"', 25000);
-  if (context.print !== false) fs.writeFileSync(
-    path.join(context.artifacts, "ime-result.html"),
-    await execute('return ime.snapshot?.html??""'),
-  );
-  report.commit = context.print === false ? await execute(`
+  if (context.print !== false)
+    fs.writeFileSync(
+      path.join(context.artifacts, "ime-result.html"),
+      await execute('return ime.snapshot?.html??""'),
+    );
+  report.commit =
+    context.print === false
+      ? await execute(`
     const expected=nativeEditor.EditorState.create({doc:ime.original}).tr.insertText('日本語',ime.from).doc;
     return {result:ime.result,source:editor.state.doc.eq(expected),selection:editor.state.selection.from===ime.from+'日本語'.length,
       saved:await ime.saved(),hasCommitted:ime.result.sourceText?.includes('日本語'),
       noProvisional:!ime.result.sourceText?.includes('nihon')&&!ime.result.sourceText?.includes('にほん'),
       pages:layout().pages,events:ime.events};
-  `) : await execute(`
+  `)
+      : await execute(`
     const expected=nativeEditor.EditorState.create({doc:ime.original}).tr.insertText('日本語',ime.from).doc;
     const parsed=new DOMParser().parseFromString(ime.snapshot?.html??'','text/html');
     const boundaries=[0,...layout().breaks.map(cut=>cut.from),editor.state.doc.content.size];
@@ -140,38 +146,38 @@ async function captureDuringComposition(context, save, report) {
     ),
   );
   if (context.print !== false) {
-  await execute(
-    "await window.editorPDFExperimental.export(ime.snapshot,crypto.randomUUID())",
-  );
-  const file = context.editorPDFTest.outputs.at(-1),
-    pdf = await PDFDocument.load(fs.readFileSync(file));
-  assert.equal(pdf.getPageCount(), report.commit.pages);
-  const text = execFileSync("pdftotext", ["-raw", file, "-"], {
-    encoding: "utf8",
-  });
-  const rawPages = text.split("\f");
-  const layoutText = execFileSync("pdftotext", ["-layout", file, "-"], {
-    encoding: "utf8",
-  }).split("\f");
-  for (const page of report.commit.activePages) {
-    assert.equal(
-      page.rendered,
-      page.text,
-      "Capture differs from live source page " + page.page,
+    await execute(
+      "await window.editorPDFExperimental.export(ime.snapshot,crypto.randomUUID())",
     );
-    assert.ok(
-      containsPDFSourceText(
+    const file = context.editorPDFTest.outputs.at(-1),
+      pdf = await PDFDocument.load(fs.readFileSync(file));
+    assert.equal(pdf.getPageCount(), report.commit.pages);
+    const text = execFileSync("pdftotext", ["-raw", file, "-"], {
+      encoding: "utf8",
+    });
+    const rawPages = text.split("\f");
+    const layoutText = execFileSync("pdftotext", ["-layout", file, "-"], {
+      encoding: "utf8",
+    }).split("\f");
+    for (const page of report.commit.activePages) {
+      assert.equal(
+        page.rendered,
         page.text,
-        rawPages[page.page - 1],
-        layoutText[page.page - 1],
-      ),
-      "PDF differs from committed source page " + page.page,
-    );
-  }
-  assert.ok(text.includes("IME-END"));
-  assert.ok(!text.includes("nihon") && !text.includes("にほん"));
-  fs.copyFileSync(file, path.join(context.artifacts, "ime-result.pdf"));
-  report.pdf = { file, pages: pdf.getPageCount(), text: true };
+        "Capture differs from live source page " + page.page,
+      );
+      assert.ok(
+        containsPDFSourceText(
+          page.text,
+          rawPages[page.page - 1],
+          layoutText[page.page - 1],
+        ),
+        "PDF differs from committed source page " + page.page,
+      );
+    }
+    assert.ok(text.includes("IME-END"));
+    assert.ok(!text.includes("nihon") && !text.includes("にほん"));
+    fs.copyFileSync(file, path.join(context.artifacts, "ime-result.pdf"));
+    report.pdf = { file, pages: pdf.getPageCount(), text: true };
   }
   report.history = await execute(`
     closeHistory();editor.commands.undo();const undo=editor.state.doc.eq(ime.original);
@@ -260,14 +266,21 @@ exports.runIME = async (context) => {
       path.join(artifacts, "ime-regression.json"),
       JSON.stringify(report, null, 2),
     );
-  if(process.env.HIGHTEX_INPUT_CDP)win.showInactive();
-  else {win.show();win.focus();win.webContents.focus();}
+  if (process.env.HIGHTEX_INPUT_CDP) win.showInactive();
+  else {
+    win.show();
+    win.focus();
+    win.webContents.focus();
+  }
   win.webContents.debugger.attach("1.3");
   try {
     // The fixture intentionally cannot take OS keyboard focus. Chromium IME
     // still needs a focused page, unlike ordinary targeted key events.
-    if(process.env.HIGHTEX_INPUT_CDP)
-      await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:true});
+    if (process.env.HIGHTEX_INPUT_CDP)
+      await win.webContents.debugger.sendCommand(
+        "Emulation.setFocusEmulationEnabled",
+        { enabled: true },
+      );
     await setup(context);
     await captureDuringComposition(context, save, report);
     report.cancelExport = await cancelExport(context);
@@ -300,8 +313,11 @@ exports.runIME = async (context) => {
     await execute(
       "if(window.ime)for(const type of ['compositionstart','compositionupdate','compositionend','beforeinput'])ime.dom?.removeEventListener(type,ime.listen)",
     ).catch(() => {});
-    if(process.env.HIGHTEX_INPUT_CDP)
-      await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:false});
+    if (process.env.HIGHTEX_INPUT_CDP)
+      await win.webContents.debugger.sendCommand(
+        "Emulation.setFocusEmulationEnabled",
+        { enabled: false },
+      );
     win.webContents.debugger.detach();
   }
 };

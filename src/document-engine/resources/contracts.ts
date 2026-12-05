@@ -9,7 +9,8 @@ export interface DocumentPresentation {
 }
 
 /** One capture owns preparation and its final presentation-consistency check. */
-export interface DocumentResourceContext extends DocumentAssetResolver, DocumentPresentation {
+export interface DocumentResourceContext
+  extends DocumentAssetResolver, DocumentPresentation {
   prepare(root: HTMLElement): Promise<void>;
   styles(): Promise<string>;
   assertCurrent(): void;

@@ -28,11 +28,24 @@ const directories: string[] = [];
 
 test("migration and renderer snapshots compare stable data across key order while retaining typed bytes and array order", () => {
   const timestamp = new Date("2025-01-01T00:00:00Z");
-  const left = { tables: { images: [{ bytes: new Uint8Array([1, 2]), timestamp }] }, ignored: undefined };
-  const right = { tables: { images: [{ timestamp, bytes: new Uint8Array([1, 2]) }] } };
-  expect(canonicalWorkspaceSnapshot(left)).toBe(canonicalWorkspaceSnapshot(right));
-  expect(canonicalWorkspaceSnapshot(left)).not.toBe(canonicalWorkspaceSnapshot({ tables: { images: [{ bytes: new Uint8Array([2, 1]), timestamp }] } }));
-  expect(canonicalWorkspaceSnapshot(["a", "b"])).not.toBe(canonicalWorkspaceSnapshot(["b", "a"]));
+  const left = {
+    tables: { images: [{ bytes: new Uint8Array([1, 2]), timestamp }] },
+    ignored: undefined,
+  };
+  const right = {
+    tables: { images: [{ timestamp, bytes: new Uint8Array([1, 2]) }] },
+  };
+  expect(canonicalWorkspaceSnapshot(left)).toBe(
+    canonicalWorkspaceSnapshot(right),
+  );
+  expect(canonicalWorkspaceSnapshot(left)).not.toBe(
+    canonicalWorkspaceSnapshot({
+      tables: { images: [{ bytes: new Uint8Array([2, 1]), timestamp }] },
+    }),
+  );
+  expect(canonicalWorkspaceSnapshot(["a", "b"])).not.toBe(
+    canonicalWorkspaceSnapshot(["b", "a"]),
+  );
 });
 const directory = () => {
   const root = mkdtempSync(path.join(tmpdir(), "hightex-workspaces-test-"));

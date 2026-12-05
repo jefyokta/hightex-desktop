@@ -16,7 +16,9 @@ export function useSplashStartup(online: boolean) {
   useEffect(() => {
     let active = true;
     metadata.current ??= Promise.all([
-      useIPC("hightex").hightex.version().catch(() => ""),
+      useIPC("hightex")
+        .hightex.version()
+        .catch(() => ""),
       useIPC("hightex").hightex.categories(),
     ]);
     void metadata.current

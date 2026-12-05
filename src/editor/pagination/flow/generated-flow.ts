@@ -1,4 +1,7 @@
-import { editorNonContentSelector, paginationSpacer } from "../presentation/decorations";
+import {
+  editorNonContentSelector,
+  paginationSpacer,
+} from "../presentation/decorations";
 import {
   measureTextLines,
   textPoint,

@@ -147,7 +147,10 @@ async function exportClipboard({ execute, editorPDFTest }) {
   const text = execFileSync("pdftotext", ["-raw", file, "-"], {
     encoding: "utf8",
   });
-  assert.ok(!text.includes("Equation proof"), "Serialized reference label overrode recounted numbering");
+  assert.ok(
+    !text.includes("Equation proof"),
+    "Serialized reference label overrode recounted numbering",
+  );
   for (const expected of ["Persamaan 1", "CLIPBOARD-END"])
     assert.ok(text.includes(expected), "PDF missing " + expected);
   return { ...capture, file };
@@ -209,7 +212,10 @@ exports.runClipboard = async (context) => {
       assert.equal(value, true, "Plain reference " + field);
     if (context.print !== false) {
       report.pdf = await exportClipboard(context);
-      fs.copyFileSync(report.pdf.file, path.join(artifacts, "clipboard-result.pdf"));
+      fs.copyFileSync(
+        report.pdf.file,
+        path.join(artifacts, "clipboard-result.pdf"),
+      );
     }
     report.passed = true;
     save();

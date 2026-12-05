@@ -5,7 +5,11 @@ import { Exporter } from "@/utils/htx/exporter";
 import { documentFileRevision } from "./revision";
 import { documentRecoveries } from "./recoveries";
 import { fileBaselines } from "./baselines";
-import type { ChapterBuffer, DocumentFileStatus, RecoveryDocument } from "./contracts";
+import type {
+  ChapterBuffer,
+  DocumentFileStatus,
+  RecoveryDocument,
+} from "./contracts";
 import { Manager } from "../../manager";
 import { toast } from "sonner";
 import { t } from "@/utils/lang";
@@ -15,7 +19,10 @@ import { ShouldNotified } from "@/exception/interfaces/should-notified";
 /** One renderer owns one editing session, including chapter navigation and StrictMode. */
 export class DocumentFileSource {
   private readonly sessions = new Map<string, Promise<void>>();
-  private readonly awaitingNormalization = new Map<string, Uint8Array<ArrayBuffer>>();
+  private readonly awaitingNormalization = new Map<
+    string,
+    Uint8Array<ArrayBuffer>
+  >();
   private readonly unavailable = new Set<string>();
 
   /** Read the source before mounting the first editor, never while editing. */
@@ -46,22 +53,33 @@ export class DocumentFileSource {
     this.unavailable.delete(documentId);
   }
 
-  async status(documentId: string, bytes?: Uint8Array, buffer?: ChapterBuffer): Promise<DocumentFileStatus> {
+  async status(
+    documentId: string,
+    bytes?: Uint8Array,
+    buffer?: ChapterBuffer,
+  ): Promise<DocumentFileStatus> {
     const document = await HighTexDB.getInstance().documents.get(documentId);
     const path = document?.file;
-    const baseline = path ? await fileBaselines.find(path, documentId) : undefined;
+    const baseline = path
+      ? await fileBaselines.find(path, documentId)
+      : undefined;
     return {
       path,
       savedAt: baseline?.savedAt,
       missing: this.unavailable.has(documentId),
-      modified: !baseline || !await fileBaselines.matches(documentId, baseline, bytes, buffer),
+      modified:
+        !baseline ||
+        !(await fileBaselines.matches(documentId, baseline, bytes, buffer)),
     };
   }
 
   async bind(documentId: string, path: string) {
     const active = Document.instance;
     if (active?.id === documentId) await active.setFilePath(path);
-    else await HighTexDB.getInstance().documents.update(documentId, { file: path });
+    else
+      await HighTexDB.getInstance().documents.update(documentId, {
+        file: path,
+      });
   }
 
   async locate(documentId: string): Promise<void> {
@@ -81,9 +99,12 @@ export class DocumentFileSource {
       });
     } catch (error) {
       toast.error(t("open_file.locate_failed"), {
-        description: error instanceof ShouldNotified
-          ? error.description
-          : error instanceof Error ? error.message : String(error),
+        description:
+          error instanceof ShouldNotified
+            ? error.description
+            : error instanceof Error
+              ? error.message
+              : String(error),
       });
     }
   }
@@ -91,7 +112,10 @@ export class DocumentFileSource {
   private async readSource(documentId: string) {
     const db = HighTexDB.getInstance();
     const stored = await db.documents.get(documentId);
-    const path = await useIPC("editor").editor.sourceFile(documentId, stored?.file);
+    const path = await useIPC("editor").editor.sourceFile(
+      documentId,
+      stored?.file,
+    );
     if (!path) return;
 
     let bytes: Uint8Array<ArrayBuffer>;
@@ -104,14 +128,17 @@ export class DocumentFileSource {
         description: path,
         action: {
           label: t("open_file.locate_source"),
-          onClick: () => { void this.locate(documentId); },
+          onClick: () => {
+            void this.locate(documentId);
+          },
         },
       });
       return;
     }
 
     const importer = await HighTexImporter.create(
-      new File([bytes], "source.hightex"), path,
+      new File([bytes], "source.hightex"),
+      path,
     );
     if (importer.actualDocumentId !== documentId)
       throw Error(t("open_file.source_identity_changed"));
@@ -120,14 +147,20 @@ export class DocumentFileSource {
     if (stored) {
       const archive = await new Exporter(documentId).buildExport();
       const baseline = await fileBaselines.find(path, documentId);
-      const expected = baseline?.draftRevision ?? await documentFileRevision(bytes);
-      if (await documentFileRevision(archive.buffer) !== expected)
+      const expected =
+        baseline?.draftRevision ?? (await documentFileRevision(bytes));
+      if ((await documentFileRevision(archive.buffer)) !== expected)
         recovery = await this.recover(stored, archive.buffer);
     }
 
     const document = await importer.import();
     const normalized = await new Exporter(documentId).buildExport();
-    if (recovery) await documentRecoveries.acceptSource(recovery, documentId, normalized.buffer);
+    if (recovery)
+      await documentRecoveries.acceptSource(
+        recovery,
+        documentId,
+        normalized.buffer,
+      );
     await this.saved(documentId, normalized.buffer);
     this.awaitingNormalization.set(documentId, bytes);
     Manager.app.dispatch("document:updated", { document });

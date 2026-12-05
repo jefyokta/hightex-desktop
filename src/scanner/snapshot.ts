@@ -52,12 +52,23 @@ export async function createSnapshot(doc: Document): Promise<ScanContext> {
 }
 
 /** Adapt an already verified archive without warming editors or writing storage. */
-export function createArchiveScanSnapshot(snapshot: SnapshotReadModel, category: Category): ScanContext {
+export function createArchiveScanSnapshot(
+  snapshot: SnapshotReadModel,
+  category: Category,
+): ScanContext {
   const document = Document.fromSnapshot(snapshot.document, category);
-  const chapters = new Map(snapshot.chapters.map(chapter => [chapter.id, chapter.content]));
-  return createScanContext({ chapters: document.chapters.filter(chapter => !chapter.frozen).map(chapter => ({
-    id: chapter.getId(), title: chapter.title, numbering: chapter.getChapter(),
-    attachment: chapter.query.isAttachmentChapter(),
-    content: scannerNodes([...(chapters.get(chapter.getChapter()) ?? [])]),
-  })) });
+  const chapters = new Map(
+    snapshot.chapters.map((chapter) => [chapter.id, chapter.content]),
+  );
+  return createScanContext({
+    chapters: document.chapters
+      .filter((chapter) => !chapter.frozen)
+      .map((chapter) => ({
+        id: chapter.getId(),
+        title: chapter.title,
+        numbering: chapter.getChapter(),
+        attachment: chapter.query.isAttachmentChapter(),
+        content: scannerNodes([...(chapters.get(chapter.getChapter()) ?? [])]),
+      })),
+  });
 }

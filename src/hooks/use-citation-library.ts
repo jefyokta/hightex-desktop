@@ -13,7 +13,8 @@ import { truncate } from "@/utils/truncate";
 const feedbackToastId = "citation-feed-back";
 
 export function useCitationLibrary() {
-  const { repository, citations, search, status, retry } = useReferenceCatalog();
+  const { repository, citations, search, status, retry } =
+    useReferenceCatalog();
   const [query, setQuery] = useState("");
   const deleting = useRef(false);
   const filtered = useMemo(() => search(query), [search, query]);
@@ -25,7 +26,10 @@ export function useCitationLibrary() {
       let title = t("editor.expandable.citation.untitled");
       const used = (usage: ReferenceUsage[]) => {
         toast.warning(t("citation.in_use"), {
-          description: t("citation.delete_in_use", { title: truncate(title, 100), count: usage.length }),
+          description: t("citation.delete_in_use", {
+            title: truncate(title, 100),
+            count: usage.length,
+          }),
         });
       };
       try {
@@ -33,16 +37,27 @@ export function useCitationLibrary() {
         if (!record) throw Error(t("citation.viewer.edit_missing"));
         title = referenceDetails(new CiteUtils(record.bib)).title || title;
         const usage = await repository.usage(id);
-        if (usage.length) { used(usage); return; }
-        if (!await confirm({
-          title: t("citation.delete_title"),
-          desc: t("citation.delete_description", { title: truncate(title, 160) }),
-          confirmText: t("citation.delete"),
-          cancelText: t("common.cancel"),
-        })) return;
-        if (!await repository.deleteUnused([id])) {
+        if (usage.length) {
+          used(usage);
+          return;
+        }
+        if (
+          !(await confirm({
+            title: t("citation.delete_title"),
+            desc: t("citation.delete_description", {
+              title: truncate(title, 160),
+            }),
+            confirmText: t("citation.delete"),
+            cancelText: t("common.cancel"),
+          }))
+        )
+          return;
+        if (!(await repository.deleteUnused([id]))) {
           const usage = await repository.usage(id);
-          if (usage.length) { used(usage); return; }
+          if (usage.length) {
+            used(usage);
+            return;
+          }
         }
       } catch {
         toast.error(t("citation.delete_failed"));
@@ -55,7 +70,8 @@ export function useCitationLibrary() {
 
   const importBibtex = useCallback(
     async (content: string): Promise<number> => {
-      const { records, skipped, errors } = await repository.importBibtex(content);
+      const { records, skipped, errors } =
+        await repository.importBibtex(content);
       if (errors.length) {
         toast.error(errors.join(" "), { id: feedbackToastId });
         return 0;
@@ -75,13 +91,19 @@ export function useCitationLibrary() {
     [repository],
   );
 
-  const updateAuthors = useCallback(async (citation: CiteUtils, authors: CitationAuthor[]) => {
-    await repository.updateAuthors(citation, authors);
-  }, [repository]);
+  const updateAuthors = useCallback(
+    async (citation: CiteUtils, authors: CitationAuthor[]) => {
+      await repository.updateAuthors(citation, authors);
+    },
+    [repository],
+  );
 
-  const updateDetails = useCallback(async (citation: CiteUtils, values: ReferenceEditValues) => {
-    await repository.updateDetails(citation, values);
-  }, [repository]);
+  const updateDetails = useCallback(
+    async (citation: CiteUtils, values: ReferenceEditValues) => {
+      await repository.updateDetails(citation, values);
+    },
+    [repository],
+  );
 
   return {
     citations,

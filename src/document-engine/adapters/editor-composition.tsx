@@ -32,12 +32,20 @@ export function editorCompositionDefinition(
 }
 
 const chapterTemplates = {
-  abstract: { Sheet: AbstractIndonesian, target: new AbstractIDBuilder().target },
-  "abstract-en": { Sheet: AbstractEnglish, target: new AbstractENBuilder().target },
+  abstract: {
+    Sheet: AbstractIndonesian,
+    target: new AbstractIDBuilder().target,
+  },
+  "abstract-en": {
+    Sheet: AbstractEnglish,
+    target: new AbstractENBuilder().target,
+  },
   foreword: { Sheet: Foreword, target: new ForewordBuilder().target },
 };
 
-export const hasChapterComposition = (chapter: string): chapter is keyof typeof chapterTemplates =>
+export const hasChapterComposition = (
+  chapter: string,
+): chapter is keyof typeof chapterTemplates =>
   Object.prototype.hasOwnProperty.call(chapterTemplates, chapter);
 
 /** Render the existing sheet for both the editing shell and compiler composition. */

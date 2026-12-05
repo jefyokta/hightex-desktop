@@ -2,7 +2,10 @@
 // env -u ELECTRON_RUN_AS_NODE node_modules/.bin/electron tests/integration/editor-pagination.cjs
 const { app, BrowserWindow } = require("electron");
 // Fail bounded fixtures on main-process errors instead of opening a blocking OS dialog.
-process.on('uncaughtException', error => { console.error(error.stack || error); app.exit(1); });
+process.on("uncaughtException", (error) => {
+  console.error(error.stack || error);
+  app.exit(1);
+});
 const { createServer } = require("node:http");
 const { mkdtempSync, readFileSync, writeFileSync } = require("node:fs");
 const path = require("node:path");
@@ -26,14 +29,14 @@ const documentTests = process.env.HIGHTEX_PAGINATION_DOCUMENTS
       reproduce: process.env.HIGHTEX_IMAGE_PLACEMENT
         ? require("./editor-image-placement.cjs").run
         : process.env.HIGHTEX_EXPORT_PROFILE
-        ? require("./editor-export-profile.cjs").run
-        : process.env.HIGHTEX_CORE_MVP
-        ? require("./editor-core-mvp.cjs").run
-        : process.env.HIGHTEX_PAGINATION_BASELINE
-        ? require("./editor-pagination-baseline.cjs").run
-        : process.env.HIGHTEX_PAGINATION_REDESIGN
-        ? require("./editor-pagination-redesign.cjs").run
-        : undefined,
+          ? require("./editor-export-profile.cjs").run
+          : process.env.HIGHTEX_CORE_MVP
+            ? require("./editor-core-mvp.cjs").run
+            : process.env.HIGHTEX_PAGINATION_BASELINE
+              ? require("./editor-pagination-baseline.cjs").run
+              : process.env.HIGHTEX_PAGINATION_REDESIGN
+                ? require("./editor-pagination-redesign.cjs").run
+                : undefined,
     })
   : undefined;
 const html = `<!doctype html><body style="margin:0;background:#f1f3f5"><div id="root"></div><script type="module">
@@ -54,7 +57,9 @@ ${process.env.HIGHTEX_EDITOR_SERIALIZATION || process.env.HIGHTEX_EDITOR_RENDERI
 import {measureEditor} from '/src/editor/pagination/measurement/measure-chapter.ts';
 import {FlowCache} from '/src/editor/pagination/flow/text-flow.ts';
 import {LayoutSnapshot} from '/src/editor/pagination/measurement/layout-snapshot.ts';
-${process.env.HIGHTEX_WORKFLOW_LAYOUT_TRACE ? `
+${
+  process.env.HIGHTEX_WORKFLOW_LAYOUT_TRACE
+    ? `
 window.workflowLayoutTrace=[];
 for(const [prototype,name] of [
  [(await import('/src/editor/pagination/view.ts')).PaginationView.prototype,'compileLayout'],
@@ -69,7 +74,9 @@ for(const [prototype,name] of [
 const paginationView=(await import('/src/editor/pagination/view.ts')).PaginationView.prototype;
 const updatePaginationView=paginationView.update;
 paginationView.update=function(...args){window.workflowPaginationView=this;return updatePaginationView.apply(this,args)};
-` : ""}
+`
+    : ""
+}
 import {PaginationStatus} from '/src/components/editor/pagination-status.tsx';
 import {TooltipProvider} from '/src/components/ui/tooltip.tsx';
 import {MemoryRouter,Routes,Route,useNavigate,useLocation} from 'react-router-dom';
@@ -81,7 +88,7 @@ import {ExpandableSideBarContextProvider} from '/src/hooks/use-expandable-sideba
 ${process.env.HIGHTEX_EDITOR_SIDEBAR ? "import {ExpandableSideBar} from '/src/components/editor/expandable-sidebar.tsx';import {MultiSelectProvider} from '/src/context/multi-select-context.tsx';" : ""}
 import {ConfigContextProvider} from '/src/context/config-context.tsx';
 import '/src/App.css';import '/src/css/editor.css';import 'katex/dist/katex.css';
-${process.env.HIGHTEX_BOUNDED_PROFILE?.startsWith('abstract-') ? "import {abstractCompositionInput} from '/tests/helpers/abstract-composition-input.tsx';window.abstractCompositionInput=abstractCompositionInput;" : ""}
+${process.env.HIGHTEX_BOUNDED_PROFILE?.startsWith("abstract-") ? "import {abstractCompositionInput} from '/tests/helpers/abstract-composition-input.tsx';window.abstractCompositionInput=abstractCompositionInput;" : ""}
 ${process.env.HIGHTEX_COMPOSITE_APP ? "import '/src/document-engine/adapters/current-category.tsx';import '/src/document-export/capture.ts';import '/src/document-export/print/install-snapshot.ts';" : ""}
 ${process.env.HIGHTEX_EDITOR_PDF_DARK ? "document.documentElement.classList.add('dark');" : ""}
 const config={language:'en',theme:'light',editor:{pagination:true},previewer:{scope:'current',autoUpdate:false,layoutIndicator:true}};
@@ -271,17 +278,20 @@ const deadline = setTimeout(
   },
   process.env.HIGHTEX_CORPUS_CURRENT
     ? 3600000
-    : process.env.HIGHTEX_SINGLE_PAGINATION || process.env.HIGHTEX_PAGINATION_BASELINE || (process.env.HIGHTEX_TABLE_PDF || process.env.HIGHTEX_FLOW_PDF)
-    ? 300000
-    : process.env.HIGHTEX_PAGINATION_REDESIGN
-    ? 240000
-    : documentTests
-    ? 900000
-    : process.env.HIGHTEX_PAGINATION_BENCHMARK ||
-        process.env.HIGHTEX_PAGINATION_STRESS ||
-        process.env.HIGHTEX_PAGINATION_COMPARE
+    : process.env.HIGHTEX_SINGLE_PAGINATION ||
+        process.env.HIGHTEX_PAGINATION_BASELINE ||
+        process.env.HIGHTEX_TABLE_PDF ||
+        process.env.HIGHTEX_FLOW_PDF
       ? 300000
-      : 120000,
+      : process.env.HIGHTEX_PAGINATION_REDESIGN
+        ? 240000
+        : documentTests
+          ? 900000
+          : process.env.HIGHTEX_PAGINATION_BENCHMARK ||
+              process.env.HIGHTEX_PAGINATION_STRESS ||
+              process.env.HIGHTEX_PAGINATION_COMPARE
+            ? 300000
+            : 120000,
 );
 app
   .whenReady()
@@ -355,7 +365,8 @@ app
         ...(editorPDFTest ? { preload: editorPDFTest.preload } : {}),
       },
     });
-    if(process.env.HIGHTEX_INPUT_CDP||process.env.HIGHTEX_COMPOSITE_APP)win.setFocusable(false);
+    if (process.env.HIGHTEX_INPUT_CDP || process.env.HIGHTEX_COMPOSITE_APP)
+      win.setFocusable(false);
     win.webContents.on("console-message", (event) => {
       if (event.level === "error") console.error(event.message);
     });
@@ -404,159 +415,414 @@ app
     }
     await until("window.ready&&window.editor");
     if (process.env.HIGHTEX_FINDING_CANCELLATION) {
-      await require('./editor-finding-cancellation.cjs').run({execute,until,win,artifacts});return;
+      await require("./editor-finding-cancellation.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+      });
+      return;
     }
     if (process.env.HIGHTEX_SUBMISSION_FINDINGS) {
-      await require('./editor-submission-findings.cjs').run({execute,until,win,artifacts});return;
+      await require("./editor-submission-findings.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+      });
+      return;
     }
     if (process.env.HIGHTEX_CHAPTER_RESUME) {
-      await require('./editor-chapter-resume.cjs').run({execute,until,win,artifacts});return;
+      await require("./editor-chapter-resume.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+      });
+      return;
     }
     if (process.env.HIGHTEX_EMPTY_CHAPTER) {
-      await require('./editor-empty-chapter.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
+      await require("./editor-empty-chapter.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_CATEGORY_UPDATES) {
-      await require('./editor-category-updates.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
+      await require("./editor-category-updates.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_FOREWORD) {
-      await require('./editor-foreword.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
+      await require("./editor-foreword.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_NATIVE_LIST_CAPTION) {
-      await require('./editor-native-list-caption.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
+      await require("./editor-native-list-caption.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_SINGLE_PAGINATION) {
-      await require('./editor-single-pagination.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
+      await require("./editor-single-pagination.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_EDITOR_SIDEBAR) {
-      await require('./editor-sidebar.cjs').run({execute,until,win,artifacts});return;
+      await require("./editor-sidebar.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+      });
+      return;
     }
     if (process.env.HIGHTEX_PAGINATION_SPLIT) {
-      await require('./editor-pagination-split.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
+      await require("./editor-pagination-split.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_PAGINATION_HISTORY) {
-      await require('./editor-pagination-history.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
+      await require("./editor-pagination-history.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_PAGINATION_READY) {
-      await require('./editor-pagination-ready.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
+      await require("./editor-pagination-ready.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_PAGINATION_FLOW) {
-      await require('./editor-pagination-flow.cjs').run({execute,until,artifacts});return;
+      await require("./editor-pagination-flow.cjs").run({
+        execute,
+        until,
+        artifacts,
+      });
+      return;
     }
     if (process.env.HIGHTEX_PDF_PROGRESS_UI) {
-      await require('./editor-pdf-progress.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
+      await require("./editor-pdf-progress.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_SINGLE_PASS) {
-      await require('./editor-single-pass.cjs').run({execute,win,artifacts,editorPDFTest});return;
+      await require("./editor-single-pass.cjs").run({
+        execute,
+        win,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_NAMED_BATCH_REPLAY) {
-      await require('./editor-named-batches.cjs').replay({win,artifacts,editorPDFTest});return;
+      await require("./editor-named-batches.cjs").replay({
+        win,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_NATIVE_BATCHES) {
-      await require('./editor-native-batches.cjs').run({execute,win,artifacts,editorPDFTest});return;
+      await require("./editor-native-batches.cjs").run({
+        execute,
+        win,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_CONFIG_OWNER) {
-      const report = await execute(`const {reviewConfigOwner}=await import('/tests/helpers/language-root-review.tsx');return reviewConfigOwner()`);
-      assert.equal(report.preserved,true);assert.equal(report.stable,true);assert.equal(report.translated,true);assert.equal(report.reset,true);assert.equal(report.listeners,1);assert.equal(report.translationReads,0);
-      assert.deepEqual(report.patches,[{theme:'dark'},{editor:{pagination:true}},{language:'id'}]);
-      writeFileSync(path.join(artifacts,'config-owner.json'),JSON.stringify(report,null,2));
-      console.log('PASS config owner:',artifacts,JSON.stringify(report));return;
+      const report = await execute(
+        `const {reviewConfigOwner}=await import('/tests/helpers/language-root-review.tsx');return reviewConfigOwner()`,
+      );
+      assert.equal(report.preserved, true);
+      assert.equal(report.stable, true);
+      assert.equal(report.translated, true);
+      assert.equal(report.reset, true);
+      assert.equal(report.listeners, 1);
+      assert.equal(report.translationReads, 0);
+      assert.deepEqual(report.patches, [
+        { theme: "dark" },
+        { editor: { pagination: true } },
+        { language: "id" },
+      ]);
+      writeFileSync(
+        path.join(artifacts, "config-owner.json"),
+        JSON.stringify(report, null, 2),
+      );
+      console.log("PASS config owner:", artifacts, JSON.stringify(report));
+      return;
     }
     if (process.env.HIGHTEX_RESOURCE_PREPARATION) {
-      await require('./editor-resource-preparation.cjs').run({execute,artifacts});return;
+      await require("./editor-resource-preparation.cjs").run({
+        execute,
+        artifacts,
+      });
+      return;
     }
     if (process.env.HIGHTEX_NAVIGATION_UI) {
-      await require('./editor-navigation-ui.cjs').run({execute,until,win,artifacts});return;
+      await require("./editor-navigation-ui.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+      });
+      return;
     }
     if (process.env.HIGHTEX_SOURCE_OBSERVATION) {
-      await require('./editor-source-observation.cjs').run({execute,artifacts});return;
+      await require("./editor-source-observation.cjs").run({
+        execute,
+        artifacts,
+      });
+      return;
     }
     if (process.env.HIGHTEX_PROJECTION_MAPPING) {
-      await require('./editor-page-descriptors.cjs').runMapping({execute,artifacts});return;
+      await require("./editor-page-descriptors.cjs").runMapping({
+        execute,
+        artifacts,
+      });
+      return;
     }
     if (process.env.HIGHTEX_PAGE_DESCRIPTORS) {
-      await require('./editor-page-descriptors.cjs').run({execute,artifacts});return;
+      await require("./editor-page-descriptors.cjs").run({
+        execute,
+        artifacts,
+      });
+      return;
     }
     if (process.env.HIGHTEX_RESOURCE_PERFORMANCE) {
-      await require('./editor-resource-performance.cjs').run({execute,artifacts});return;
+      await require("./editor-resource-performance.cjs").run({
+        execute,
+        artifacts,
+      });
+      return;
     }
     if (process.env.HIGHTEX_CANONICAL_TRANSPORT) {
-      await require('./editor-canonical-transport.cjs').run({execute,win,artifacts,editorPDFTest});return;
+      await require("./editor-canonical-transport.cjs").run({
+        execute,
+        win,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_PERFORMANCE_SCREENING) {
-      await require('./editor-performance-screening.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
+      await require("./editor-performance-screening.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_INDEX_PRESENTATION) {
-      await require('./editor-template-flow.cjs').runIndexPresentation({execute,artifacts,win,editorPDFTest});return;
+      await require("./editor-template-flow.cjs").runIndexPresentation({
+        execute,
+        artifacts,
+        win,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_ROOT_LANGUAGE) {
-      await require('./editor-template-flow.cjs').runLanguage({execute,artifacts});return;
+      await require("./editor-template-flow.cjs").runLanguage({
+        execute,
+        artifacts,
+      });
+      return;
     }
     if (process.env.HIGHTEX_NATIVE_INTERACTIONS) {
       editorPDFTest.connect(win.webContents.getURL());
-      await require('./editor-native-interactions.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
+      await require("./editor-native-interactions.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_TABLE_WIDTHS) {
-      await require('./editor-table-widths.cjs').run({execute,until,artifacts,editorPDFTest});return;
+      await require("./editor-table-widths.cjs").run({
+        execute,
+        until,
+        artifacts,
+        editorPDFTest,
+      });
+      return;
     }
-    if ((process.env.HIGHTEX_TABLE_PDF || process.env.HIGHTEX_FLOW_PDF)) {
-      await require(process.env.HIGHTEX_FLOW_PDF?'./editor-flow-pdf.cjs':'./editor-table-pdf.cjs').run({execute,until,artifacts,editorPDFTest});return;
+    if (process.env.HIGHTEX_TABLE_PDF || process.env.HIGHTEX_FLOW_PDF) {
+      await require(
+        process.env.HIGHTEX_FLOW_PDF
+          ? "./editor-flow-pdf.cjs"
+          : "./editor-table-pdf.cjs",
+      ).run({ execute, until, artifacts, editorPDFTest });
+      return;
     }
     if (process.env.HIGHTEX_LAYOUT_REUSE) {
-      await require('./editor-layout-reuse.cjs').run({execute,artifacts});return;
+      await require("./editor-layout-reuse.cjs").run({ execute, artifacts });
+      return;
     }
     if (process.env.HIGHTEX_TEMPLATE_FLOW) {
-      await require('./editor-template-flow.cjs').run({execute,artifacts});return;
+      await require("./editor-template-flow.cjs").run({ execute, artifacts });
+      return;
     }
     if (process.env.HIGHTEX_STATIC_SHEETS) {
       editorPDFTest.connect(win.webContents.getURL());
-      await require('./editor-template-flow.cjs').runStaticSheets({execute,artifacts,editorPDFTest,win});return;
+      await require("./editor-template-flow.cjs").runStaticSheets({
+        execute,
+        artifacts,
+        editorPDFTest,
+        win,
+      });
+      return;
     }
     if (process.env.HIGHTEX_GENERATED_LIVE) {
-      await require('./editor-generated-flow.cjs').runLive({execute,until,artifacts});return;
+      await require("./editor-generated-flow.cjs").runLive({
+        execute,
+        until,
+        artifacts,
+      });
+      return;
     }
     if (process.env.HIGHTEX_GENERATED_FLOW) {
-      await require('./editor-generated-flow.cjs').run({execute,artifacts});return;
+      await require("./editor-generated-flow.cjs").run({ execute, artifacts });
+      return;
     }
     if (process.env.HIGHTEX_EDITING_WORKFLOW) {
-      await require('./editor-editing-workflow.cjs').run({execute,until,artifacts,win});return;
+      await require("./editor-editing-workflow.cjs").run({
+        execute,
+        until,
+        artifacts,
+        win,
+      });
+      return;
     }
     if (process.env.HIGHTEX_CAPTION_FLOW) {
-      await require('./editor-caption-flow.cjs').run({execute,artifacts});return;
+      await require("./editor-caption-flow.cjs").run({ execute, artifacts });
+      return;
     }
     if (process.env.HIGHTEX_COMPOSITE_APP) {
-      await require('./editor-composite-app.cjs').run({execute,until,artifacts,win,editorPDFTest});return;
+      await require("./editor-composite-app.cjs").run({
+        execute,
+        until,
+        artifacts,
+        win,
+        editorPDFTest,
+      });
+      return;
     }
     if (process.env.HIGHTEX_BOUNDED_PROJECTION) {
-      await require('./editor-bounded-projection.cjs').run({execute,until,artifacts,win});
+      await require("./editor-bounded-projection.cjs").run({
+        execute,
+        until,
+        artifacts,
+        win,
+      });
       return;
     }
     if (process.env.HIGHTEX_CONTINUOUS_PROJECTION) {
-      await require('./editor-continuous-projection.cjs').run({execute,until,artifacts,win});
+      await require("./editor-continuous-projection.cjs").run({
+        execute,
+        until,
+        artifacts,
+        win,
+      });
       return;
     }
     if (process.env.HIGHTEX_SHARED_PRESENTATION_PROOF) {
       editorPDFTest.connect(win.webContents.getURL());
-      await require('./editor-shared-presentation.cjs').run({execute,until,artifacts,editorPDFTest});
+      await require("./editor-shared-presentation.cjs").run({
+        execute,
+        until,
+        artifacts,
+        editorPDFTest,
+      });
       return;
     }
     if (process.env.HIGHTEX_LINE_PROJECTION_PROOF) {
       editorPDFTest.connect(win.webContents.getURL());
-      await require('./editor-line-projection.cjs').run({execute,until,artifacts,editorPDFTest});
+      await require("./editor-line-projection.cjs").run({
+        execute,
+        until,
+        artifacts,
+        editorPDFTest,
+      });
       return;
     }
     if (process.env.HIGHTEX_PAGINATION_UI) {
       editorPDFTest.connect(win.webContents.getURL());
-      await require('./editor-pagination-ui.cjs').runUI({execute,until,artifacts,editorPDFTest,win});
+      await require("./editor-pagination-ui.cjs").runUI({
+        execute,
+        until,
+        artifacts,
+        editorPDFTest,
+        win,
+      });
       return;
     }
     if (process.env.HIGHTEX_DOCUMENT_NUMBERING) {
       editorPDFTest.connect(win.webContents.getURL());
-      await require('./editor-document-numbering.cjs').runDocumentNumbering({execute,until,artifacts,editorPDFTest});
+      await require("./editor-document-numbering.cjs").runDocumentNumbering({
+        execute,
+        until,
+        artifacts,
+        editorPDFTest,
+      });
       return;
     }
     if (process.env.HIGHTEX_PAGINATION_REVIEW) {
       editorPDFTest.connect(win.webContents.getURL());
-      await require('./editor-pagination-review.cjs').runReview({execute,until,artifacts,editorPDFTest});
+      await require("./editor-pagination-review.cjs").runReview({
+        execute,
+        until,
+        artifacts,
+        editorPDFTest,
+      });
       return;
     }
     if (process.env.HIGHTEX_EDITOR_SECTION_OPTIONS) {
@@ -668,8 +934,17 @@ app
     }
     if (process.env.HIGHTEX_EDITOR_RENDERING) {
       if (process.env.HIGHTEX_CONTENT_FALLBACK)
-        await require("./editor-content-fallback.cjs").run({ execute, until, win, artifacts });
-      else await require("./editor-rendering.cjs").runRendering({ execute, until });
+        await require("./editor-content-fallback.cjs").run({
+          execute,
+          until,
+          win,
+          artifacts,
+        });
+      else
+        await require("./editor-rendering.cjs").runRendering({
+          execute,
+          until,
+        });
       return;
     }
     if (process.env.HIGHTEX_EDITOR_SERIALIZATION) {
@@ -1148,7 +1423,12 @@ app
     );
     await execute("document.querySelector('button[title=Settings]').click()");
     await until("document.querySelector('[role=switch]')");
-    assert.equal(await execute("return Array.from(document.querySelectorAll('label')).some(element=>element.textContent==='Page view (experimental)')"),false);
+    assert.equal(
+      await execute(
+        "return Array.from(document.querySelectorAll('label')).some(element=>element.textContent==='Page view (experimental)')",
+      ),
+      false,
+    );
     await until(
       "document.querySelectorAll('.editor-pagination-sheet').length>=3",
     );
@@ -1170,7 +1450,12 @@ app
       "old chapter retained page chrome",
     );
     await execute("await window.config.set({editor:{pagination:false}})");
-    assert.equal(await execute("return !!document.querySelector('.editor-pagination-sheet')&&!!document.querySelector('[data-pagination-status]')"),true);
+    assert.equal(
+      await execute(
+        "return !!document.querySelector('.editor-pagination-sheet')&&!!document.querySelector('[data-pagination-status]')",
+      ),
+      true,
+    );
     assert.deepEqual(await execute("return errors"), []);
     console.log(
       "PASS: glyph bounds, paragraphs/lists/code, split and nested tables, merged cells, explicit breaks, zoom, selection, native input, undo, persistence, serialization and production editor lifecycle.",

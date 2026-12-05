@@ -10,5 +10,9 @@ export function mountTableWidthContextMenu(editor: Editor) {
   const root = createRoot(host);
   root.render(<ContextMenuPopup />);
   const menu = new EditorContextMenu(editor, {});
-  return () => { menu.destroy(); root.unmount(); host.remove(); };
+  return () => {
+    menu.destroy();
+    root.unmount();
+    host.remove();
+  };
 }

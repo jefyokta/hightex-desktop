@@ -51,8 +51,7 @@ export interface CompiledChapter {
   destroy(): void;
 }
 
-const hash = (value: unknown) =>
-  sha256Text(JSON.stringify(value));
+const hash = (value: unknown) => sha256Text(JSON.stringify(value));
 
 interface LayoutSurface {
   key: string;
@@ -287,16 +286,26 @@ export class ChapterLayoutCompiler {
   ) {
     let previous = "";
     for (let pass = 0; pass < 4; pass++) {
-      const plan = await measureEditor(chapter.view, this.flow, signal, input.geometry, composition);
+      const plan = await measureEditor(
+        chapter.view,
+        this.flow,
+        signal,
+        input.geometry,
+        composition,
+      );
       if (!plan)
-        throw Error(`Chapter ${input.sectionId} measuring surface is disconnected or has zero width`);
+        throw Error(
+          `Chapter ${input.sectionId} measuring surface is disconnected or has zero width`,
+        );
       chapter.applyLayout(input.source, plan);
       composition?.apply({ breaks: plan.breaks, generated: plan.generated });
       const signature = JSON.stringify(plan);
       if (signature === previous) return chapter.layout;
       previous = signature;
     }
-    throw Error(`Chapter ${input.sectionId} pagination did not settle after 4 passes`);
+    throw Error(
+      `Chapter ${input.sectionId} pagination did not settle after 4 passes`,
+    );
   }
 
   private own(

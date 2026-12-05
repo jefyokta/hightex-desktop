@@ -33,7 +33,11 @@ import { useMultiSelect } from "@/hooks/use-multi-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { t } from "@/utils/lang";
-import { filterDocuments, recentDocuments, type DocumentSort } from "@/utils/document-list";
+import {
+  filterDocuments,
+  recentDocuments,
+  type DocumentSort,
+} from "@/utils/document-list";
 import { RecoveryDialog } from "./recovery-dialog";
 
 interface Props {
@@ -41,7 +45,11 @@ interface Props {
   onCompareSubmission?: (document: HighTexDocument) => void;
   documents: HighTexDocument[];
   categories: Category[];
-  onSave: (id: string, metadata: DocumentMetadata, original?: HighTexDocument) => Promise<void>;
+  onSave: (
+    id: string,
+    metadata: DocumentMetadata,
+    original?: HighTexDocument,
+  ) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onDeleteMany: (ids: string[]) => Promise<string[]>;
   onExport: (id: string) => Promise<boolean>;
@@ -74,9 +82,13 @@ export const DocumentList = ({
   const importRef = useRef<HTMLInputElement>(null);
   const { selected, setSelected, clear, toggleSelect } =
     useMultiSelect<string>("documents");
-  const listedDocuments = useMemo(() => documents.filter(document => !document.recovery || document.parentId), [documents]);
+  const listedDocuments = useMemo(
+    () =>
+      documents.filter((document) => !document.recovery || document.parentId),
+    [documents],
+  );
   const resume = useMemo(() => recentDocuments(documents)[0], [documents]);
-  const recoveries = documents.filter(document => document.recovery).length;
+  const recoveries = documents.filter((document) => document.recovery).length;
   const visible = useMemo(
     () => filterDocuments(listedDocuments, query, category, sort),
     [listedDocuments, query, category, sort],
@@ -216,21 +228,48 @@ export const DocumentList = ({
         description={t("dashboard.documents_subtitle")}
         actions={
           <>
-            {!selectMode && !query.trim() && category === "all" && (primaryAction ?? (resume && <Button
-              data-document-resume={resume.id}
-              className="workspace-primary h-auto max-w-full min-w-0 justify-start py-2"
-              title={resume.title}
-              aria-label={t("dashboard.continue_document", { title: resume.title })}
-              disabled={busy}
-              onClick={() => void run(() => useIPC("editor").editor.open(resume.id, resume.file))}
-            ><ArrowUpRight className="shrink-0" /><span className="min-w-0 max-w-56 text-left">
-              <span className="block">{t("dashboard.continue_writing")}</span>
-              <span data-document-resume-title className="block truncate text-xs font-normal opacity-80">{resume.title || t("common.untitled_document")}</span>
-            </span></Button>))}
-            {recoveries > 0 && <Button variant="outline" onClick={() => setRecoveryOpen(true)}>
-              <History />{t("recovery.title")}
-              <span className="rounded-md bg-muted px-1.5 text-[11px] tabular-nums">{recoveries}</span>
-            </Button>}
+            {!selectMode &&
+              !query.trim() &&
+              category === "all" &&
+              (primaryAction ??
+                (resume && (
+                  <Button
+                    data-document-resume={resume.id}
+                    className="workspace-primary h-auto max-w-full min-w-0 justify-start py-2"
+                    title={resume.title}
+                    aria-label={t("dashboard.continue_document", {
+                      title: resume.title,
+                    })}
+                    disabled={busy}
+                    onClick={() =>
+                      void run(() =>
+                        useIPC("editor").editor.open(resume.id, resume.file),
+                      )
+                    }
+                  >
+                    <ArrowUpRight className="shrink-0" />
+                    <span className="min-w-0 max-w-56 text-left">
+                      <span className="block">
+                        {t("dashboard.continue_writing")}
+                      </span>
+                      <span
+                        data-document-resume-title
+                        className="block truncate text-xs font-normal opacity-80"
+                      >
+                        {resume.title || t("common.untitled_document")}
+                      </span>
+                    </span>
+                  </Button>
+                )))}
+            {recoveries > 0 && (
+              <Button variant="outline" onClick={() => setRecoveryOpen(true)}>
+                <History />
+                {t("recovery.title")}
+                <span className="rounded-md bg-muted px-1.5 text-[11px] tabular-nums">
+                  {recoveries}
+                </span>
+              </Button>
+            )}
             <Button
               variant="outline"
               data-tour="document-import"
@@ -418,7 +457,9 @@ export const DocumentList = ({
               onEdit={() => setDialog(doc)}
               onDelete={onDelete}
               onExport={onExport}
-              onCompareSubmission={onCompareSubmission ? () => onCompareSubmission(doc) : undefined}
+              onCompareSubmission={
+                onCompareSubmission ? () => onCompareSubmission(doc) : undefined
+              }
             />
           ))}
         </div>
@@ -430,11 +471,18 @@ export const DocumentList = ({
       {dialog && (
         <DocumentDialog
           key={dialog === "new" ? "new" : dialog.id}
-          document={dialog === "new" ? undefined : documents.find(document => document.id === dialog.id) ?? dialog}
+          document={
+            dialog === "new"
+              ? undefined
+              : (documents.find((document) => document.id === dialog.id) ??
+                dialog)
+          }
           categories={categories}
           onClose={() => setDialog(null)}
           onSave={(metadata, original) =>
-            dialog === "new" ? onCreate(metadata) : onSave(dialog.id, metadata, original)
+            dialog === "new"
+              ? onCreate(metadata)
+              : onSave(dialog.id, metadata, original)
           }
         />
       )}

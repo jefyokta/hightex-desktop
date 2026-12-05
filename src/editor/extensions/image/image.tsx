@@ -109,25 +109,25 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
     const subscription = dbId.startsWith("data:")
       ? undefined
       : liveQuery(() => db.images.get(dbId)).subscribe({
-        next: (record) => {
-          if (cancelled) return;
-          try {
-            const previous = blobUrlRef.current;
-            const url = record ? URL.createObjectURL(record.blob) : null;
-            blobUrlRef.current = url;
-            if (url) setLoad({ status: "ready", blobUrl: url });
-            else
-              setLoad({
-                status: "error",
-                message: `Image not found (id: ${dbId})`,
-              });
-            if (previous) URL.revokeObjectURL(previous);
-          } catch (error) {
-            failed(error);
-          }
-        },
-        error: failed,
-      });
+          next: (record) => {
+            if (cancelled) return;
+            try {
+              const previous = blobUrlRef.current;
+              const url = record ? URL.createObjectURL(record.blob) : null;
+              blobUrlRef.current = url;
+              if (url) setLoad({ status: "ready", blobUrl: url });
+              else
+                setLoad({
+                  status: "error",
+                  message: `Image not found (id: ${dbId})`,
+                });
+              if (previous) URL.revokeObjectURL(previous);
+            } catch (error) {
+              failed(error);
+            }
+          },
+          error: failed,
+        });
     if (dbId.startsWith("data:"))
       void convertImage(dbId, documentId)
         .then((newId) => {

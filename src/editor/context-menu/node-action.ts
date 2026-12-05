@@ -1,4 +1,8 @@
-import type { ContextMenuActionProvider, ContextMenuContext, NodeActionItem } from "./contracts";
+import type {
+  ContextMenuActionProvider,
+  ContextMenuContext,
+  NodeActionItem,
+} from "./contracts";
 
 export abstract class NodeAction implements ContextMenuActionProvider {
   /** null applies to every node; concrete node handlers use their schema name. */

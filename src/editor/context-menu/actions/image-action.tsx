@@ -7,16 +7,20 @@ export class ImageAction extends NodeAction {
   protected readonly nodeType = "image";
 
   public supports({ target }: ContextMenuContext): boolean {
-    return target.node.type.name === this.nodeType && !target.find("imageFigure");
+    return (
+      target.node.type.name === this.nodeType && !target.find("imageFigure")
+    );
   }
 
   public items({ editor, target }: ContextMenuContext): NodeActionItem[] {
-    return [{
-      key: "delete-node",
-      label: t("editor.context_menu.delete_image"),
-      icon: <Trash2 className="size-4" />,
-      danger: true,
-      onClick: () => target.delete(editor),
-    }];
+    return [
+      {
+        key: "delete-node",
+        label: t("editor.context_menu.delete_image"),
+        icon: <Trash2 className="size-4" />,
+        danger: true,
+        onClick: () => target.delete(editor),
+      },
+    ];
   }
 }

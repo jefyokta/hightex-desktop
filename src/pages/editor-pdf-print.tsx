@@ -1,7 +1,11 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { installPDFSnapshot } from "@/document-export/print/install-snapshot";
-const EditorPDFDebugControls = lazy(() => import("@/document-export/debug/debug-controls").then(module => ({ default: module.EditorPDFDebugControls })));
+const EditorPDFDebugControls = lazy(() =>
+  import("@/document-export/debug/debug-controls").then((module) => ({
+    default: module.EditorPDFDebugControls,
+  })),
+);
 
 export function EditorPDFPrint() {
   const root = useRef<HTMLDivElement>(null);
@@ -15,7 +19,9 @@ export function EditorPDFPrint() {
     const task = new AbortController();
     let dispose: (() => void) | undefined;
     void (async () => {
-      const snapshot = await useIPC("editorPDFExperimental").editorPDFExperimental.init(request);
+      const snapshot = await useIPC(
+        "editorPDFExperimental",
+      ).editorPDFExperimental.init(request);
       task.signal.throwIfAborted();
       dispose = await installPDFSnapshot(root.current!, snapshot, task.signal);
       task.signal.throwIfAborted();
@@ -49,7 +55,11 @@ export function EditorPDFPrint() {
   return (
     <>
       <div ref={root} data-editor-pdf-debug-surface={debug ? "" : undefined} />
-      {debug && snapshot && <Suspense fallback={null}><EditorPDFDebugControls snapshot={snapshot} /></Suspense>}
+      {debug && snapshot && (
+        <Suspense fallback={null}>
+          <EditorPDFDebugControls snapshot={snapshot} />
+        </Suspense>
+      )}
     </>
   );
 }

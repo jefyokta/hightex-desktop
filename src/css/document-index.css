@@ -6,7 +6,9 @@
 .document-template-content :is(.toc-number, .toc-text, .toc-page) {
   font-weight: normal;
 }
-.document-template-content .toc-row:not(.sub):not(.subsub) :is(.toc-number, .toc-text, .toc-page) {
+.document-template-content
+  .toc-row:not(.sub):not(.subsub)
+  :is(.toc-number, .toc-text, .toc-page) {
   font-weight: bold;
 }
 .document-template-content .toc-dots {
@@ -16,6 +18,8 @@
   font-weight: normal;
   font-style: normal;
 }
-.document-template-content .toc-row:not(.sub):not(.subsub):not([data-section-group="appendix"]) .toc-text {
+.document-template-content
+  .toc-row:not(.sub):not(.subsub):not([data-section-group="appendix"])
+  .toc-text {
   text-transform: uppercase;
 }

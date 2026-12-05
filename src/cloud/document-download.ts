@@ -45,7 +45,7 @@ async function backupLocalDraft(
   await interaction.ensureCurrent();
   const backup = await new Exporter(localDocumentId).exportForPush();
   const current = await captureDraft(HighTexDB.getInstance(), localDocumentId);
-  if (await draftRevision(current) !== await draftRevision(before)) {
+  if ((await draftRevision(current)) !== (await draftRevision(before))) {
     throw new CloudError("local_changed");
   }
   await useIPC("hightex").hightex.cloud.backup(session.sessionId, backup.file);
@@ -62,11 +62,12 @@ async function attachAcademicSource(
     serverDocumentId,
   });
   const source = before.document?.cloudAcademic;
-  if (source && (
-    source.accountId !== session.accountId ||
-    source.serverUrl !== session.serverUrl ||
-    source.serverDocumentId !== serverDocumentId
-  )) {
+  if (
+    source &&
+    (source.accountId !== session.accountId ||
+      source.serverUrl !== session.serverUrl ||
+      source.serverDocumentId !== serverDocumentId)
+  ) {
     throw new CloudError("academic_scope");
   }
   return withCloudAcademicSource(document, academic);
@@ -77,7 +78,8 @@ export async function downloadCloudDocument(
   request: CloudDownloadRequest,
   interaction: CloudDownloadInteraction,
 ): Promise<CloudDownloadResult> {
-  const { session, serverDocumentId, localDocumentId, categories, target } = request;
+  const { session, serverDocumentId, localDocumentId, categories, target } =
+    request;
   const db = HighTexDB.getInstance();
   const result = await useIPC("hightex").hightex.cloud.pull({
     sessionId: session.sessionId,
@@ -87,22 +89,35 @@ export async function downloadCloudDocument(
   await interaction.ensureCurrent();
   if (result.status !== "downloaded") return { status: "unavailable" };
 
-  const prepared = await prepareCloudDraft(result.file, localDocumentId, categories);
+  const prepared = await prepareCloudDraft(
+    result.file,
+    localDocumentId,
+    categories,
+  );
   const before = await captureDraft(db, localDocumentId);
-  if (await useIPC("editor").editor.has(localDocumentId)) throw new CloudError("editor_open");
+  if (await useIPC("editor").editor.has(localDocumentId))
+    throw new CloudError("editor_open");
   if (before.document) {
-    if (!await interaction.confirmReplacement(before.document)) return { status: "cancelled" };
+    if (!(await interaction.confirmReplacement(before.document)))
+      return { status: "cancelled" };
     await backupLocalDraft(request, before, interaction);
   }
 
-  if (target.kind === "history") prepared.state.document.title += " (Salinan riwayat)";
-  if (target.kind === "copy") prepared.state.document.title += " (Salinan cloud)";
+  if (target.kind === "history")
+    prepared.state.document.title += " (Salinan riwayat)";
+  if (target.kind === "copy")
+    prepared.state.document.title += " (Salinan cloud)";
   if (target.kind === "latest") {
-    prepared.state.document = await attachAcademicSource(request, prepared.state.document, before);
+    prepared.state.document = await attachAcademicSource(
+      request,
+      prepared.state.document,
+      before,
+    );
   }
 
   await interaction.ensureCurrent();
-  if (await useIPC("editor").editor.has(localDocumentId)) throw new CloudError("editor_open");
+  if (await useIPC("editor").editor.has(localDocumentId))
+    throw new CloudError("editor_open");
   await installCloudDraft(db, prepared, before);
   try {
     await interaction.ensureCurrent();

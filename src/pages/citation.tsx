@@ -41,8 +41,16 @@ export const Citation = () => {
         description={t("citation.subtitle")}
         actions={
           <>
-            <Button variant="outline" disabled={loading || cleanup.cleaning} onClick={() => void cleanup.deleteUnusedCitations()}>
-              {t(cleanup.cleaning ? "settings.data.unused_citations.checking" : "settings.data.unused_citations.action")}
+            <Button
+              variant="outline"
+              disabled={loading || cleanup.cleaning}
+              onClick={() => void cleanup.deleteUnusedCitations()}
+            >
+              {t(
+                cleanup.cleaning
+                  ? "settings.data.unused_citations.checking"
+                  : "settings.data.unused_citations.action",
+              )}
             </Button>
             <Button
               variant="outline"
@@ -115,7 +123,12 @@ export const Citation = () => {
               )}
             </div>
           ) : (
-            <CitationList cites={filtered} onDelete={deleteCitation} usage={usage} onSave={updateDetails} />
+            <CitationList
+              cites={filtered}
+              onDelete={deleteCitation}
+              usage={usage}
+              onSave={updateDetails}
+            />
           )}
         </div>
       </section>

@@ -20,9 +20,16 @@ import { useWorkspaces } from "@/hooks/use-workspaces";
 import { t } from "@/utils/lang";
 import { recentDocuments } from "@/utils/document-list";
 import "@/css/workspace.css";
-import { SubmissionOverviewProvider, useSubmissionOverview } from "@/context/submission-overview-context";
+import {
+  SubmissionOverviewProvider,
+  useSubmissionOverview,
+} from "@/context/submission-overview-context";
 
-export const AppLayout = () => <SubmissionOverviewProvider><WorkspaceLayout /></SubmissionOverviewProvider>;
+export const AppLayout = () => (
+  <SubmissionOverviewProvider>
+    <WorkspaceLayout />
+  </SubmissionOverviewProvider>
+);
 
 const WorkspaceLayout = () => {
   useAppLanguage();
@@ -102,7 +109,12 @@ const WorkspaceLayout = () => {
                   <span className="mx-2 opacity-40">/</span>
                 </span>
                 <span className="font-medium text-foreground">
-                  {t(pathname.startsWith("/dashboard/submissions") && overview?.result?.audience === "advisor" ? "mentoring.title" : workspacePageLabel(pathname))}
+                  {t(
+                    pathname.startsWith("/dashboard/submissions") &&
+                      overview?.result?.audience === "advisor"
+                      ? "mentoring.title"
+                      : workspacePageLabel(pathname),
+                  )}
                 </span>
               </p>
             </div>

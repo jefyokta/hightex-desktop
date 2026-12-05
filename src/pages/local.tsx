@@ -29,7 +29,10 @@ export const Dashboard = () => {
   useAppLanguage();
   const overview = useSubmissionOverview();
   const [compareDocument, setCompareDocument] = useState<string>();
-  const revisionWork = !overview?.loading && overview?.result?.audience === "student" ? overview.result.studentRevisionWork : undefined;
+  const revisionWork =
+    !overview?.loading && overview?.result?.audience === "student"
+      ? overview.result.studentRevisionWork
+      : undefined;
   const [documents, setDocuments] = useState<HighTexDocument[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -137,11 +140,19 @@ export const Dashboard = () => {
     }
   };
 
-  const saveDocument = async (id: string, metadata: DocumentMetadata, original?: HighTexDocument) => {
+  const saveDocument = async (
+    id: string,
+    metadata: DocumentMetadata,
+    original?: HighTexDocument,
+  ) => {
     await db.transaction("rw", db.documents, async () => {
       const current = await db.documents.get(id);
       if (!current) throw Error("Document unavailable");
-      await db.updateDocument(previewDocumentDraft(current, { ...current, ...metadata }, original, { keywords: true }));
+      await db.updateDocument(
+        previewDocumentDraft(current, { ...current, ...metadata }, original, {
+          keywords: true,
+        }),
+      );
     });
     toast.success(t("dashboard.saved"));
   };
@@ -254,12 +265,23 @@ export const Dashboard = () => {
         </div>
       )}
       <DocumentList
-        onCompareSubmission={overview?.result?.audience === "student" ? document => setCompareDocument(document.id) : undefined}
-        primaryAction={revisionWork ? <Button asChild className="workspace-primary">
-          <Link data-document-next-work to={`/dashboard/submissions/${encodeURIComponent(revisionWork.documentId)}/${encodeURIComponent(revisionWork.submissionId)}?panel=revisions`}>
-            {t("mentoring.work_revisions")}
-          </Link>
-        </Button> : undefined}
+        onCompareSubmission={
+          overview?.result?.audience === "student"
+            ? (document) => setCompareDocument(document.id)
+            : undefined
+        }
+        primaryAction={
+          revisionWork ? (
+            <Button asChild className="workspace-primary">
+              <Link
+                data-document-next-work
+                to={`/dashboard/submissions/${encodeURIComponent(revisionWork.documentId)}/${encodeURIComponent(revisionWork.submissionId)}?panel=revisions`}
+              >
+                {t("mentoring.work_revisions")}
+              </Link>
+            </Button>
+          ) : undefined
+        }
         documents={documents}
         categories={categories}
         onSave={saveDocument}
@@ -269,7 +291,16 @@ export const Dashboard = () => {
         onImport={importFromFile}
         onExport={exportDocument}
       />
-      {compareDocument && <LocalSubmissionComparison key={compareDocument} documentId={compareDocument} open onOpenChange={open => { if (!open) setCompareDocument(undefined); }} />}
+      {compareDocument && (
+        <LocalSubmissionComparison
+          key={compareDocument}
+          documentId={compareDocument}
+          open
+          onOpenChange={(open) => {
+            if (!open) setCompareDocument(undefined);
+          }}
+        />
+      )}
     </>
   );
 };

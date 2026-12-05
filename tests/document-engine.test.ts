@@ -193,7 +193,7 @@ test("deleted reference targets emit structured warnings and retain successful d
   f.renderers.editor.render = async (definition, context) => {
     const result = await original(definition, context);
     result.pages[0].content.querySelectorAll = ((selector: string) =>
-      selector === 'a[href]'
+      selector === "a[href]"
         ? [link, repeatedLink]
         : []) as unknown as HTMLElement["querySelectorAll"];
     return result;
@@ -226,8 +226,13 @@ test("deleted reference targets emit structured warnings and retain successful d
 });
 
 test("a source target lost by the renderer warns and retains the rendered content", async () => {
-  const f = fixture(), original = f.renderers.editor.render;
-  const attributes = new Map([["href", "#existing-target"], ["data-type", "ref-component"], ["data-ref", "figureTable"]]);
+  const f = fixture(),
+    original = f.renderers.editor.render;
+  const attributes = new Map([
+    ["href", "#existing-target"],
+    ["data-type", "ref-component"],
+    ["data-ref", "figureTable"],
+  ]);
   const link = {
     textContent: "Tabel 1.1",
     getAttribute: (key: string) => attributes.get(key),
@@ -237,17 +242,31 @@ test("a source target lost by the renderer warns and retains the rendered conten
   f.renderers.editor.render = async (definition, context) => {
     const result = await original(definition, context);
     result.pages[0].content.querySelectorAll = ((selector: string) =>
-      selector === 'a[href]' ? [link] : []) as unknown as HTMLElement["querySelectorAll"];
+      selector === "a[href]"
+        ? [link]
+        : []) as unknown as HTMLElement["querySelectorAll"];
     return result;
   };
   const definition = section("1", "editor");
   if (definition.kind !== "editor") throw Error("Invalid fixture");
   definition.nodes = [{ type: "paragraph", attrs: { id: "existing-target" } }];
-  const engine = new DocumentEngine(f.renderers), warnings: DocumentEngineError[] = [];
-  engine.events.on("diagnostic", ({ error }) => { warnings.push(error); });
-  await engine.render(f.target, [definition], "doc", new AbortController().signal);
+  const engine = new DocumentEngine(f.renderers),
+    warnings: DocumentEngineError[] = [];
+  engine.events.on("diagnostic", ({ error }) => {
+    warnings.push(error);
+  });
+  await engine.render(
+    f.target,
+    [definition],
+    "doc",
+    new AbortController().signal,
+  );
   expect(warnings).toHaveLength(1);
-  expect(warnings[0]).toMatchObject({ level: "warning", code: "reference.rendering", target: "existing-target" });
+  expect(warnings[0]).toMatchObject({
+    level: "warning",
+    code: "reference.rendering",
+    target: "existing-target",
+  });
   expect(attributes.get("href")).toBe("#");
   expect(link.textContent).toBe("Tabel 1.1");
   expect(engine.state).toBe("ready");
@@ -257,17 +276,36 @@ test("a source target lost by the renderer warns and retains the rendered conten
 });
 
 test("fallback content issues remain warnings and count in the completed run", async () => {
-  const f = fixture(), original = f.renderers.editor.render;
+  const f = fixture(),
+    original = f.renderers.editor.render;
   f.renderers.editor.render = async (definition, context) => ({
-    ...await original(definition, context),
-    issues: [{ kind: "image", key: "missing-image" }, { kind: "citation", key: "missing-cite" }],
+    ...(await original(definition, context)),
+    issues: [
+      { kind: "image", key: "missing-image" },
+      { kind: "citation", key: "missing-cite" },
+    ],
   });
-  const engine = new DocumentEngine(f.renderers), warnings: DocumentEngineError[] = [];
-  engine.events.on("diagnostic", ({ error }) => { warnings.push(error); });
-  const result = await engine.render(f.target, [section("1", "editor")], "doc", new AbortController().signal);
+  const engine = new DocumentEngine(f.renderers),
+    warnings: DocumentEngineError[] = [];
+  engine.events.on("diagnostic", ({ error }) => {
+    warnings.push(error);
+  });
+  const result = await engine.render(
+    f.target,
+    [section("1", "editor")],
+    "doc",
+    new AbortController().signal,
+  );
   expect(result.warnings).toBe(2);
-  expect(warnings.map(error => [error.level, error.code, error.diagnostic.sectionId])).toEqual([
-    ["warning", "content.unresolved", "1"], ["warning", "content.unresolved", "1"],
+  expect(
+    warnings.map((error) => [
+      error.level,
+      error.code,
+      error.diagnostic.sectionId,
+    ]),
+  ).toEqual([
+    ["warning", "content.unresolved", "1"],
+    ["warning", "content.unresolved", "1"],
   ]);
   expect(engine.state).toBe("ready");
   engine.destroy();

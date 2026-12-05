@@ -1,7 +1,7 @@
 // Bounded Chromium check of authored captions and derived continuation content.
-const assert = require('node:assert/strict');
-const { writeFileSync } = require('node:fs');
-const path = require('node:path');
+const assert = require("node:assert/strict");
+const { writeFileSync } = require("node:fs");
+const path = require("node:path");
 
 exports.run = async ({ execute, artifacts }) => {
   const result = await execute(`
@@ -24,8 +24,8 @@ exports.run = async ({ execute, artifacts }) => {
       line.innerHTML='<strong>Awal caption</strong><br><em>Ini harus hilang dari salinan</em>';
       document.body.append(line);retainFirstVisualLine(line);
       const compactMarkup=line.innerHTML;line.remove();
-      const variants=${JSON.stringify(process.env.HIGHTEX_CAPTION_CASES?.split(',') ?? ['normal','caption','header','image','nested'])};
-      const modes=${JSON.stringify(process.env.HIGHTEX_TABLE_OPTION_MATRIX ? ['both','header','caption','none'] : ['both'])};
+      const variants=${JSON.stringify(process.env.HIGHTEX_CAPTION_CASES?.split(",") ?? ["normal", "caption", "header", "image", "nested"])};
+      const modes=${JSON.stringify(process.env.HIGHTEX_TABLE_OPTION_MATRIX ? ["both", "header", "caption", "none"] : ["both"])};
       for(const {variant,mode} of variants.flatMap(variant=>modes.map(mode=>({variant,mode})))) {
         const geometry=paginationGeometry({repeatTableHeader:mode==='both'||mode==='header',repeatTableCaption:mode==='both'||mode==='caption'});
         const contents=captionFlowInput(variant);
@@ -85,20 +85,40 @@ exports.run = async ({ execute, artifacts }) => {
       return {reports,compactMarkup,editorUnchanged:baseline===JSON.stringify(editor.getJSON())};
     } finally {clearTimeout(timer)}
   `);
-  writeFileSync(path.join(artifacts,'caption-flow.json'),JSON.stringify(result,null,2));
-  console.log('Caption flow evidence:',artifacts,JSON.stringify(result));
-  assert.equal(result.editorUnchanged,true);
-  assert.equal(result.compactMarkup,'<strong>Awal caption</strong>');
-  for(const report of result.reports) {
-    assert.equal(report.stable,true,report.variant+' convergence');
-    assert.equal(report.sourceUnchanged,true);assert.equal(report.contentPreserved,true);
-    assert.deepEqual(report.bad,[],report.variant+' glyph placement');
-    assert.equal(report.portable,true);
-    assert.equal(report.repeatPolicy,true,report.variant+' '+report.mode+' repeat options');
-    assert.equal(report.imageFits,true);
-    if(['normal','caption','header','image','nested'].includes(report.variant))
-      assert.equal(report.repeatLineCounts.every(count=>count===1),true,report.variant+' first visual header line');
-    if(['header','caption','nested'].includes(report.variant))assert.equal(report.issues[0]?.kind,'table');
-    if(report.variant==='normal'){assert.deepEqual(report.issues,[]);assert.ok(report.repeats.length>0)}
+  writeFileSync(
+    path.join(artifacts, "caption-flow.json"),
+    JSON.stringify(result, null, 2),
+  );
+  console.log("Caption flow evidence:", artifacts, JSON.stringify(result));
+  assert.equal(result.editorUnchanged, true);
+  assert.equal(result.compactMarkup, "<strong>Awal caption</strong>");
+  for (const report of result.reports) {
+    assert.equal(report.stable, true, report.variant + " convergence");
+    assert.equal(report.sourceUnchanged, true);
+    assert.equal(report.contentPreserved, true);
+    assert.deepEqual(report.bad, [], report.variant + " glyph placement");
+    assert.equal(report.portable, true);
+    assert.equal(
+      report.repeatPolicy,
+      true,
+      report.variant + " " + report.mode + " repeat options",
+    );
+    assert.equal(report.imageFits, true);
+    if (
+      ["normal", "caption", "header", "image", "nested"].includes(
+        report.variant,
+      )
+    )
+      assert.equal(
+        report.repeatLineCounts.every((count) => count === 1),
+        true,
+        report.variant + " first visual header line",
+      );
+    if (["header", "caption", "nested"].includes(report.variant))
+      assert.equal(report.issues[0]?.kind, "table");
+    if (report.variant === "normal") {
+      assert.deepEqual(report.issues, []);
+      assert.ok(report.repeats.length > 0);
+    }
   }
 };

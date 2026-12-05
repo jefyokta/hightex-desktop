@@ -19,7 +19,11 @@ export async function uploadCloudDocument(
 ) {
   const { session, documentId, current } = request;
   await ensureCurrent();
-  const artifact = await exportCloudArtifact(documentId, session, current?.document_id ?? null);
+  const artifact = await exportCloudArtifact(
+    documentId,
+    session,
+    current?.document_id ?? null,
+  );
   await ensureCurrent();
   const result = await useIPC("hightex").hightex.cloud.push({
     sessionId: session.sessionId,
