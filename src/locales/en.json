@@ -954,7 +954,7 @@
       "compare_next": "Next change",
       "compare_changes": "Document section",
       "compare_text_changes": "View text changes",
-      "compare_readonly": "Read only · red blocks in Main were removed/changed; green blocks in Branch were added/changed.",
+      "compare_readonly": "Read-only · colors mark changes.",
       "compare_render_failed": "The chapter view could not be loaded. Please retry.",
       "compare_stale": "The document changed. Refresh to see the latest changes.",
       "compare_details": "Details",

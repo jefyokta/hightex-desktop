@@ -14,6 +14,24 @@
   outline: 2px solid rgb(16 185 129 / 0.5);
   outline-offset: 3px;
 }
+.comparison-chapter [data-compare-current] {
+  outline-width: 3px;
+}
+.comparison-chapter [data-compare-inline] {
+  background: transparent;
+  outline: none;
+}
+.comparison-chapter [data-compare-inline][data-compare-current] {
+  outline: 2px solid rgb(100 116 139 / 0.4);
+}
+.comparison-chapter [data-compare-text="removed"] {
+  background: rgb(239 68 68 / 0.18);
+  text-decoration: line-through;
+}
+.comparison-chapter [data-compare-text="added"] {
+  background: rgb(16 185 129 / 0.2);
+  text-decoration: underline;
+}
 .comparison-chapter .tiptap [data-type="grid"] {
   border: 0;
 }

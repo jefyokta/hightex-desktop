@@ -954,7 +954,7 @@
       "compare_next": "Perubahan berikutnya",
       "compare_changes": "Bagian dokumen",
       "compare_text_changes": "Lihat perubahan teks",
-      "compare_readonly": "Hanya baca · blok merah di Main dihapus/diubah; blok hijau di Branch ditambahkan/diubah.",
+      "compare_readonly": "Hanya baca · warna menandai perubahan.",
       "compare_render_failed": "Tampilan bab belum dapat dimuat. Coba lagi.",
       "compare_stale": "Dokumen berubah. Perbarui untuk melihat perubahan terbaru.",
       "compare_details": "Rincian",

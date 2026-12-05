@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import type { JSONContent } from "@tiptap/core";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
 import type { ChapterBlockChange } from "@/editor/storage/comparison-blocks";
+import { markComparisonText } from "@/editor/storage/comparison-inline";
+import type { DiffSegment } from "@/editor/storage/comparison-text";
 import { renderChapterContent } from "@/editor/chapter/render-content";
 import { Button } from "@/components/ui/button";
 import { t } from "@/utils/lang";
@@ -15,6 +17,7 @@ export function ComparisonChapter({
   chapterId,
   side,
   changed,
+  inline,
   focus,
   active,
 }: {
@@ -23,6 +26,7 @@ export function ComparisonChapter({
   chapterId: string;
   side: "main" | "branch";
   changed: boolean[];
+  inline?: Map<number, DiffSegment[]>;
   focus?: ChapterBlockChange["main"];
   active: boolean;
 }) {
@@ -65,6 +69,8 @@ export function ComparisonChapter({
             "data-compare-change",
             side === "main" ? "removed" : "added",
           );
+        const segments = inline?.get(index);
+        if (segments) markComparisonText(element, segments);
       });
       const prefix = `comparison-${side}-${chapterId}-`;
       root.querySelectorAll<HTMLElement>("[id]").forEach((element) => {
@@ -88,7 +94,7 @@ export function ComparisonChapter({
       dispose?.();
       root.replaceChildren();
     };
-  }, [model, nodes, chapterId, side, changed, retry]);
+  }, [model, nodes, chapterId, side, changed, inline, retry]);
   useLayoutEffect(() => {
     Array.from(content.current?.children ?? []).forEach((element, index) => {
       if (focus && index >= focus.from && index < focus.to) element.setAttribute("data-compare-current", "true");
