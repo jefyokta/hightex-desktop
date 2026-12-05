@@ -72,7 +72,7 @@ paginationView.update=function(...args){window.workflowPaginationView=this;retur
 ` : ""}
 import {PaginationStatus} from '/src/components/editor/pagination-status.tsx';
 import {TooltipProvider} from '/src/components/ui/tooltip.tsx';
-import {MemoryRouter,Routes,Route,useNavigate} from 'react-router-dom';
+import {MemoryRouter,Routes,Route,useNavigate,useLocation} from 'react-router-dom';
 import {Editor as ApplicationEditor} from '/src/pages/editor.tsx';
 import {EditorProvider,useCurrentEditor} from '/src/hooks/use-editor.tsx';
 import {useDocumentPDFRequest} from '/src/context/document-pdf-context.tsx';
@@ -89,7 +89,7 @@ const configListeners=new Set();
 window.config={ready:async()=>structuredClone(config),get:()=>structuredClone(config),onChange:callback=>{configListeners.add(callback);return ()=>configListeners.delete(callback)},set:async patch=>{const editor={...config.editor,...patch.editor,pagination:true};Object.assign(config,patch,{editor});for(const callback of configListeners)callback(structuredClone(config));return structuredClone(config)}};
 window.feedbackTest={reports:[],copies:[],versionCalls:0,mode:'success'};
 Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.feedbackTest.copies.push(text)}}});
-window.hightex={version:async()=>{window.feedbackTest.versionCalls++;if(window.feedbackTest.versionFails)throw Error('Offline version fixture');return '1.5.0'},reportError:async report=>{window.feedbackTest.reports.push(report);if(window.feedbackTest.mode==='failure')throw Error('Offline report fixture');if(window.feedbackTest.mode==='deferred')await new Promise(resolve=>window.feedbackTest.resolve=resolve)},categories:async()=>[{id:1,name:'Fixture',variant:'thesis',chapters:[{chapter:'1',title:'Introduction'}]}],cloud:{academic:{locked:async()=>false}}};
+window.hightex={version:async()=>{window.feedbackTest.versionCalls++;if(window.feedbackTest.versionFails)throw Error('Offline version fixture');return '1.5.0'},reportError:async report=>{window.feedbackTest.reports.push(report);if(window.feedbackTest.mode==='failure')throw Error('Offline report fixture');if(window.feedbackTest.mode==='deferred')await new Promise(resolve=>window.feedbackTest.resolve=resolve)},categories:async()=>[{id:1,name:'Fixture',variant:'thesis',chapters:[{chapter:'1',title:'Introduction'}${process.env.HIGHTEX_CHAPTER_RESUME ? ",{chapter:'2',title:'Methods'}" : ""}]}],cloud:{academic:{locked:async()=>false}}};
 window.session={onChange:()=>()=>{}};
 window.profile={get:async()=>({name:'Writer',nim:'001',cv:'',advisorName:'Advisor',advisorNip:'002',isCloud:false}),picture:async()=>false};
 const db=HighTexDB.getInstance();await db.open();window.db=db;
@@ -105,7 +105,7 @@ window.makeTable=rows=>({type:'figureTable',content:[
  {type:'figcaption',content:[{type:'text',text:'Hasil Pengujian'}]},
  {type:'table',content:Array.from({length:rows},(_,index)=>({type:'tableRow',content:[0,1].map(column=>({type:index===0?'tableHeader':'tableCell',content:[p('Data '+index+' / '+column)]}))}))},
 ]});
-${process.env.HIGHTEX_EDITOR_PDF_REOPEN || process.env.HIGHTEX_EDITING_WORKFLOW ? "if (!await db.documents.get('fixture')) {" : ""}
+${process.env.HIGHTEX_EDITOR_PDF_REOPEN || process.env.HIGHTEX_EDITING_WORKFLOW || process.env.HIGHTEX_CHAPTER_RESUME ? "if (!await db.documents.get('fixture')) {" : ""}
 await db.images.put({id:'fixture-image',documentId:'fixture',createdAt:0,blob:new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="400" height="250"><rect width="400" height="250" fill="#cbd5e1"/><text x="40" y="125" font-size="30">Gambar Penelitian</text></svg>'],{type:'image/svg+xml'})});
 await db.documents.put({id:'fixture',title:'Pagination fixture',category:'1',config:{},keywords:{indonesian:[],english:[]}});
 await db.chapters.put({id:'fixture.1',content:[
@@ -116,7 +116,8 @@ await db.chapters.put({id:'fixture.1',content:[
  {type:'bulletList',content:[{type:'listItem',content:[p('Satu')]},{type:'listItem',content:[p('Dua')]}]},
  p('Akhir bab.'),
 ]});
-${process.env.HIGHTEX_EDITOR_PDF_REOPEN || process.env.HIGHTEX_EDITING_WORKFLOW ? "}" : ""}
+${process.env.HIGHTEX_CHAPTER_RESUME ? "await db.chapters.put({id:'fixture.2',content:[p('Second chapter authored content')]});" : ""}
+${process.env.HIGHTEX_EDITOR_PDF_REOPEN || process.env.HIGHTEX_EDITING_WORKFLOW || process.env.HIGHTEX_CHAPTER_RESUME ? "}" : ""}
 const doc=await new Document('fixture').warm({workspaceIdentity:false,forEditing:true});
 const chapter=doc.chapters.find(chapter=>chapter.getChapter()==='1');Document.setCurrentChapter(chapter);
 window.updates=0;window.layouts=0;window.errors=[];
@@ -230,7 +231,7 @@ window.mountChapterFixture=(activeChapter=chapter,pagination=true)=>{
  reactRoot.render(React.createElement(React.StrictMode,null,React.createElement(TooltipProvider,null,React.createElement(MemoryRouter,null,React.createElement(Fixture,{key:++fixtureMount,activeChapter,pagination})))));
 };
 window.mountChapterFixture();
-function ApplicationProbe(){window.applicationEditor=useCurrentEditor().editor;window.applicationPDF=useDocumentPDFRequest();window.navigate=useNavigate();return null}
+function ApplicationProbe(){window.applicationEditor=useCurrentEditor().editor;window.applicationPDF=useDocumentPDFRequest();window.navigate=useNavigate();${process.env.HIGHTEX_CHAPTER_RESUME ? "window.applicationRoute=useLocation();" : ""}return null}
 ${process.env.HIGHTEX_EDITOR_SIDEBAR ? "function SidebarEditorFixture(){return React.createElement(MultiSelectProvider,null,React.createElement('div',{className:'flex h-screen w-full'},React.createElement(ExpandableSideBar),React.createElement(ApplicationEditor)))}" : ""}
 window.mountApplication=(initial='/document/fixture/1')=>reactRoot.render(
  React.createElement(ConfigContextProvider,null,
@@ -402,6 +403,18 @@ app
       debugTimer.unref();
     }
     await until("window.ready&&window.editor");
+    if (process.env.HIGHTEX_FINDING_CANCELLATION) {
+      await require('./editor-finding-cancellation.cjs').run({execute,until,win,artifacts});return;
+    }
+    if (process.env.HIGHTEX_SUBMISSION_FINDINGS) {
+      await require('./editor-submission-findings.cjs').run({execute,until,win,artifacts});return;
+    }
+    if (process.env.HIGHTEX_CHAPTER_RESUME) {
+      await require('./editor-chapter-resume.cjs').run({execute,until,win,artifacts});return;
+    }
+    if (process.env.HIGHTEX_EMPTY_CHAPTER) {
+      await require('./editor-empty-chapter.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
+    }
     if (process.env.HIGHTEX_CATEGORY_UPDATES) {
       await require('./editor-category-updates.cjs').run({execute,until,win,artifacts,editorPDFTest});return;
     }
