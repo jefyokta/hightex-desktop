@@ -5,6 +5,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { ComparisonChapter } from "./comparison-chapter";
 import { diffText } from "@/editor/storage/comparison-text";
 import { chapterBlockChanges } from "@/editor/storage/comparison-blocks";
+import { chapterInlineChanges } from "@/editor/storage/comparison-inline";
 import type { DocumentComparison } from "@/editor/storage/document-comparison";
 import { comparisonEntries, type ComparisonViewEntry } from "@/editor/storage/comparison-entries";
 import { t } from "@/utils/lang";
@@ -90,6 +91,7 @@ export function DocumentComparisonDialog({
   const blocks = useMemo(() => selected?.section === "chapters" && selected.changed
     ? chapterBlockChanges(JSON.parse(selected.entry.before ?? "[]"), JSON.parse(selected.entry.after ?? "[]"))
     : { main: selected?.entry.beforeNodes?.map(() => false) ?? [], branch: selected?.entry.afterNodes?.map(() => false) ?? [], changes: [] }, [selected]);
+  const inline = useMemo(() => chapterInlineChanges(selected?.entry.beforeNodes ?? [], selected?.entry.afterNodes ?? [], blocks.changes), [selected, blocks]);
   const lastChange = Math.max(0, blocks.changes.length - 1);
   const change = location && location.id === selected?.id ? location.change < 0 ? lastChange : Math.min(location.change, lastChange) : 0;
   const current = blocks.changes[change];
@@ -152,7 +154,7 @@ export function DocumentComparisonDialog({
                   <div data-comparison-scroll={value} className="min-h-0 flex-1 overflow-auto">
                     {selected.section === "chapters" ? (value === "main" ? selected.entry.beforeNodes : selected.entry.afterNodes)
                       ? <ComparisonChapter key={`${selected.id}:${value}`} model={comparison.sources[value]} nodes={(value === "main" ? selected.entry.beforeNodes : selected.entry.afterNodes)!}
-                        chapterId={selected.entry.key} side={value} changed={blocks[value]} focus={current?.[value]} active={side === value} />
+                        chapterId={selected.entry.key} side={value} changed={blocks[value]} inline={inline[value]} focus={current?.[value]} active={side === value} />
                       : <p className="p-8 text-center text-sm text-muted-foreground">{t("editor.branches.compare_empty")}</p>
                       : <ValuePane title={value === "main" ? beforeLabel : afterLabel} value={value === "main" ? selected.entry.before : selected.entry.after} />}
                   </div>
