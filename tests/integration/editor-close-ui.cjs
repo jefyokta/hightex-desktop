@@ -51,7 +51,7 @@ completeFlush:(request,error,snapshot)=>ipcRenderer.send('editor:flush:result:'+
 );
 const html = `<!doctype html><html><body style="margin:0"><main id="root"></main><script type="module">
 import React from 'react';import{createRoot}from'react-dom/client';
-import{MemoryRouter,Routes,Route,Outlet,useParams}from'react-router-dom';
+import{MemoryRouter,Routes,Route,Outlet,useParams,useNavigate}from'react-router-dom';
 import{Editor}from'/src/pages/editor.tsx';
 import{EditorChrome}from'/src/components/editor/editor-chrome.tsx';
 import{ExpandableSideBarContextProvider}from'/src/hooks/use-expandable-sidebar.tsx';
@@ -71,14 +71,18 @@ import'/src/App.css';
 const config={language:'id',theme:'light',editor:{scrollBar:true,spellCheck:false},export:{saveDialog:true}};
 window.config={get:()=>config,ready:async()=>{},onChange:()=>()=>{}};
 window.session={onChange:()=>()=>{}};
+window.application={isDev:false};
+window.fixtureErrors=[];
+window.addEventListener('error',event=>window.fixtureErrors.push(event.message));
+window.addEventListener('unhandledrejection',event=>window.fixtureErrors.push(String(event.reason)));
 window.file={showInFolder:async()=>{}};
 window.profile={get:async()=>({name:'Writer',nim:'123',advisorName:'Advisor',advisorNip:'00001',cv:'',isCloud:false}),picture:async()=>false,onChange:()=>()=>{}};
-window.hightex={readFile:path=>window.fixtureFiles.read(path),categories:async()=>[{id:1,name:'Thesis',variant:'thesis',chapters:[{chapter:'1',title:'Introduction'}]}],cloud:{academic:{locked:async()=>false}}};
+window.hightex={readFile:path=>window.fixtureFiles.read(path),categories:async()=>[{id:1,name:'Thesis',variant:'thesis',chapters:[{chapter:'1',title:'Introduction'}${process.argv.includes('--recovery-lifecycle-only') ? ",{chapter:'2',title:'Empty chapter'}" : ""}]}],cloud:{academic:{locked:async()=>false}}};
 window.db=HighTexDB.getInstance();await window.db.open();
 window.saveState=()=>documentSaving.read();
 const id=location.pathname.split('/').at(-1);
 if(!await window.db.documents.get(id))await window.db.documents.put({id,title:'Close fixture',altTitle:'',category:'1',config:{},keywords:{indonesian:[],english:[]},profile:{name:'Writer',nim:'123',advisorName:'Advisor',advisorNip:'00001'}});
-function Probe(){window.currentEditor=useCurrentEditor().editor;window.boundChapter=window.currentEditor?getEditorChapter(window.currentEditor):null;window.currentDocument=Document.instance;return null}
+function Probe(){window.navigate=useNavigate();window.currentEditor=useCurrentEditor().editor;window.boundChapter=window.currentEditor?getEditorChapter(window.currentEditor):null;window.currentDocument=Document.instance;return null}
 function Shell(){return React.createElement(ConfirmProvider,null,React.createElement(Toaster),React.createElement(EditorChrome,null,React.createElement(EditorProvider,null,React.createElement(ParamsContextProvider,null,React.createElement(Probe),React.createElement(ExpandableSideBarContextProvider,null,React.createElement(Outlet),React.createElement(Setting)),React.createElement(EditorFlushSlave)))))}
 createRoot(document.getElementById('root')).render(React.createElement(ConfigContextProvider,null,React.createElement(TooltipProvider,null,React.createElement(MemoryRouter,{initialEntries:['/document/'+id+'/1']},React.createElement(Routes,null,React.createElement(Route,{element:React.createElement(Shell)},React.createElement(Route,{path:'/document/:id/:chapter?/:version?',element:React.createElement(Editor)})))))));
 </script></body></html>`;
@@ -260,6 +264,14 @@ async function captureScreenshot(name) {
       fs.writeFileSync(filePath, buffer);
       return { canceled: false, filePath };
     });
+    if (process.argv.includes('--recovery-lifecycle-only')) {
+      await require('./editor-recovery-lifecycle.cjs').run({
+        execute,until,open,profile,currentWindow:()=>win,
+        setChoice:value=>{choice=value},setSavePath:value=>{savePath=value},
+        counters:()=>({prompts,errors,saveDialogs}),
+      });
+      return;
+    }
     if (!process.argv.includes("--save-workflow-only")) {
     // A loading/failed document can still be explicitly dismissed.
     choice = 0;
