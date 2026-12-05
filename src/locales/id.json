@@ -15,6 +15,8 @@
     "heading": "Judul / lampiran"
   },
   "mentoring": {
+    "work_revisions": "Kerjakan revisi",
+    "review_revisions": "Tinjau revisi",
     "draft_failed": "Draft lokal belum dapat dibaca atau disimpan. Biarkan panel ini terbuka dan coba muat ulang revisi; pengiriman menunggu draft tersimpan.",
     "compare_description": "Lihat perubahan isi, format, referensi, dan aset tanpa mengubah kedua versi.",
     "title": "Bimbingan",
@@ -1678,7 +1680,7 @@
     "open_file": "Buka .hightex untuk dibaca",
     "refresh": "Muat ulang",
     "offline": "Sambungkan ke internet untuk mengakses submission. File .hightex lokal tetap dapat dibaca.",
-    "advisor_queue": "Submission mahasiswa bimbingan yang menunggu review.",
+    "advisor_queue": "Pengajuan dan revisi yang perlu ditinjau",
     "student_history": "Riwayat pengajuan dokumenmu.",
     "empty": "Belum ada submission untuk ditampilkan.",
     "open_snapshot": "Baca snapshot",

@@ -123,7 +123,7 @@ const fixture = () => {
       return actor.accountId === "24" && allowed
         ? response({ data: students })
         : response({}, 403);
-    if (path === "/submission")
+    if (path === "/submission?include_revision_work=1")
       return actor.accountId === "24" && allowed
         ? response({
             data: documents

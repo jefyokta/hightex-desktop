@@ -8,8 +8,10 @@ import { Card, CardContent } from "../ui/card";
 
 export const SubmissionHistoryList = ({
   items,
+  readyRevisionSubmissionIds = [],
 }: {
   items: SubmissionSummary[];
+  readyRevisionSubmissionIds?: string[];
 }) => (
   <div className="space-y-3">
     {!items.length && (
@@ -61,10 +63,12 @@ export const SubmissionHistoryList = ({
           </div>
           <Button asChild size="sm" variant="outline">
             <Link
-              to={`/dashboard/submissions/${encodeURIComponent(item.documentId)}/${encodeURIComponent(item.id)}`}
+              to={`/dashboard/submissions/${encodeURIComponent(item.documentId)}/${encodeURIComponent(item.id)}${readyRevisionSubmissionIds.includes(item.id) ? "?panel=revisions" : ""}`}
             >
               {t(
-                item.snapshotPurgedAt
+                readyRevisionSubmissionIds.includes(item.id)
+                  ? "mentoring.review_revisions"
+                  : item.snapshotPurgedAt
                   ? "submission_student.review_result"
                   : "submission_review.open_snapshot",
               )}

@@ -1,5 +1,6 @@
 import { useIPC } from "@/hooks/use-ipc";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { useUser } from "@/hooks/use-user";
 import { useOnline } from "@/hooks/use-online";
 import { useWorkspaces } from "@/hooks/use-workspaces";
@@ -12,7 +13,7 @@ interface SubmissionOverview {
 }
 const Context = createContext<SubmissionOverview | undefined>(undefined);
 
-/** The dashboard reads the audience from the server once for its navigation and inbox. */
+/** Share authenticated audience/work; returning to documents obtains a fresh read. */
 export function SubmissionOverviewProvider({ children }: { children: ReactNode }) {
   const { user } = useUser();
   const online = useOnline();
@@ -23,6 +24,12 @@ export function SubmissionOverviewProvider({ children }: { children: ReactNode }
   const [loading, setLoading] = useState(enabled);
   const [revision, setRevision] = useState(0);
   const refresh = useCallback(async () => { setRevision(value => value + 1); }, []);
+  const { pathname } = useLocation();
+  const previousPath = useRef(pathname);
+  useEffect(() => {
+    if (previousPath.current !== pathname && ["/dashboard", "/dashboard/projects/local"].includes(pathname)) void refresh();
+    previousPath.current = pathname;
+  }, [pathname, refresh]);
 
   useEffect(() => {
     setReceived(undefined);

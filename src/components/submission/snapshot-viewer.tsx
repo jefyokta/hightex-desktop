@@ -34,10 +34,12 @@ export const SubmissionSnapshotViewer = ({
   snapshot,
   onBack,
   onAccessDenied,
+  showRevisions = false,
 }: {
   snapshot: SnapshotReadModel;
   onBack(): void;
   onAccessDenied?(code: SubmissionErrorCode): void;
+  showRevisions?: boolean;
 }) => {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [frameKey, setFrameKey] = useState(() => crypto.randomUUID());
@@ -48,7 +50,10 @@ export const SubmissionSnapshotViewer = ({
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const profile = resolveDocumentProfile(snapshot.document);
-  const [panel, setPanel] = useState<"revisions" | "references" | null>(null);
+  const [panel, setPanel] = useState<"revisions" | "references" | null>(showRevisions ? "revisions" : null);
+  useEffect(() => {
+    if (showRevisions) setPanel("revisions");
+  }, [showRevisions]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [source, setSource] = useState<{ node: JSONContent; chapterId: string }>();
   const showSource = (anchor: RevisionAnchor) => {
