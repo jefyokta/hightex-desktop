@@ -7,6 +7,7 @@ export interface ChapterBuffer {
 
 export interface EditingChapter {
   snapshot(): ChapterBuffer | undefined;
+  isInitial(): boolean;
   flush(): Promise<void>;
 }
 

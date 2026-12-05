@@ -29,7 +29,8 @@ export const EditorFlushSlave = () => {
     initialized.current = id;
     void (async () => {
       const initialContent = editor?.state.doc;
-      // Capture Tiptap's normalized starting content before tracking user edits.
+      // Flush real edits before tracking the committed starting archive. An
+      // untouched editor keeps its generated heading/trailing block in memory.
       if (editor?.isEditable && bound === chapter)
         await Manager.emit("update", { editor });
       await Storage.instance.waitForDocument(id);

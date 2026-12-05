@@ -52,8 +52,11 @@ export class DocumentSaving {
     const observer = observeDocumentSources([documentId], () => {
       const wasClean = !this.state.modified;
       this.changed();
-      // Reconcile the first notification after a clean save; editing never re-exports ZIPs.
-      if (wasClean && !this.state.saving) void this.reconcile();
+      // A restored source can race an earlier status read. Its committed database
+      // notification must recheck the whole file, including other chapters/settings.
+      // Ordinary keystrokes still only mark dirty; no archive export is performed.
+      if ((wasClean || this.editingChapter?.isInitial()) && !this.state.saving)
+        void this.reconcile();
     }, signal, { ignoreFileMetadata: true });
     const offDocument = Manager.app.on("document:updated", ({ document }) => {
       if (document.id === documentId) {

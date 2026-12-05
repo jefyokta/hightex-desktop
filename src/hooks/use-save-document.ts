@@ -6,7 +6,7 @@ import { captureDocumentArchive, flushDocumentChanges } from "@/editor/document/
 import { documentSaving } from "@/editor/document/files/saving";
 import { confirm } from "@/utils/confirm";
 import { t } from "@/utils/lang";
-import { getEditorChapter } from "@/editor/event";
+import { getEditorChapter, getEditorChapterBuffer, isInitialEditorSource } from "@/editor/event";
 import { documentFiles } from "@/editor/document/files/source";
 import { toast } from "sonner";
 
@@ -18,7 +18,10 @@ export function useSaveDocument(editor: Editor | null, chapter: Chapter | null) 
     snapshot() {
       const bound = editor && !editor.isDestroyed ? getEditorChapter(editor) : undefined;
       if (!editor?.isEditable || !bound || bound !== chapter) return;
-      return { id: bound.getId(), content: editor.getJSON().content ?? [] };
+      return getEditorChapterBuffer(editor);
+    },
+    isInitial() {
+      return Boolean(editor?.isEditable && getEditorChapter(editor) === chapter && isInitialEditorSource(editor));
     },
     async flush() {
       if (chapter) await flushDocumentChanges(chapter.document.id, editor, chapter);
