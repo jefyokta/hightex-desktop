@@ -1,5 +1,21 @@
 # How it work?
 
+## Failure diagnostics
+
+Unexpected sync failures from the server return a public message and a generated
+UUID in `error_id` and `X-HighTex-Error-ID`. The server reports the original
+exception within a scoped logging context carrying that ID. Production responses
+omit the exception message, class, file and trace; explicit server debug mode
+retains its existing detailed response. Domain/auth/validation/conflict responses
+keep their existing contracts.
+
+`CloudSyncClient` accepts only a UUID diagnostic reference from the header or JSON
+response. `CloudError` carries it through Electron's message-based error transport
+and includes the reference in the existing localized cloud notice. Raw remote
+messages are never used as the notice text. Servers without the additive fields
+retain the previous HTTP error behavior. This reference does not submit a report,
+change retry/session handling, or authorize automatic retries.
+
 ## Renderer ownership
 
 `src/pages/remote.tsx` checks workspace/account access and composes the cloud

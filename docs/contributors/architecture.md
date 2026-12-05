@@ -25,7 +25,7 @@ flowchart LR
   Main --> SQLite["SQLite / userData"]
   Main --> Network["Configured services"]
   UI --> IndexedDB["Workspace-origin IndexedDB"]
-  UI --> Render["Compiler / Paged.js"]
+  UI --> Render["Shared document engine / pagination"]
   Render -->|"request-scoped export data"| Main
 ```
 
@@ -63,7 +63,9 @@ structure stays useful instead of becoming a second file listing.
 │   │   ├── extensions/        # Tiptap extensions
 │   │   ├── manager/           # Editor application events and commands
 │   │   └── storage/           # IndexedDB persistence adapters
-│   ├── compiler/              # Document-to-printable rendering
+│   ├── document-engine/       # Shared content layout and document composition
+│   ├── document-export/       # Source capture, PDF transport and print installation
+│   ├── compiler/              # Retained legacy pipeline and shared templates
 │   │   ├── builder/           # Static document sections and indexes
 │   │   ├── engine/            # Rendering lifecycle and resolver order
 │   │   ├── handlers/          # Paged.js handlers
@@ -92,8 +94,9 @@ structure stays useful instead of becoming a second file listing.
 - Put a screen that owns navigation and page composition in `src/pages/`;
   reusable visual controls belong in `src/components/`, with cross-feature
   primitives in `src/components/ui/`.
-- Keep compiler passes in `src/compiler/` and preserve the distinction between
-  builders, resolvers, and Paged.js handlers.
+- Keep shared layout/composition in `src/document-engine/` and export preparation
+  in `src/document-export/`. Retained legacy builders/resolvers/Paged.js handlers
+  remain in `src/compiler/`; do not restart their maintenance as a new layout path.
 - Add tests under `tests/`, mirroring the behavior or contract being tested.
   Keep Electron-launching or external-service fixtures under
   `tests/integration/`.
@@ -259,11 +262,14 @@ into the current workspace database. Export takes a read transaction over the
 document and its related records, then serializes a portable archive. A local
 draft and an archive are different representations with different lifecycles.
 
-PDF rendering is renderer-side browser layout. The compiler pipeline resolves
-document content and resources before Paged.js paginates it. Electron owns the
-final desktop export operation and its request lifecycle. Keep asynchronous
-image/font readiness, cancellation, and request-to-document association
-intact. See [document rendering](./document-rendering.md).
+Product editor/workspace/Split PDF rendering uses the shared document engine and
+canonical editor pagination. Immutable capture, composition, resources and source
+identity belong to their existing owners; Electron owns native printing, assembly,
+and file output. Keep asynchronous image/font readiness, cancellation, and
+request-to-document association intact. Legacy PDF/types/IPC and the retained
+Paged.js pipeline remain for their existing consumers; they are not the current
+editor PDF authority. See [document engine](./document-engine.md) and
+[legacy rendering](./document-rendering.md) for their separate responsibilities.
 
 ## Cloud and other remote services
 

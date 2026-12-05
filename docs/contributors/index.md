@@ -8,6 +8,10 @@ are available.
 
 ## Project at a glance
 
+For prerequisites, separate desktop/web ports and setup, start with
+[Local development](../../CONTRIBUTING.md#local-development). Use the focused
+engineering notes below to choose an owner and verification entry point.
+
 HighTex Desktop is an Electron application with a React and TypeScript renderer.
 The Electron main process owns privileged operations such as filesystem access,
 SQLite, windows, and network requests. Renderer features use the preload API
@@ -38,7 +42,8 @@ see [Guidance revisions and submission comparison](./guidance-revisions.md).
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
 | `src/`                                                             | React renderer, pages, UI, editor, document compiler, localization, and renderer utilities |
 | `src/editor/`                                                      | Editor state, document model integration, extensions, and IndexedDB storage                |
-| `src/compiler/`                                                    | Document rendering and export pipeline                                                     |
+| `src/document-engine/`, `src/document-export/`                     | Shared document layout/composition, immutable capture and PDF export                        |
+| `src/compiler/`                                                    | Retained legacy rendering and shared templates                                             |
 | `src/workspaces/`                                                  | Workspace state and data transfer                                                          |
 | `src/components/ui/`                                               | Shared UI primitives; reuse these before adding another component library                  |
 | `electron/main/`                                                   | Electron application startup and runtime                                                   |
@@ -120,6 +125,10 @@ implementation before relying on a note for a new change.
   initialization, and runtime failures that type checks and builds cannot catch.
 - [Testing and verification](./testing.md) — focused unit checks and safe
   Electron integration testing.
+- [Workflow contracts](./workflow-contracts.md) — HTTP owners, authenticated demo
+  actors, and the isolated desktop-client/server integration runner.
+- [Storage and version summary](./document-versions.md) — local confirmation,
+  file/cloud/submission identities, invalidation, and focused UI checks.
 
 ### Renderer and shared patterns
 

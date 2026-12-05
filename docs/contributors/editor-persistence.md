@@ -25,10 +25,78 @@ the new data and the legacy records that must be preserved.
 
 ## Editing and autosave
 
+### Reading position and recovery branches
+
+`ChapterReadingPosition` stores the last successfully displayed chapter in local
+storage (`hightex:reading:v1:<document ID>`), within the workspace origin already
+isolated by the main process. It does not modify document records, timestamps,
+archives, undo, autosave or recovery baselines. `useChapterResume` writes only after
+editable chapter initialization or generated-section readiness. Historical snapshot
+versions do not replace the authored document's target. Storage failures are an
+optional preference failure and cannot block document opening.
+
+A document-only editor route resolves this preference before mounting the live
+editor, then replaces the route with a canonical explicit chapter path. Explicit
+chapter links keep priority. If an automatic target no longer exists in the warmed
+scheme, the route falls back to chapter 1, the first editable section, or the first
+available section. A missing explicit target retains the existing load error.
+Query/hash-only changes do not rebuild the active editor. Existing scroll offsets
+remain window-session state; this preference restores the chapter, not the caret
+or pixel scroll position across restarts. `editorChapterPath` owns encoded chapter
+routes for continuation and ordinary chapter navigation.
+
+`DocumentRecoveries.preserve` uses `prepareDocumentBranch`: recovery belongs under
+the source's main document. When the source is already a branch, recovery stays
+in that main document's branch family and records the exact source in
+`recovery.sourceDocumentId`. New names include the local creation date and time
+to seconds, for example `Autosave recovery · 2026-12-04 14.30.05`; `createdAt` uses
+the same timestamp. Sibling collisions retain the existing numeric suffix rule.
+Untouched identical copies are reused with their original creation time/name;
+edited recoveries stay intact. Previously stored names are not rewritten by this
+change. The branch list and existing recovery dialog retain their current owners.
+
+Focused new checks:
+
+```sh
+bun test tests/chapter-resume.test.ts tests/recovery-branch-time.test.ts
+env -u ELECTRON_RUN_AS_NODE HIGHTEX_CHAPTER_RESUME=1 ./node_modules/.bin/electron tests/integration/editor-pagination.cjs
+```
+
+The opt-in native mode only runs the chapter-resume scenarios through the existing
+isolated editor host: renderer reload/localStorage/IndexedDB, explicit and missing
+targets, historical versions, generated CV, preference failure and unchanged source.
+It does not run the historical pagination scenarios or export PDF. Recovery tests
+exercise the actual branch/import/export/recovery owner with fixture IndexedDB.
+
+### Authored content
+
 `Document` warms the document model and its chapters before the editor becomes
 ready. Chapter content is stored as editor JSON. The editor event setup in
 `src/editor/event/index.ts` waits for the persisted chapter before making the
 editor editable; only initialized editor sessions are eligible to autosave.
+
+`chapterTrailingContent` prepares the schema's default trailing block before
+live initialization and immutable snapshot ID allocation. This preserves the
+editing behavior of StarterKit's TrailingNode without mounting its plugin in
+read-only renderers. Heading-only and final non-paragraph content therefore have
+the same source shape in the editor and cold export. Existing authored empty
+paragraphs remain intact. Initialization does not persist this normalization;
+ordinary edit/save/flush ownership still decides when content is stored.
+
+An editor session retains the raw stored source and its normalized initial
+ProseMirror document. Repeated flushes of an untouched source do not persist
+generated headings, trailing paragraphs, or presentation IDs. Real edits use
+the existing chapter writer; undo to the initial document restores the raw
+source through the same serialized storage owner. A failed write remains
+retryable. `getEditorChapterBuffer` uses that raw source for the untouched/undone
+case, so file status compares the content that would actually be saved.
+
+The save-status owner observes the committed restoration and reconciles the
+whole document again even when an earlier status read became stale. Returning
+one chapter to its initial source does not mark other chapters or pending
+settings clean. Ordinary typing still marks dirty without repeatedly hashing
+or exporting an archive. A navigation-only close therefore leaves the source
+file and recovery list unchanged; unsaved authored edits still require recovery.
 
 `ChapterExtensions` owns the live editor and immutable rendering schemas.
 Subscript and superscript are registered in both regular chapter and front-matter
@@ -222,3 +290,26 @@ bun test tests/document-drafts.test.ts tests/document-profile.test.ts
 
 Test names and coverage evolve; inspect the current suite before relying on
 these commands as exhaustive coverage.
+
+## Document export presentation
+
+The editor toolbar owns the single Export button. `DocumentPDFProvider` retains
+one request per active source; its session surface owns the modal and temporarily
+sets the existing editor non-editable while the request is busy, restoring its
+prior editability on completion, cancellation or cleanup. Frozen pages also use
+the toolbar. Paper content has no export/progress panel.
+
+`PaginationStatus` shows a small toolbar indicator only while layout/numbering
+works or needs attention. Its tooltip explains the state. Recoverable diagnostics
+emit `DocumentPresentationError` through the existing ErrorEvent/ErrorSlave flow;
+source actions reuse scanner navigation. Details open on demand. PDF results use
+the same notification contract, with a separate details dialog and retry/source
+actions. Unexpected export failures retain their original cause and diagnostic
+context in ShouldReport, and reports remain explicit user actions. No layout
+readiness guard or production PDF gate is changed by this presentation work.
+
+The shared comparator applies bounded `diffText` to aligned paragraph/heading text
+blocks, preserving authored marks and the rendered DOM. Changed words receive
+`ins`/`del` presentation even when source UUIDs differ. Structural edits, unequal
+block groups and paragraphs containing atoms retain block highlighting. It does
+not mutate source or add a second pagination pipeline to the comparison view.
