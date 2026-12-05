@@ -827,6 +827,8 @@
       "pdf_failed": "PDF belum berhasil diekspor",
       "pdf_failed_description": "Coba ekspor lagi. Jika masih gagal, buka detail untuk melihat penyebabnya.",
       "pdf_error_details": "Lihat detail masalah",
+      "pdf_needs_attention": "Dokumen perlu diperiksa",
+      "pdf_modal_description": "Tunggu ekspor selesai atau pilih Batal untuk kembali mengedit.",
       "pdf_retry": "Coba lagi",
       "pdf_open_failed": "File PDF belum bisa dibuka. Coba buka dari lokasi penyimpanannya.",
       "pdf_debug_title": "Pratinjau HTML terbuka",

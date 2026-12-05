@@ -827,6 +827,8 @@
       "pdf_failed": "PDF could not be exported",
       "pdf_failed_description": "Try exporting again. If it still fails, open the details to see what happened.",
       "pdf_error_details": "View error details",
+      "pdf_needs_attention": "Check your document",
+      "pdf_modal_description": "Wait for the export to finish or choose Cancel to return to editing.",
       "pdf_retry": "Try again",
       "pdf_open_failed": "The PDF could not be opened. Try opening it from its saved location.",
       "pdf_debug_title": "HTML preview is open",

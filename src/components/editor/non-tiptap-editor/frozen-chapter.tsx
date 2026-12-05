@@ -3,7 +3,6 @@ import { useChapterStore } from "@/hooks/use-chapter";
 import { Cv } from "./cv";
 import { useRef, useState } from "react";
 import { useChapterScroll } from "@/hooks/use-chapter-scroll";
-import { EditorPDFExperimental } from "../editor-pdf-experimental";
 import { useChapterResume } from "@/hooks/use-chapter-resume";
 
 export const FrozenChapter = () => {
@@ -15,11 +14,6 @@ export const FrozenChapter = () => {
 
   return (
     <div ref={contentRef}>
-      {chapter && (
-        <div className="mb-3">
-          <EditorPDFExperimental editor={chapter.document} disabled={!ready} />
-        </div>
-      )}
       {chapter?.getChapter() == "abbrevation" ? (
         <AbbrevationList onReady={setReady} />
       ) : (

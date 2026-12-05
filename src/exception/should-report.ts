@@ -69,7 +69,7 @@ function ReportIssueAction({ description }: { description: string }) {
 }
 
 export class ShouldReport extends ShouldNotified {
-  constructor(description: string, prevErr?: unknown) {
+  constructor(description: string, prevErr?: unknown, action?: React.ReactNode) {
     let previous = "";
     if (prevErr !== undefined) {
       try {
@@ -85,7 +85,8 @@ export class ShouldReport extends ShouldNotified {
     super({
       message: t("error.report.unexpected_error"),
       description: detail,
-      action: React.createElement(ReportIssueAction, { description: detail }),
+      action: action ? React.createElement("div", { "data-document-error-actions": "" }, action, React.createElement(ReportIssueAction, { description: detail }))
+        : React.createElement(ReportIssueAction, { description: detail }),
     });
     this.cause = prevErr;
   }
