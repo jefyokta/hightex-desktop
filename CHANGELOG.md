@@ -4,6 +4,46 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Candidate 1.9.0 preparation
+
+- Prevent navigation-only empty-chapter normalization from creating repeated recovery copies; retain intentional edits and undo restoration.
+- Share empty-chapter source normalization between the editor and immutable capture.
+- Keep unexpected cloud-sync details on the server and surface a diagnostic reference in desktop notices.
+- Add an editor storage/version summary for workspace, external file, checked cloud version and submission receipts.
+- Add structured revisions to the companion web review flow, with immutable source choices, recipient authorization and explicit retry/version handling.
+- Simplify the shared branch/submission comparator around rendered documents, change navigation and optional details.
+- Navigate separate changed passages within a chapter before moving to the next chapter, keeping both document versions at the paired passage.
+- Preserve desktop and web revision drafts on the same device/profile; reconcile uncertain requests before an explicit retry.
+- Prioritize ready revisions and pending submissions in the advisor web dashboard, with direct links to the work.
+- Include ready revisions in the desktop advisor queue even after a submission is reviewed, with direct access to its revision panel.
+- Link the student web dashboard to open revision work or advisor setup, and contain the activity calendar on narrow screens.
+- Add Continue writing to the local document list using recently updated authored documents, including offline access.
+- Reopen documents at their last successfully displayed chapter using a workspace-local preference, preserving explicit chapter links and authored content.
+- Name new autosave recovery branches with their creation date and time while preserving existing deduplication and edited copies.
+- Open changes since submission from a local document's actions, select its recipient when needed, and refresh stale comparisons without changing source data.
+- Use the review client's session identity for submission history in version summaries, separately from the cloud binding session.
+- Offer an optional saved-document check before submission, sharing scanner and existing completeness rules; source changes invalidate the result without adding scanner gates.
+- Include unresolved document resources, empty configured sections and outstanding author revisions in that check; open findings at their source and refuse stale position selection.
+- Decode saved-document images through the shared content view, report invalid links and font-load failures, and release inspection resources on completion or cancellation.
+- Cancel delayed finding navigation after user interaction or a newer request; preserve the caret and route unexpected navigation failures through the existing report action.
+- Link the student desktop dashboard directly to active revision work, refresh that work on return, and keep local documents available while the server summary loads.
+- Add development doctor, login-capable demo data, and isolated HTTP/browser workflow checks.
+- Add optional Electron/SQLite in-memory compatibility and loopback port checks to the development doctor.
+- Add a combined development launcher reusing existing desktop/Composer scripts, separate web/desktop Vite ports, and stop the owned stack when a service exits.
+- Show the target document title in Continue writing and use readable titles with usage warnings when deleting references.
+- Highlight changed words in paired text paragraphs and headings without replacing authored formatting or document identities.
+- Keep one Export button in the toolbar, move export progress/cancellation into a blocking modal, and show background layout work as a small toolbar indicator.
+- Offer concise document error notifications with source/retry actions and separate details; preserve unexpected-error causes and explicit reporting.
+- Track the desktop dependency lockfile and use the same pinned Bun runtime and frozen installs in test/release workflows.
+
+This is unreleased work. Web revisions require the companion server update.
+The replacement PDF path remains experimental. See [testing and verification](docs/contributors/testing.md)
+and [workflow compatibility](docs/contributors/guidance-revisions.md) for verification
+limits and deployment requirements. Local macOS ARM64 candidate smoke checks
+cover save/reopen/recovery and a native PDF fixture; other platform/distribution
+checks and broader PDF acceptance remain open. See the
+[1.9.0 release checklist](docs/contributors/releases.md).
+
 
 
 ### ♻️ Refactor
