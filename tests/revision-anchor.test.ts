@@ -25,3 +25,11 @@ test("revision anchors identify the original snapshot, path, source identity and
   expect(resolveRevisionAnchor(updated, anchor)).toBeUndefined();
   expect(locations[1].anchor.quote).toBe("imageFigure");
 });
+
+test("quotes crossing the UTF-16 limit retain valid Unicode and resolve after transport", async () => {
+  const snapshot = await readSnapshot(file("a".repeat(999) + "😀tail"), { kind: "local", filename: "unicode.hightex" });
+  const anchor = revisionLocations(snapshot)[0].anchor;
+  expect(anchor.quote).toBe("a".repeat(999));
+  expect(JSON.parse(JSON.stringify(anchor)).quote).toBe(anchor.quote);
+  expect(resolveRevisionAnchor(snapshot, anchor)).toEqual(snapshot.chapters[0].content[0]);
+});

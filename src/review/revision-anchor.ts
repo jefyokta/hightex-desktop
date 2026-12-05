@@ -8,13 +8,18 @@ export interface RevisionLocation {
   anchor: RevisionAnchor;
 }
 
+function quoteOf(node: JSONContent) {
+  const quote = (textOf(node) || String(node.attrs?.latex ?? "") || node.type || "").slice(0, 1000);
+  // A quote must survive JSON/PHP UTF-8 transport without a lone surrogate.
+  return /[\uD800-\uDBFF]$/.test(quote) ? quote.slice(0, -1) : quote;
+}
+
 export function revisionLocations(snapshot: SnapshotReadModel): RevisionLocation[] {
   const locations: RevisionLocation[] = [];
   for (const chapter of snapshot.chapters) {
     const visit = (node: JSONContent, path: number[]) => {
-      const text = textOf(node);
       if (["paragraph", "heading", "figcaption", "blockMath", "imageFigure", "figureTable"].includes(node.type ?? "")) {
-        const quote = (text || String(node.attrs?.latex ?? "") || node.type || "").slice(0, 1000);
+        const quote = quoteOf(node);
         if (quote) locations.push({
           label: `${chapter.id} · ${quote.slice(0, 110)}`,
           anchor: {
@@ -41,6 +46,6 @@ export function resolveRevisionAnchor(snapshot: SnapshotReadModel, anchor: Revis
     content = node?.content;
   }
   if (!node || (anchor.nodeId && node.attrs?.id !== anchor.nodeId)) return;
-  const quote = (textOf(node) || String(node.attrs?.latex ?? "") || node.type || "").slice(0, 1000);
+  const quote = quoteOf(node);
   return quote === anchor.quote ? node : undefined;
 }
