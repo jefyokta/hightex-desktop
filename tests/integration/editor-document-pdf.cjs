@@ -220,7 +220,11 @@ exports.run = async ({
         const pages=Array.from(parsed.querySelectorAll('[data-document-section="validity"]'));
         return {pages:pages.length,scaled:pages.some(page=>page.querySelector('.editor-pagination-scaled')),markers:pages.some(page=>page.querySelector('.page-break')),editor:pages.some(page=>page.querySelector('.tiptap')),kind:pages.every(page=>page.dataset.sectionRenderer==='template')};
       `);
-      assert.equal(signatures.pages, 1, "Committee sheet must stay on one page");
+      assert.equal(
+        signatures.pages,
+        1,
+        "Committee sheet must stay on one page",
+      );
       assert.equal(
         signatures.editor,
         false,

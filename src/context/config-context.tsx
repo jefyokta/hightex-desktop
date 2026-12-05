@@ -17,8 +17,8 @@ type ConfigContextShape = {
 export const ConfigContext = createContext<ConfigContextShape>({
   config: undefined,
 
-  async saveConfig() { },
-  async resetConfig() { },
+  async saveConfig() {},
+  async resetConfig() {},
 });
 
 type ConfigContextProviderProps = {
@@ -41,10 +41,13 @@ export const ConfigContextProvider: React.FC<ConfigContextProviderProps> = ({
     setConfig(next);
   }, []);
 
-  const saveConfig = useCallback(async (patch: ConfigPatch) => {
-    // The main-process service owns merging; do not resend a stale full snapshot.
-    receiveConfig(await win.config.set(patch));
-  }, [receiveConfig]);
+  const saveConfig = useCallback(
+    async (patch: ConfigPatch) => {
+      // The main-process service owns merging; do not resend a stale full snapshot.
+      receiveConfig(await win.config.set(patch));
+    },
+    [receiveConfig],
+  );
 
   const resetConfig = useCallback(async () => {
     receiveConfig(await win.config.reset());
@@ -52,7 +55,7 @@ export const ConfigContextProvider: React.FC<ConfigContextProviderProps> = ({
 
   useEffect(() => {
     let active = true;
-    const unsubscribe = win.config.onChange(next => {
+    const unsubscribe = win.config.onChange((next) => {
       if (active) receiveConfig(next);
     });
     void win.config.ready().then(() => {

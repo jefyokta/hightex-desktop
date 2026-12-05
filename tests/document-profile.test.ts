@@ -17,7 +17,10 @@ import { HighTexImporter } from "../src/utils/import-v2";
 import { DocumentFileSource } from "../src/editor/document/files/source";
 import { Document } from "../src/editor/document";
 import { DocumentRecoveries } from "../src/editor/document/files/recoveries";
-import { listDocumentBranches, mergeDocumentBranch } from "../src/editor/storage/document-branches";
+import {
+  listDocumentBranches,
+  mergeDocumentBranch,
+} from "../src/editor/storage/document-branches";
 import {
   emptyAuthorProfile,
   resolveDocumentProfile,
@@ -95,28 +98,70 @@ test("document title variables read saved metadata instead of values cached befo
   await db.documents.put(makeDocument("metadata-vars"));
   await db.setVar("title", "Old title", "metadata-vars");
   await db.setVar("altTitle", "Old English title", "metadata-vars");
-  await db.updateDocument({ ...makeDocument("metadata-vars"), title: "New title", altTitle: "New English title" });
+  await db.updateDocument({
+    ...makeDocument("metadata-vars"),
+    title: "New title",
+    altTitle: "New English title",
+  });
   expect(await db.getVar("title", "metadata-vars")).toBe("New title");
-  expect(await db.getVar("altTitle", "metadata-vars")).toBe("New English title");
-  const listed = new Map((await db.getVarsOnlyOn("metadata-vars")).map(row => [row.name, row.value]));
-  expect([listed.get("title"), listed.get("altTitle")]).toEqual(["New title", "New English title"]);
-  expect((await db.documentVariables.get(["metadata-vars", "title"]))?.value).toBe("Old title");
+  expect(await db.getVar("altTitle", "metadata-vars")).toBe(
+    "New English title",
+  );
+  const listed = new Map(
+    (await db.getVarsOnlyOn("metadata-vars")).map((row) => [
+      row.name,
+      row.value,
+    ]),
+  );
+  expect([listed.get("title"), listed.get("altTitle")]).toEqual([
+    "New title",
+    "New English title",
+  ]);
+  expect(
+    (await db.documentVariables.get(["metadata-vars", "title"]))?.value,
+  ).toBe("Old title");
 });
 
 test("metadata scheme refresh keeps the live document owner and existing identity reservations", async () => {
   const data = makeDocument("scheme-owner");
   await db.documents.put(data);
-  await db.chapters.put({ id: "scheme-owner.3", content: [{ type: "paragraph", attrs: { id: "added-source" }, content: [{ type: "text", text: "Preserved content" }] }] });
+  await db.chapters.put({
+    id: "scheme-owner.3",
+    content: [
+      {
+        type: "paragraph",
+        attrs: { id: "added-source" },
+        content: [{ type: "text", text: "Preserved content" }],
+      },
+    ],
+  });
   const before = await captureDraft(db, data.id);
   const document = Document.fromSnapshot(data, category);
-  const first = document.chapters.find(chapter => chapter.getChapter() === "1");
+  const first = document.chapters.find(
+    (chapter) => chapter.getChapter() === "1",
+  );
   document.identities.remember("scheme-owner.1", ["live-buffer"]);
-  const next: Category = { ...category, id: 2, chapters: [{ chapter: "1", title: "New chapter title" }, { chapter: "3", title: "Added chapter" }] };
+  const next: Category = {
+    ...category,
+    id: 2,
+    chapters: [
+      { chapter: "1", title: "New chapter title" },
+      { chapter: "3", title: "Added chapter" },
+    ],
+  };
   await document.refreshMetadata({ ...data, category: "2" }, next, () => true);
-  expect(document.chapters.every(chapter => chapter.document === document)).toBe(true);
-  expect(document.chapters.find(chapter => chapter.getChapter() === "1")).toBe(first);
-  expect(document.identities.reserved("scheme-owner.3").has("live-buffer")).toBe(true);
-  expect(document.identities.reserved("scheme-owner.1").has("added-source")).toBe(true);
+  expect(
+    document.chapters.every((chapter) => chapter.document === document),
+  ).toBe(true);
+  expect(
+    document.chapters.find((chapter) => chapter.getChapter() === "1"),
+  ).toBe(first);
+  expect(
+    document.identities.reserved("scheme-owner.3").has("live-buffer"),
+  ).toBe(true);
+  expect(
+    document.identities.reserved("scheme-owner.1").has("added-source"),
+  ).toBe(true);
   expect(await captureDraft(db, data.id)).toEqual(before);
 });
 
@@ -133,7 +178,9 @@ describe("file-backed opening", () => {
     Object.assign(window, {
       editor: {
         sourceFile: async (_id: string, path?: string) => path,
-        open: async (id: string, path?: string) => { opened.push([id, path]); },
+        open: async (id: string, path?: string) => {
+          opened.push([id, path]);
+        },
         has: async () => false,
       },
     });
@@ -148,7 +195,9 @@ describe("file-backed opening", () => {
     await db.documents.put({ ...makeDocument(id), file: "/source.hightex" });
     await db.chapters.put({
       id: `${id}.1`,
-      content: [{ type: "paragraph", content: [{ type: "text", text: "From disk" }] }],
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "From disk" }] },
+      ],
     });
     source = (await new Exporter(id).buildExport()).buffer;
     return id;
@@ -164,7 +213,10 @@ describe("file-backed opening", () => {
     await db.documents.delete(id);
     await (await HighTexImporter.create(file, "/source.hightex")).open();
     expect(await db.documents.get(id)).toBeUndefined();
-    expect(opened).toEqual([[id, "/source.hightex"], [id, "/source.hightex"]]);
+    expect(opened).toEqual([
+      [id, "/source.hightex"],
+      [id, "/source.hightex"],
+    ]);
   });
 
   test("disk wins while a different autosave is recoverable with its assets", async () => {
@@ -175,52 +227,96 @@ describe("file-backed opening", () => {
     await db.chapters.put({
       id: `${id}.1`,
       content: [
-        { type: "paragraph", content: [
-          { type: "text", text: "Unsaved paragraph" },
-          { type: "cite", attrs: { cite: "draft-cite" } },
-        ] },
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Unsaved paragraph" },
+            { type: "cite", attrs: { cite: "draft-cite" } },
+          ],
+        },
         { type: "image", attrs: { src: "draft-image" } },
       ],
     });
     await db.images.put({
-      id: "draft-image", documentId: id, createdAt: 0,
+      id: "draft-image",
+      documentId: id,
+      createdAt: 0,
       blob: new Blob(["original pixels"], { type: "image/webp" }),
     });
-    await db.cite.put({ key: "draft-cite", documentId: id, bib: "@book{draft,title={Draft}}" });
+    await db.cite.put({
+      key: "draft-cite",
+      documentId: id,
+      bib: "@book{draft,title={Draft}}",
+    });
     await db.setAlias("API", "Draft abbreviation", id);
     await db.setVar("location", "Draft location", id);
 
     await files.load(id);
     expect((await db.documents.get(id))?.title).toBe(`Document ${id}`);
-    expect((await db.chapters.get(`${id}.1`))?.content[0].content?.[0].text).toBe("From disk");
-    const recovery = (await db.documents.toArray()).find((document) => document.id !== id)!;
+    expect(
+      (await db.chapters.get(`${id}.1`))?.content[0].content?.[0].text,
+    ).toBe("From disk");
+    const recovery = (await db.documents.toArray()).find(
+      (document) => document.id !== id,
+    )!;
     expect(recovery.title).toBe("Unsaved title");
     expect(recovery.parentId).toBe(id);
-    expect(recovery.branchName).toMatch(/^Autosave recovery · \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}$/);
+    expect(recovery.branchName).toMatch(
+      /^Autosave recovery · \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}$/,
+    );
     expect(recovery.parentRevision).toStartWith("document-v1:");
     expect(recovery.file).toBeUndefined();
-    const recovered = parseHighTexV2((await new Exporter(recovery.id).buildExport()).buffer);
-    expect(recovered.chapters.find((chapter) => chapter.id === "1")?.content[0].content?.[0].text).toBe("Unsaved paragraph");
-    expect(Object.values(recovered.references)).toContain("@book{draft,title={Draft}}");
-    expect(new TextDecoder().decode(Object.values(recovered.images)[0].bytes)).toBe("original pixels");
-    expect(await db.getAliases(recovery.id)).toContainEqual({ key: "API", value: "Draft abbreviation" });
-    expect(recovered.variables).toContainEqual({ name: "location", value: "Draft location" });
+    const recovered = parseHighTexV2(
+      (await new Exporter(recovery.id).buildExport()).buffer,
+    );
+    expect(
+      recovered.chapters.find((chapter) => chapter.id === "1")?.content[0]
+        .content?.[0].text,
+    ).toBe("Unsaved paragraph");
+    expect(Object.values(recovered.references)).toContain(
+      "@book{draft,title={Draft}}",
+    );
+    expect(
+      new TextDecoder().decode(Object.values(recovered.images)[0].bytes),
+    ).toBe("original pixels");
+    expect(await db.getAliases(recovery.id)).toContainEqual({
+      key: "API",
+      value: "Draft abbreviation",
+    });
+    expect(recovered.variables).toContainEqual({
+      name: "location",
+      value: "Draft location",
+    });
   });
 
   test("autosave recovery is a mergeable branch of the installed file without changing its title", async () => {
     const id = await storedFile();
     const files = new DocumentFileSource();
     await files.saved(id, source);
-    await db.chapters.put({ id: `${id}.1`, content: [{ type: "paragraph", content: [{ type: "text", text: "Recovered body" }] }] });
+    await db.chapters.put({
+      id: `${id}.1`,
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Recovered body" }],
+        },
+      ],
+    });
     await files.load(id);
     const [main, branch] = await listDocumentBranches(id);
     expect(main.id).toBe(id);
     expect(branch.title).toBe(main.title);
-    expect(branch.branchName).toMatch(/^Autosave recovery · \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}$/);
-    const archive = parseHighTexV2((await new Exporter(branch.id).buildExport()).buffer);
+    expect(branch.branchName).toMatch(
+      /^Autosave recovery · \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}$/,
+    );
+    const archive = parseHighTexV2(
+      (await new Exporter(branch.id).buildExport()).buffer,
+    );
     expect(archive.document.title).toBe(main.title);
     await mergeDocumentBranch(branch.id);
-    expect(JSON.stringify((await db.chapters.get(`${id}.1`))?.content)).toContain("Recovered body");
+    expect(
+      JSON.stringify((await db.chapters.get(`${id}.1`))?.content),
+    ).toContain("Recovered body");
     expect((await db.documents.get(id))?.file).toBe("/source.hightex");
   });
 
@@ -228,19 +324,33 @@ describe("file-backed opening", () => {
     const id = await storedFile();
     const original = (await db.documents.get(id))!;
     const before = await captureDraft(db, id);
-    const firstService = new DocumentRecoveries(), secondService = new DocumentRecoveries();
+    const firstService = new DocumentRecoveries(),
+      secondService = new DocumentRecoveries();
     const [first, second] = await Promise.all([
-      firstService.preserve(original, source), secondService.preserve(original, source),
+      firstService.preserve(original, source),
+      secondService.preserve(original, source),
     ]);
     expect(first.id).toBe(second.id);
     expect(await db.documents.count()).toBe(2);
-    await db.chapters.put({ id: `${first.id}.1`, content: [{ type: "paragraph", content: [{ type: "text", text: "Edited recovery" }] }] });
+    await db.chapters.put({
+      id: `${first.id}.1`,
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Edited recovery" }],
+        },
+      ],
+    });
     const third = await secondService.preserve(original, source);
     expect(third.id).not.toBe(first.id);
     expect(third.title).toBe(original.title);
     expect(third.branchName).not.toBe(first.branchName);
-    expect(third.branchName).toMatch(/^Autosave recovery · \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}(?: \d+)?$/);
-    expect(JSON.stringify((await db.chapters.get(`${first.id}.1`))?.content)).toContain("Edited recovery");
+    expect(third.branchName).toMatch(
+      /^Autosave recovery · \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}(?: \d+)?$/,
+    );
+    expect(
+      JSON.stringify((await db.chapters.get(`${first.id}.1`))?.content),
+    ).toContain("Edited recovery");
     expect((await firstService.preserve(original, source)).id).toBe(third.id);
     expect(await db.documents.count()).toBe(3);
     expect(await captureDraft(db, id)).toEqual(before);
@@ -248,15 +358,30 @@ describe("file-backed opening", () => {
 
   test("autosave recovery failure rolls back the branch and leaves the unsaved source intact", async () => {
     const id = await storedFile();
-    await db.cite.put({ key: "recovery-failure", documentId: id, bib: "@book{failure,title={Recovery failure}}" });
-    await db.chapters.put({ id: `${id}.1`, content: [{ type: "paragraph", content: [{ type: "cite", attrs: { cite: "recovery-failure" } }] }] });
+    await db.cite.put({
+      key: "recovery-failure",
+      documentId: id,
+      bib: "@book{failure,title={Recovery failure}}",
+    });
+    await db.chapters.put({
+      id: `${id}.1`,
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "cite", attrs: { cite: "recovery-failure" } }],
+        },
+      ],
+    });
     const before = await captureDraft(db, id);
     const failWrite = (_key: unknown, cite: CiteRecord) => {
-      if (cite.documentId !== id) throw Error("Recovery reference write failed");
+      if (cite.documentId !== id)
+        throw Error("Recovery reference write failed");
     };
     db.cite.hook("creating", failWrite);
     try {
-      await expect(new DocumentFileSource().load(id)).rejects.toThrow("Recovery reference write failed");
+      await expect(new DocumentFileSource().load(id)).rejects.toThrow(
+        "Recovery reference write failed",
+      );
       expect(await captureDraft(db, id)).toEqual(before);
       expect(await db.documents.count()).toBe(1);
       expect(await db.cite.count()).toBe(1);
@@ -269,21 +394,42 @@ describe("file-backed opening", () => {
     const id = await storedFile();
     const main = { ...makeDocument("main"), title: "Main title" };
     await db.documents.put(main);
-    await db.chapters.put({ id: "main.1", content: [{ type: "paragraph", content: [{ type: "text", text: "Main body" }] }] });
-    await db.documents.update(id, { parentId: main.id, branchName: "Existing branch", title: "Branch title" });
+    await db.chapters.put({
+      id: "main.1",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Main body" }] },
+      ],
+    });
+    await db.documents.update(id, {
+      parentId: main.id,
+      branchName: "Existing branch",
+      title: "Branch title",
+    });
     source = (await new Exporter(id).buildExport()).buffer;
     const files = new DocumentFileSource();
     await files.saved(id, source);
-    await db.chapters.put({ id: `${id}.1`, content: [{ type: "paragraph", content: [{ type: "text", text: "Branch draft" }] }] });
+    await db.chapters.put({
+      id: `${id}.1`,
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Branch draft" }],
+        },
+      ],
+    });
     await files.load(id);
     const recovery = (await new DocumentRecoveries().list(id))[0];
     expect(recovery.title).toBe("Branch title");
     expect(recovery.parentId).toBe(main.id);
     expect((await db.documents.get(id))?.branchName).toBe("Existing branch");
-    expect((await listDocumentBranches(id)).map(document => document.id)).toContain(recovery.id);
+    expect(
+      (await listDocumentBranches(id)).map((document) => document.id),
+    ).toContain(recovery.id);
     await db.documents.update(main.id, { title: "Changed main" });
     await expect(mergeDocumentBranch(recovery.id)).rejects.toThrow();
-    expect(JSON.stringify((await db.chapters.get(`${recovery.id}.1`))?.content)).toContain("Branch draft");
+    expect(
+      JSON.stringify((await db.chapters.get(`${recovery.id}.1`))?.content),
+    ).toContain("Branch draft");
     expect((await db.documents.get(main.id))?.title).toBe("Changed main");
   });
 
@@ -292,15 +438,21 @@ describe("file-backed opening", () => {
     const files = new DocumentFileSource();
     await Promise.all([files.load(id), files.load(id)]);
     expect(reads).toBe(1);
-    await db.chapters.update(`${id}.1`, { content: [{ type: "paragraph", attrs: { normalized: true } }] });
+    await db.chapters.update(`${id}.1`, {
+      content: [{ type: "paragraph", attrs: { normalized: true } }],
+    });
     await files.initialized(id, (await new Exporter(id).buildExport()).buffer);
     await files.load(id);
-    expect((await db.chapters.get(`${id}.1`))?.content[0].attrs?.normalized).toBe(true);
+    expect(
+      (await db.chapters.get(`${id}.1`))?.content[0].attrs?.normalized,
+    ).toBe(true);
     expect(reads).toBe(1);
     await new DocumentFileSource().load(id);
     expect(reads).toBe(2);
     expect(await db.documents.count()).toBe(1);
-    expect((await db.chapters.get(`${id}.1`))?.content[0].content?.[0].text).toBe("From disk");
+    expect(
+      (await db.chapters.get(`${id}.1`))?.content[0].content?.[0].text,
+    ).toBe("From disk");
   });
 
   test("reopening after chapter initialization preserves clean recovery baselines and later edits", async () => {
@@ -308,11 +460,23 @@ describe("file-backed opening", () => {
     for (let iteration = 0; iteration < 3; iteration++) {
       const files = new DocumentFileSource();
       await files.load(id);
-      const document = await new Document(id).warm({ activate: false, forEditing: true });
-      const chapter = document.chapters.find(item => item.getChapter() === "1")!;
-      const normalized = chapterSnapshotSource(getSchema(ChapterExtensions.contentSchema("1")), await chapter.getContent(), chapter.getId());
+      const document = await new Document(id).warm({
+        activate: false,
+        forEditing: true,
+      });
+      const chapter = document.chapters.find(
+        (item) => item.getChapter() === "1",
+      )!;
+      const normalized = chapterSnapshotSource(
+        getSchema(ChapterExtensions.contentSchema("1")),
+        await chapter.getContent(),
+        chapter.getId(),
+      );
       await chapter.setContent(normalized.toJSON().content ?? []);
-      await files.initialized(id, (await new Exporter(id).buildExport()).buffer);
+      await files.initialized(
+        id,
+        (await new Exporter(id).buildExport()).buffer,
+      );
       expect((await files.status(id)).modified).toBe(false);
       expect(await new DocumentRecoveries().list(id)).toEqual([]);
     }
@@ -325,12 +489,19 @@ describe("file-backed opening", () => {
   });
 
   test("reference count stays bounded across repeated file open and save round trips", async () => {
-    const bib = "@book{roundtrip,title={Roundtrip reference},author={Writer},year={2026}}";
+    const bib =
+      "@book{roundtrip,title={Roundtrip reference},author={Writer},year={2026}}";
     await db.cite.put({ key: "roundtrip", bib });
     const id = await storedFile();
-    await db.chapters.put({ id: `${id}.1`, content: [{ type: "paragraph", content: [
-      { type: "cite", attrs: { cite: "roundtrip" } },
-    ] }] });
+    await db.chapters.put({
+      id: `${id}.1`,
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "cite", attrs: { cite: "roundtrip" } }],
+        },
+      ],
+    });
     source = (await new Exporter(id).buildExport()).buffer;
     for (let iteration = 0; iteration < 5; iteration++) {
       const files = new DocumentFileSource();
@@ -348,20 +519,42 @@ describe("file-backed opening", () => {
 
   test("recovery retains citation bytes when a reopened source has a different bibliography", async () => {
     const id = await storedFile();
-    const diskBib = "@book{disk,title={From disk}}", draftBib = "@book{draft,title={Unsaved bibliography}}";
+    const diskBib = "@book{disk,title={From disk}}",
+      draftBib = "@book{draft,title={Unsaved bibliography}}";
     await db.cite.put({ key: "disk-reference", documentId: id, bib: diskBib });
-    await db.chapters.put({ id: `${id}.1`, content: [{ type: "paragraph", content: [{ type: "cite", attrs: { cite: "disk-reference" } }] }] });
+    await db.chapters.put({
+      id: `${id}.1`,
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "cite", attrs: { cite: "disk-reference" } }],
+        },
+      ],
+    });
     source = (await new Exporter(id).buildExport()).buffer;
-    const files = new DocumentFileSource();await files.saved(id, source);
+    const files = new DocumentFileSource();
+    await files.saved(id, source);
     await db.cite.update("disk-reference", { bib: draftBib });
     await files.load(id);
-    const recovery = (await db.documents.toArray()).find(document => document.recovery)!;
-    const recovered = parseHighTexV2((await new Exporter(recovery.id).buildExport()).buffer);
-    const restored = parseHighTexV2((await new Exporter(id).buildExport()).buffer);
-    const recoveryCite = recovered.chapters.find(chapter => chapter.id === "1")!.content[0].content![0].attrs!.cite;
-    const restoredCite = restored.chapters.find(chapter => chapter.id === "1")!.content[0].content![0].attrs!.cite;
+    const recovery = (await db.documents.toArray()).find(
+      (document) => document.recovery,
+    )!;
+    const recovered = parseHighTexV2(
+      (await new Exporter(recovery.id).buildExport()).buffer,
+    );
+    const restored = parseHighTexV2(
+      (await new Exporter(id).buildExport()).buffer,
+    );
+    const recoveryCite = recovered.chapters.find(
+      (chapter) => chapter.id === "1",
+    )!.content[0].content![0].attrs!.cite;
+    const restoredCite = restored.chapters.find(
+      (chapter) => chapter.id === "1",
+    )!.content[0].content![0].attrs!.cite;
     if (typeof recoveryCite !== "string" || typeof restoredCite !== "string")
-      throw Error("Expected citation keys in both recovered and restored chapters");
+      throw Error(
+        "Expected citation keys in both recovered and restored chapters",
+      );
     expect(recovered.references[recoveryCite]).toBe(draftBib);
     expect(restored.references[restoredCite]).toBe(diskBib);
     expect((await db.cite.get("disk-reference"))?.bib).toBe(draftBib);
@@ -378,9 +571,9 @@ describe("file-backed opening", () => {
     expect((await db.documents.get(id))?.title).toBe("Keep these edits");
     unavailable = false;
     await new DocumentFileSource().load(id);
-    expect((await db.documents.toArray()).map((document) => document.title)).toContain(
-      "Keep these edits",
-    );
+    expect(
+      (await db.documents.toArray()).map((document) => document.title),
+    ).toContain("Keep these edits");
   });
 
   test("an invalid source leaves storage intact and can be retried", async () => {
@@ -405,26 +598,43 @@ describe("file-backed opening", () => {
     window.editor.locateSource = async () => "/moved/source.hightex";
     await files.locate(id);
     expect((await db.documents.get(id))?.file).toBe("/moved/source.hightex");
-    expect((await db.documents.get(id))?.title).toBe("Edits before reconnecting");
-    await new DocumentFileSource().load(id);
-    expect((await db.documents.toArray()).map((document) => document.title)).toContain(
+    expect((await db.documents.get(id))?.title).toBe(
       "Edits before reconnecting",
     );
+    await new DocumentFileSource().load(id);
+    expect(
+      (await db.documents.toArray()).map((document) => document.title),
+    ).toContain("Edits before reconnecting");
   });
 
   test("file status includes metadata, references, workspace identity and uncommitted chapter content", async () => {
     const id = await storedFile();
     const files = new DocumentFileSource();
     await files.saved(id, source, 123456);
-    expect(await files.status(id)).toMatchObject({ modified: false, savedAt: 123456 });
-    expect(await files.status(id, undefined, {
-      id: `${id}.1`, content: [{ type: "paragraph", content: [{ type: "text", text: "Still typing" }] }],
-    })).toMatchObject({ modified: true });
+    expect(await files.status(id)).toMatchObject({
+      modified: false,
+      savedAt: 123456,
+    });
+    expect(
+      await files.status(id, undefined, {
+        id: `${id}.1`,
+        content: [
+          {
+            type: "paragraph",
+            content: [{ type: "text", text: "Still typing" }],
+          },
+        ],
+      }),
+    ).toMatchObject({ modified: true });
     await db.documents.update(id, { title: "Updated metadata" });
     expect((await files.status(id)).modified).toBe(true);
     await db.documents.update(id, { title: `Document ${id}` });
     expect((await files.status(id)).modified).toBe(false);
-    await db.cite.put({ key: "status-cite", documentId: id, bib: "@book{status,title={Updated}}" });
+    await db.cite.put({
+      key: "status-cite",
+      documentId: id,
+      bib: "@book{status,title={Updated}}",
+    });
     expect((await files.status(id)).modified).toBe(true);
     await files.saved(id, (await new Exporter(id).buildExport()).buffer);
     expect((await files.status(id)).modified).toBe(false);
@@ -448,9 +658,20 @@ describe("file-backed opening", () => {
     await new DocumentFileSource().load(id);
     expect((await db.documents.get(id))?.file).toBe("/source.hightex");
     const cloudAcademic: CloudAcademicSource = {
-      accountId: "account", serverUrl: "https://hightex.test", serverDocumentId: "server-doc",
-      author: { name: "Server author", nim: "123", advisorName: "Advisor", advisorNip: "456", committee: {} },
-      committee: { kaprodi: { name: "Kaprodi", nip: "789" }, dekan: { name: "Dekan", nip: "012" } },
+      accountId: "account",
+      serverUrl: "https://hightex.test",
+      serverDocumentId: "server-doc",
+      author: {
+        name: "Server author",
+        nim: "123",
+        advisorName: "Advisor",
+        advisorNip: "456",
+        committee: {},
+      },
+      committee: {
+        kaprodi: { name: "Kaprodi", nip: "789" },
+        dekan: { name: "Dekan", nip: "012" },
+      },
     };
     await db.documents.update(id, { cloudAcademic });
     await new DocumentFileSource().load(id);

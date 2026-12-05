@@ -12,9 +12,15 @@ export class DocumentResources implements DocumentResourceContext {
     this.presentation = new StylesheetSnapshot(this, signal);
   }
 
-  styles() { return this.presentation.styles(); }
-  assertCurrent() { this.presentation.assertCurrent(); }
-  layoutFingerprint() { return this.presentation.layoutFingerprint(); }
+  styles() {
+    return this.presentation.styles();
+  }
+  assertCurrent() {
+    this.presentation.assertCurrent();
+  }
+  layoutFingerprint() {
+    return this.presentation.layoutFingerprint();
+  }
 
   /** Embed assets before reading presentation or link coordinates from this copy. */
   async prepare(root: HTMLElement) {
@@ -23,13 +29,13 @@ export class DocumentResources implements DocumentResourceContext {
     for (let offset = 0; offset < images.length; offset += 4) {
       this.signal.throwIfAborted();
       const batch = await Promise.allSettled(
-        images.slice(offset, offset + 4).map(async image => {
+        images.slice(offset, offset + 4).map(async (image) => {
           const source = image.src;
           const embedded = await this.data(source);
           if (embedded !== source) image.src = embedded;
         }),
       );
-      const failure = batch.find(result => result.status === "rejected");
+      const failure = batch.find((result) => result.status === "rejected");
       if (failure?.status === "rejected") throw failure.reason;
     }
     await waitForPrintImages(root, this.signal);

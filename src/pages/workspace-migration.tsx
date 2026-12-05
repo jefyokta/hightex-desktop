@@ -57,7 +57,8 @@ export function WorkspaceMigrationPage({
       const db = HighTexDB.getInstance();
       await db.open();
       if (target) {
-        const snapshot = await useIPC("workspaces").workspaces.migrationTarget();
+        const snapshot =
+          await useIPC("workspaces").workspaces.migrationTarget();
         await restoreWorkspaceData(db, snapshot);
         const hash = await workspaceSnapshotHash(
           await captureWorkspaceData(db),
@@ -77,7 +78,9 @@ export function WorkspaceMigrationPage({
         if (!alive) return;
         setError(cause instanceof Error ? cause.message : String(cause));
         if (target)
-          void useIPC("workspaces").workspaces.migrationVerified("failed").catch(() => {});
+          void useIPC("workspaces")
+            .workspaces.migrationVerified("failed")
+            .catch(() => {});
       });
     return () => {
       alive = false;

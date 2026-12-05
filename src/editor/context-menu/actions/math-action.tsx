@@ -9,12 +9,14 @@ export abstract class MathAction extends NodeAction {
   }
 
   public items({ editor }: ContextMenuContext): NodeActionItem[] {
-    return [{
-      key: "delete-node",
-      label: t("editor.context_menu.delete_math"),
-      icon: <Sigma className="size-4" />,
-      danger: true,
-      onClick: () => editor.commands.deleteSelection(),
-    }];
+    return [
+      {
+        key: "delete-node",
+        label: t("editor.context_menu.delete_math"),
+        icon: <Sigma className="size-4" />,
+        danger: true,
+        onClick: () => editor.commands.deleteSelection(),
+      },
+    ];
   }
 }

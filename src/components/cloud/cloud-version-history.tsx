@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { ArrowDownToLine, ChevronsRight, History, LoaderCircle } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ChevronsRight,
+  History,
+  LoaderCircle,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CloudCommit } from "@/cloud/documents";
 import { t } from "@/utils/lang";
@@ -36,8 +41,15 @@ export function useCloudHistoryPanel() {
 }
 
 export function CloudVersionHistory({
-  archives, online, busy, pullingSha, canRestore, open: historyOpen, onOpenChange: setHistoryOpen,
-  onDownload, onRestore,
+  archives,
+  online,
+  busy,
+  pullingSha,
+  canRestore,
+  open: historyOpen,
+  onOpenChange: setHistoryOpen,
+  onDownload,
+  onRestore,
 }: Props) {
   const historyList = (
     <HistoryList

@@ -14,8 +14,10 @@ export function paginationListItems(source: ModelNode) {
     items.set(from, {
       from,
       to: from + node.nodeSize,
-      number: parent?.type.name === "orderedList"
-        ? Number(parent.attrs.start ?? 1) + index : undefined,
+      number:
+        parent?.type.name === "orderedList"
+          ? Number(parent.attrs.start ?? 1) + index
+          : undefined,
     });
   });
   return items;

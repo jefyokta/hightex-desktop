@@ -38,7 +38,10 @@ export function LocalCVEditor({
     let alive = true;
     setLoading(true);
     setFailed(false);
-    void Promise.all([useIPC("profile").profile.get(), useIPC("profile").profile.picture()])
+    void Promise.all([
+      useIPC("profile").profile.get(),
+      useIPC("profile").profile.picture(),
+    ])
       .then(([profile, bytes]) => {
         if (!alive) return;
         const html = sanitizeCvHtml(profile.cv);

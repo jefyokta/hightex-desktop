@@ -50,10 +50,25 @@ export function BranchComparisonDialog({
       controller.abort();
     };
   }, [open, branchId, retry]);
-  const branchName = comparison?.branch.branchName || t("editor.branches.branch");
-  return <DocumentComparisonDialog key={`${branchId}:${retry}`} open={open} onOpenChange={onOpenChange}
-    comparison={comparison} loading={loading} failed={failed} stale={stale}
-    onRetry={() => setRetry(value => value + 1)}
-    title={comparison ? t("editor.branches.compare_title", { name: branchName }) : t("editor.branches.compare")}
-    beforeLabel={t("editor.branches.main")} afterLabel={branchName} />;
+  const branchName =
+    comparison?.branch.branchName || t("editor.branches.branch");
+  return (
+    <DocumentComparisonDialog
+      key={`${branchId}:${retry}`}
+      open={open}
+      onOpenChange={onOpenChange}
+      comparison={comparison}
+      loading={loading}
+      failed={failed}
+      stale={stale}
+      onRetry={() => setRetry((value) => value + 1)}
+      title={
+        comparison
+          ? t("editor.branches.compare_title", { name: branchName })
+          : t("editor.branches.compare")
+      }
+      beforeLabel={t("editor.branches.main")}
+      afterLabel={branchName}
+    />
+  );
 }

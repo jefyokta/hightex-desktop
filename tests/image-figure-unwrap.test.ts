@@ -23,7 +23,7 @@ const figure = schema.nodes.imageFigure.create(
 
 test.each([0, 1])(
   "unwrapping from position %i removes the caption and keeps the image; undo restores both",
-  position => {
+  (position) => {
     const doc = schema.nodes.doc.create(null, [
       figure,
       schema.nodes.paragraph.create(null, schema.text("After")),
@@ -45,10 +45,18 @@ test.each([0, 1])(
     expect(doc.toJSON()).toEqual(before);
 
     const unwrapped = state.doc;
-    expect(undo(state, transaction => { state = state.apply(transaction); })).toBe(true);
+    expect(
+      undo(state, (transaction) => {
+        state = state.apply(transaction);
+      }),
+    ).toBe(true);
     expect(state.doc.eq(doc)).toBe(true);
     expect([state.selection.anchor, state.selection.head]).toEqual([7, 4]);
-    expect(redo(state, transaction => { state = state.apply(transaction); })).toBe(true);
+    expect(
+      redo(state, (transaction) => {
+        state = state.apply(transaction);
+      }),
+    ).toBe(true);
     expect(state.doc.eq(unwrapped)).toBe(true);
     expect(state.doc.textContent).not.toContain("Caption");
   },
@@ -72,7 +80,10 @@ test("unwrapping inside a list preserves the surrounding list and paragraphs", (
   const paragraph = schema.nodes.paragraph.create(null, schema.text("Item"));
   const item = schema.nodes.listItem.create(null, [paragraph, figure]);
   const state = EditorState.create({
-    doc: schema.nodes.doc.create(null, schema.nodes.bulletList.create(null, item)),
+    doc: schema.nodes.doc.create(
+      null,
+      schema.nodes.bulletList.create(null, item),
+    ),
   });
   const position = 2 + paragraph.nodeSize;
   const result = state.apply(unwrapImageFigure(state, position + 1)!);

@@ -7,10 +7,15 @@ export function useAppUpdater() {
   const [status, setStatus] = useState<UpdaterStatus | null>(null);
   const [checking, setChecking] = useState(false);
 
-  useEffect(() => useIPC("updater").updater?.onStatus(next => {
-    setStatus(next);
-    if (next.status !== "checking" && next.status !== "downloading") setChecking(false);
-  }), []);
+  useEffect(
+    () =>
+      useIPC("updater").updater?.onStatus((next) => {
+        setStatus(next);
+        if (next.status !== "checking" && next.status !== "downloading")
+          setChecking(false);
+      }),
+    [],
+  );
 
   const check = async () => {
     setChecking(true);
@@ -32,9 +37,11 @@ export function useAppUpdater() {
     }
   };
 
-  const canCheck = !checking && ![
-    "checking", "downloading", "downloaded", "installing",
-  ].includes(status?.status ?? "");
+  const canCheck =
+    !checking &&
+    !["checking", "downloading", "downloaded", "installing"].includes(
+      status?.status ?? "",
+    );
 
   return { status, checking, canCheck, check, download, install };
 }

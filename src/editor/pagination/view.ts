@@ -69,14 +69,18 @@ export class PaginationView {
     }
 
     const sourceChanged = previous?.doc !== view.state.doc;
-    const optionsChanged = before !== undefined && before.options !== state.options;
+    const optionsChanged =
+      before !== undefined && before.options !== state.options;
     if (sourceChanged) this.compiler.session.invalidate("source");
     else if (optionsChanged) this.compiler.session.invalidate("options");
 
     if (
-      contextChanged || sourceChanged || optionsChanged ||
+      contextChanged ||
+      sourceChanged ||
+      optionsChanged ||
       before?.enabled !== state.enabled
-    ) this.schedule();
+    )
+      this.schedule();
   }
 
   private present(state: PaginationState) {
@@ -174,7 +178,12 @@ export class PaginationView {
     const options = state.options;
     let compiled: CompiledChapter | undefined;
     try {
-      compiled = await this.compileChapter(chapter, source, options, task.signal);
+      compiled = await this.compileChapter(
+        chapter,
+        source,
+        options,
+        task.signal,
+      );
       if (!compiled || !this.canPublish(task, source, options)) return;
       this.dispatch({ compiled });
       // Publication releases the lease. Only the compiler may retain its bounded
@@ -224,10 +233,12 @@ export class PaginationView {
     source: ModelNode,
     options: PaginationOptions,
   ): boolean {
-    return !task.signal.aborted &&
+    return (
+      !task.signal.aborted &&
       !this.destroyed &&
       this.view.state.doc === source &&
-      paginationKey.getState(this.view.state)?.options === options;
+      paginationKey.getState(this.view.state)?.options === options
+    );
   }
 
   private reportFailure(error: unknown, chapter: Chapter) {
@@ -237,7 +248,10 @@ export class PaginationView {
       error: error instanceof Error ? error.message : String(error),
       diagnostic: paginationDiagnostic(error),
     });
-    const report = paginationReport(error, `Pagination editor ${chapter.getId()}`);
+    const report = paginationReport(
+      error,
+      `Pagination editor ${chapter.getId()}`,
+    );
     if (report) {
       report.setId(`pagination-layout:${chapter.getId()}`);
       throw report;

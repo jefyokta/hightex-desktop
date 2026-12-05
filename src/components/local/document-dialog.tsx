@@ -30,7 +30,10 @@ export const DocumentDialog = ({
   document?: HighTexDocument;
   categories: Category[];
   onClose: () => void;
-  onSave: (metadata: DocumentMetadata, original?: HighTexDocument) => Promise<void>;
+  onSave: (
+    metadata: DocumentMetadata,
+    original?: HighTexDocument,
+  ) => Promise<void>;
 }) => {
   const prefix = useId();
   const [title, setTitle] = useState(document?.title ?? "");
@@ -49,13 +52,23 @@ export const DocumentDialog = ({
     const previous = previousDocument.current;
     previousDocument.current = document;
     if (!previous || !document || previous.id !== document.id) return;
-    setTitle(value => value === previous.title ? document.title : value);
-    setAltTitle(value => value === previous.altTitle ? document.altTitle : value);
-    setCategory(value => value === previous.category ? document.category : value);
-    setKeywordsId(value => JSON.stringify(value) === JSON.stringify(previous.keywords.indonesian)
-      ? document.keywords.indonesian : value);
-    setKeywordsEn(value => JSON.stringify(value) === JSON.stringify(previous.keywords.english)
-      ? document.keywords.english : value);
+    setTitle((value) => (value === previous.title ? document.title : value));
+    setAltTitle((value) =>
+      value === previous.altTitle ? document.altTitle : value,
+    );
+    setCategory((value) =>
+      value === previous.category ? document.category : value,
+    );
+    setKeywordsId((value) =>
+      JSON.stringify(value) === JSON.stringify(previous.keywords.indonesian)
+        ? document.keywords.indonesian
+        : value,
+    );
+    setKeywordsEn((value) =>
+      JSON.stringify(value) === JSON.stringify(previous.keywords.english)
+        ? document.keywords.english
+        : value,
+    );
   }, [document]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -108,12 +121,15 @@ export const DocumentDialog = ({
             setBusy(true);
             setError("");
             try {
-              await onSave({
-                title: title.trim(),
-                altTitle: altTitle.trim(),
-                category,
-                keywords: { indonesian: keywordsId, english: keywordsEn },
-              }, document);
+              await onSave(
+                {
+                  title: title.trim(),
+                  altTitle: altTitle.trim(),
+                  category,
+                  keywords: { indonesian: keywordsId, english: keywordsEn },
+                },
+                document,
+              );
               onClose();
             } catch {
               setError(t("dashboard.save_failed"));

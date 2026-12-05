@@ -3,7 +3,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
 const { createHash } = require("node:crypto");
-const { sampleMemory, settled, inputBatch, installInputMetrics, disposeInputMetrics } = require("./editor-input-metrics.cjs");
+const {
+  sampleMemory,
+  settled,
+  inputBatch,
+  installInputMetrics,
+  disposeInputMetrics,
+} = require("./editor-input-metrics.cjs");
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 
 async function installProbe(execute) {

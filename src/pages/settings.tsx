@@ -4,7 +4,10 @@ import { AppInfoSection } from "@/components/settings/app-info-section";
 import { CategorySection } from "@/components/settings/category-section";
 import { DataSettings } from "@/components/settings/data-settings";
 import {
-  AppearanceSettings, EditorPreferences, ExportPreferences, ZoteroSettings,
+  AppearanceSettings,
+  EditorPreferences,
+  ExportPreferences,
+  ZoteroSettings,
 } from "@/components/settings/preferences-settings";
 import { t } from "@/utils/lang";
 
@@ -14,7 +17,10 @@ export function Settings() {
 
   return (
     <>
-      <PageHeader title={t("settings.title")} description={t("settings.subtitle")} />
+      <PageHeader
+        title={t("settings.title")}
+        description={t("settings.subtitle")}
+      />
       <AppInfoSection />
       <AppearanceSettings />
       <EditorPreferences />

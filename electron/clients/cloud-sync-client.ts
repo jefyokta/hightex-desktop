@@ -1,5 +1,8 @@
 import { CloudError } from "../exception/cloud-error";
-import { getCloudErrorId, type CloudErrorCode } from "../../sharable-types/cloud-error";
+import {
+  getCloudErrorId,
+  type CloudErrorCode,
+} from "../../sharable-types/cloud-error";
 import { randomUUID } from "node:crypto";
 import { contentFingerprint } from "../../src/utils/htx/content-fingerprint";
 
@@ -41,8 +44,9 @@ const fail = (code: CloudErrorCode): never => {
   throw new CloudError(code);
 };
 const failResponse = (response: Response): never => {
-  const errorId = getCloudErrorId({ errorId: response.headers.get("X-HighTex-Error-ID") })
-    ?? getCloudErrorId(response.data);
+  const errorId =
+    getCloudErrorId({ errorId: response.headers.get("X-HighTex-Error-ID") }) ??
+    getCloudErrorId(response.data);
   throw new CloudError(`http_${response.status}`, { errorId });
 };
 const object = (value: unknown): Record<string, unknown> => {

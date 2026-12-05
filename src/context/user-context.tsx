@@ -21,10 +21,12 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    const unsubscribe = useIPC("session").session.onChange?.((u: User | false) => {
-      revision.current += 1;
-      setUser(u);
-    });
+    const unsubscribe = useIPC("session").session.onChange?.(
+      (u: User | false) => {
+        revision.current += 1;
+        setUser(u);
+      },
+    );
 
     void refresh();
     return () => {

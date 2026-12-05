@@ -170,8 +170,14 @@ test("a heading moves with the first following line", () => {
   expect(result.pages).toBe(2);
   expect(result.breaks[0].from).toBe(15);
   expect(result.breaks[0].kind).toBe("block");
-  expect(result.decisions?.[0]).toMatchObject({ kind: "break", from: 15, trigger: { from: 26 },
-    reasons: ["overflow", "keep-with-next"], fromPage: 1, toPage: 2 });
+  expect(result.decisions?.[0]).toMatchObject({
+    kind: "break",
+    from: 15,
+    trigger: { from: 26 },
+    reasons: ["overflow", "keep-with-next"],
+    fromPage: 1,
+    toPage: 2,
+  });
 });
 
 test("a fitting figure moves as one block", () => {
@@ -214,16 +220,28 @@ function paragraph(count: number, top: number): LayoutUnit[] {
 test("a short paragraph moves whole instead of leaving one line behind", () => {
   const result = paginateUnits(paragraph(3, contentHeight - 30));
   expect(result.breaks.map((item) => item.from)).toEqual([100]);
-  expect(result.decisions?.[0]).toMatchObject({ from: 100, trigger: { from: 101 }, reasons: ["overflow", "short-paragraph"] });
+  expect(result.decisions?.[0]).toMatchObject({
+    from: 100,
+    trigger: { from: 101 },
+    reasons: ["overflow", "short-paragraph"],
+  });
 });
 
 test("a long paragraph leaves two lines on both sides of its break", () => {
   const result = paginateUnits(paragraph(5, contentHeight - 100));
   expect(result.breaks.map((item) => item.from)).toEqual([103]);
-  expect(result.decisions?.[0]).toMatchObject({ from: 103, trigger: { from: 104 }, reasons: ["overflow", "widow"] });
+  expect(result.decisions?.[0]).toMatchObject({
+    from: 103,
+    trigger: { from: 104 },
+    reasons: ["overflow", "widow"],
+  });
   const long = paginateUnits(paragraph(100, contentHeight - 30));
   expect(long.breaks[0].from).toBe(100);
-  expect(long.decisions?.[0]).toMatchObject({ from: 100, trigger: { from: 101 }, reasons: ["overflow", "orphan"] });
+  expect(long.decisions?.[0]).toMatchObject({
+    from: 100,
+    trigger: { from: 101 },
+    reasons: ["overflow", "orphan"],
+  });
   expect(long.pages).toBe(4);
 });
 

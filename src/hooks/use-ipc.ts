@@ -17,4 +17,3 @@ export function useIPC(namespace?: keyof Window): Window {
   }
   return local;
 }
-

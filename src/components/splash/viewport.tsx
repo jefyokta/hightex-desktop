@@ -16,7 +16,11 @@ export function SplashViewport({ children }: PropsWithChildren) {
         else required = entry.contentRect;
       }
       if (!available || !required) return;
-      const scale = Math.min(1, available.width / required.width, available.height / required.height);
+      const scale = Math.min(
+        1,
+        available.width / required.width,
+        available.height / required.height,
+      );
       viewport.style.setProperty("--splash-fit", String(scale));
     });
     observer.observe(viewport);
@@ -25,9 +29,17 @@ export function SplashViewport({ children }: PropsWithChildren) {
   }, []);
 
   return (
-    <div ref={viewportRef} className="splash-screen splash-viewport bg-background text-foreground">
-      <div className="drag-bar absolute inset-x-0 top-0 z-10 h-7" aria-hidden="true" />
-      <div ref={contentRef} className="splash-content">{children}</div>
+    <div
+      ref={viewportRef}
+      className="splash-screen splash-viewport bg-background text-foreground"
+    >
+      <div
+        className="drag-bar absolute inset-x-0 top-0 z-10 h-7"
+        aria-hidden="true"
+      />
+      <div ref={contentRef} className="splash-content">
+        {children}
+      </div>
     </div>
   );
 }

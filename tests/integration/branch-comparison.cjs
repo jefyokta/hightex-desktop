@@ -89,8 +89,12 @@ const execute = async (code) => {
   }
 };
 async function reopenComparison() {
-  await execute(`document.querySelector('[data-comparison-footer] button').click()`);
-  await until(`!document.querySelector('[data-tour="branch-comparison-dialog"]')`);
+  await execute(
+    `document.querySelector('[data-comparison-footer] button').click()`,
+  );
+  await until(
+    `!document.querySelector('[data-tour="branch-comparison-dialog"]')`,
+  );
   await execute(`window.reopen()`);
 }
 async function until(code) {
@@ -122,16 +126,23 @@ app
         res.end(
           await vite.transformIndexHtml(
             req.url,
-            req.url === "/writer" ? writerHTML : changeNavigation
-              ? html.replace("React.createElement(TableEditor),", "").replace("window.original=await window.capture();", `
+            req.url === "/writer"
+              ? writerHTML
+              : changeNavigation
+                ? html.replace("React.createElement(TableEditor),", "").replace(
+                    "window.original=await window.capture();",
+                    `
 await db.chapters.bulkPut([
  {id:'main.1',content:[...nodes,p('ending',text('Main ending')),p('tail',text('Shared tail'))]},
  {id:'branch.1',content:[...revised,p('ending',text('Branch ending')),p('tail',text('Shared tail'))]},
  {id:'main.2',content:[p('anchor-a',text('Anchor A')),p('anchor-b',text('Anchor B')),p('removed-inside',text('Removed inside chapter')),p('anchor-c',text('Anchor C'))]},
  {id:'branch.2',content:[p('anchor-a',text('Anchor A')),p('inserted-inside',text('Added inside chapter')),p('anchor-b',text('Anchor B')),p('anchor-c',text('Anchor C'))]},
 ]);
-window.original=await window.capture();`)
-              : process.argv.includes("--simple-comparison-only") ? html.replace("React.createElement(TableEditor),", "") : html,
+window.original=await window.capture();`,
+                  )
+                : process.argv.includes("--simple-comparison-only")
+                  ? html.replace("React.createElement(TableEditor),", "")
+                  : html,
           ),
         );
       } else
@@ -166,11 +177,21 @@ window.original=await window.capture();`)
       `document.querySelectorAll('[data-comparison-side] .tiptap table').length===2 && document.querySelectorAll('[data-comparison-side] img[src^="blob:"]').length===2`,
     );
     if (changeNavigation) {
-      await require('./comparison-change-navigation.cjs').run({ execute, until, win, artifacts });
+      await require("./comparison-change-navigation.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+      });
       return;
     }
-    if (process.argv.includes('--simple-comparison-only')) {
-      await require('./simple-comparison.cjs').run({ execute, until, win, artifacts });
+    if (process.argv.includes("--simple-comparison-only")) {
+      await require("./simple-comparison.cjs").run({
+        execute,
+        until,
+        win,
+        artifacts,
+      });
       return;
     }
     assert.equal(
@@ -334,9 +355,13 @@ window.original=await window.capture();`)
     await until(
       `document.body.textContent.includes('Added chapter') && document.querySelectorAll('[data-comparison-side]').length===1`,
     );
-    await execute(`document.querySelector('[data-comparison-details]').click()`);
+    await execute(
+      `document.querySelector('[data-comparison-details]').click()`,
+    );
     await until(`document.querySelector('[data-comparison-detail-summary]')`);
-    await execute(`document.querySelector('[aria-label="Next change"]').click()`);
+    await execute(
+      `document.querySelector('[aria-label="Next change"]').click()`,
+    );
     await until(`document.querySelector('[data-comparison-entry] pre')`);
     assert.equal(
       await execute(
@@ -345,7 +370,9 @@ window.original=await window.capture();`)
       true,
     );
     await win.setSize(500, 900);
-    await until(`document.querySelector('[data-comparison-navigation] select')`);
+    await until(
+      `document.querySelector('[data-comparison-navigation] select')`,
+    );
     await execute(
       `const select=document.querySelector('[data-comparison-navigation] select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'chapters:1');select.dispatchEvent(new Event('change',{bubbles:true}))`,
     );

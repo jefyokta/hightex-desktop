@@ -1,9 +1,9 @@
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 
-exports.run = async ({execute,artifacts}) => {
-  const result=await execute(`
+exports.run = async ({ execute, artifacts }) => {
+  const result = await execute(`
     setPages(false);await waitSaved();
     const {abstractCompositionInput}=await import('/tests/helpers/abstract-composition-input.tsx');
     const {chapterCompositionDefinition}=await import('/src/document-engine/adapters/editor-composition.tsx');
@@ -85,17 +85,35 @@ exports.run = async ({execute,artifacts}) => {
       return {reports,editorUnchanged:before===JSON.stringify(editor.getJSON())};
     } finally {clearTimeout(timer)}
   `);
-  fs.writeFileSync(path.join(artifacts,'generated-flow.json'),JSON.stringify(result,null,2));
-  console.log('Generated flow:',artifacts,JSON.stringify(result));
-  assert.equal(result.editorUnchanged,true);
-  for(const report of result.reports) {
-    for(const field of ['stable','equivalent','completeText','sourceUnchanged','noDuplicateGaps','stalePlanCleared','cleared','portable'])assert.equal(report[field],true,report.variant+' '+field);
-    assert.deepEqual(report.bad,[],report.variant+' generated text bounds');assert.deepEqual(report.replayBad,[]);
-    if(report.variant!=='normal-id')assert.ok(report.inlineBreaks>0,report.variant+' internal fragmentation');
+  fs.writeFileSync(
+    path.join(artifacts, "generated-flow.json"),
+    JSON.stringify(result, null, 2),
+  );
+  console.log("Generated flow:", artifacts, JSON.stringify(result));
+  assert.equal(result.editorUnchanged, true);
+  for (const report of result.reports) {
+    for (const field of [
+      "stable",
+      "equivalent",
+      "completeText",
+      "sourceUnchanged",
+      "noDuplicateGaps",
+      "stalePlanCleared",
+      "cleared",
+      "portable",
+    ])
+      assert.equal(report[field], true, report.variant + " " + field);
+    assert.deepEqual(report.bad, [], report.variant + " generated text bounds");
+    assert.deepEqual(report.replayBad, []);
+    if (report.variant !== "normal-id")
+      assert.ok(
+        report.inlineBreaks > 0,
+        report.variant + " internal fragmentation",
+      );
   }
 };
 
-exports.runLive = async ({execute,until,artifacts}) => {
+exports.runLive = async ({ execute, until, artifacts }) => {
   await execute(`
     setPages(false);await waitSaved();
     const {Document}=await import('/src/editor/document/index.ts');
@@ -104,7 +122,7 @@ exports.runLive = async ({execute,until,artifacts}) => {
       {type:'heading',attrs:{level:1,id:'abstract-heading'},content:[{type:'text',text:'ABSTRAK'}]},p(sentence.repeat(8))]});
     window.mountChapterFixture(abstract);
   `);
-  await until('window.ready&&editor&&!editor.isDestroyed');
+  await until("window.ready&&editor&&!editor.isDestroyed");
   await execute(`
     setPages(false);
     const {SectionComposition}=await import('/src/document-engine/composition/section-composition.ts');
@@ -124,14 +142,20 @@ exports.runLive = async ({execute,until,artifacts}) => {
     };
     generatedLive.longHTML=await generatedLive.mount(220);setPages(true);
   `);
-  await until('layoutReady()&&!layout().error&&layout().generated?.some(item=>item.offset!==undefined)');
+  await until(
+    "layoutReady()&&!layout().error&&layout().generated?.some(item=>item.offset!==undefined)",
+  );
   const result = await execute(`
     const result={pages:layout().pages,inlineBreaks:layout().generated.filter(item=>item.offset!==undefined).length};
     generatedLive.shortHTML=await generatedLive.mount(2);return result;
   `);
   // A metadata observer may already have queued a second job; bind to the new shell.
-  await until(`layoutReady()&&!layout().error&&(await import('/src/editor/pagination/state.ts')).paginationKey.getState(editor.state).result?.composition?.html===generatedLive.shortHTML`);
-  Object.assign(result,await execute(`
+  await until(
+    `layoutReady()&&!layout().error&&(await import('/src/editor/pagination/state.ts')).paginationKey.getState(editor.state).result?.composition?.html===generatedLive.shortHTML`,
+  );
+  Object.assign(
+    result,
+    await execute(`
     await waitSaved();
     const state=(await import('/src/editor/pagination/state.ts')).paginationKey.getState(editor.state);
     const result={source:generatedLive.source===JSON.stringify(editor.getJSON()),
@@ -141,9 +165,20 @@ exports.runLive = async ({execute,until,artifacts}) => {
       storageUnchanged:generatedLive.stored===JSON.stringify((await db.chapters.get('fixture.abstract')).content),
       errors:window.errors};
     editor.destroy();return result;
-  `));
-  fs.writeFileSync(path.join(artifacts,'generated-live.json'),JSON.stringify(result,null,2));
-  console.log('Live generated metadata:',artifacts,JSON.stringify(result));
-  for(const key of ['source','selection','history','readyMatches','storageUnchanged'])assert.equal(result[key],true,key);
-  assert.deepEqual(result.errors,[]);
+  `),
+  );
+  fs.writeFileSync(
+    path.join(artifacts, "generated-live.json"),
+    JSON.stringify(result, null, 2),
+  );
+  console.log("Live generated metadata:", artifacts, JSON.stringify(result));
+  for (const key of [
+    "source",
+    "selection",
+    "history",
+    "readyMatches",
+    "storageUnchanged",
+  ])
+    assert.equal(result[key], true, key);
+  assert.deepEqual(result.errors, []);
 };

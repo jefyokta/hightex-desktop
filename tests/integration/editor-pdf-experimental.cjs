@@ -44,19 +44,35 @@ exports.prepare = ({ root, artifacts }) => {
   let base,
     dialogMode = "save",
     count = 0,
-    timeout = Number(process.env.HIGHTEX_NATIVE_PRINT_TIMEOUT_MS ??
-      (process.env.HIGHTEX_CORE_MVP_PRINT || process.env.HIGHTEX_EDITOR_PDF_ARCHIVES ? 120000 : 30000));
-  assert.ok(Number.isFinite(timeout)&&timeout>0&&timeout<=300000,'Invalid bounded native print deadline');
+    timeout = Number(
+      process.env.HIGHTEX_NATIVE_PRINT_TIMEOUT_MS ??
+        (process.env.HIGHTEX_CORE_MVP_PRINT ||
+        process.env.HIGHTEX_EDITOR_PDF_ARCHIVES
+          ? 120000
+          : 30000),
+    );
+  assert.ok(
+    Number.isFinite(timeout) && timeout > 0 && timeout <= 300000,
+    "Invalid bounded native print deadline",
+  );
   const outputs = [],
     metrics = [];
-  const timings = { nativePrintMs: [], hostReadyMs: [], assemblyMs: [], exportMs: [] };
+  const timings = {
+    nativePrintMs: [],
+    hostReadyMs: [],
+    assemblyMs: [],
+    exportMs: [],
+  };
   const timed = async (values, work) => {
     const start = performance.now();
-    try { return await work(); }
-    finally { values.push(performance.now() - start); }
+    try {
+      return await work();
+    } finally {
+      values.push(performance.now() - start);
+    }
   };
   let proof, inspectPrint, nativeOverride;
-  const recordedSnapshots=new Set();
+  const recordedSnapshots = new Set();
   const load = (file, modules) => {
     const module = { exports: {} };
     new Function(
@@ -70,45 +86,50 @@ exports.prepare = ({ root, artifacts }) => {
   };
   const contract = load("shared/editor-pdf-contract.ts", {});
   const dependencies = {
-      electron: {
-        ...electron,
-        dialog: {
-          showSaveDialog: async () => {
-            if (dialogMode === "cancel") return { canceled: true };
-            const filePath = path.join(
-              artifacts,
-              "editor-pdf-" + ++count + ".pdf",
-            );
-            outputs.push(filePath);
-            return { canceled: false, filePath };
-          },
+    electron: {
+      ...electron,
+      dialog: {
+        showSaveDialog: async () => {
+          if (dialogMode === "cancel") return { canceled: true };
+          const filePath = path.join(
+            artifacts,
+            "editor-pdf-" + ++count + ".pdf",
+          );
+          outputs.push(filePath);
+          return { canceled: false, filePath };
         },
       },
-      "../main/application": {
-        Application: {
-          instance: {
-            preloadEntry: printPreload,
-            resolveRendererUrl: (route) => new URL(route, base).href,
-          },
+    },
+    "../main/application": {
+      Application: {
+        instance: {
+          preloadEntry: printPreload,
+          resolveRendererUrl: (route) => new URL(route, base).href,
         },
       },
-      "./config-service": {
-        ConfigService: {
-          get: () => ({
-            export: { saveFolder: artifacts, exportTimeout: timeout },
-          }),
-        },
+    },
+    "./config-service": {
+      ConfigService: {
+        get: () => ({
+          export: { saveFolder: artifacts, exportTimeout: timeout },
+        }),
       },
-      "../../shared/editor-pdf-contract": contract,
-    };
+    },
+    "../../shared/editor-pdf-contract": contract,
+  };
   const host = load("electron/windows/editor-pdf-host.ts", {
-    ...dependencies, "../service/config-service": dependencies["./config-service"],
+    ...dependencies,
+    "../service/config-service": dependencies["./config-service"],
   });
   const assembly = load("electron/pdf/page-assembly.ts", {});
-  const { EditorPDFExperimentalService, projectedBatches } = load("electron/service/editor-pdf-experimental-service.ts", {
-    ...dependencies, "../windows/editor-pdf-host": host,
-    "../pdf/page-assembly": assembly,
-  });
+  const { EditorPDFExperimentalService, projectedBatches } = load(
+    "electron/service/editor-pdf-experimental-service.ts",
+    {
+      ...dependencies,
+      "../windows/editor-pdf-host": host,
+      "../pdf/page-assembly": assembly,
+    },
+  );
   if (process.env.HIGHTEX_PDF_TIMING) {
     for (const [prototype, method, values] of [
       [host.EditorPDFHost.prototype, "open", timings.hostReadyMs],
@@ -116,19 +137,33 @@ exports.prepare = ({ root, artifacts }) => {
       [EditorPDFExperimentalService.prototype, "export", timings.exportMs],
     ]) {
       const original = prototype[method];
-      prototype[method] = async function(...args) {
-        try { return await timed(values, () => original.apply(this, args)); }
-        finally { fs.writeFileSync(path.join(artifacts, "pdf-timing.json"), JSON.stringify(timings, null, 2)); }
+      prototype[method] = async function (...args) {
+        try {
+          return await timed(values, () => original.apply(this, args));
+        } finally {
+          fs.writeFileSync(
+            path.join(artifacts, "pdf-timing.json"),
+            JSON.stringify(timings, null, 2),
+          );
+        }
       };
     }
   }
   const legacyProfile = process.env.HIGHTEX_COMPARE_LEGACY
-    ? require('./legacy-export-profile.cjs').prepare({root,artifacts,load,dependencies})
+    ? require("./legacy-export-profile.cjs").prepare({
+        root,
+        artifacts,
+        load,
+        dependencies,
+      })
     : undefined;
   const handled = load("electron/exception/interface/handled.ts", {});
   const reporting = load("electron/exception/should-report.ts", {
     "./interface/handled": handled,
-    "@main/service/logger-service": load("electron/service/logger-service.ts", {}),
+    "@main/service/logger-service": load(
+      "electron/service/logger-service.ts",
+      {},
+    ),
   });
   const { EditorPDFExperimentalHandlers } = load(
     "electron/handlers/editor-pdf-experimental-handlers.ts",
@@ -142,8 +177,11 @@ exports.prepare = ({ root, artifacts }) => {
       "../service/editor-pdf-experimental-service": {
         EditorPDFExperimentalService: process.env.HIGHTEX_PDF_BATCH
           ? class extends EditorPDFExperimentalService {
-              constructor() { super(Number(process.env.HIGHTEX_PDF_BATCH)); }
-            } : EditorPDFExperimentalService,
+              constructor() {
+                super(Number(process.env.HIGHTEX_PDF_BATCH));
+              }
+            }
+          : EditorPDFExperimentalService,
       },
       "../exception/interface/handled": handled,
       "../exception/should-report": reporting,
@@ -153,30 +191,51 @@ exports.prepare = ({ root, artifacts }) => {
   electron.ipcMain.handle("config:get", () => ({ language: "en" }));
   electron.ipcMain.handle("editor:source-file", () => undefined);
   const created = (_event, win) => {
-    if(process.env.HIGHTEX_INPUT_CDP||process.env.HIGHTEX_COMPOSITE_APP)win.setFocusable(false);
-    win.webContents.on('console-message', event => {
-      if (event.level === 'error') console.error('PDF host:', event.message);
+    if (process.env.HIGHTEX_INPUT_CDP || process.env.HIGHTEX_COMPOSITE_APP)
+      win.setFocusable(false);
+    win.webContents.on("console-message", (event) => {
+      if (event.level === "error") console.error("PDF host:", event.message);
     });
     const print = win.webContents.printToPDF.bind(win.webContents);
-    const invoke = options => nativeOverride ? nativeOverride(win,options) : print(options);
-    const native = options => process.env.HIGHTEX_PDF_TIMING
-      ? timed(timings.nativePrintMs, () => invoke(options)) : invoke(options);
+    const invoke = (options) =>
+      nativeOverride ? nativeOverride(win, options) : print(options);
+    const native = (options) =>
+      process.env.HIGHTEX_PDF_TIMING
+        ? timed(timings.nativePrintMs, () => invoke(options))
+        : invoke(options);
     win.webContents.printToPDF = async (options) => {
       const url = new URL(win.webContents.getURL());
       if (url.pathname === "/experimental/editor-pdf/print") {
-        if(process.env.HIGHTEX_CORE_MVP_PRINT || process.env.HIGHTEX_EDITOR_PDF_ARCHIVES){
-          const bytes=await native(options);
-          const progressFile=path.join(artifacts,'core-native-progress.json');
-          const previous=fs.existsSync(progressFile)?JSON.parse(fs.readFileSync(progressFile,'utf8')):{pages:0,started:Date.now()};
-          previous.pages++;previous.elapsedMs=Date.now()-previous.started;
-          fs.writeFileSync(progressFile,JSON.stringify(previous));
+        if (
+          process.env.HIGHTEX_CORE_MVP_PRINT ||
+          process.env.HIGHTEX_EDITOR_PDF_ARCHIVES
+        ) {
+          const bytes = await native(options);
+          const progressFile = path.join(
+            artifacts,
+            "core-native-progress.json",
+          );
+          const previous = fs.existsSync(progressFile)
+            ? JSON.parse(fs.readFileSync(progressFile, "utf8"))
+            : { pages: 0, started: Date.now() };
+          previous.pages++;
+          previous.elapsedMs = Date.now() - previous.started;
+          fs.writeFileSync(progressFile, JSON.stringify(previous));
           return bytes;
         }
-        if(process.env.HIGHTEX_COMPOSITE_APP){
-          const snapshot=await win.webContents.executeJavaScript(`window.editorPDFExperimental.init(${JSON.stringify(url.searchParams.get('request'))})`);
-          if(!recordedSnapshots.has(snapshot.fingerprint)){
+        if (process.env.HIGHTEX_COMPOSITE_APP) {
+          const snapshot = await win.webContents.executeJavaScript(
+            `window.editorPDFExperimental.init(${JSON.stringify(url.searchParams.get("request"))})`,
+          );
+          if (!recordedSnapshots.has(snapshot.fingerprint)) {
             recordedSnapshots.add(snapshot.fingerprint);
-            fs.writeFileSync(path.join(artifacts,'application-snapshot-'+recordedSnapshots.size+'.json'),JSON.stringify(snapshot));
+            fs.writeFileSync(
+              path.join(
+                artifacts,
+                "application-snapshot-" + recordedSnapshots.size + ".json",
+              ),
+              JSON.stringify(snapshot),
+            );
           }
         }
         const metric = await win.webContents.executeJavaScript(
@@ -217,54 +276,103 @@ exports.prepare = ({ root, artifacts }) => {
     },
     outputs,
     metrics,
-    overrideNativePrint(callback) { nativeOverride = callback; },
-    legacyProfile: (url, input) => legacyProfile.generate(url,input),
+    overrideNativePrint(callback) {
+      nativeOverride = callback;
+    },
+    legacyProfile: (url, input) => legacyProfile.generate(url, input),
     async generateNamedBatches(snapshot) {
-      const instance = new host.EditorPDFHost(snapshot), signal = new AbortController().signal;
+      const instance = new host.EditorPDFHost(snapshot),
+        signal = new AbortController().signal;
       const batches = Array.from(projectedBatches(snapshot));
-      const started = performance.now(), report = {calls:1,batches:batches.length};
-      const save = () => fs.writeFileSync(path.join(artifacts,'named-batch-profile.json'),JSON.stringify(report,null,2));
+      const started = performance.now(),
+        report = { calls: 1, batches: batches.length };
+      const save = () =>
+        fs.writeFileSync(
+          path.join(artifacts, "named-batch-profile.json"),
+          JSON.stringify(report, null, 2),
+        );
       try {
         await instance.open(signal);
-        report.hostMs = performance.now()-started;
+        report.hostMs = performance.now() - started;
         const projectionStarted = performance.now();
-        report.presentation = await instance.run(()=>instance.window.webContents.executeJavaScript(`(async()=>{
+        report.presentation = await instance.run(
+          () =>
+            instance.window.webContents.executeJavaScript(`(async()=>{
           const {namedBatchPrint}=await import('/tests/helpers/named-batch-print.ts');
           return namedBatchPrint(document.querySelector('.editor-pdf-projection'),${JSON.stringify(snapshot.fingerprint)},${JSON.stringify(batches)});
-        })()`),'preparing named native pages');
-        report.projectionMs = performance.now()-projectionStarted;
-        if(process.env.HIGHTEX_PDF_OMIT_LEADER_GRADIENT){
-          await instance.window.webContents.executeJavaScript(`(()=>{const style=document.createElement('style');style.textContent='.document-template-content .toc-dots{background-image:none!important}';document.head.append(style)})()`);
-          report.invalidDiagnosticOutput = 'Leader gradients omitted solely for cost attribution; not acceptable document output';
+        })()`),
+          "preparing named native pages",
+        );
+        report.projectionMs = performance.now() - projectionStarted;
+        if (process.env.HIGHTEX_PDF_OMIT_LEADER_GRADIENT) {
+          await instance.window.webContents.executeJavaScript(
+            `(()=>{const style=document.createElement('style');style.textContent='.document-template-content .toc-dots{background-image:none!important}';document.head.append(style)})()`,
+          );
+          report.invalidDiagnosticOutput =
+            "Leader gradients omitted solely for cost attribution; not acceptable document output";
         }
         save();
         const printStarted = performance.now();
-        const print = ()=>instance.window.webContents.printToPDF({printBackground:true,preferCSSPageSize:true,displayHeaderFooter:false,margins:{top:0,bottom:0,left:0,right:0}});
-        const native = await instance.run(()=>process.env.HIGHTEX_PDF_NATIVE_TRACE
-          ? require('./native-print-trace.cjs').traceNativePrint(instance.window,artifacts,print)
-          : process.env.HIGHTEX_PDF_PROCESS_PROFILE
-          ? require('./native-print-trace.cjs').profileNativeProcesses(artifacts,print)
-          : print(),'printing named native pages');
-        report.printMs = performance.now()-printStarted;
-        fs.writeFileSync(path.join(artifacts,'named-batch-native.pdf'),native);
+        const print = () =>
+          instance.window.webContents.printToPDF({
+            printBackground: true,
+            preferCSSPageSize: true,
+            displayHeaderFooter: false,
+            margins: { top: 0, bottom: 0, left: 0, right: 0 },
+          });
+        const native = await instance.run(
+          () =>
+            process.env.HIGHTEX_PDF_NATIVE_TRACE
+              ? require("./native-print-trace.cjs").traceNativePrint(
+                  instance.window,
+                  artifacts,
+                  print,
+                )
+              : process.env.HIGHTEX_PDF_PROCESS_PROFILE
+                ? require("./native-print-trace.cjs").profileNativeProcesses(
+                    artifacts,
+                    print,
+                  )
+                : print(),
+          "printing named native pages",
+        );
+        report.printMs = performance.now() - printStarted;
+        fs.writeFileSync(
+          path.join(artifacts, "named-batch-native.pdf"),
+          native,
+        );
         const input = await PDFDocument.load(native);
         report.nativePages = input.getPageCount();
-        report.nativeSizes = input.getPages().map(page=>page.getSize());
+        report.nativeSizes = input.getPages().map((page) => page.getSize());
         save();
-        const assemblyStarted = performance.now(), pages = await assembly.PDFPageAssembly.create(signal);
+        const assemblyStarted = performance.now(),
+          pages = await assembly.PDFPageAssembly.create(signal);
         let bytes;
         try {
-          await pages.appendDocument(native,batches.map(batch=>({count:batch.count,...batch.geometry})));
-          const pdf = await pages.finish(snapshot.projection.targets,snapshot.projection.links);
+          await pages.appendDocument(
+            native,
+            batches.map((batch) => ({ count: batch.count, ...batch.geometry })),
+          );
+          const pdf = await pages.finish(
+            snapshot.projection.targets,
+            snapshot.projection.links,
+          );
           bytes = await pdf.save();
-        } finally {pages.dispose();}
-        report.assemblyMs = performance.now()-assemblyStarted;
-        report.ms = performance.now()-started;
+        } finally {
+          pages.dispose();
+        }
+        report.assemblyMs = performance.now() - assemblyStarted;
+        report.ms = performance.now() - started;
         report.outputBytes = bytes.length;
         save();
-        return {bytes,...report};
-      } catch(error) {report.failure=error.stack??String(error);save();throw error;}
-      finally {instance.destroy();}
+        return { bytes, ...report };
+      } catch (error) {
+        report.failure = error.stack ?? String(error);
+        save();
+        throw error;
+      } finally {
+        instance.destroy();
+      }
     },
     async generateSinglePass(snapshot) {
       const instance = new host.EditorPDFHost(snapshot);
@@ -272,34 +380,75 @@ exports.prepare = ({ root, artifacts }) => {
       const started = performance.now();
       try {
         await instance.open(signal);
-        const plan = await instance.window.webContents.executeJavaScript(`(async()=>{
+        const plan = await instance.window.webContents
+          .executeJavaScript(`(async()=>{
           const {singlePassPrint}=await import('/tests/helpers/single-pass-print.ts');
-          return singlePassPrint(document.querySelector('.editor-pdf-projection'),await window.editorPDFExperimental.init(${JSON.stringify(new URL(instance.window.webContents.getURL()).searchParams.get('request'))}));
+          return singlePassPrint(document.querySelector('.editor-pdf-projection'),await window.editorPDFExperimental.init(${JSON.stringify(new URL(instance.window.webContents.getURL()).searchParams.get("request"))}));
         })()`);
-        const native = await instance.window.webContents.printToPDF({printBackground:true,preferCSSPageSize:true,displayHeaderFooter:false,margins:{top:0,bottom:0,left:0,right:0}});
-        const input = await PDFDocument.load(native), output = await PDFDocument.create();
-        fs.writeFileSync(path.join(artifacts,'single-native.pdf'),native);
-        if(input.getPageCount()!==snapshot.pages)throw Error('Single-pass native page count: expected '+snapshot.pages+', got '+input.getPageCount());
-        for (const [index,view] of snapshot.projection.views.entries()) {
+        const native = await instance.window.webContents.printToPDF({
+          printBackground: true,
+          preferCSSPageSize: true,
+          displayHeaderFooter: false,
+          margins: { top: 0, bottom: 0, left: 0, right: 0 },
+        });
+        const input = await PDFDocument.load(native),
+          output = await PDFDocument.create();
+        fs.writeFileSync(path.join(artifacts, "single-native.pdf"), native);
+        if (input.getPageCount() !== snapshot.pages)
+          throw Error(
+            "Single-pass native page count: expected " +
+              snapshot.pages +
+              ", got " +
+              input.getPageCount(),
+          );
+        for (const [index, view] of snapshot.projection.views.entries()) {
           const geometry = snapshot.projection.contexts[view.context];
           const page = input.getPage(index);
-          const [embedded] = await output.embedPages([page],[{left:0,right:geometry.width*.75,top:page.getHeight(),bottom:page.getHeight()-geometry.height*.75}]);
-          output.addPage([geometry.width*.75,geometry.height*.75]).drawPage(embedded);
+          const [embedded] = await output.embedPages(
+            [page],
+            [
+              {
+                left: 0,
+                right: geometry.width * 0.75,
+                top: page.getHeight(),
+                bottom: page.getHeight() - geometry.height * 0.75,
+              },
+            ],
+          );
+          output
+            .addPage([geometry.width * 0.75, geometry.height * 0.75])
+            .drawPage(embedded);
         }
-        return {bytes:await output.save(),nativePages:input.getPageCount(),calls:1,ms:performance.now()-started,plan};
-      } finally { instance.destroy(); }
+        return {
+          bytes: await output.save(),
+          nativePages: input.getPageCount(),
+          calls: 1,
+          ms: performance.now() - started,
+          plan,
+        };
+      } finally {
+        instance.destroy();
+      }
     },
     async generate(snapshot, batch) {
       const before = timings.nativePrintMs.length;
       const started = performance.now();
-      const bytes = await new EditorPDFExperimentalService(batch).generate(snapshot, new AbortController().signal);
-      return { bytes, ms: performance.now() - started, calls: timings.nativePrintMs.length - before };
+      const bytes = await new EditorPDFExperimentalService(batch).generate(
+        snapshot,
+        new AbortController().signal,
+      );
+      return {
+        bytes,
+        ms: performance.now() - started,
+        calls: timings.nativePrintMs.length - before,
+      };
     },
     inspectPrint(callback) {
       inspectPrint = callback;
     },
     async serve(req, res, vite) {
-      if (legacyProfile && await legacyProfile.serve(req,res,vite)) return true;
+      if (legacyProfile && (await legacyProfile.serve(req, res, vite)))
+        return true;
       if (
         new URL(req.url, "http://fixture").pathname !==
         "/experimental/editor-pdf/print"

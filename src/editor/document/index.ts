@@ -197,22 +197,42 @@ export class Document {
   }
 
   /** Refresh metadata and scheme without replacing live chapters or editing state. */
-  async refreshMetadata(data: HighTexDocument, category: Category, current: () => boolean) {
+  async refreshMetadata(
+    data: HighTexDocument,
+    category: Category,
+    current: () => boolean,
+  ) {
     const snapshot = Document.fromSnapshot(data, category, this.version);
-    const existing = new Map(this.chapters.map(chapter => [chapter.getId(), chapter]));
-    if (Document.current?.document === this) existing.set(Document.current.getId(), Document.current);
-    const chapters = snapshot.chapters.map(chapter => existing.get(chapter.getId()) ?? new Chapter({
-      chapter: chapter.getChapter(), documentId: this.id, document: this,
-      version: this.version, isolated: true, frozen: chapter.frozen,
-    }).setTitle(chapter.title));
-    const added = chapters.filter(chapter => !existing.has(chapter.getId()));
-    await Promise.all(added.filter(chapter => !chapter.frozen).map(chapter => chapter.graph.warm()));
+    const existing = new Map(
+      this.chapters.map((chapter) => [chapter.getId(), chapter]),
+    );
+    if (Document.current?.document === this)
+      existing.set(Document.current.getId(), Document.current);
+    const chapters = snapshot.chapters.map(
+      (chapter) =>
+        existing.get(chapter.getId()) ??
+        new Chapter({
+          chapter: chapter.getChapter(),
+          documentId: this.id,
+          document: this,
+          version: this.version,
+          isolated: true,
+          frozen: chapter.frozen,
+        }).setTitle(chapter.title),
+    );
+    const added = chapters.filter((chapter) => !existing.has(chapter.getId()));
+    await Promise.all(
+      added
+        .filter((chapter) => !chapter.frozen)
+        .map((chapter) => chapter.graph.warm()),
+    );
     if (!current()) return false;
-    await this.identities.include(added.map(chapter => chapter.getId()));
+    await this.identities.include(added.map((chapter) => chapter.getId()));
     if (!current()) return false;
     this.doc = snapshot.doc;
     // Keep category identity stable when only title/configuration changed.
-    if (JSON.stringify(this.category) !== JSON.stringify(category)) this.category = snapshot.category;
+    if (JSON.stringify(this.category) !== JSON.stringify(category))
+      this.category = snapshot.category;
     this.scheme = this.category!.chapters;
     this.chapters = chapters.map((chapter, index) =>
       chapter.setTitle(snapshot.chapters[index].title),

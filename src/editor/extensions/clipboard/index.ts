@@ -4,5 +4,7 @@ import { CutClipboard } from "./cut-clipboard";
 export const ChapterClipboard = Extension.create({
   name: "chapterClipboard",
   priority: 1000,
-  addProseMirrorPlugins() { return [new CutClipboard().plugin]; },
+  addProseMirrorPlugins() {
+    return [new CutClipboard().plugin];
+  },
 });

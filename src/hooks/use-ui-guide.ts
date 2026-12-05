@@ -134,7 +134,11 @@ export function useUIGuide(
     setSession(null);
     try {
       if (acknowledgments.length)
-        setStatus(await useIPC("hightex").hightex.onboarding.acknowledge(acknowledgments));
+        setStatus(
+          await useIPC("hightex").hightex.onboarding.acknowledge(
+            acknowledgments,
+          ),
+        );
     } catch {
       toast.error(t("guide.save_failed"));
     } finally {

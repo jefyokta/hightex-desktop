@@ -17,7 +17,10 @@ import { EditorPDFStateError } from "@/exception/editor-pdf-state-error";
 import type { DocumentExportInput } from "../document-render";
 
 /** Flush and validate the edited revision; compile every section from the stored snapshot. */
-export async function prepareEditorExport(editor: Editor, signal: AbortSignal): Promise<
+export async function prepareEditorExport(
+  editor: Editor,
+  signal: AbortSignal,
+): Promise<
   DocumentExportInput & { active: NonNullable<DocumentExportInput["active"]> }
 > {
   const { chapter, source, plan, options } = await waitForEditorExport(
@@ -31,8 +34,14 @@ export async function prepareEditorExport(editor: Editor, signal: AbortSignal): 
   const version = chapter.getVersion() ?? undefined;
   const images = new PageImageSnapshot(editor.view);
   const visibleText = chapterRenderedText(editor.view, 0, source.content.size);
-  const { data, model, sourceHash } = await readExportDocument(chapter.getDocumentId(), signal, version);
-  const frozenCategory = structuredClone(await Document.resolveCategory(data.category));
+  const { data, model, sourceHash } = await readExportDocument(
+    chapter.getDocumentId(),
+    signal,
+    version,
+  );
+  const frozenCategory = structuredClone(
+    await Document.resolveCategory(data.category),
+  );
   signal.throwIfAborted();
   const next = !editor.isDestroyed && paginationKey.getState(editor.state);
   if (
@@ -49,15 +58,9 @@ export async function prepareEditorExport(editor: Editor, signal: AbortSignal): 
   )
     throw new EditorPDFStateError(t("editor.pagination.pdf_source_changed"));
   if (document.fonts.status !== "loaded")
-    throw new EditorPDFStateError(
-      t("editor.pagination.pdf_resources_loading"),
-    );
-  if (
-    chapterRenderedText(editor.view, 0, source.content.size) !== visibleText
-  )
-    throw new EditorPDFStateError(
-      t("editor.pagination.pdf_citations_changed"),
-    );
+    throw new EditorPDFStateError(t("editor.pagination.pdf_resources_loading"));
+  if (chapterRenderedText(editor.view, 0, source.content.size) !== visibleText)
+    throw new EditorPDFStateError(t("editor.pagination.pdf_citations_changed"));
   const issue = images.issue;
   if (issue)
     throw new EditorPDFStateError(
@@ -68,11 +71,7 @@ export async function prepareEditorExport(editor: Editor, signal: AbortSignal): 
         { image: issue.image },
       ),
     );
-  const documentContext = Document.fromSnapshot(
-    data,
-    frozenCategory,
-    version,
-  );
+  const documentContext = Document.fromSnapshot(data, frozenCategory, version);
   const key = chapter.getId().slice(chapter.getDocumentId().length + 1);
   const stored = model.chapters.find((item) => item.id === key);
   const content = chapter.sourceContent(stored?.content);

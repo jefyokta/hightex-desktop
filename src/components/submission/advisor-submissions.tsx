@@ -29,8 +29,8 @@ export const AdvisorSubmissions = ({ revision = 0 }: { revision?: number }) => {
     setError(undefined);
     setLoading(true);
     setOpening(false);
-    void useIPC("hightex").hightex.submission.advisor
-      .directory()
+    void useIPC("hightex")
+      .hightex.submission.advisor.directory()
       .then((response) => {
         if (generation !== request.current) return;
         if (response.ok) setDirectory(response.data);
@@ -59,7 +59,9 @@ export const AdvisorSubmissions = ({ revision = 0 }: { revision?: number }) => {
     setHistory(undefined);
     setDocumentId(target);
     try {
-      const response = await useIPC("hightex").hightex.submission.advisor.history({
+      const response = await useIPC(
+        "hightex",
+      ).hightex.submission.advisor.history({
         sessionId: directory.session.sessionId,
         studentId,
         documentId: target.trim(),
@@ -109,7 +111,12 @@ export const AdvisorSubmissions = ({ revision = 0 }: { revision?: number }) => {
         {loading ? (
           <div className="h-24 animate-pulse rounded-xl bg-muted" />
         ) : (
-          directory && <SubmissionHistoryList items={advisorSubmissionWork(directory)} readyRevisionSubmissionIds={directory.readyRevisionSubmissionIds} />
+          directory && (
+            <SubmissionHistoryList
+              items={advisorSubmissionWork(directory)}
+              readyRevisionSubmissionIds={directory.readyRevisionSubmissionIds}
+            />
+          )
         )}
       </div>
       <div className="rounded-2xl bg-neutral-50 p-5 dark:bg-neutral-900 space-y-4">

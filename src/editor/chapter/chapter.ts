@@ -254,9 +254,13 @@ export class Chapter {
     const chapterName = this.getChapter();
     if (this.hasDecorator.includes(chapterName)) {
       if (chapterName == "abstract") {
-        return createElement(AbstractDecoratorID, { documentId: this.getDocumentId() });
+        return createElement(AbstractDecoratorID, {
+          documentId: this.getDocumentId(),
+        });
       }
-      return createElement(AbstractDecoratorEN, { documentId: this.getDocumentId() });
+      return createElement(AbstractDecoratorEN, {
+        documentId: this.getDocumentId(),
+      });
     }
 
     return null;

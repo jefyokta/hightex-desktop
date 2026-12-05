@@ -2,7 +2,13 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { useSettingsMaintenance } from "@/hooks/use-settings-maintenance";
 import { t } from "@/utils/lang";
 
@@ -27,9 +33,11 @@ export function DataSettings() {
         <DangerAction
           label={t("settings.data.unused_citations.label")}
           description={t("settings.data.unused_citations.description")}
-          action={t(maintenance.cleaningCitations
-            ? "settings.data.unused_citations.checking"
-            : "settings.data.unused_citations.action")}
+          action={t(
+            maintenance.cleaningCitations
+              ? "settings.data.unused_citations.checking"
+              : "settings.data.unused_citations.action",
+          )}
           busy={maintenance.cleaningCitations}
           disabled={maintenance.busy}
           onClick={() => void maintenance.deleteUnusedCitations()}

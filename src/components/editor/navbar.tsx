@@ -318,7 +318,9 @@ export const NavBar: React.FC = () => {
                     window.dispatchEvent(new Event("hightex:editor-guide"))
                   }
                 />
-                {chapter && <DocumentSaveActions editor={editor} chapter={chapter} />}
+                {chapter && (
+                  <DocumentSaveActions editor={editor} chapter={chapter} />
+                )}
 
                 <Button
                   tour="editor-settings-trigger"
@@ -348,16 +350,18 @@ export const NavBar: React.FC = () => {
 
 function DocumentPDFToolbarButton() {
   const request = useDocumentPDFRequest();
-  return <Button
-    ref={request?.exportButton}
-    tour="editor-pdf"
-    data-editor-pdf-export
-    title={t("common.export")}
-    icon={DownloadCloudIcon}
-    disabled={!request?.available || request.busy}
-    spinnable={false}
-    onClick={() => void request?.prepare("export")}
-  />;
+  return (
+    <Button
+      ref={request?.exportButton}
+      tour="editor-pdf"
+      data-editor-pdf-export
+      title={t("common.export")}
+      icon={DownloadCloudIcon}
+      disabled={!request?.available || request.busy}
+      spinnable={false}
+      onClick={() => void request?.prepare("export")}
+    />
+  );
 }
 
 const ButtonGroup: React.FC<PropsWithChildren & { className?: string }> = ({

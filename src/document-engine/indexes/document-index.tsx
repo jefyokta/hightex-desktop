@@ -5,20 +5,31 @@ import type { SectionOutline, TemplateSection } from "@/types/document-engine";
 function IndexRow({ entry, label }: { entry: SectionOutline; label: string }) {
   const heading = entry.kind === "heading";
   const level = heading ? entry.level : 2;
-  const row = <a
-    href={`#${entry.id}`}
-    data-heading-id={heading ? entry.id : undefined}
-    data-caption-id={heading ? undefined : entry.id}
-    data-section-group={entry.group}
-    className={["toc-row", level === 2 ? "sub" : level === 3 ? "subsub" : "", entry.number ? "" : "unnumbered"].join(" ").trim()}
-  >
-    {entry.number && <div className="toc-number">{entry.number}</div>}
-    <div className="toc-inner">
-      <span className="toc-text" dangerouslySetInnerHTML={{ __html: entry.titleHTML }} />
-      <span className="toc-dots" />
-    </div>
-    <span className="toc-page">{label}</span>
-  </a>;
+  const row = (
+    <a
+      href={`#${entry.id}`}
+      data-heading-id={heading ? entry.id : undefined}
+      data-caption-id={heading ? undefined : entry.id}
+      data-section-group={entry.group}
+      className={[
+        "toc-row",
+        level === 2 ? "sub" : level === 3 ? "subsub" : "",
+        entry.number ? "" : "unnumbered",
+      ]
+        .join(" ")
+        .trim()}
+    >
+      {entry.number && <div className="toc-number">{entry.number}</div>}
+      <div className="toc-inner">
+        <span
+          className="toc-text"
+          dangerouslySetInnerHTML={{ __html: entry.titleHTML }}
+        />
+        <span className="toc-dots" />
+      </div>
+      <span className="toc-page">{label}</span>
+    </a>
+  );
   return heading ? <div>{row}</div> : row;
 }
 
@@ -42,9 +53,19 @@ export class DocumentIndex {
           ? entry.kind === "imageFigure"
           : entry.kind === "figureTable",
     );
-    return renderToStaticMarkup(<>
-      <h1 id={section.id} className="chapter">{section.title}</h1>
-      {entries.map(entry => <IndexRow key={entry.id} entry={entry} label={labels.get(entry.id) ?? ""} />)}
-    </>);
+    return renderToStaticMarkup(
+      <>
+        <h1 id={section.id} className="chapter">
+          {section.title}
+        </h1>
+        {entries.map((entry) => (
+          <IndexRow
+            key={entry.id}
+            entry={entry}
+            label={labels.get(entry.id) ?? ""}
+          />
+        ))}
+      </>,
+    );
   }
 }

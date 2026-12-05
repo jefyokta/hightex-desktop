@@ -201,7 +201,11 @@ exports.runRendering = async ({ execute, until }) => {
   `);
   assert.deepEqual(anchors.ids, ["rendered-image", "rendered-image-second"]);
   assert.ok(anchors.pages >= 1);
-  assert.deepEqual(anchors.duplicates, { count: 2, first: "First target", secondRetained: true });
+  assert.deepEqual(anchors.duplicates, {
+    count: 2,
+    first: "First target",
+    secondRetained: true,
+  });
   assert.equal(anchors.sourceUnchanged, true);
   assert.equal(anchors.storageUnchanged, true);
   for (const [index, issue] of [
@@ -216,7 +220,8 @@ exports.runRendering = async ({ execute, until }) => {
     assert.equal(anchors.inputRecoveries[index].placeholder, true);
   }
   assert.deepEqual(anchors.preparationRecovery, {
-    issues: [{ kind: "citation", key: "missing-native-record" }], fallback: true,
+    issues: [{ kind: "citation", key: "missing-native-record" }],
+    fallback: true,
   });
   console.log(
     "PASS: repeated legacy figureId preserves distinct source anchors through pagination; duplicate source IDs retain all content and keep their first reference owner; live editor and IDB remain unchanged.",

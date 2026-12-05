@@ -8,13 +8,8 @@ export function sectionResultDecorations(
   captured: ModelNode,
   result: Readonly<SectionLayoutResult>,
 ) {
-  if (
-    !current.eq(captured) ||
-    current.content.size !== result.sourceSize
-  )
-    throw Error(
-      "Cannot apply section layout to a different source revision",
-    );
+  if (!current.eq(captured) || current.content.size !== result.sourceSize)
+    throw Error("Cannot apply section layout to a different source revision");
   const nodeRange = (from: number, to: number, row = false) => {
     const node = current.nodeAt(from);
     if (

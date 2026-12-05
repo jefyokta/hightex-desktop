@@ -117,7 +117,12 @@ export const Sidebar = ({ recent = [], onNavigate, onGuide }: Props) => {
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-1 pb-6">
         <nav aria-label={t("workspace.primary")} className="space-y-1">
           <p className="workspace-eyebrow px-3 pb-2">{t("workspace.title")}</p>
-          {advisor && item("/dashboard/submissions", <UsersRound size={17} />, t("mentoring.title"))}
+          {advisor &&
+            item(
+              "/dashboard/submissions",
+              <UsersRound size={17} />,
+              t("mentoring.title"),
+            )}
           {item(
             "/dashboard/projects/local",
             <Folder size={17} />,
@@ -149,11 +154,12 @@ export const Sidebar = ({ recent = [], onNavigate, onGuide }: Props) => {
                     <Folder size={15} />,
                     t("workspace.cloud_documents"),
                   )}
-                  {!advisor && item(
-                    "/dashboard/submissions",
-                    <FileText size={15} />,
-                    t("workspace.submissions"),
-                  )}
+                  {!advisor &&
+                    item(
+                      "/dashboard/submissions",
+                      <FileText size={15} />,
+                      t("workspace.submissions"),
+                    )}
                 </div>
               </CollapsibleContent>
             </Collapsible>

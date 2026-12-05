@@ -34,31 +34,45 @@ export class DocumentImageObserver {
         if (initialized) this.onError(error);
         else reject(error);
       };
-      this.cancelReady = () => reject(new DOMException("Comparison cancelled", "AbortError"));
+      this.cancelReady = () =>
+        reject(new DOMException("Comparison cancelled", "AbortError"));
       this.subscription = liveQuery(() =>
-        this.images.filter(image =>
-          this.documentIds.includes(image.documentId ?? "") || referenced.has(image.id),
-        ).toArray(),
+        this.images
+          .filter(
+            (image) =>
+              this.documentIds.includes(image.documentId ?? "") ||
+              referenced.has(image.id),
+          )
+          .toArray(),
       ).subscribe({
-        next: images => {
+        next: (images) => {
           // Hash outside IDB, retaining delivery order for replacements during a read.
-          sequence = sequence.then(async () => {
-            if (generation !== this.generation) return;
-            const identities = this.compareContent
-              ? await Promise.all(images.map(async image => ({
-                  id: image.id,
-                  type: image.blob.type,
-                  hash: await sha256Bytes(new Uint8Array(await image.blob.arrayBuffer())),
-                })))
-              : [];
-            if (generation !== this.generation) return;
-            const next = JSON.stringify(identities);
-            if (this.baseline !== undefined &&
-                (!this.compareContent || next !== this.baseline)) this.onChange();
-            this.baseline = next;
-            initialized = true;
-            resolve();
-          }).catch(failed);
+          sequence = sequence
+            .then(async () => {
+              if (generation !== this.generation) return;
+              const identities = this.compareContent
+                ? await Promise.all(
+                    images.map(async (image) => ({
+                      id: image.id,
+                      type: image.blob.type,
+                      hash: await sha256Bytes(
+                        new Uint8Array(await image.blob.arrayBuffer()),
+                      ),
+                    })),
+                  )
+                : [];
+              if (generation !== this.generation) return;
+              const next = JSON.stringify(identities);
+              if (
+                this.baseline !== undefined &&
+                (!this.compareContent || next !== this.baseline)
+              )
+                this.onChange();
+              this.baseline = next;
+              initialized = true;
+              resolve();
+            })
+            .catch(failed);
         },
         error: failed,
       });

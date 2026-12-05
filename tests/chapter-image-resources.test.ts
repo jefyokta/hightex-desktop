@@ -9,7 +9,8 @@ test("views share a snapshot image URL until its owner is disposed", async () =>
   const second = owner.url("photo")!;
   expect(first).toBe(second);
   expect(await (await fetch(second)).text()).toBe("immutable image fixture");
-  owner.dispose();owner.dispose();
+  owner.dispose();
+  owner.dispose();
   expect(() => owner.url("photo")).toThrow("disposed");
   await expect(fetch(first)).rejects.toThrow();
   expect(Array.from(images.photo.bytes)).toEqual(Array.from(bytes));
@@ -25,11 +26,18 @@ test("missing inputs stay unresolved and portable images do not allocate a URL",
 });
 
 test("a new source revision owns different URLs and cannot be released by the old owner", async () => {
-  const first = new ChapterImageResources({ image: { bytes: new Uint8Array([1]), mime: "image/png" } });
-  const second = new ChapterImageResources({ image: { bytes: new Uint8Array([2]), mime: "image/png" } });
-  const oldURL = first.url("image")!, nextURL = second.url("image")!;
+  const first = new ChapterImageResources({
+    image: { bytes: new Uint8Array([1]), mime: "image/png" },
+  });
+  const second = new ChapterImageResources({
+    image: { bytes: new Uint8Array([2]), mime: "image/png" },
+  });
+  const oldURL = first.url("image")!,
+    nextURL = second.url("image")!;
   expect(oldURL).not.toBe(nextURL);
   first.dispose();
-  expect(Array.from(new Uint8Array(await (await fetch(nextURL)).arrayBuffer()))).toEqual([2]);
+  expect(
+    Array.from(new Uint8Array(await (await fetch(nextURL)).arrayBuffer())),
+  ).toEqual([2]);
   second.dispose();
 });

@@ -71,7 +71,12 @@ export const ZoteroImportDialog = ({ importer }: Props) => {
 
           <div className="flex gap-2">
             {selected.length > 0 && (
-              <Button onClick={() => clear()} variant="destructive" size="sm" disabled={importing}>
+              <Button
+                onClick={() => clear()}
+                variant="destructive"
+                size="sm"
+                disabled={importing}
+              >
                 {t("citation.zotero.deselect_all")}
               </Button>
             )}
@@ -96,12 +101,21 @@ export const ZoteroImportDialog = ({ importer }: Props) => {
         </div>
 
         <div className="px-6 pt-4">
-          <Input type="search" value={importer.query} disabled={importing}
-            onChange={event => importer.setQuery(event.target.value)}
-            aria-label={t("citation.search_hint")} placeholder={t("citation.search_hint")} />
+          <Input
+            type="search"
+            value={importer.query}
+            disabled={importing}
+            onChange={(event) => importer.setQuery(event.target.value)}
+            aria-label={t("citation.search_hint")}
+            placeholder={t("citation.search_hint")}
+          />
           {(importer.searching || importer.searchUnavailable) && (
             <p role="status" className="mt-2 text-xs text-muted-foreground">
-              {t(importer.searchUnavailable ? "citation.zotero.search_unavailable" : "citation.zotero.loading")}
+              {t(
+                importer.searchUnavailable
+                  ? "citation.zotero.search_unavailable"
+                  : "citation.zotero.loading",
+              )}
             </p>
           )}
         </div>
@@ -166,7 +180,11 @@ export const ZoteroImportDialog = ({ importer }: Props) => {
         </div>
 
         <DialogFooter className="m-0 shrink-0 border-t px-6 py-4">
-          <Button variant="outline" onClick={() => importer.onOpenChange(false)} disabled={importing}>
+          <Button
+            variant="outline"
+            onClick={() => importer.onOpenChange(false)}
+            disabled={importing}
+          >
             {t("common.cancel")}
           </Button>
 

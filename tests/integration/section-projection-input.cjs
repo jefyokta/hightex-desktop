@@ -1,10 +1,15 @@
-const assert = require('node:assert/strict');
-const { measureContent } = require('./editor-pdf-geometry.cjs');
+const assert = require("node:assert/strict");
+const { measureContent } = require("./editor-pdf-geometry.cjs");
 
 async function prepareProjectionInput(context, viewport = false) {
   const { execute } = context;
-  const profile = process.env.HIGHTEX_BOUNDED_PROFILE ?? 'mixed';
-  assert(['mixed','typography','growth','abstract-id','abstract-en'].includes(profile),'Unknown projection workload');
+  const profile = process.env.HIGHTEX_BOUNDED_PROFILE ?? "mixed";
+  assert(
+    ["mixed", "typography", "growth", "abstract-id", "abstract-en"].includes(
+      profile,
+    ),
+    "Unknown projection workload",
+  );
   return execute(`
     const {SharedChapterPresentation}=await import('/tests/helpers/shared-chapter-presentation.ts');
     const {sharedPresentationInput}=await import('/tests/helpers/shared-presentation-input.ts');
@@ -26,7 +31,7 @@ async function prepareProjectionInput(context, viewport = false) {
     const model=await documentRenderModel(await readDocumentSnapshot('fixture'));
     const {typographyInput,insertTypographyBoundary}=await import('/tests/helpers/typography-input.ts');
     const profile=${JSON.stringify(profile)};
-    const keywordBoundary=${process.env.HIGHTEX_ABSTRACT_BOUNDARY==='1'};
+    const keywordBoundary=${process.env.HIGHTEX_ABSTRACT_BOUNDARY === "1"};
     const chapterKey=profile==='abstract-en'?'abstract-en':profile==='abstract-id'?'abstract':'1';
     let composition,presentationOptions={},schema=editor.state.schema;
     const isAbstract=profile.startsWith('abstract-');
@@ -52,7 +57,7 @@ async function prepareProjectionInput(context, viewport = false) {
     const firstJob=job;
     try {
       presentation=new SharedChapterPresentation(source,model,geometry,presentationOptions);
-      let {plan}=await presentation.${viewport ? 'measureSnapshot' : 'layout'}(job.signal),boundary;
+      let {plan}=await presentation.${viewport ? "measureSnapshot" : "layout"}(job.signal),boundary;
       if(keywordBoundary&&presentation.snapshotComposition){
         const shell=presentation.snapshotComposition,keyword=Array.from(shell.blocks.values()).find(node=>node.textContent.includes('EQK001'));
         if(!keyword)throw Error('Missing keyword block for boundary proof');
@@ -77,7 +82,7 @@ async function prepareProjectionInput(context, viewport = false) {
         model.chapters.find(chapter=>chapter.id==='1').content=source.toJSON().content;
         session.invalidate('source');
         job=session.begin(await sourceIdentity(),task.signal);
-        presentation.destroy();presentation=new SharedChapterPresentation(source,model,geometry);({plan}=await presentation.${viewport ? 'measureSnapshot' : 'layout'}(job.signal));
+        presentation.destroy();presentation=new SharedChapterPresentation(source,model,geometry);({plan}=await presentation.${viewport ? "measureSnapshot" : "layout"}(job.signal));
       }
       const surfaces=()=>[{root:presentation.composition?.element??presentation.editable.dom,paper:presentation.paper},...Array.from(presentation.paper.querySelectorAll('.editor-pagination-furniture'),root=>({root,paper:presentation.paper}))];
       let live;
@@ -97,7 +102,7 @@ async function prepareProjectionInput(context, viewport = false) {
       }
       const clone=(${measureContent.toString()})([{root:output,paper:output}],geometry);
       const sourceTargets=documentSourceTargets(model.chapters.map(chapter=>({id:'fixture.'+chapter.id,content:chapter.id===chapterKey?source.toJSON().content:chapter.content})));
-      const mapped=sectionSourceMap(${viewport ? 'presentation.snapshot.view' : 'presentation.editable'},job.identity,geometry,sourceTargets);
+      const mapped=sectionSourceMap(${viewport ? "presentation.snapshot.view" : "presentation.editable"},job.identity,geometry,sourceTargets);
       const anchors=mapped.targets,links=mapped.links;
       let revisionState,chosenResult,compositionState;
       if(${viewport}){

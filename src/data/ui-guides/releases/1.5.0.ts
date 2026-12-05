@@ -12,17 +12,14 @@ export default {
           id: "pagination-settings",
           title: "guide.release150.pagination.settings.title",
           description: "guide.release150.pagination.settings.description",
-          selectors: ['[data-pagination-status]'],
+          selectors: ["[data-pagination-status]"],
           editor: { chapter: "normal" },
         },
         {
           id: "pagination-opt-in",
           title: "guide.release150.pagination.opt_in.title",
           description: "guide.release150.pagination.opt_in.description",
-          selectors: [
-            '[data-tour="editor-pdf"]',
-            '[data-pagination-status]',
-          ],
+          selectors: ['[data-tour="editor-pdf"]', "[data-pagination-status]"],
           fallbackDescription: "guide.release150.pagination.opt_in.fallback",
         },
         {

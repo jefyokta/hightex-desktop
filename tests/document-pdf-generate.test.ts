@@ -2,18 +2,45 @@ import { expect, test } from "bun:test";
 import { loadSource, loadIPCModule } from "./helpers/load-source";
 
 function fixture() {
-  const calls: string[] = [], reports: unknown[] = [];
+  const calls: string[] = [],
+    reports: unknown[] = [];
   let resolve!: (bytes: Uint8Array) => void;
-  const generated = new Promise<Uint8Array>(done => { resolve = done; });
+  const generated = new Promise<Uint8Array>((done) => {
+    resolve = done;
+  });
   const snapshot = { documentId: "doc" } as EditorPDFSnapshot;
-  const host = { crypto: { randomUUID: () => "request-fixture" }, window: { editorPDFExperimental: {
-    generate: (input: EditorPDFSnapshot, id: string) => { expect(input).toBe(snapshot); calls.push("generate:" + id); return generated; },
-    cancel: async (id: string) => { calls.push("cancel:" + id); },
-  } } };
-  const api = loadSource<{ generateDocumentPDF(id: string, signal: AbortSignal): Promise<Uint8Array> }>(
-    new URL("../src/document-export/generate.ts", import.meta.url), {
-      "./capture": { captureDocumentPDF: async (id: string, signal: AbortSignal) => { signal.throwIfAborted(); calls.push("capture:" + id); return snapshot; } },
-      "@/editor/pagination/report-error": { paginationReport: (error: unknown) => { reports.push(error); } },
+  const host = {
+    crypto: { randomUUID: () => "request-fixture" },
+    window: {
+      editorPDFExperimental: {
+        generate: (input: EditorPDFSnapshot, id: string) => {
+          expect(input).toBe(snapshot);
+          calls.push("generate:" + id);
+          return generated;
+        },
+        cancel: async (id: string) => {
+          calls.push("cancel:" + id);
+        },
+      },
+    },
+  };
+  const api = loadSource<{
+    generateDocumentPDF(id: string, signal: AbortSignal): Promise<Uint8Array>;
+  }>(
+    new URL("../src/document-export/generate.ts", import.meta.url),
+    {
+      "./capture": {
+        captureDocumentPDF: async (id: string, signal: AbortSignal) => {
+          signal.throwIfAborted();
+          calls.push("capture:" + id);
+          return snapshot;
+        },
+      },
+      "@/editor/pagination/report-error": {
+        paginationReport: (error: unknown) => {
+          reports.push(error);
+        },
+      },
       "@/hooks/use-ipc": loadIPCModule(host),
     },
     host,
@@ -23,12 +50,13 @@ function fixture() {
 
 test("stored-document generation returns canonical bytes and releases cancellation ownership", async () => {
   const { api, calls, resolve, reports } = fixture();
-  const controller = new AbortController(), bytes = new Uint8Array([1, 2, 3]);
+  const controller = new AbortController(),
+    bytes = new Uint8Array([1, 2, 3]);
   const result = api.generateDocumentPDF("doc", controller.signal);
-  await Promise.resolve();resolve(bytes);
+  await Promise.resolve();
+  resolve(bytes);
   expect(await result).toBe(bytes);
   controller.abort();
   expect(calls).toEqual(["capture:doc", "generate:request-fixture"]);
   expect(reports).toEqual([]);
 });
-

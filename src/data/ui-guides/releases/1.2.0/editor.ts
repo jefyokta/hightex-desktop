@@ -16,14 +16,14 @@ export const editorGuides = [
         id: "chapter-jump",
         title: "guide.walkthrough.navigation.jump.title",
         description: "guide.walkthrough.navigation.jump.description",
-        selectors: ['[data-chapter-picker-trigger]'],
+        selectors: ["[data-chapter-picker-trigger]"],
         example: "guide.walkthrough.navigation.jump.example",
       },
       {
         id: "chapter-appendix",
         title: "guide.walkthrough.navigation.appendix.title",
         description: "guide.walkthrough.navigation.appendix.description",
-        selectors: ['[data-chapter-picker-trigger]'],
+        selectors: ["[data-chapter-picker-trigger]"],
         example: "guide.walkthrough.navigation.appendix.example",
       },
     ],
@@ -227,7 +227,7 @@ export const editorGuides = [
         title: "guide.editorGuides.citations.steps.bibliography.title",
         description:
           "guide.editorGuides.citations.steps.bibliography.description",
-        selectors: ['[data-chapter-picker-trigger]'],
+        selectors: ["[data-chapter-picker-trigger]"],
       },
     ],
   },
@@ -379,7 +379,8 @@ export const editorGuides = [
       {
         id: "sidebar-variables",
         title: "guide.editorGuides.variables.steps.manage_variables.title",
-        description: "guide.editorGuides.variables.steps.manage_variables.description",
+        description:
+          "guide.editorGuides.variables.steps.manage_variables.description",
         selectors: ['[data-tour="editor-tab-variabl"]'],
         editor: { sidebar: "variabl" },
       },

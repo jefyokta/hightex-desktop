@@ -13,7 +13,9 @@ import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { t, getCurrentLanguage } from "@/utils/lang";
 
 const loadSnapshots = async () => {
-  return (await useIPC("ipcRenderer").ipcRenderer.invoke("snapshots")) as SnapshotEntity[];
+  return (await useIPC("ipcRenderer").ipcRenderer.invoke(
+    "snapshots",
+  )) as SnapshotEntity[];
 };
 
 const formatRelativeDate = (value: Date | string | null | undefined) => {

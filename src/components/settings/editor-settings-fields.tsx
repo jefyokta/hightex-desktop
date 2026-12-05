@@ -9,7 +9,11 @@ interface Props {
 }
 
 /** Shared controls for app preferences and the editor's settings modal. */
-export function EditorSettingsFields({ value, onChange, paginationFeedback }: Props) {
+export function EditorSettingsFields({
+  value,
+  onChange,
+  paginationFeedback,
+}: Props) {
   return (
     <>
       {paginationFeedback && (
@@ -20,24 +24,24 @@ export function EditorSettingsFields({ value, onChange, paginationFeedback }: Pr
       <SettingSwitch
         label={t("settings.editor.spell_check")}
         value={value?.spellCheck ?? false}
-        onChange={spellCheck => onChange({ spellCheck })}
+        onChange={(spellCheck) => onChange({ spellCheck })}
       />
       <SettingSwitch
         label={t("settings.editor.scrollbar")}
         value={value?.scrollBar ?? false}
-        onChange={scrollBar => onChange({ scrollBar })}
+        onChange={(scrollBar) => onChange({ scrollBar })}
       />
       <SettingSwitch
         label={t("settings.editor.table_resize_guides")}
         description={t("settings.editor.table_resize_guides_description")}
         value={value?.tableResizeGuides ?? true}
-        onChange={tableResizeGuides => onChange({ tableResizeGuides })}
+        onChange={(tableResizeGuides) => onChange({ tableResizeGuides })}
       />
       <SettingSwitch
         label={t("settings.editor.alias_hints")}
         description={t("settings.editor.alias_hints_description")}
         value={value?.aliasHint ?? false}
-        onChange={aliasHint => onChange({ aliasHint })}
+        onChange={(aliasHint) => onChange({ aliasHint })}
       />
     </>
   );

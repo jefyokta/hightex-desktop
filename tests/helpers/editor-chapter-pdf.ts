@@ -8,7 +8,10 @@ import { ReadOnlyChapter } from "../../src/editor/chapter/read-only-chapter";
 import { paginationKey } from "../../src/editor/pagination/state";
 import { paginationSection } from "../../src/editor/pagination/section-context";
 import { getEditorChapter } from "../../src/editor/event";
-import { paginationGeometry, applyPageGeometry } from "../../src/editor/pagination/options";
+import {
+  paginationGeometry,
+  applyPageGeometry,
+} from "../../src/editor/pagination/options";
 import { waitForPrintImages } from "../../src/compiler/print-resources";
 
 function pageOutput() {
@@ -27,11 +30,16 @@ export async function captureEditorChapterPDF(
   const input = await prepareEditorExport(editor, signal);
   const source = editor.state.doc;
   const { layout: plan, options } = paginationKey.getState(editor.state)!;
-  const geometry = paginationGeometry(options, paginationSection(editor.view.dom.closest(".page")));
+  const geometry = paginationGeometry(
+    options,
+    paginationSection(editor.view.dom.closest(".page")),
+  );
   const chapterId = getEditorChapter(editor)!.getId();
   const output = pageOutput();
   const host = pageOutput();
-  const paper = editor.view.dom.closest<HTMLElement>(".page")!.cloneNode(false) as HTMLElement;
+  const paper = editor.view.dom
+    .closest<HTMLElement>(".page")!
+    .cloneNode(false) as HTMLElement;
   paper.removeAttribute("id");
   paper.dataset.paginationSurface = "";
   applyPageGeometry(paper, geometry);
@@ -39,7 +47,14 @@ export async function captureEditorChapterPDF(
   let chapter: ReadOnlyChapter | undefined;
   let fragments: PageFragments | undefined;
   try {
-    chapter = new ReadOnlyChapter(paper, source, input.model, undefined, undefined, capturedChapterNodeViews(source, editor.view, document));
+    chapter = new ReadOnlyChapter(
+      paper,
+      source,
+      input.model,
+      undefined,
+      undefined,
+      capturedChapterNodeViews(source, editor.view, document),
+    );
     await waitForPrintImages(paper, signal);
     chapter.applyLayout(source, plan);
     fragments = new PageFragments(chapter, geometry);

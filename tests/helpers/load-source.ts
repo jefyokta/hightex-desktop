@@ -3,7 +3,11 @@ import vm from "node:vm";
 import ts from "typescript";
 
 /** Isolate Electron source under explicit host dependencies without global module mocks. */
-export function loadSource<T>(file: URL, modules: Record<string, unknown>, host: Record<string, unknown> = {}): T {
+export function loadSource<T>(
+  file: URL,
+  modules: Record<string, unknown>,
+  host: Record<string, unknown> = {},
+): T {
   const sandbox = {
     exports: {} as T,
     require: (name: string) => {
@@ -33,6 +37,8 @@ export function loadSource<T>(file: URL, modules: Record<string, unknown>, host:
 /** Run the real resolver against the same explicit window as the isolated renderer source. */
 export function loadIPCModule(host: Record<string, unknown> = {}) {
   return loadSource<typeof import("../../src/hooks/use-ipc")>(
-    new URL("../../src/hooks/use-ipc.ts", import.meta.url), {}, host,
+    new URL("../../src/hooks/use-ipc.ts", import.meta.url),
+    {},
+    host,
   );
 }

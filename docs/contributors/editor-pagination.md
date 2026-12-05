@@ -493,7 +493,6 @@ wrapping lives in its shared CSS owner. This bounded native check does not certi
 all platforms or editing combinations; whole-document idle-render cost still
 needs representative performance measurements.
 
-
 ## Editor controls and development HTML inspection
 
 `data-editor-ui` marks controls, not document content. Controls are non-editable

@@ -28,7 +28,8 @@ export function useChapterOutline(chapter: Chapter) {
 
   return useMemo(() => {
     const current = source
-      ? ChapterGraph.extractFromContent({ chapter, content: source.toJSON() }).headings
+      ? ChapterGraph.extractFromContent({ chapter, content: source.toJSON() })
+          .headings
       : headings;
     return chapterOutline(current);
   }, [chapter, source, headings]);

@@ -64,7 +64,9 @@ export async function installPDFSnapshot(
       link.setAttribute("href", "#");
   }
   if (!root.classList.contains("editor-pdf-projection"))
-    throw Error("Editor PDF markup is missing .editor-pdf-projection on the page root");
+    throw Error(
+      "Editor PDF markup is missing .editor-pdf-projection on the page root",
+    );
   const styles = Array.from(
     parsed.head.querySelectorAll("style"),
     (style) => style.cloneNode(true) as HTMLStyleElement,
@@ -98,7 +100,10 @@ export async function installPDFSnapshot(
     await abortable(document.fonts.ready, signal);
     signal.throwIfAborted();
     await waitForContentFonts(target, signal);
-    const releaseProjection = installPageViewport(target.firstElementChild as HTMLElement, input);
+    const releaseProjection = installPageViewport(
+      target.firstElementChild as HTMLElement,
+      input,
+    );
     return () => {
       releaseProjection();
       dispose();

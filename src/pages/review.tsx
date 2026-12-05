@@ -1,6 +1,11 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { useUser } from "@/hooks/use-user";
 import { useOnline } from "@/hooks/use-online";
 import {

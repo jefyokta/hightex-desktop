@@ -4,7 +4,12 @@ import { toast } from "sonner";
 import { citationAuthors, type CitationAuthor } from "@/utils/citation-authors";
 import { t } from "@/utils/lang";
 
-export function useCitationAuthors(saveAuthors: (citation: CiteUtils, authors: CitationAuthor[]) => Promise<void>) {
+export function useCitationAuthors(
+  saveAuthors: (
+    citation: CiteUtils,
+    authors: CitationAuthor[],
+  ) => Promise<void>,
+) {
   const [citation, setCitation] = useState<CiteUtils | null>(null);
   const [authors, setAuthors] = useState<CitationAuthor[]>([]);
   const [saving, setSaving] = useState(false);
@@ -35,5 +40,13 @@ export function useCitationAuthors(saveAuthors: (citation: CiteUtils, authors: C
     }
   };
 
-  return { open: citation !== null, authors, saving, edit, close, save, setAuthors };
+  return {
+    open: citation !== null,
+    authors,
+    saving,
+    edit,
+    close,
+    save,
+    setAuthors,
+  };
 }

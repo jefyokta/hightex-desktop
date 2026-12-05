@@ -63,8 +63,8 @@ export const Present = () => {
   useEffect(() => {
     let mounted = true;
 
-    useIPC("sharing").sharing
-      .info()
+    useIPC("sharing")
+      .sharing.info()
       .then((info) => {
         if (!mounted) return;
 
@@ -96,8 +96,8 @@ export const Present = () => {
       return;
     }
 
-    useIPC("hightex").hightex
-      .categories()
+    useIPC("hightex")
+      .hightex.categories()
       .then(setCategories)
       .catch(() => setCategories([]));
   }, [activeSession]);

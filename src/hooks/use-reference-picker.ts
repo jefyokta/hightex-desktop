@@ -20,7 +20,11 @@ interface ReferencePickerOptions {
 }
 
 /** Search and selection lifecycle shared by the caret popup, dialog and popover. */
-export function useReferencePicker({ query, zotero, onChoose }: ReferencePickerOptions) {
+export function useReferencePicker({
+  query,
+  zotero,
+  onChoose,
+}: ReferencePickerOptions) {
   const language = useAppLanguage();
   const { repository, search, status, retry } = useReferenceCatalog();
   const remote = useZoteroSearch(query, zotero);
@@ -37,20 +41,25 @@ export function useReferencePicker({ query, zotero, onChoose }: ReferencePickerO
     };
   }, [query, zotero?.enabled, zotero?.host, zotero?.port]);
 
-  const results = useMemo<ReferenceSearchResult[]>(() => [
-    ...search(query).slice(0, 30).map(citation => ({
-      source: "local" as const,
-      key: citation.getId(),
-      title: citation.getTitle() ?? "",
-      description: `${t("citation.local_source")} · ${citation.toCite()}`,
-    })),
-    ...remote.items.map(item => ({
-      source: "zotero" as const,
-      key: item.key,
-      title: item.title || item.key,
-      description: `Zotero · ${item.date ?? ""}`,
-    })),
-  ], [search, query, remote.items, language]);
+  const results = useMemo<ReferenceSearchResult[]>(
+    () => [
+      ...search(query)
+        .slice(0, 30)
+        .map((citation) => ({
+          source: "local" as const,
+          key: citation.getId(),
+          title: citation.getTitle() ?? "",
+          description: `${t("citation.local_source")} · ${citation.toCite()}`,
+        })),
+      ...remote.items.map((item) => ({
+        source: "zotero" as const,
+        key: item.key,
+        title: item.title || item.key,
+        description: `Zotero · ${item.date ?? ""}`,
+      })),
+    ],
+    [search, query, remote.items, language],
+  );
 
   useEffect(() => setSelected(0), [query]);
   const active = Math.min(selected, Math.max(0, results.length - 1));
@@ -67,10 +76,16 @@ export function useReferencePicker({ query, zotero, onChoose }: ReferencePickerO
     setBusy(true);
     const token = request.current;
     try {
-      const bib = await useIPC("zotero").zotero.exportBibtex(zotero.host, zotero.port, result.key);
+      const bib = await useIPC("zotero").zotero.exportBibtex(
+        zotero.host,
+        zotero.port,
+        result.key,
+      );
       if (request.current !== token) return;
 
-      const imported = await repository.importBibtex(bib, { reuseEquivalent: true });
+      const imported = await repository.importBibtex(bib, {
+        reuseEquivalent: true,
+      });
       if (request.current !== token) return;
       if (imported.errors.length) {
         toast.error(imported.errors.join(" "));
@@ -105,7 +120,8 @@ export function useReferencePicker({ query, zotero, onChoose }: ReferencePickerO
   const loading = status === "loading" || remote.loading;
   let statusMessage: LocaleKey | undefined;
   if (status === "error") statusMessage = "citation.load_failed";
-  else if (remote.unavailable) statusMessage = "citation.zotero.search_unavailable";
+  else if (remote.unavailable)
+    statusMessage = "citation.zotero.search_unavailable";
   else if (loading) statusMessage = "citation.zotero.loading";
 
   return {

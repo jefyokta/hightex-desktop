@@ -93,7 +93,13 @@ function verifyNativePDF(file, pages) {
     );
     assert.ok(
       Math.abs(Number(words[0][1]) - page.box.x * 0.75) < 1,
-      "Native footer horizontal placement changed: "+JSON.stringify({page:page.page,label:page.label,expectedX:page.box.x*.75,actualX:Number(words[0][1])}),
+      "Native footer horizontal placement changed: " +
+        JSON.stringify({
+          page: page.page,
+          label: page.label,
+          expectedX: page.box.x * 0.75,
+          actualX: Number(words[0][1]),
+        }),
     );
   }
 }

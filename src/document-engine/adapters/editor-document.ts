@@ -1,4 +1,7 @@
-import type { DocumentAssetResolver, DocumentPresentation } from "../resources/contracts";
+import type {
+  DocumentAssetResolver,
+  DocumentPresentation,
+} from "../resources/contracts";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
 import type { DocumentEngineOptions } from "@/types/document-engine";
 import {

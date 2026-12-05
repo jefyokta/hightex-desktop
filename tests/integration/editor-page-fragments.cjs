@@ -250,14 +250,22 @@ async function pdfLinkDestinations(bytes) {
 exports.pdfLinkDestinations = pdfLinkDestinations;
 
 async function pdfExternalLinks(bytes) {
-  const document = await PDFDocument.load(bytes), result = [];
+  const document = await PDFDocument.load(bytes),
+    result = [];
   for (const [index, page] of document.getPages().entries())
     for (const ref of page.node.Annots()?.asArray() ?? []) {
       const annotation = document.context.lookup(ref, PDFDict);
       const action = annotation.lookupMaybe(PDFName.of("A"), PDFDict);
       if (action?.get(PDFName.of("S"))?.toString() !== "/URI") continue;
       const uri = document.context.lookup(action.get(PDFName.of("URI")));
-      result.push({page:index+1,uri:uri.decodeText(),rect:annotation.lookup(PDFName.of("Rect"),PDFArray).asArray().map(value=>Number(value.toString()))});
+      result.push({
+        page: index + 1,
+        uri: uri.decodeText(),
+        rect: annotation
+          .lookup(PDFName.of("Rect"), PDFArray)
+          .asArray()
+          .map((value) => Number(value.toString())),
+      });
     }
   return result;
 }

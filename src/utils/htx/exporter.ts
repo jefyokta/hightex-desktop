@@ -25,7 +25,9 @@ export class Exporter {
     this.scheme = new Schema();
   }
 
-  async export(options: { showDialog?: boolean } = {}): Promise<{ canceled: boolean; filePath?: string }> {
+  async export(
+    options: { showDialog?: boolean } = {},
+  ): Promise<{ canceled: boolean; filePath?: string }> {
     const { buffer } = await this.buildExport();
 
     const document = await this.db.documents.get(this.documentId);
@@ -38,10 +40,15 @@ export class Exporter {
     const configExport = useIPC("config").config.get()?.export;
     const fileName = `${document.title.replace(/[^a-zA-Z0-9-_. ]/g, "-")}.${this.options.ext}`;
 
-    return await useIPC("ipcRenderer").ipcRenderer.invoke("hightex:export", buffer, fileName, {
-      showDialog: options.showDialog ?? configExport?.saveDialog ?? false,
-      defaultFolder: configExport?.saveFolder,
-    });
+    return await useIPC("ipcRenderer").ipcRenderer.invoke(
+      "hightex:export",
+      buffer,
+      fileName,
+      {
+        showDialog: options.showDialog ?? configExport?.saveDialog ?? false,
+        defaultFolder: configExport?.saveFolder,
+      },
+    );
   }
 
   /** Freeze metadata, content and assets in one IndexedDB read transaction. */
@@ -58,7 +65,11 @@ export class Exporter {
     };
   }
 
-  async buildExport(academic?: CloudAcademicData, draft?: HighTexDocument, draftOriginal?: HighTexDocument) {
+  async buildExport(
+    academic?: CloudAcademicData,
+    draft?: HighTexDocument,
+    draftOriginal?: HighTexDocument,
+  ) {
     const snapshot = await readDocumentSnapshot(this.documentId, {
       academic,
       draft,

@@ -12,7 +12,10 @@ import type { Chapter } from "@/editor/chapter/chapter";
 import { Storage } from "@/editor/storage";
 import { Document as DocumentContext } from "@/editor/document";
 import { SectionComposition } from "@/document-engine/composition/section-composition";
-import { chapterCompositionDefinition, hasChapterComposition } from "@/document-engine/adapters/editor-composition";
+import {
+  chapterCompositionDefinition,
+  hasChapterComposition,
+} from "@/document-engine/adapters/editor-composition";
 import {
   invalidateWorkspaceAuthorProfile,
   resolveWorkspaceDocumentProfile,
@@ -56,8 +59,7 @@ export function SectionCompositionEditor({
         const data =
           input ??
           (await Storage.instance.getDocument(chapter.getDocumentId()));
-        if (!data)
-          throw Error("Section source is unavailable");
+        if (!data) throw Error("Section source is unavailable");
         const profile = await resolveWorkspaceDocumentProfile(data);
         const category = await DocumentContext.resolveCategory(data.category);
         if (!alive || current !== generation || editor.isDestroyed) return;
@@ -93,7 +95,11 @@ export function SectionCompositionEditor({
     };
     const offProfile = useIPC("profile").profile?.onChange?.(identityChanged),
       offSession = useIPC("session").session?.onChange?.(identityChanged);
-    const offCategories = useIPC("hightex").hightex.onCategoriesChanged?.(() => { void refresh(); });
+    const offCategories = useIPC("hightex").hightex.onCategoriesChanged?.(
+      () => {
+        void refresh();
+      },
+    );
     return () => {
       alive = false;
       generation++;
@@ -112,7 +118,9 @@ export function SectionCompositionEditor({
         shell = new SectionComposition(document, definition);
         shell.body.append(body.current);
         host.current.append(shell.element);
-        const keywords = shell.element.querySelector<HTMLElement>("[data-abstract-keywords]");
+        const keywords = shell.element.querySelector<HTMLElement>(
+          "[data-abstract-keywords]",
+        );
         if (keywords && !chapter.frozen) {
           keywords.classList.add("abstract-keyword-trigger");
           keywords.setAttribute("role", "button");
@@ -120,8 +128,11 @@ export function SectionCompositionEditor({
           keywords.setAttribute("aria-label", t("editor.keywords.edit"));
           keywords.title = t("editor.keywords.edit");
           keywords.onclick = () => setKeywordAnchor(keywords);
-          keywords.onkeydown = event => {
-            if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setKeywordAnchor(keywords); }
+          keywords.onkeydown = (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              setKeywordAnchor(keywords);
+            }
           };
         }
       }
@@ -150,9 +161,16 @@ export function SectionCompositionEditor({
         </p>
       )}
       <div ref={body}>{children}</div>
-      {keywordAnchor && <KeywordEditor documentId={chapter.getDocumentId()}
-        language={chapter.getChapter() === "abstract-en" ? "english" : "indonesian"}
-        anchor={keywordAnchor} onClose={() => setKeywordAnchor(undefined)} />}
+      {keywordAnchor && (
+        <KeywordEditor
+          documentId={chapter.getDocumentId()}
+          language={
+            chapter.getChapter() === "abstract-en" ? "english" : "indonesian"
+          }
+          anchor={keywordAnchor}
+          onClose={() => setKeywordAnchor(undefined)}
+        />
+      )}
     </div>
   );
 }

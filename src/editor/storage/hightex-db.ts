@@ -274,10 +274,18 @@ export class HighTexDB extends Dexie {
         )
       : undefined;
     return [
-      ...variables.filter((variable) => !isProfileVariable(variable.name) && !["title", "altTitle"].includes(variable.name)),
-      ...(document ? ["title", "altTitle"].map(name => ({
-        documentId, name, value: document[name as "title" | "altTitle"],
-      })) : []),
+      ...variables.filter(
+        (variable) =>
+          !isProfileVariable(variable.name) &&
+          !["title", "altTitle"].includes(variable.name),
+      ),
+      ...(document
+        ? ["title", "altTitle"].map((name) => ({
+            documentId,
+            name,
+            value: document[name as "title" | "altTitle"],
+          }))
+        : []),
       ...Object.entries(getProfileVariables(profile)).map(([name, value]) => ({
         documentId,
         name,

@@ -10,12 +10,16 @@ export interface DevDoctorOptions {
   serverUrl?: string;
   native?: boolean;
   ports?: number[];
-  command?: (program: string, args: string[], options?: {
-    cwd: string;
-    env: NodeJS.ProcessEnv;
-    timeout: number;
-    maxBuffer: number;
-  }) => {
+  command?: (
+    program: string,
+    args: string[],
+    options?: {
+      cwd: string;
+      env: NodeJS.ProcessEnv;
+      timeout: number;
+      maxBuffer: number;
+    },
+  ) => {
     status: number | null;
     stdout?: unknown;
     stderr?: unknown;
@@ -23,5 +27,9 @@ export interface DevDoctorOptions {
   request?: (url: URL, options: RequestInit) => Promise<Response>;
 }
 
-export function collectDevChecks(options?: DevDoctorOptions): Promise<DevCheck[]>;
-export function checkLoopbackPort(port: number): Promise<Pick<DevCheck, "status" | "message">>;
+export function collectDevChecks(
+  options?: DevDoctorOptions,
+): Promise<DevCheck[]>;
+export function checkLoopbackPort(
+  port: number,
+): Promise<Pick<DevCheck, "status" | "message">>;

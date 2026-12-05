@@ -18,14 +18,22 @@ exports.run = async ({ execute, until, win, artifacts }) => {
     setPages(true);
   `);
   try {
-    await until(`layoutReady()&&!layout().error&&contentImages().length===2&&contentImages().every(image=>image.complete&&image.naturalWidth===400)`, 10000);
+    await until(
+      `layoutReady()&&!layout().error&&contentImages().length===2&&contentImages().every(image=>image.complete&&image.naturalWidth===400)`,
+      10000,
+    );
   } catch (error) {
-    const state = await execute(`return {source:editor.getJSON(),images:Array.from(editor.view.dom.querySelectorAll('img'),image=>({src:image.src,complete:image.complete,width:image.naturalWidth})),html:editor.view.dom.innerHTML}`);
-    writeFileSync(path.join(artifacts, "content-fallback-failure.json"), JSON.stringify(state, null, 2));
+    const state = await execute(
+      `return {source:editor.getJSON(),images:Array.from(editor.view.dom.querySelectorAll('img'),image=>({src:image.src,complete:image.complete,width:image.naturalWidth})),html:editor.view.dom.innerHTML}`,
+    );
+    writeFileSync(
+      path.join(artifacts, "content-fallback-failure.json"),
+      JSON.stringify(state, null, 2),
+    );
     console.error("Fallback state:", JSON.stringify(state.images), artifacts);
     throw error;
   }
-  const navigation=await execute(`
+  const navigation = await execute(`
     const {paginationKey}=await import('/src/editor/pagination/state.ts');
     const {focusEditorDiagnostic}=await import('/src/scanner/navigation.ts');
     const issue=paginationKey.getState(editor.state).result.issues.find(issue=>issue.source);
@@ -37,11 +45,16 @@ exports.run = async ({ execute, until, win, artifacts }) => {
     editor.commands.setTextSelection({from:selection.anchor,to:selection.head});
     return {fresh,stale,staleSelection};
   `);
-  const assets=[];
-  for(const height of [50,100]){
-    await execute(`await db.images.put({id:'missing-image',documentId:'fixture',blob:new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="100" height="${height}"><rect width="100" height="${height}" fill="blue"/></svg>'],{type:'image/svg+xml'})})`);
-    await until(`layoutReady()&&!layout().error&&contentImages()[0].naturalWidth===100&&contentImages()[0].naturalHeight===${height}`,10000);
-    const change=await execute(`
+  const assets = [];
+  for (const height of [50, 100]) {
+    await execute(
+      `await db.images.put({id:'missing-image',documentId:'fixture',blob:new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="100" height="${height}"><rect width="100" height="${height}" fill="blue"/></svg>'],{type:'image/svg+xml'})})`,
+    );
+    await until(
+      `layoutReady()&&!layout().error&&contentImages()[0].naturalWidth===100&&contentImages()[0].naturalHeight===${height}`,
+      10000,
+    );
+    const change = await execute(`
       const {prepareEditorExport}=await import('/src/document-export/source/prepare-editor.ts');
       const {EditorSectionRenderer}=await import('/src/document-engine/renderers/editor.ts');
       const input=await prepareEditorExport(editor,new AbortController().signal),renderer=new EditorSectionRenderer(input.baseGeometry,input.model,input.resources);
@@ -53,11 +66,21 @@ exports.run = async ({ execute, until, win, artifacts }) => {
           liveWidth:live.getBoundingClientRect().width,liveHeight:live.getBoundingClientRect().height};
       }finally{rendered?.destroy();renderer.destroy()}
     `);
-    assert.ok(Math.abs(change.width-change.liveWidth)<.1&&Math.abs(change.height-change.liveHeight)<.1,'Changed asset differs between editor and canonical');assets.push(change);
+    assert.ok(
+      Math.abs(change.width - change.liveWidth) < 0.1 &&
+        Math.abs(change.height - change.liveHeight) < 0.1,
+      "Changed asset differs between editor and canonical",
+    );
+    assets.push(change);
   }
   await execute("await db.images.delete('missing-image')");
-  await until('layoutReady()&&!layout().error&&contentImages().every(image=>image.naturalWidth===400)',10000);
-  const point = await execute(`const box=editor.view.dom.querySelector('img').getBoundingClientRect();window.beforeHover=[box.width,box.height];return {x:Math.round(box.left+20),y:Math.round(box.top+20)}`);
+  await until(
+    "layoutReady()&&!layout().error&&contentImages().every(image=>image.naturalWidth===400)",
+    10000,
+  );
+  const point = await execute(
+    `const box=editor.view.dom.querySelector('img').getBoundingClientRect();window.beforeHover=[box.width,box.height];return {x:Math.round(box.left+20),y:Math.round(box.top+20)}`,
+  );
   win.webContents.sendInputEvent({ type: "mouseMove", ...point });
   const report = await execute(`
     const {Document}=await import('/src/editor/document/index.ts');
@@ -119,9 +142,12 @@ exports.run = async ({ execute, until, win, artifacts }) => {
       inertBrokenLinks:Array.from(host.querySelectorAll('a')).filter(link=>link.getAttribute('data-link')!=='same-figure').every(link=>link.getAttribute('href')==='#')};
     } finally {dispose();host.remove()}
   `);
-  writeFileSync(path.join(artifacts, "content-fallback.json"), JSON.stringify(report, null, 2));
-  report.navigation=navigation;
-  report.assets=assets;
+  writeFileSync(
+    path.join(artifacts, "content-fallback.json"),
+    JSON.stringify(report, null, 2),
+  );
+  report.navigation = navigation;
+  report.assets = assets;
   assert.equal(report.hoverStable, true);
   assert.equal(report.sourceUnchanged, true);
   assert.equal(report.sharedPlaceholder, true);
@@ -134,20 +160,43 @@ exports.run = async ({ execute, until, win, artifacts }) => {
   assert.equal(report.firstReference, "Gambar 1.1");
   assert.equal(report.firstReferenceHref, "#same-figure");
   assert.deepEqual(report.bibliography, {
-    issues: [{kind:"citation",key:"missing"},{kind:"citation",key:"invalid"}],
-    validCount: 1, validText: true, missing: true, invalid: true, sourceUnchanged: true,
+    issues: [
+      { kind: "citation", key: "missing" },
+      { kind: "citation", key: "invalid" },
+    ],
+    validCount: 1,
+    validText: true,
+    missing: true,
+    invalid: true,
+    sourceUnchanged: true,
   });
-  assert.ok(report.warnings.every(issue => issue.level === "warning"));
-  for (const pass of [0, 1]) assert.ok(report.warnings.filter(issue => issue.pass === pass).length >= 5);
+  assert.ok(report.warnings.every((issue) => issue.level === "warning"));
+  for (const pass of [0, 1])
+    assert.ok(
+      report.warnings.filter((issue) => issue.pass === pass).length >= 5,
+    );
   for (const images of [report.canonicalImages, report.printImages])
     for (const [index, image] of images.entries()) {
       assert.equal(image.src, report.activeImages[index].src);
-      assert.ok(Math.abs(image.width - report.activeImages[index].width) <= 0.1);
-      assert.ok(Math.abs(image.height - report.activeImages[index].height) <= 0.1);
+      assert.ok(
+        Math.abs(image.width - report.activeImages[index].width) <= 0.1,
+      );
+      assert.ok(
+        Math.abs(image.height - report.activeImages[index].height) <= 0.1,
+      );
     }
-  assert.deepEqual(report.navigation,{fresh:true,stale:false,staleSelection:true});
-  writeFileSync(path.join(artifacts, "content-fallback.json"), JSON.stringify(report, null, 2));
-  console.log("PASS: shared image fallback/hover/cache remain stable; mixed valid, malformed and missing bibliography records preserve valid entries and isolate placeholders; source/IDB unchanged.");
+  assert.deepEqual(report.navigation, {
+    fresh: true,
+    stale: false,
+    staleSelection: true,
+  });
+  writeFileSync(
+    path.join(artifacts, "content-fallback.json"),
+    JSON.stringify(report, null, 2),
+  );
+  console.log(
+    "PASS: shared image fallback/hover/cache remain stable; mixed valid, malformed and missing bibliography records preserve valid entries and isolate placeholders; source/IDB unchanged.",
+  );
 };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {

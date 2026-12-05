@@ -1,7 +1,10 @@
 import { HighTexDB } from "../../storage/hightex-db";
 import { readDocumentSnapshot } from "../../storage/document-snapshot";
 import { documentDrafts } from "../../document-drafts";
-import { documentRenderFingerprint, documentRenderModel } from "../render-model";
+import {
+  documentRenderFingerprint,
+  documentRenderModel,
+} from "../render-model";
 import { readImportModel } from "@/utils/htx/import-model";
 import { documentFileRevision } from "./revision";
 import type { ChapterBuffer, FileBaseline } from "./contracts";
@@ -33,7 +36,11 @@ export class FileBaselines {
     });
   }
 
-  async relocate(documentId: string, previousPath: string | undefined, nextPath: string) {
+  async relocate(
+    documentId: string,
+    previousPath: string | undefined,
+    nextPath: string,
+  ) {
     if (!previousPath) return;
     const baseline = await this.find(previousPath, documentId);
     if (baseline) await this.records.put({ ...baseline, filePath: nextPath });
@@ -55,14 +62,20 @@ export class FileBaselines {
       });
       // An uncommitted editor buffer must never be reported as a clean file.
       if (buffer) {
-        const stored = snapshot.chapters.find(chapter => chapter.id === buffer.id);
-        if (JSON.stringify(stored?.content) !== JSON.stringify(buffer.content)) return false;
+        const stored = snapshot.chapters.find(
+          (chapter) => chapter.id === buffer.id,
+        );
+        if (JSON.stringify(stored?.content) !== JSON.stringify(buffer.content))
+          return false;
       }
       model = await documentRenderModel(snapshot);
     }
 
     if (baseline.presentationRevision) {
-      return (await documentRenderFingerprint(model)) === baseline.presentationRevision;
+      return (
+        (await documentRenderFingerprint(model)) ===
+        baseline.presentationRevision
+      );
     }
 
     return (await documentFileRevision(model)) === baseline.draftRevision;

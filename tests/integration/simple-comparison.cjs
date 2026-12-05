@@ -1,94 +1,329 @@
 // New presentation checks only; uses branch-comparison.cjs's existing isolated archive setup.
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 
 exports.run = async ({ execute, until, win, artifacts }) => {
   const report = { complete: false, checks: [], geometry: [] };
-  const save = () => fs.writeFileSync(path.join(artifacts, 'simple-comparison.json'), JSON.stringify(report, null, 2));
-  const check = label => { report.checks.push(label);save(); };
+  const save = () =>
+    fs.writeFileSync(
+      path.join(artifacts, "simple-comparison.json"),
+      JSON.stringify(report, null, 2),
+    );
+  const check = (label) => {
+    report.checks.push(label);
+    save();
+  };
   const settled = async (stage) => {
-    await execute(`Promise.all(document.getAnimations().filter(animation=>animation.effect.getTiming().iterations!==Infinity).map(animation=>animation.finished.catch(()=>{})))`);
-    await until(`(()=>{const dialog=document.querySelector('[data-tour="branch-comparison-dialog"]'),rect=dialog.getBoundingClientRect();return rect.left>=0&&rect.right<=innerWidth&&Array.from(document.querySelectorAll('[data-comparison-pane]')).filter(pane=>getComputedStyle(pane).display!=='none').every(pane=>{const paper=pane.querySelector('.page');return !paper||paper.getBoundingClientRect().width<=pane.getBoundingClientRect().width})})()`);
-    await execute(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
-    const geometry = await execute(`(()=>{const dialog=document.querySelector('[data-tour="branch-comparison-dialog"]'),rect=dialog.getBoundingClientRect();return {viewport:[innerWidth,innerHeight],rect:{left:rect.left,right:rect.right,width:rect.width},panes:Array.from(document.querySelectorAll('[data-comparison-pane]')).map(pane=>({side:pane.dataset.comparisonPane,display:getComputedStyle(pane).display,width:pane.getBoundingClientRect().width,paper:pane.querySelector('.page')?.getBoundingClientRect().width}))}})()`);
-    report.geometry.push({stage,...geometry});save();
+    await execute(
+      `Promise.all(document.getAnimations().filter(animation=>animation.effect.getTiming().iterations!==Infinity).map(animation=>animation.finished.catch(()=>{})))`,
+    );
+    await until(
+      `(()=>{const dialog=document.querySelector('[data-tour="branch-comparison-dialog"]'),rect=dialog.getBoundingClientRect();return rect.left>=0&&rect.right<=innerWidth&&Array.from(document.querySelectorAll('[data-comparison-pane]')).filter(pane=>getComputedStyle(pane).display!=='none').every(pane=>{const paper=pane.querySelector('.page');return !paper||paper.getBoundingClientRect().width<=pane.getBoundingClientRect().width})})()`,
+    );
+    await execute(
+      `new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`,
+    );
+    const geometry = await execute(
+      `(()=>{const dialog=document.querySelector('[data-tour="branch-comparison-dialog"]'),rect=dialog.getBoundingClientRect();return {viewport:[innerWidth,innerHeight],rect:{left:rect.left,right:rect.right,width:rect.width},panes:Array.from(document.querySelectorAll('[data-comparison-pane]')).map(pane=>({side:pane.dataset.comparisonPane,display:getComputedStyle(pane).display,width:pane.getBoundingClientRect().width,paper:pane.querySelector('.page')?.getBoundingClientRect().width}))}})()`,
+    );
+    report.geometry.push({ stage, ...geometry });
+    save();
   };
   try {
-    assert.equal(await execute(`Boolean(document.querySelector('[data-comparison-detail-summary]'))`), false);
-    assert.equal(await execute(`Boolean(document.querySelector('[data-tour="branch-comparison-dialog"] nav'))`), false);
-    assert.equal(await execute(`Array.from(document.querySelector('[data-comparison-navigation] select').options).every(option=>option.value.startsWith('chapters:'))`), true);
-    assert.equal(await execute(`document.querySelectorAll('[data-compare-change]').length`), 2);
-    assert.equal(await execute(`document.querySelectorAll('[data-comparison-pane]').length`), 2);
-    assert.equal(await execute(`document.querySelectorAll('[data-comparison-entry] [contenteditable="true"]').length`), 0);
-    check('Branch compare opens two rendered document views with changed blocks; no sidebar, technical summary or editable content');
-    await settled('branch-wide');await win.webContents.capturePage().then(image => fs.writeFileSync(path.join(artifacts, 'simple-branch-wide.png'), image.toPNG()));
-    await execute(`document.querySelector('[aria-label="Next change"]').click()`);
-    await until(`document.querySelector('[data-comparison-navigation] select').value==='chapters:2'`);
-    assert.equal(await execute(`document.querySelectorAll('[data-compare-change]').length`), 2);
-    await execute(`document.querySelector('[data-comparison-details]').click()`);
+    assert.equal(
+      await execute(
+        `Boolean(document.querySelector('[data-comparison-detail-summary]'))`,
+      ),
+      false,
+    );
+    assert.equal(
+      await execute(
+        `Boolean(document.querySelector('[data-tour="branch-comparison-dialog"] nav'))`,
+      ),
+      false,
+    );
+    assert.equal(
+      await execute(
+        `Array.from(document.querySelector('[data-comparison-navigation] select').options).every(option=>option.value.startsWith('chapters:'))`,
+      ),
+      true,
+    );
+    assert.equal(
+      await execute(
+        `document.querySelectorAll('[data-compare-change]').length`,
+      ),
+      2,
+    );
+    assert.equal(
+      await execute(
+        `document.querySelectorAll('[data-comparison-pane]').length`,
+      ),
+      2,
+    );
+    assert.equal(
+      await execute(
+        `document.querySelectorAll('[data-comparison-entry] [contenteditable="true"]').length`,
+      ),
+      0,
+    );
+    check(
+      "Branch compare opens two rendered document views with changed blocks; no sidebar, technical summary or editable content",
+    );
+    await settled("branch-wide");
+    await win.webContents
+      .capturePage()
+      .then((image) =>
+        fs.writeFileSync(
+          path.join(artifacts, "simple-branch-wide.png"),
+          image.toPNG(),
+        ),
+      );
+    await execute(
+      `document.querySelector('[aria-label="Next change"]').click()`,
+    );
+    await until(
+      `document.querySelector('[data-comparison-navigation] select').value==='chapters:2'`,
+    );
+    assert.equal(
+      await execute(
+        `document.querySelectorAll('[data-compare-change]').length`,
+      ),
+      2,
+    );
+    await execute(
+      `document.querySelector('[data-comparison-details]').click()`,
+    );
     await until(`document.querySelector('[data-comparison-detail-summary]')`);
-    assert.equal(await execute(`Array.from(document.querySelector('[data-comparison-navigation] select').options).some(option=>!option.value.startsWith('chapters:'))`), true);
-    await execute(`document.querySelector('[data-comparison-details]').click()`);
+    assert.equal(
+      await execute(
+        `Array.from(document.querySelector('[data-comparison-navigation] select').options).some(option=>!option.value.startsWith('chapters:'))`,
+      ),
+      true,
+    );
+    await execute(
+      `document.querySelector('[data-comparison-details]').click()`,
+    );
     await until(`!document.querySelector('[data-comparison-detail-summary]')`);
-    await execute(`document.querySelector('[aria-label="Previous change"]').click()`);
-    await until(`document.querySelector('[data-comparison-navigation] select').value==='chapters:1'`);
-    await execute(`document.querySelector('[aria-label="Next change"]').click()`);
-    await until(`document.querySelector('[data-comparison-navigation] select').value==='chapters:2'`);
-    check('Previous/next navigate real changes; technical changes are available only after explicitly opening Details');
+    await execute(
+      `document.querySelector('[aria-label="Previous change"]').click()`,
+    );
+    await until(
+      `document.querySelector('[data-comparison-navigation] select').value==='chapters:1'`,
+    );
+    await execute(
+      `document.querySelector('[aria-label="Next change"]').click()`,
+    );
+    await until(
+      `document.querySelector('[data-comparison-navigation] select').value==='chapters:2'`,
+    );
+    check(
+      "Previous/next navigate real changes; technical changes are available only after explicitly opening Details",
+    );
     win.setSize(620, 850);
     await until(`innerWidth<1024`);
-    assert.equal(await execute(`getComputedStyle(document.querySelector('[data-comparison-pane=main]')).display`), 'none');
-    assert.notEqual(await execute(`getComputedStyle(document.querySelector('[data-comparison-pane=branch]')).display`), 'none');
-    await execute(`document.querySelector('[data-comparison-side-picker] button').click()`);
-    await until(`getComputedStyle(document.querySelector('[data-comparison-pane=main]')).display!=='none'`);
-    assert.equal(await execute(`getComputedStyle(document.querySelector('[data-comparison-pane=branch]')).display`), 'none');
-    assert.equal(await execute(`document.querySelector('[data-tour="branch-comparison-dialog"]').scrollWidth > document.querySelector('[data-tour="branch-comparison-dialog"]').clientWidth`), false);
-    await settled('branch-narrow');await win.webContents.capturePage().then(image => fs.writeFileSync(path.join(artifacts, 'simple-branch-narrow.png'), image.toPNG()));
-    await execute(`document.querySelector('[aria-label="Next change"]').click()`);
-    await until(`document.querySelector('[data-comparison-navigation] select').value==='chapters:3' && getComputedStyle(document.querySelector('[data-comparison-pane=main]')).display!=='none'`);
-    assert.equal(await execute(`document.querySelector('[data-comparison-pane=main]').textContent.includes('Removed chapter')`), true);
-    await execute(`document.querySelector('[aria-label="Next change"]').click()`);
-    await until(`document.querySelector('[data-comparison-navigation] select').value==='chapters:4' && getComputedStyle(document.querySelector('[data-comparison-pane=branch]')).display!=='none'`);
-    assert.equal(await execute(`document.querySelector('[data-comparison-pane=branch]').textContent.includes('Added chapter')`), true);
-    assert.equal(await execute(`window.capture().then(value=>value===window.original)`), true);
-    check('A narrow viewport shows one document with a clear two-version switch; source remains unchanged');
-    await execute(`Array.from(document.querySelectorAll('[data-comparison-footer] button')).find(button=>button.textContent==='Close').click()`);
-    await until(`!document.querySelector('[data-tour="branch-comparison-dialog"]')`);
+    assert.equal(
+      await execute(
+        `getComputedStyle(document.querySelector('[data-comparison-pane=main]')).display`,
+      ),
+      "none",
+    );
+    assert.notEqual(
+      await execute(
+        `getComputedStyle(document.querySelector('[data-comparison-pane=branch]')).display`,
+      ),
+      "none",
+    );
+    await execute(
+      `document.querySelector('[data-comparison-side-picker] button').click()`,
+    );
+    await until(
+      `getComputedStyle(document.querySelector('[data-comparison-pane=main]')).display!=='none'`,
+    );
+    assert.equal(
+      await execute(
+        `getComputedStyle(document.querySelector('[data-comparison-pane=branch]')).display`,
+      ),
+      "none",
+    );
+    assert.equal(
+      await execute(
+        `document.querySelector('[data-tour="branch-comparison-dialog"]').scrollWidth > document.querySelector('[data-tour="branch-comparison-dialog"]').clientWidth`,
+      ),
+      false,
+    );
+    await settled("branch-narrow");
+    await win.webContents
+      .capturePage()
+      .then((image) =>
+        fs.writeFileSync(
+          path.join(artifacts, "simple-branch-narrow.png"),
+          image.toPNG(),
+        ),
+      );
+    await execute(
+      `document.querySelector('[aria-label="Next change"]').click()`,
+    );
+    await until(
+      `document.querySelector('[data-comparison-navigation] select').value==='chapters:3' && getComputedStyle(document.querySelector('[data-comparison-pane=main]')).display!=='none'`,
+    );
+    assert.equal(
+      await execute(
+        `document.querySelector('[data-comparison-pane=main]').textContent.includes('Removed chapter')`,
+      ),
+      true,
+    );
+    await execute(
+      `document.querySelector('[aria-label="Next change"]').click()`,
+    );
+    await until(
+      `document.querySelector('[data-comparison-navigation] select').value==='chapters:4' && getComputedStyle(document.querySelector('[data-comparison-pane=branch]')).display!=='none'`,
+    );
+    assert.equal(
+      await execute(
+        `document.querySelector('[data-comparison-pane=branch]').textContent.includes('Added chapter')`,
+      ),
+      true,
+    );
+    assert.equal(
+      await execute(`window.capture().then(value=>value===window.original)`),
+      true,
+    );
+    check(
+      "A narrow viewport shows one document with a clear two-version switch; source remains unchanged",
+    );
+    await execute(
+      `Array.from(document.querySelectorAll('[data-comparison-footer] button')).find(button=>button.textContent==='Close').click()`,
+    );
+    await until(
+      `!document.querySelector('[data-tour="branch-comparison-dialog"]')`,
+    );
     await execute(`window.openSubmissionCompare()`);
-    await until(`document.querySelectorAll('[data-comparison-side] .tiptap table').length===2`);
-    assert.equal(await execute(`Boolean(document.querySelector('[data-comparison-detail-summary]'))`), false);
-    assert.equal(await execute(`Array.from(document.querySelectorAll('[data-comparison-side-picker] button')).map(button=>button.textContent).some(text=>text.includes('#1'))`), true);
-    assert.equal(await execute(`document.querySelector('[data-comparison-pane=branch] strong').textContent`), 'Branch paragraph ');
+    await until(
+      `document.querySelectorAll('[data-comparison-side] .tiptap table').length===2`,
+    );
+    assert.equal(
+      await execute(
+        `Boolean(document.querySelector('[data-comparison-detail-summary]'))`,
+      ),
+      false,
+    );
+    assert.equal(
+      await execute(
+        `Array.from(document.querySelectorAll('[data-comparison-side-picker] button')).map(button=>button.textContent).some(text=>text.includes('#1'))`,
+      ),
+      true,
+    );
+    assert.equal(
+      await execute(
+        `document.querySelector('[data-comparison-pane=branch] strong').textContent`,
+      ),
+      "Branch paragraph ",
+    );
     win.setSize(1500, 1000);
     await until(`innerWidth>1024`);
-    assert.notEqual(await execute(`getComputedStyle(document.querySelector('[data-comparison-pane=main]')).display`), 'none');
-    assert.notEqual(await execute(`getComputedStyle(document.querySelector('[data-comparison-pane=branch]')).display`), 'none');
-    await settled('submission-wide');await win.webContents.capturePage().then(image => fs.writeFileSync(path.join(artifacts, 'simple-submission-wide.png'), image.toPNG()));
-    assert.equal(await execute(`window.capture().then(value=>value===window.original)`), true);
-    check('Submission compare reuses the same presentation with authenticated snapshot adapters and caller-provided labels; no local source is imported or changed');
+    assert.notEqual(
+      await execute(
+        `getComputedStyle(document.querySelector('[data-comparison-pane=main]')).display`,
+      ),
+      "none",
+    );
+    assert.notEqual(
+      await execute(
+        `getComputedStyle(document.querySelector('[data-comparison-pane=branch]')).display`,
+      ),
+      "none",
+    );
+    await settled("submission-wide");
+    await win.webContents
+      .capturePage()
+      .then((image) =>
+        fs.writeFileSync(
+          path.join(artifacts, "simple-submission-wide.png"),
+          image.toPNG(),
+        ),
+      );
+    assert.equal(
+      await execute(`window.capture().then(value=>value===window.original)`),
+      true,
+    );
+    check(
+      "Submission compare reuses the same presentation with authenticated snapshot adapters and caller-provided labels; no local source is imported or changed",
+    );
     await execute(`window.previewComparison('identical')`);
-    await until(`document.querySelector('[data-comparison-footer] [role=status]')?.textContent==='No differences.'`);
-    assert.equal(await execute(`document.querySelectorAll('[data-comparison-side] .tiptap table').length`), 2);
-    assert.equal(await execute(`document.querySelectorAll('[data-compare-change]').length`), 0);
-    assert.equal(await execute(`document.querySelector('[aria-label="Next change"]').disabled`), true);
+    await until(
+      `document.querySelector('[data-comparison-footer] [role=status]')?.textContent==='No differences.'`,
+    );
+    assert.equal(
+      await execute(
+        `document.querySelectorAll('[data-comparison-side] .tiptap table').length`,
+      ),
+      2,
+    );
+    assert.equal(
+      await execute(
+        `document.querySelectorAll('[data-compare-change]').length`,
+      ),
+      0,
+    );
+    assert.equal(
+      await execute(
+        `document.querySelector('[aria-label="Next change"]').disabled`,
+      ),
+      true,
+    );
     await execute(`window.previewComparison('metadata')`);
-    await until(`document.querySelector('[data-comparison-footer]').textContent.includes('Other changes are available in Details.')`);
-    assert.equal(await execute(`document.querySelectorAll('[data-compare-change]').length`), 0);
+    await until(
+      `document.querySelector('[data-comparison-footer]').textContent.includes('Other changes are available in Details.')`,
+    );
+    assert.equal(
+      await execute(
+        `document.querySelectorAll('[data-compare-change]').length`,
+      ),
+      0,
+    );
     await execute(`window.previewComparison('empty-metadata')`);
-    await until(`document.querySelector('[data-comparison-navigation] select')?.disabled`);
-    await execute(`document.querySelector('[data-comparison-details]').click()`);
-    await until(`document.querySelector('[data-comparison-pane=branch] pre')?.textContent.includes('Changed title')`);
-    check('Identical documents remain readable with a clear no-differences status; metadata-only changes remain discoverable even with no chapters');
+    await until(
+      `document.querySelector('[data-comparison-navigation] select')?.disabled`,
+    );
+    await execute(
+      `document.querySelector('[data-comparison-details]').click()`,
+    );
+    await until(
+      `document.querySelector('[data-comparison-pane=branch] pre')?.textContent.includes('Changed title')`,
+    );
+    check(
+      "Identical documents remain readable with a clear no-differences status; metadata-only changes remain discoverable even with no chapters",
+    );
     await execute(`window.previewComparison('loading')`);
-    await until(`Array.from(document.querySelectorAll('[role=status]')).some(item=>item.textContent==='Comparing documents…')`);
-    assert.equal(await execute(`document.querySelectorAll('[data-comparison-entry]').length`), 0);
+    await until(
+      `Array.from(document.querySelectorAll('[role=status]')).some(item=>item.textContent==='Comparing documents…')`,
+    );
+    assert.equal(
+      await execute(
+        `document.querySelectorAll('[data-comparison-entry]').length`,
+      ),
+      0,
+    );
     await execute(`window.previewComparison('failed')`);
     await until(`document.querySelector('[role=alert]')`);
     await execute(`document.querySelector('[role=alert] button').click()`);
-    await until(`document.querySelector('[data-comparison-footer] [role=status]')?.textContent==='No differences.'`);
-    assert.equal(await execute(`window.capture().then(value=>value===window.original)`), true);
-    check('Loading and failure states remain clear; retry restores the documents without writing source');
-    report.complete = true;save();console.log('PASS simple shared comparison; artifacts:', artifacts);
-  } catch (error) { report.failure = error.message;save();throw error; }
+    await until(
+      `document.querySelector('[data-comparison-footer] [role=status]')?.textContent==='No differences.'`,
+    );
+    assert.equal(
+      await execute(`window.capture().then(value=>value===window.original)`),
+      true,
+    );
+    check(
+      "Loading and failure states remain clear; retry restores the documents without writing source",
+    );
+    report.complete = true;
+    save();
+    console.log("PASS simple shared comparison; artifacts:", artifacts);
+  } catch (error) {
+    report.failure = error.message;
+    save();
+    throw error;
+  }
 };

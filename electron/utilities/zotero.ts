@@ -30,9 +30,17 @@ export const buildZoteroItemListUrl = (
   });
 };
 
-export const buildZoteroSearchUrl = (host: string, port: number, query: string, limit = 40) =>
+export const buildZoteroSearchUrl = (
+  host: string,
+  port: number,
+  query: string,
+  limit = 40,
+) =>
   buildZoteroUrl(host, port, "api/users/0/items/top", {
-    format: "json", limit, q: query.trim(), qmode: "everything",
+    format: "json",
+    limit,
+    q: query.trim(),
+    qmode: "everything",
   });
 
 export const buildZoteroItemBibtexUrl = (
@@ -54,7 +62,8 @@ export const buildZoteroTestUrl = (host: string, port: number) => {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
-const text = (value: unknown) => typeof value === "string" ? value : undefined;
+const text = (value: unknown) =>
+  typeof value === "string" ? value : undefined;
 const childTypes = new Set(["attachment", "note", "annotation"]);
 
 /** HTTP data is optional metadata, not a guarantee that every Zotero item is a publication. */
@@ -63,24 +72,34 @@ export const parseZoteroItems = (payload: unknown): ZoteroItem[] => {
   return payload.flatMap((entry): ZoteroItem[] => {
     if (!isRecord(entry) || !isRecord(entry.data)) return [];
     const data = entry.data;
-    if (typeof data.itemType === "string" && childTypes.has(data.itemType)) return [];
+    if (typeof data.itemType === "string" && childTypes.has(data.itemType))
+      return [];
     const key = text(data.key)?.trim() || text(entry.key)?.trim();
     // Selecting/exporting an item requires an actual Zotero key.
     if (!key) return [];
     const item: ZoteroItem = { key, title: text(data.title) ?? "" };
-    for (const [field, source] of [["itemType", "itemType"], ["date", "date"], ["url", "url"], ["doi", "DOI"]] as const) {
+    for (const [field, source] of [
+      ["itemType", "itemType"],
+      ["date", "date"],
+      ["url", "url"],
+      ["doi", "DOI"],
+    ] as const) {
       const value = text(data[source]);
       if (value !== undefined) item[field] = value;
     }
     if (Array.isArray(data.creators)) {
       item.creators = data.creators.flatMap((value): ZoteroCreator[] => {
         if (!isRecord(value)) return [];
-        const creator: ZoteroCreator = { creatorType: text(value.creatorType) ?? "" };
+        const creator: ZoteroCreator = {
+          creatorType: text(value.creatorType) ?? "",
+        };
         for (const field of ["firstName", "lastName", "name"] as const) {
           const name = text(value[field]);
           if (name !== undefined) creator[field] = name;
         }
-        return creator.firstName || creator.lastName || creator.name ? [creator] : [];
+        return creator.firstName || creator.lastName || creator.name
+          ? [creator]
+          : [];
       });
     }
     return [item];

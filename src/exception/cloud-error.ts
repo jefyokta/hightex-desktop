@@ -23,7 +23,9 @@ export class CloudError extends ShouldNotified<"error"> {
     const errorId = getCloudErrorId(code) ?? getCloudErrorId(options?.cause);
     super({
       message: t("cloud.error_title"),
-      description: t(`cloud.errors.${key}`) + (errorId ? ` ${t("cloud.error_reference", { id: errorId })}` : ""),
+      description:
+        t(`cloud.errors.${key}`) +
+        (errorId ? ` ${t("cloud.error_reference", { id: errorId })}` : ""),
     });
     this.code = resolved;
     this.errorId = errorId;

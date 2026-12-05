@@ -14,7 +14,12 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import "./../css/editor.css";
 import "katex/dist/katex.css";
 
-import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import {
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router-dom";
 import { useParams as param } from "@/hooks/use-params";
 
 import { EditorParams } from "../types/params/editor";
@@ -62,8 +67,20 @@ export const Editor: React.FC = () => {
   const location = useLocation();
   if (id && !chapter && !version) {
     const target = chapterReadingPosition.read(id) ?? "1";
-    return <Navigate replace to={{ pathname: editorChapterPath(id, target), search: location.search, hash: location.hash }}
-      state={{ ...location.state, chapterResume: { documentId: id, chapter: target } }} />;
+    return (
+      <Navigate
+        replace
+        to={{
+          pathname: editorChapterPath(id, target),
+          search: location.search,
+          hash: location.hash,
+        }}
+        state={{
+          ...location.state,
+          chapterResume: { documentId: id, chapter: target },
+        }}
+      />
+    );
   }
   return <DocumentEditor />;
 };
@@ -84,8 +101,10 @@ const DocumentEditor: React.FC = () => {
   const currentChapter =
     loadedChapter?.getId() === chapterId ? loadedChapter : null;
   const requestedFinding = useMemo(() => {
-    const query = new URLSearchParams(location.search), value = query.get("diagnostic");
-    if (!value || decodeScannerDiagnostic(value)?.chapterId !== chapterId) return;
+    const query = new URLSearchParams(location.search),
+      value = query.get("diagnostic");
+    if (!value || decodeScannerDiagnostic(value)?.chapterId !== chapterId)
+      return;
     return { value, key: query.get("request") ?? value };
   }, [location.search, chapterId]);
   const { config } = useConfig();
@@ -94,16 +113,25 @@ const DocumentEditor: React.FC = () => {
 
   useEffect(() => {
     if (!currentChapter) return;
-    const observer = new DocumentMetadataObserver(currentChapter.document, () => {
-      Chapter.setInstance(currentChapter);
-      refreshMetadata(revision => revision + 1);
-      setLoadError("");
-    }, error => {
-      setLoadError(error instanceof Error ? error.message : String(error));
-      const report = paginationReport(error, `Refreshing document metadata ${currentChapter.getDocumentId()}`);
-      if (report) throw report;
-      toast.error(t("open_file.open_failed"), { description: error instanceof Error ? error.message : String(error) });
-    });
+    const observer = new DocumentMetadataObserver(
+      currentChapter.document,
+      () => {
+        Chapter.setInstance(currentChapter);
+        refreshMetadata((revision) => revision + 1);
+        setLoadError("");
+      },
+      (error) => {
+        setLoadError(error instanceof Error ? error.message : String(error));
+        const report = paginationReport(
+          error,
+          `Refreshing document metadata ${currentChapter.getDocumentId()}`,
+        );
+        if (report) throw report;
+        toast.error(t("open_file.open_failed"), {
+          description: error instanceof Error ? error.message : String(error),
+        });
+      },
+    );
     return () => observer.stop();
   }, [currentChapter]);
 
@@ -147,7 +175,8 @@ const DocumentEditor: React.FC = () => {
   useEffect(() => {
     let alive = true;
     const resume = routeLocation.current.state?.chapterResume;
-    const automaticResume = !version && resume?.documentId === id && resume?.chapter === chapter;
+    const automaticResume =
+      !version && resume?.documentId === id && resume?.chapter === chapter;
 
     const init = async () => {
       setLoadedChapter(null);
@@ -167,13 +196,27 @@ const DocumentEditor: React.FC = () => {
         (c) => c.getChapter() == (chapter ?? 1),
       );
       if (!currentChapter && automaticResume) {
-        const fallback = doc.chapters.find(item => item.getChapter() === "1")
-          ?? doc.chapters.find(item => !item.frozen) ?? doc.chapters[0];
+        const fallback =
+          doc.chapters.find((item) => item.getChapter() === "1") ??
+          doc.chapters.find((item) => !item.frozen) ??
+          doc.chapters[0];
         if (fallback) {
           const target = fallback.getChapter();
           const route = routeLocation.current;
-          navigate({ pathname: editorChapterPath(id!, target), search: route.search, hash: route.hash },
-            { replace: true, state: { ...route.state, chapterResume: { documentId: id, chapter: target } } });
+          navigate(
+            {
+              pathname: editorChapterPath(id!, target),
+              search: route.search,
+              hash: route.hash,
+            },
+            {
+              replace: true,
+              state: {
+                ...route.state,
+                chapterResume: { documentId: id, chapter: target },
+              },
+            },
+          );
           return;
         }
       }
@@ -188,9 +231,13 @@ const DocumentEditor: React.FC = () => {
 
     init().catch((e) => {
       if (!alive) return;
-      setLoadError(e instanceof ShouldNotified
-        ? e.description
-        : e instanceof Error ? e.message : String(e));
+      setLoadError(
+        e instanceof ShouldNotified
+          ? e.description
+          : e instanceof Error
+            ? e.message
+            : String(e),
+      );
     });
 
     return () => {
@@ -301,7 +348,13 @@ const DocumentEditor: React.FC = () => {
   );
 };
 
-const EditorComponent = ({ chapter, requestedFinding }: { chapter: Chapter; requestedFinding?: { value: string; key: string } }) => {
+const EditorComponent = ({
+  chapter,
+  requestedFinding,
+}: {
+  chapter: Chapter;
+  requestedFinding?: { value: string; key: string };
+}) => {
   const { setEditor } = useCurrentEditor();
   const { params, setParams } = param();
   const navigationTargets = useRef(params);
@@ -352,7 +405,8 @@ const EditorComponent = ({ chapter, requestedFinding }: { chapter: Chapter; requ
       }
       if (!initialized || !alive.current || editor.isDestroyed) return;
 
-      const target = navigationTargets.current[navigationTargets.current.length - 1];
+      const target =
+        navigationTargets.current[navigationTargets.current.length - 1];
       if (target) setParams([]);
       setHasNavigationTarget(!!target);
       setNavigationTarget(target);
@@ -400,7 +454,14 @@ const EditorComponent = ({ chapter, requestedFinding }: { chapter: Chapter; requ
     enableContentCheck: true,
   });
 
-  useChapterTarget(editor, chapter.getId(), requestedFinding?.value ?? navigationTarget, ready, pageRef, requestedFinding?.key);
+  useChapterTarget(
+    editor,
+    chapter.getId(),
+    requestedFinding?.value ?? navigationTarget,
+    ready,
+    pageRef,
+    requestedFinding?.key,
+  );
 
   useLayoutEffect(() => {
     alive.current = true;

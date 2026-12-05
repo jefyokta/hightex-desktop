@@ -2,7 +2,12 @@ import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { LayoutUnit, PageLayout } from "../flow/page-planner";
 import type { LayoutSnapshot } from "../measurement/layout-snapshot";
 import { paginationNode } from "../measurement/node-layout";
-import { collectFlow, textFlow, flowUnits, type FlowCache } from "../flow/text-flow";
+import {
+  collectFlow,
+  textFlow,
+  flowUnits,
+  type FlowCache,
+} from "../flow/text-flow";
 import { fitAtomicContent } from "../measurement/fit-content";
 import { tableHeaderRowCount } from "../../plugins/table-border";
 

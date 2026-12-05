@@ -98,9 +98,14 @@ declare global {
   }
 
   type ZoteroItem = import("../../shared/zotero-contract").ZoteroItem;
-  type ZoteroConnectionResult = import("../../shared/zotero-contract").ZoteroConnectionResult;
+  type ZoteroConnectionResult =
+    import("../../shared/zotero-contract").ZoteroConnectionResult;
   interface ZoteroAPI {
-    searchItems(host: string, port: number, query: string): Promise<ZoteroItem[]>;
+    searchItems(
+      host: string,
+      port: number,
+      query: string,
+    ): Promise<ZoteroItem[]>;
     testConnection(host: string, port: number): Promise<ZoteroConnectionResult>;
     listItems(
       host: string,
@@ -325,7 +330,14 @@ declare global {
     filePath?: string;
   }
   type DocumentSaveMode = "save" | "save-as";
-  type DocumentSaveErrorCode = "permission" | "disk-full" | "unavailable" | "changed" | "io" | "local-cache" | "local-storage";
+  type DocumentSaveErrorCode =
+    | "permission"
+    | "disk-full"
+    | "unavailable"
+    | "changed"
+    | "io"
+    | "local-cache"
+    | "local-storage";
   interface DocumentSaveFailure {
     code: DocumentSaveErrorCode;
     detail: string;
@@ -340,7 +352,10 @@ declare global {
   interface EditorAPI {
     locateSource(): Promise<string | undefined>;
     reloadSource(): Promise<void>;
-    sourceFile(documentId: string, storedPath?: string): Promise<string | undefined>;
+    sourceFile(
+      documentId: string,
+      storedPath?: string,
+    ): Promise<string | undefined>;
     ready(buffer: Uint8Array, source?: Uint8Array): Promise<void>;
     onCloseState(callback: (locked: boolean) => void): () => void;
     onFlush(
@@ -355,11 +370,19 @@ declare global {
       error?: string,
       snapshot?: EditorArchiveSnapshot,
     ): void;
-    open(documentId: string, file?: string, targetRoute?: string): Promise<void>;
+    open(
+      documentId: string,
+      file?: string,
+      targetRoute?: string,
+    ): Promise<void>;
     openProfile(): Promise<void>;
     openWorkspaceSection(section: "cloud" | "submissions"): Promise<void>;
     has(documentId: string): Promise<boolean>;
     flush(documentId: string): Promise<void>;
-    save(buffer: Uint8Array, fileName: string, mode?: DocumentSaveMode): Promise<DocumentSaveResult>;
+    save(
+      buffer: Uint8Array,
+      fileName: string,
+      mode?: DocumentSaveMode,
+    ): Promise<DocumentSaveResult>;
   }
 }

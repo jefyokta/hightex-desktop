@@ -44,7 +44,9 @@ export const emptyLayout = (): PageLayout => ({
   pages: 1,
 });
 
-export function createPaginationState(options: PaginationOptions): PaginationState {
+export function createPaginationState(
+  options: PaginationOptions,
+): PaginationState {
   return {
     options,
     enabled: false,
@@ -81,9 +83,12 @@ export function applyPaginationTransaction(
   const invalidated = tr.docChanged || update?.pending === true;
   let decorations = previous.decorations.map(tr.mapping, tr.doc);
   if (compiled)
-    decorations = sectionResultDecorations(tr.doc, compiled.source, compiled.result);
-  else if (update?.layout)
-    decorations = paginationDecorations(tr.doc, layout);
+    decorations = sectionResultDecorations(
+      tr.doc,
+      compiled.source,
+      compiled.result,
+    );
+  else if (update?.layout) decorations = paginationDecorations(tr.doc, layout);
 
   // Pending work keeps its visible composition, but no longer exposes a ready result.
   let layoutComposition = previous.layoutComposition;
@@ -101,8 +106,11 @@ export function applyPaginationTransaction(
     decorations,
     pending: !update?.layout && !compiled && (invalidated || previous.pending),
     layoutComposition,
-    error: compiled ? undefined : update?.error ?? previous.error,
-    diagnostic: compiled || invalidated ? undefined : update?.diagnostic ?? previous.diagnostic,
+    error: compiled ? undefined : (update?.error ?? previous.error),
+    diagnostic:
+      compiled || invalidated
+        ? undefined
+        : (update?.diagnostic ?? previous.diagnostic),
     result,
   };
 }

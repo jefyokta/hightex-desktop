@@ -12,9 +12,13 @@ export class EditorContextTarget {
     private readonly caret: number,
   ) {}
 
-  static resolve(view: EditorView, event: MouseEvent): EditorContextTarget | null {
+  static resolve(
+    view: EditorView,
+    event: MouseEvent,
+  ): EditorContextTarget | null {
     const element = event.target;
-    if (!(element instanceof Element) || !view.dom.contains(element)) return null;
+    if (!(element instanceof Element) || !view.dom.contains(element))
+      return null;
     if (element.closest("[data-editor-ui]")) return null;
 
     const position = view.posAtDOM(element, 0);
@@ -25,8 +29,9 @@ export class EditorContextTarget {
 
     const nodePosition = node === atom ? position : resolved.before();
     const dom = view.nodeDOM(nodePosition);
-    const caret = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos
-      ?? position;
+    const caret =
+      view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ??
+      position;
     return new EditorContextTarget(
       dom instanceof HTMLElement ? dom : view.dom,
       node,
@@ -49,8 +54,12 @@ export class EditorContextTarget {
 
   select(editor: Editor) {
     const { state } = editor;
-    if (!state.selection.empty && this.caret >= state.selection.from &&
-      this.caret <= state.selection.to) return;
+    if (
+      !state.selection.empty &&
+      this.caret >= state.selection.from &&
+      this.caret <= state.selection.to
+    )
+      return;
 
     const selection = this.node.isAtom
       ? NodeSelection.create(state.doc, this.position)
@@ -60,12 +69,15 @@ export class EditorContextTarget {
   }
 
   delete(editor: Editor) {
-    const target = this.node.type.name === "image"
-      ? this.find("imageFigure") ?? this
-      : this;
-    editor.view.dispatch(editor.state.tr.delete(
-      target.position,
-      target.position + target.node.nodeSize,
-    ));
+    const target =
+      this.node.type.name === "image"
+        ? (this.find("imageFigure") ?? this)
+        : this;
+    editor.view.dispatch(
+      editor.state.tr.delete(
+        target.position,
+        target.position + target.node.nodeSize,
+      ),
+    );
   }
 }

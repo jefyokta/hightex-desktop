@@ -1,19 +1,30 @@
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const { execFileSync } = require('node:child_process');
-const { prepareEquivalence, verifyPDFMarkers } = require('./editor-pdf-equivalence.cjs');
-const { measureContent, compareContent } = require('./editor-pdf-geometry.cjs');
-const { pdfLinkDestinations } = require('./editor-page-fragments.cjs');
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const {
+  prepareEquivalence,
+  verifyPDFMarkers,
+} = require("./editor-pdf-equivalence.cjs");
+const { measureContent, compareContent } = require("./editor-pdf-geometry.cjs");
+const { pdfLinkDestinations } = require("./editor-page-fragments.cjs");
 
-const surfaces = "Array.from(document.querySelectorAll('.editor-page-fragment'),(paper,index)=>({root:paper.querySelector('.page'),paper,page:index+1}))";
+const surfaces =
+  "Array.from(document.querySelectorAll('.editor-page-fragment'),(paper,index)=>({root:paper.querySelector('.page'),paper,page:index+1}))";
 
-exports.run = async context => {
+exports.run = async (context) => {
   const { execute, until, artifacts, editorPDFTest } = context;
-  const report = { scope: 'Shared schema content DOM and resolved resources in isolated editable/snapshot views; not the application editor or full acceptance.' };
-  const save = () => fs.writeFileSync(path.join(artifacts, 'shared-presentation.json'), JSON.stringify(report, null, 2));
+  const report = {
+    scope:
+      "Shared schema content DOM and resolved resources in isolated editable/snapshot views; not the application editor or full acceptance.",
+  };
+  const save = () =>
+    fs.writeFileSync(
+      path.join(artifacts, "shared-presentation.json"),
+      JSON.stringify(report, null, 2),
+    );
   let native;
-  editorPDFTest.inspectPrint(async win => {
+  editorPDFTest.inspectPrint(async (win) => {
     native = await win.webContents.executeJavaScript(`(()=>{
       const surfaces=${surfaces},result=(${measureContent.toString()})(surfaces);
       const pages=new Map(surfaces.map(surface=>[surface.page,surface.paper.getBoundingClientRect()]));
@@ -75,48 +86,119 @@ const {sha256Text}=await import('/src/utils/sha256.ts');
         return {...result,lifecycle:{...lifecycle,createdURLs:created.length-result.createdURLs,revokedURLs:revoked.length-revokedURLs,allReleased:created.every(url=>revoked.filter(value=>value===url).length===1)},viewsDestroyed:views.every(view=>view.isDestroyed),revokedURLs,resourcesReleased};
       }finally{projection?.destroy();proof?.destroy();URL.createObjectURL=createURL;URL.revokeObjectURL=revokeURL;clearTimeout(timer)}
     `);
-    fs.writeFileSync(path.join(artifacts, 'shared-presentation-metrics.json'), JSON.stringify(result, null, 2));
-    report.pages=result.pages;report.sourceUnchanged=result.sourceUnchanged;report.sourceStable=result.sourceStable;
-    report.history=result.history;report.resources={created:result.createdURLs,revoked:result.revokedURLs,released:result.resourcesReleased};
-    report.layoutMs=result.layoutMs;report.nodeCounts=result.nodeCounts;report.viewsDestroyed=result.viewsDestroyed;
-    report.lifecycle=result.lifecycle;
-    report.independentPlansEqual=JSON.stringify(result.layout.plan)===JSON.stringify(result.layout.independent);
-    report.contentDOM=compareContent(result.editable,result.snapshot,0.75);
-    report.widths=result.widths;
-    assert.equal(result.sourceUnchanged,true);assert.equal(result.sourceStable,true);
-    assert.equal(result.history.sourceRestored,true);assert.equal(result.history.undone,true);
-    assert.equal(result.resourcesReleased,true);assert.equal(result.createdURLs,2,'Each shared asset should have one owned URL');
-    assert.equal(result.viewsDestroyed,true);
-    assert.equal(result.lifecycle.completed,10);assert.equal(result.lifecycle.cancelled,10);assert.equal(result.lifecycle.destroyed,20);
-    assert.equal(result.lifecycle.surfacesBefore,result.lifecycle.surfacesAfter);
-    assert.equal(result.lifecycle.allReleased,true);assert.equal(result.lifecycle.createdURLs,40);assert.equal(result.lifecycle.revokedURLs,40);
-    assert.equal(report.independentPlansEqual,true,'Editable and snapshot consumers chose different plans');
-    assert.equal(Math.abs(result.widths[0]-result.widths[1])<0.1,true,'Numeric and string widths differ');
+    fs.writeFileSync(
+      path.join(artifacts, "shared-presentation-metrics.json"),
+      JSON.stringify(result, null, 2),
+    );
+    report.pages = result.pages;
+    report.sourceUnchanged = result.sourceUnchanged;
+    report.sourceStable = result.sourceStable;
+    report.history = result.history;
+    report.resources = {
+      created: result.createdURLs,
+      revoked: result.revokedURLs,
+      released: result.resourcesReleased,
+    };
+    report.layoutMs = result.layoutMs;
+    report.nodeCounts = result.nodeCounts;
+    report.viewsDestroyed = result.viewsDestroyed;
+    report.lifecycle = result.lifecycle;
+    report.independentPlansEqual =
+      JSON.stringify(result.layout.plan) ===
+      JSON.stringify(result.layout.independent);
+    report.contentDOM = compareContent(result.editable, result.snapshot, 0.75);
+    report.widths = result.widths;
+    assert.equal(result.sourceUnchanged, true);
+    assert.equal(result.sourceStable, true);
+    assert.equal(result.history.sourceRestored, true);
+    assert.equal(result.history.undone, true);
+    assert.equal(result.resourcesReleased, true);
+    assert.equal(
+      result.createdURLs,
+      2,
+      "Each shared asset should have one owned URL",
+    );
+    assert.equal(result.viewsDestroyed, true);
+    assert.equal(result.lifecycle.completed, 10);
+    assert.equal(result.lifecycle.cancelled, 10);
+    assert.equal(result.lifecycle.destroyed, 20);
+    assert.equal(
+      result.lifecycle.surfacesBefore,
+      result.lifecycle.surfacesAfter,
+    );
+    assert.equal(result.lifecycle.allReleased, true);
+    assert.equal(result.lifecycle.createdURLs, 40);
+    assert.equal(result.lifecycle.revokedURLs, 40);
+    assert.equal(
+      report.independentPlansEqual,
+      true,
+      "Editable and snapshot consumers chose different plans",
+    );
+    assert.equal(
+      Math.abs(result.widths[0] - result.widths[1]) < 0.1,
+      true,
+      "Numeric and string widths differ",
+    );
     save();
-    await execute('await window.editorPDFExperimental.export(sharedPresentationSnapshot,crypto.randomUUID())');
-    const pdf=editorPDFTest.outputs.at(-1);
-    fs.copyFileSync(pdf,path.join(artifacts,'shared-presentation.pdf'));
-    fs.writeFileSync(path.join(artifacts,'shared-presentation.html'),await execute('return sharedPresentationSnapshot.html'));
-    report.nativeDOM=compareContent(result.editable,native,0.75);
-    report.nativeWordBounds=verifyPDFMarkers(pdf,result.editable.words);
-    const extracted=execFileSync('pdftotext',['-layout',pdf,'-'],{encoding:'utf8'});
-    report.stringCaptionPrinted=extracted.includes('Gambar width string dari sumber lama');
-    report.target={page:result.targetPage,height:result.targetHeight};
-    assert.ok(result.targetHeight<=result.maxContentHeight+0.75,'Tall figure exceeds its one-page content height');
-    report.duplicateAnchorCount=result.duplicateAnchorCount;
-    report.internalLinkPages=await pdfLinkDestinations(fs.readFileSync(pdf));
-    assert.equal(report.internalLinkPages.includes(result.targetPage),true,'Tall-image reference points to another page');
-    assert.equal(report.internalLinkPages.length,3,'Internal links were lost or duplicated by clipping');
-    assert.equal(result.duplicateAnchorCount,0,'Context viewports retained duplicate target IDs');
-    assert.equal(report.stringCaptionPrinted,true);
-    report.rendererErrors=await execute('return window.errors');
-    report.complete=true;save();
-    console.log('PASS: bounded shared content DOM/resources proof. Artifacts:',artifacts);
-  } catch(error) { report.failure={message:error.message,stack:error.stack};save();throw error; }
-  finally {editorPDFTest.inspectPrint(undefined)}
+    await execute(
+      "await window.editorPDFExperimental.export(sharedPresentationSnapshot,crypto.randomUUID())",
+    );
+    const pdf = editorPDFTest.outputs.at(-1);
+    fs.copyFileSync(pdf, path.join(artifacts, "shared-presentation.pdf"));
+    fs.writeFileSync(
+      path.join(artifacts, "shared-presentation.html"),
+      await execute("return sharedPresentationSnapshot.html"),
+    );
+    report.nativeDOM = compareContent(result.editable, native, 0.75);
+    report.nativeWordBounds = verifyPDFMarkers(pdf, result.editable.words);
+    const extracted = execFileSync("pdftotext", ["-layout", pdf, "-"], {
+      encoding: "utf8",
+    });
+    report.stringCaptionPrinted = extracted.includes(
+      "Gambar width string dari sumber lama",
+    );
+    report.target = { page: result.targetPage, height: result.targetHeight };
+    assert.ok(
+      result.targetHeight <= result.maxContentHeight + 0.75,
+      "Tall figure exceeds its one-page content height",
+    );
+    report.duplicateAnchorCount = result.duplicateAnchorCount;
+    report.internalLinkPages = await pdfLinkDestinations(fs.readFileSync(pdf));
+    assert.equal(
+      report.internalLinkPages.includes(result.targetPage),
+      true,
+      "Tall-image reference points to another page",
+    );
+    assert.equal(
+      report.internalLinkPages.length,
+      3,
+      "Internal links were lost or duplicated by clipping",
+    );
+    assert.equal(
+      result.duplicateAnchorCount,
+      0,
+      "Context viewports retained duplicate target IDs",
+    );
+    assert.equal(report.stringCaptionPrinted, true);
+    report.rendererErrors = await execute("return window.errors");
+    report.complete = true;
+    save();
+    console.log(
+      "PASS: bounded shared content DOM/resources proof. Artifacts:",
+      artifacts,
+    );
+  } catch (error) {
+    report.failure = { message: error.message, stack: error.stack };
+    save();
+    throw error;
+  } finally {
+    editorPDFTest.inspectPrint(undefined);
+  }
 };
 
-if(process.argv[1]&&path.resolve(process.argv[1])===__filename){
-  process.env.HIGHTEX_EDITOR_PDF_PIPELINE='1';process.env.HIGHTEX_EDITOR_EQUIVALENCE='1';process.env.HIGHTEX_SHARED_PRESENTATION_PROOF='1';
-  require('./editor-pagination.cjs');
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  process.env.HIGHTEX_EDITOR_PDF_PIPELINE = "1";
+  process.env.HIGHTEX_EDITOR_EQUIVALENCE = "1";
+  process.env.HIGHTEX_SHARED_PRESENTATION_PROOF = "1";
+  require("./editor-pagination.cjs");
 }

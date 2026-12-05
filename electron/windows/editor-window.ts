@@ -8,7 +8,10 @@ import { ConfigService } from "../service/config-service";
 import { LoggerService } from "../service/logger-service";
 import en from "../../src/locales/en.json";
 import id from "../../src/locales/id.json";
-import { isEditorDocumentPath, editorTargetRoute } from "../../src/workspaces/editor-navigation";
+import {
+  isEditorDocumentPath,
+  editorTargetRoute,
+} from "../../src/workspaces/editor-navigation";
 import { parseHighTexV2 } from "@hightex/importer";
 import { DocumentFileService } from "../service/document-file-service";
 export class EditorWindow {
@@ -20,11 +23,15 @@ export class EditorWindow {
     filePath?: string,
     targetRoute?: string,
   ): Promise<BrowserWindow> {
-    const route = targetRoute === undefined ? `document/${documentId}` : editorTargetRoute(documentId, targetRoute);
+    const route =
+      targetRoute === undefined
+        ? `document/${documentId}`
+        : editorTargetRoute(documentId, targetRoute);
     const existing = this.get(documentId);
 
     if (existing) {
-      if (targetRoute !== undefined) existing.webContents.send("application:navigate", route);
+      if (targetRoute !== undefined)
+        existing.webContents.send("application:navigate", route);
       if (existing.isMinimized()) existing.restore();
       existing.show();
       existing.focus();
@@ -98,7 +105,9 @@ export class EditorWindow {
         const current = archiveFingerprint(snapshot.buffer);
         if (state.document.filePath) {
           try {
-            const disk = archiveFingerprint(await fs.promises.readFile(state.document.filePath));
+            const disk = archiveFingerprint(
+              await fs.promises.readFile(state.document.filePath),
+            );
             // Imports normalize asset IDs and editor attributes without authored edits.
             return disk === state.fileBaseline
               ? current !== state.archiveBaseline
@@ -167,9 +176,7 @@ export class EditorWindow {
       window.show();
     });
 
-    await window.loadURL(
-      Application.instance.resolveRendererUrl(route),
-    );
+    await window.loadURL(Application.instance.resolveRendererUrl(route));
     if (Application.isDev) window.webContents.openDevTools();
 
     return window;
@@ -248,7 +255,11 @@ export class EditorWindow {
     return ConfigService.getKey("language") === "id" ? id : en;
   }
 
-  static async ready(state: EditorWindowState, bytes: Uint8Array, source?: Uint8Array) {
+  static async ready(
+    state: EditorWindowState,
+    bytes: Uint8Array,
+    source?: Uint8Array,
+  ) {
     if (state.initialized) return;
     state.archiveBaseline = archiveFingerprint(bytes);
     state.fileBaseline = source ? archiveFingerprint(source) : undefined;
@@ -307,9 +318,16 @@ export class EditorWindow {
     fileName: string,
     mode: DocumentSaveMode = "save",
   ) {
-    const result = await DocumentFileService.save({
-      window: state.window, filePath: state.document.filePath, baseline: state.fileBaseline,
-    }, buffer, fileName, mode);
+    const result = await DocumentFileService.save(
+      {
+        window: state.window,
+        filePath: state.document.filePath,
+        baseline: state.fileBaseline,
+      },
+      buffer,
+      fileName,
+      mode,
+    );
     if (result.status === "saved") {
       const fingerprint = archiveFingerprint(buffer);
       state.archiveBaseline = fingerprint;
@@ -327,17 +345,22 @@ export class EditorWindow {
     if (model.document.id !== state.document.id)
       throw Error(this.messages().open_file.source_identity_changed);
     // Close-save must finish its flush and unlock before replacing the renderer.
-    void this.closeGuards.get(state.document.id)!.whenIdle().then(() => {
-      if (state.window.isDestroyed()) return;
-      state.initialized = false;
-      state.archiveBaseline = undefined;
-      state.fileBaseline = undefined;
-      state.window.webContents.reload();
-    });
+    void this.closeGuards
+      .get(state.document.id)!
+      .whenIdle()
+      .then(() => {
+        if (state.window.isDestroyed()) return;
+        state.initialized = false;
+        state.archiveBaseline = undefined;
+        state.fileBaseline = undefined;
+        state.window.webContents.reload();
+      });
   }
 
   /** Reconnect a moved archive without replacing live editor content. */
-  static async locateSource(state: EditorWindowState): Promise<string | undefined> {
+  static async locateSource(
+    state: EditorWindowState,
+  ): Promise<string | undefined> {
     const result = await dialog.showOpenDialog(state.window, {
       title: this.messages().open_file.locate_source,
       defaultPath: state.document.filePath,

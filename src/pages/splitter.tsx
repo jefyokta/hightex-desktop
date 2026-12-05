@@ -129,7 +129,11 @@ export const Splitter = () => {
       const selected = inputs.doc.document;
       tasks.push({
         name: t("split.compile_document"),
-        task: async (_, setProgress: (progress: string) => void, signal: AbortSignal) => {
+        task: async (
+          _,
+          setProgress: (progress: string) => void,
+          signal: AbortSignal,
+        ) => {
           if (!selected?.id) {
             throw new Error(t("split.document_not_selected"));
           }
@@ -142,8 +146,12 @@ export const Splitter = () => {
           );
 
           try {
-            const buffer = await generateDocumentPDF(id, signal, { watermark: true });
-            return new File([new Uint8Array(buffer)], "document.pdf", { type: "application/pdf" });
+            const buffer = await generateDocumentPDF(id, signal, {
+              watermark: true,
+            });
+            return new File([new Uint8Array(buffer)], "document.pdf", {
+              type: "application/pdf",
+            });
           } catch (error) {
             throw paginationReport(error, "Kompilasi PDF Split") ?? error;
           }
@@ -180,7 +188,8 @@ export const Splitter = () => {
         } catch {
           throw new Error(t("split.invalid_pdf"));
         }
-        const publicPdf = await PDFDocument.create(), privatePdf = await PDFDocument.create();
+        const publicPdf = await PDFDocument.create(),
+          privatePdf = await PDFDocument.create();
         const payload: SplitContext = {
           original: pdf,
           privatePdf,
@@ -189,7 +198,12 @@ export const Splitter = () => {
           publicCopy: new SplitPages(pdf, publicPdf),
           privateCopy: new SplitPages(pdf, privatePdf),
         };
-        await payload.publicCopy.append(Array.from({ length: plan.cover.end - plan.cover.start + 1 }, (_, index) => plan.cover.start - 1 + index));
+        await payload.publicCopy.append(
+          Array.from(
+            { length: plan.cover.end - plan.cover.start + 1 },
+            (_, index) => plan.cover.start - 1 + index,
+          ),
+        );
         return payload;
       },
     });

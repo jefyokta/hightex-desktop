@@ -22,7 +22,11 @@ const heading = (level: number, id: string): JSONContent => ({
   attrs: { level, id },
   content: [{ type: "text", text: id }],
 });
-function fixture(attachment = false, cached?: ChapterGraphData, content: JSONContent[] = []) {
+function fixture(
+  attachment = false,
+  cached?: ChapterGraphData,
+  content: JSONContent[] = [],
+) {
   const sandbox = {
     exports: {} as typeof import("../src/editor/chapter/chapter-graph"),
     require: (name: string) => {
@@ -117,7 +121,10 @@ test("legacy cached H4 entries are excluded when the editor outline is warmed", 
     tables: [],
     equations: [],
   };
-  const graph = fixture(false, cached, [heading(2, "section"), heading(4, "paragraph")]);
+  const graph = fixture(false, cached, [
+    heading(2, "section"),
+    heading(4, "paragraph"),
+  ]);
   expect((await graph.warm()).headings.map(({ id }) => id)).toEqual([
     "section",
   ]);
@@ -125,18 +132,32 @@ test("legacy cached H4 entries are excluded when the editor outline is warmed", 
 });
 
 test("warming recounts reordered source and ignores stored labels and stale graph numbers without writes", async () => {
-  const cached: ChapterGraphData = { headings: [], images: [], tables: [], equations: [] };
+  const cached: ChapterGraphData = {
+    headings: [],
+    images: [],
+    tables: [],
+    equations: [],
+  };
   const content: JSONContent[] = [
-    { type: "imageFigure", attrs: { id: "target", label: "Gambar 999", numbering: "999" } },
+    {
+      type: "imageFigure",
+      attrs: { id: "target", label: "Gambar 999", numbering: "999" },
+    },
     { type: "figureTable", attrs: { id: "table", label: "Tabel 999" } },
   ];
-  const before = JSON.stringify(content), graph = fixture(false, cached, content);
-  expect((await graph.warm()).images.map(item => item.numbering)).toEqual(["3.1"]);
-  expect(graph.data.tables.map(item => item.numbering)).toEqual(["3.1"]);
+  const before = JSON.stringify(content),
+    graph = fixture(false, cached, content);
+  expect((await graph.warm()).images.map((item) => item.numbering)).toEqual([
+    "3.1",
+  ]);
+  expect(graph.data.tables.map((item) => item.numbering)).toEqual(["3.1"]);
   expect(JSON.stringify(content)).toBe(before);
   content.unshift({ type: "imageFigure", attrs: { id: "inserted" } });
-  expect((await graph.warm()).images.map(item => [item.id, item.numbering])).toEqual([
-    ["inserted", "3.1"], ["target", "3.2"],
+  expect(
+    (await graph.warm()).images.map((item) => [item.id, item.numbering]),
+  ).toEqual([
+    ["inserted", "3.1"],
+    ["target", "3.2"],
   ]);
   expect(cached.images).toEqual([]);
 });

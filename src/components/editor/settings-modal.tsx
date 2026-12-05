@@ -30,7 +30,8 @@ export const SettingModal: React.FC<SettingModalProps> = ({
     patch: Partial<ConfigShape["editor"]>,
   ): Promise<void> => {
     await saveConfig({ editor: patch });
-    if (patch.aliasHint !== undefined) Manager.app.dispatch("chapter:reload", {});
+    if (patch.aliasHint !== undefined)
+      Manager.app.dispatch("chapter:reload", {});
   };
 
   return (

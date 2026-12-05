@@ -48,7 +48,9 @@ test("single pagination is enabled for new, old and explicitly disabled saved se
   expect(
     fixture({ editor: { spellCheck: true } }).service.get().editor.pagination,
   ).toBe(true);
-  expect(fixture({ editor: { pagination: false } }).service.get().editor.pagination).toBe(true);
+  expect(
+    fixture({ editor: { pagination: false } }).service.get().editor.pagination,
+  ).toBe(true);
   const { service, values } = fixture({
     editor: { spellCheck: true, pagination: true },
   });
@@ -103,8 +105,18 @@ test("section patches preserve settings owned by other controls", () => {
   service.set({ previewer: { scope: "full" } });
 
   expect(service.get().export).toEqual({
-    saveDialog: true, saveFolder: "/fixture/exports", exportTimeout: 45000,
+    saveDialog: true,
+    saveFolder: "/fixture/exports",
+    exportTimeout: 45000,
   });
-  expect(service.get().zotero).toEqual({ enabled: true, port: 23120, host: "localhost" });
-  expect(service.get().previewer).toEqual({ scope: "full", autoUpdate: false, layoutIndicator: true });
+  expect(service.get().zotero).toEqual({
+    enabled: true,
+    port: 23120,
+    host: "localhost",
+  });
+  expect(service.get().previewer).toEqual({
+    scope: "full",
+    autoUpdate: false,
+    layoutIndicator: true,
+  });
 });

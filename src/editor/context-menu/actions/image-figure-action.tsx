@@ -13,13 +13,15 @@ export class ImageFigureAction extends NodeAction {
 
   public items({ editor, target }: ContextMenuContext): NodeActionItem[] {
     const figure = target.find(this.nodeType)!;
-    return [{
-      label: t("editor.inline.unwrap_figure"),
-      icon: <ImageIcon className="size-4" />,
-      onClick: () => {
-        const transaction = unwrapImageFigure(editor.state, figure.position);
-        if (transaction) editor.view.dispatch(transaction);
+    return [
+      {
+        label: t("editor.inline.unwrap_figure"),
+        icon: <ImageIcon className="size-4" />,
+        onClick: () => {
+          const transaction = unwrapImageFigure(editor.state, figure.position);
+          if (transaction) editor.view.dispatch(transaction);
+        },
       },
-    }];
+    ];
   }
 }

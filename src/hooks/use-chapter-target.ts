@@ -64,25 +64,41 @@ export function useChapterTarget(
     };
     const apply = () => {
       frame = undefined;
-      if (interrupted.current || editor.isDestroyed || content.hidden || pending) return;
+      if (
+        interrupted.current ||
+        editor.isDestroyed ||
+        content.hidden ||
+        pending
+      )
+        return;
       if (target.startsWith(SCANNER_DIAGNOSTIC_PREFIX)) {
         if (focused.current) return;
         focused.current = true;
         const diagnostic = decodeScannerDiagnostic(target);
         if (diagnostic?.chapterId === chapterId) {
           pendingFocus = true;
-          void focusEditorDiagnostic(editor, diagnostic, navigation.signal).then(found => {
-            if (!navigation.signal.aborted && !found)
-              toast.info(t(diagnostic.source
-                ? "editor.pagination.source_stale"
-                : "editor.inline.scanner_stale"));
-          }).catch(error => {
-            if (navigation.signal.aborted) return;
-            const report = paginationReport(error, `Navigating ${chapterId} diagnostic ${diagnostic.pluginId}/${diagnostic.code}`);
-            if (report) throw report;
-          }).finally(() => {
-            pendingFocus = false;
-          });
+          void focusEditorDiagnostic(editor, diagnostic, navigation.signal)
+            .then((found) => {
+              if (!navigation.signal.aborted && !found)
+                toast.info(
+                  t(
+                    diagnostic.source
+                      ? "editor.pagination.source_stale"
+                      : "editor.inline.scanner_stale",
+                  ),
+                );
+            })
+            .catch((error) => {
+              if (navigation.signal.aborted) return;
+              const report = paginationReport(
+                error,
+                `Navigating ${chapterId} diagnostic ${diagnostic.pluginId}/${diagnostic.code}`,
+              );
+              if (report) throw report;
+            })
+            .finally(() => {
+              pendingFocus = false;
+            });
         }
       } else if (target.startsWith(SCANNER_PARAGRAPH_PREFIX)) {
         if (focused.current) return;
@@ -99,7 +115,8 @@ export function useChapterTarget(
     };
     const schedule = () => {
       cancelFrame();
-      if (!interrupted.current && !pending) frame = requestAnimationFrame(apply);
+      if (!interrupted.current && !pending)
+        frame = requestAnimationFrame(apply);
     };
     const stop = () => {
       interrupted.current = true;
@@ -120,7 +137,8 @@ export function useChapterTarget(
       cancelFrame();
       observer.disconnect();
       content.removeEventListener("load", schedule, true);
-      for (const event of intents) document.removeEventListener(event, stop, true);
+      for (const event of intents)
+        document.removeEventListener(event, stop, true);
     };
   }, [editor, chapterId, target, ready, pending, contentRef, requestKey]);
 }

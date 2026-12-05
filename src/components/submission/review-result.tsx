@@ -127,7 +127,9 @@ export const SubmissionReviewResult = ({
       )
         return;
       if (generation.current !== request) return;
-      const response = await useIPC("hightex").hightex.submission.advisor.action({
+      const response = await useIPC(
+        "hightex",
+      ).hightex.submission.advisor.action({
         sessionId: selected.session.sessionId,
         documentId,
         submissionId,
@@ -299,9 +301,16 @@ export const SubmissionReviewResult = ({
             )}
           </div>
         )}
-      {state && (showRevisions || state.submission.snapshotPurgedAt) && <GuidanceRevisions onAccessDenied={onAccessDenied} target={{
-        sessionId: state.session.sessionId, documentId, submissionId,
-      }} />}
+      {state && (showRevisions || state.submission.snapshotPurgedAt) && (
+        <GuidanceRevisions
+          onAccessDenied={onAccessDenied}
+          target={{
+            sessionId: state.session.sessionId,
+            documentId,
+            submissionId,
+          }}
+        />
+      )}
     </section>
   );
 };

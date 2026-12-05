@@ -10,7 +10,12 @@ import type { DocumentSaveState, EditingChapter } from "./contracts";
 
 /** The renderer session owns save state across chapters and both save entry points. */
 export class DocumentSaving {
-  private state: DocumentSaveState = { ready: false, missing: false, modified: true, saving: false };
+  private state: DocumentSaveState = {
+    ready: false,
+    missing: false,
+    modified: true,
+    saving: false,
+  };
   private listeners = new Set<() => void>();
   private documentId?: string;
   private controller?: AbortController;
@@ -21,12 +26,14 @@ export class DocumentSaving {
   read = () => this.state;
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   private update(patch: Partial<DocumentSaveState>) {
     this.state = { ...this.state, ...patch };
-    this.listeners.forEach(listener => listener());
+    this.listeners.forEach((listener) => listener());
   }
 
   watchChapter(chapter: EditingChapter) {
@@ -40,7 +47,13 @@ export class DocumentSaving {
     this.stop();
     this.documentId = documentId;
     const status = await documentFiles.status(documentId, bytes);
-    this.update({ ready: true, saving: false, error: undefined, externalChanged: false, ...status });
+    this.update({
+      ready: true,
+      saving: false,
+      error: undefined,
+      externalChanged: false,
+      ...status,
+    });
     this.controller = new AbortController();
 
     const observation = this.observeChanges(documentId, this.controller.signal);
@@ -49,29 +62,44 @@ export class DocumentSaving {
   }
 
   private observeChanges(documentId: string, signal: AbortSignal) {
-    const observer = observeDocumentSources([documentId], () => {
-      const wasClean = !this.state.modified;
-      this.changed();
-      // A restored source can race an earlier status read. Its committed database
-      // notification must recheck the whole file, including other chapters/settings.
-      // Ordinary keystrokes still only mark dirty; no archive export is performed.
-      if ((wasClean || this.editingChapter?.isInitial()) && !this.state.saving)
-        void this.reconcile();
-    }, signal, { ignoreFileMetadata: true });
+    const observer = observeDocumentSources(
+      [documentId],
+      () => {
+        const wasClean = !this.state.modified;
+        this.changed();
+        // A restored source can race an earlier status read. Its committed database
+        // notification must recheck the whole file, including other chapters/settings.
+        // Ordinary keystrokes still only mark dirty; no archive export is performed.
+        if (
+          (wasClean || this.editingChapter?.isInitial()) &&
+          !this.state.saving
+        )
+          void this.reconcile();
+      },
+      signal,
+      { ignoreFileMetadata: true },
+    );
     const offDocument = Manager.app.on("document:updated", ({ document }) => {
       if (document.id === documentId) {
         this.update({ path: document.file });
         void this.reconcile();
       }
     });
-    const offDraft = Manager.app.on("document:draft-changed", ({ documentId: id, pending }) => {
-      if (id !== documentId) return;
-      if (pending) this.changed();
-      else queueMicrotask(() => {
-        if (!documentDrafts.has(id)) void this.reconcile();
-      });
-    });
-    this.stopEvents = () => { offDocument(); offDraft(); };
+    const offDraft = Manager.app.on(
+      "document:draft-changed",
+      ({ documentId: id, pending }) => {
+        if (id !== documentId) return;
+        if (pending) this.changed();
+        else
+          queueMicrotask(() => {
+            if (!documentDrafts.has(id)) void this.reconcile();
+          });
+      },
+    );
+    this.stopEvents = () => {
+      offDocument();
+      offDraft();
+    };
     return observer;
   }
 
@@ -85,8 +113,13 @@ export class DocumentSaving {
     const generation = this.generation;
     if (!id) return;
     try {
-      const status = await documentFiles.status(id, undefined, this.editingChapter?.snapshot());
-      if (this.documentId === id && generation === this.generation) this.update(status);
+      const status = await documentFiles.status(
+        id,
+        undefined,
+        this.editingChapter?.snapshot(),
+      );
+      if (this.documentId === id && generation === this.generation)
+        this.update(status);
     } catch (error) {
       this.failed(error, "local-storage");
     }
@@ -94,7 +127,9 @@ export class DocumentSaving {
 
   failed(error: unknown, code: DocumentSaveErrorCode = "local-storage") {
     const failure: DocumentSaveFailure = {
-      code, detail: error instanceof Error ? error.message : String(error), filePath: this.state.path,
+      code,
+      detail: error instanceof Error ? error.message : String(error),
+      filePath: this.state.path,
     };
     this.showFailure(failure);
     return failure;
@@ -102,28 +137,48 @@ export class DocumentSaving {
 
   private showFailure(error: DocumentSaveFailure) {
     this.update({ error });
-    toast.error(t(error.code === "local-cache" ? "editor.save.cache_failed" : "editor.save.failed"), {
-      description: t(`editor.save.errors.${error.code}`),
-    });
+    toast.error(
+      t(
+        error.code === "local-cache"
+          ? "editor.save.cache_failed"
+          : "editor.save.failed",
+      ),
+      {
+        description: t(`editor.save.errors.${error.code}`),
+      },
+    );
   }
 
-  async save(archive: CapturedDocumentArchive, mode: DocumentSaveMode = "save"): Promise<DocumentSaveResult> {
+  async save(
+    archive: CapturedDocumentArchive,
+    mode: DocumentSaveMode = "save",
+  ): Promise<DocumentSaveResult> {
     if (this.state.saving) return { status: "cancelled" };
     this.update({ saving: true, error: undefined });
     let result: DocumentSaveResult | undefined;
     try {
-      result = await useIPC("editor").editor.save(archive.buffer, archive.fileName, mode);
+      result = await useIPC("editor").editor.save(
+        archive.buffer,
+        archive.fileName,
+        mode,
+      );
       await this.applyResult(archive, result);
       return result;
     } catch (error) {
-      const failure = this.failed(error, result?.status === "saved" ? "local-cache" : "io");
+      const failure = this.failed(
+        error,
+        result?.status === "saved" ? "local-cache" : "io",
+      );
       return { status: "failed", error: failure };
     } finally {
       this.update({ saving: false });
     }
   }
 
-  private async applyResult(archive: CapturedDocumentArchive, result: DocumentSaveResult) {
+  private async applyResult(
+    archive: CapturedDocumentArchive,
+    result: DocumentSaveResult,
+  ) {
     switch (result.status) {
       case "saved":
         await this.completeSave(archive, result);
@@ -135,18 +190,34 @@ export class DocumentSaving {
         this.showFailure(result.error);
         return;
       case "cancelled":
-        if (result.reason === "external-change") this.update({ externalChanged: true });
+        if (result.reason === "external-change")
+          this.update({ externalChanged: true });
         if (result.reason === "source-missing") this.update({ missing: true });
     }
   }
 
-  private async completeSave(archive: CapturedDocumentArchive, result: Extract<DocumentSaveResult, { status: "saved" }>) {
-    this.update({ path: result.filePath, missing: false, externalChanged: false, savedAt: result.savedAt });
-    if (archive.draft && documentDrafts.get(archive.document.id) === archive.draft) {
+  private async completeSave(
+    archive: CapturedDocumentArchive,
+    result: Extract<DocumentSaveResult, { status: "saved" }>,
+  ) {
+    this.update({
+      path: result.filePath,
+      missing: false,
+      externalChanged: false,
+      savedAt: result.savedAt,
+    });
+    if (
+      archive.draft &&
+      documentDrafts.get(archive.document.id) === archive.draft
+    ) {
       await archive.draft.commit();
     }
     await documentFiles.bind(archive.document.id, result.filePath);
-    await documentFiles.saved(archive.document.id, archive.buffer, result.savedAt);
+    await documentFiles.saved(
+      archive.document.id,
+      archive.buffer,
+      result.savedAt,
+    );
     await this.reconcile();
   }
 

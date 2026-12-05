@@ -161,7 +161,12 @@ export async function createDocumentBranch(
 
   const { buffer } = await new Exporter(sourceDocumentId).buildExport();
   const parentRevision = await documentBranchRevision(buffer);
-  const prepared = await prepareDocumentBranch(source, name, buffer, parentRevision);
+  const prepared = await prepareDocumentBranch(
+    source,
+    name,
+    buffer,
+    parentRevision,
+  );
   const before = await captureDraft(db, prepared.state.document.id);
   await installDraft(db, prepared, before);
   Manager.app.dispatch("document:updated", {
@@ -211,7 +216,10 @@ export async function mergeDocumentBranch(branchId: string) {
       description: t("editor.branches.source_missing_description"),
     });
   }
-  if ("editor" in useIPC("editor") && (await useIPC("editor").editor.has(main.id))) {
+  if (
+    "editor" in useIPC("editor") &&
+    (await useIPC("editor").editor.has(main.id))
+  ) {
     throw new ShouldNotified({
       message: t("editor.branches.close_main"),
       description: t("editor.branches.close_main_description"),
@@ -220,7 +228,8 @@ export async function mergeDocumentBranch(branchId: string) {
 
   const mainArchive = await new Exporter(main.id).buildExport();
   const matches = branch.parentRevision.startsWith(REVISION_PREFIX)
-    ? (await documentBranchRevision(mainArchive.buffer)) === branch.parentRevision
+    ? (await documentBranchRevision(mainArchive.buffer)) ===
+      branch.parentRevision
     : await matchesLegacyRevision(mainArchive, branch);
   if (!matches) {
     throw new ShouldNotified({

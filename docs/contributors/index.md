@@ -42,7 +42,7 @@ see [Guidance revisions and submission comparison](./guidance-revisions.md).
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
 | `src/`                                                             | React renderer, pages, UI, editor, document compiler, localization, and renderer utilities |
 | `src/editor/`                                                      | Editor state, document model integration, extensions, and IndexedDB storage                |
-| `src/document-engine/`, `src/document-export/`                     | Shared document layout/composition, immutable capture and PDF export                        |
+| `src/document-engine/`, `src/document-export/`                     | Shared document layout/composition, immutable capture and PDF export                       |
 | `src/compiler/`                                                    | Retained legacy rendering and shared templates                                             |
 | `src/workspaces/`                                                  | Workspace state and data transfer                                                          |
 | `src/components/ui/`                                               | Shared UI primitives; reuse these before adding another component library                  |

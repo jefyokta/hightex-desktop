@@ -29,7 +29,11 @@ const validateArtifact = (input: CloudPushInput) => {
       model.document.id !== input.document.id ||
       String(model.document.category) !== input.document.category ||
       model.document.title !== input.document.title ||
-      submissionDocumentProblems({ title: input.document.title, profile: model.profile, chapters: model.chapters }).length > 0
+      submissionDocumentProblems({
+        title: input.document.title,
+        profile: model.profile,
+        chapters: model.chapters,
+      }).length > 0
     )
       throw new Error("Incomplete artifact");
     return model;

@@ -4,7 +4,10 @@ import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { ReadOnlyChapter } from "@/editor/chapter/read-only-chapter";
 import { paginationFurniture } from "@/editor/pagination/presentation/decorations";
 import { layoutCheckpoint } from "@/editor/pagination/measurement/layout-snapshot";
-import { applyPageGeometry, type PaginationGeometry } from "@/editor/pagination/options";
+import {
+  applyPageGeometry,
+  type PaginationGeometry,
+} from "@/editor/pagination/options";
 import "./editor-page-fragments.css";
 import { pageFragmentRanges } from "./fragment-ranges";
 import { FragmentSurface } from "./fragment-surface";
@@ -111,9 +114,12 @@ export class PageFragments {
     const listItems = new Map<HTMLElement, PaginationListItem>();
     for (const [pos, item] of paginationListItems(source)) {
       const element = view.nodeDOM(pos);
-      const listItem = element instanceof HTMLElement
-        ? element.matches("li") ? element : element.querySelector("li")
-        : null;
+      const listItem =
+        element instanceof HTMLElement
+          ? element.matches("li")
+            ? element
+            : element.querySelector("li")
+          : null;
       if (!listItem) throw Error("Missing list item presentation");
       listItems.set(listItem, item);
     }

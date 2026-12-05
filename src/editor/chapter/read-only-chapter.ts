@@ -89,7 +89,10 @@ export class ReadOnlyChapter {
     this.view = new EditorView(this.container, {
       state: EditorState.create({
         doc: source,
-        plugins: [...chapterCodePresentationPlugins(source.type.schema), chapterTablePresentation()],
+        plugins: [
+          ...chapterCodePresentationPlugins(source.type.schema),
+          chapterTablePresentation(),
+        ],
       }),
       editable: () => false,
       attributes: { class: "tiptap", "data-editor-pagination": "true" },

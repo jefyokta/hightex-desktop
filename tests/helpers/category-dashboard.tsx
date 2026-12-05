@@ -9,7 +9,15 @@ import "@/App.css";
 export function mountCategoryDashboard() {
   const root = document.createElement("div");
   document.body.append(root);
-  createRoot(root).render(<ConfigContextProvider><TooltipProvider><MemoryRouter><MultiSelectProvider>
-    <Dashboard />
-  </MultiSelectProvider></MemoryRouter></TooltipProvider></ConfigContextProvider>);
+  createRoot(root).render(
+    <ConfigContextProvider>
+      <TooltipProvider>
+        <MemoryRouter>
+          <MultiSelectProvider>
+            <Dashboard />
+          </MultiSelectProvider>
+        </MemoryRouter>
+      </TooltipProvider>
+    </ConfigContextProvider>,
+  );
 }

@@ -7,7 +7,11 @@ import {
   TableMap,
   type ColumnResizingOptions,
 } from "@tiptap/pm/tables";
-import { presentTableColumns, presentedTableColumns, tableWidthBudget } from "./view";
+import {
+  presentTableColumns,
+  presentedTableColumns,
+  tableWidthBudget,
+} from "./view";
 import {
   resizedTableColumns,
   setTableColumnWidths,
@@ -42,49 +46,80 @@ class TableColumnDrag {
   start(event: MouseEvent) {
     const state = columnResizingPluginKey.getState(this.view.state);
     if (
-      !this.view.editable || !state || state.dragging ||
-      state.activeHandle < 0 || event.button !== 0
-    ) return false;
+      !this.view.editable ||
+      !state ||
+      state.dragging ||
+      state.activeHandle < 0 ||
+      event.button !== 0
+    )
+      return false;
     const cell = this.view.state.doc.resolve(state.activeHandle);
     const tableNode = cell.node(-1);
     const tablePos = cell.before(-1);
     const wrapper = this.view.nodeDOM(tablePos) as HTMLElement;
     const table = wrapper.querySelector("table")!;
     const available = tableWidthBudget(table);
-    const scale = table.getBoundingClientRect().width /
+    const scale =
+      table.getBoundingClientRect().width /
       parseFloat(getComputedStyle(table).width);
     const widths = presentedTableColumns(table);
     const map = TableMap.get(tableNode);
-    const column = map.colCount(cell.pos - cell.start(-1)) +
-      cell.nodeAfter!.attrs.colspan - 1;
+    const column =
+      map.colCount(cell.pos - cell.start(-1)) +
+      cell.nodeAfter!.attrs.colspan -
+      1;
     this.current = {
-      source: this.view.state.doc, tableNode, table, tablePos, column,
-      widths, available, scale, startX: event.clientX,
+      source: this.view.state.doc,
+      tableNode,
+      table,
+      tablePos,
+      column,
+      widths,
+      available,
+      scale,
+      startX: event.clientX,
       // A centered table expands on both sides; its outer edge moves by half the width delta.
-      edgeFactor: column === widths.length - 1 && getComputedStyle(wrapper).alignItems === "center" ? 2 : 1,
+      edgeFactor:
+        column === widths.length - 1 &&
+        getComputedStyle(wrapper).alignItems === "center"
+          ? 2
+          : 1,
       cell: this.view.nodeDOM(state.activeHandle) as HTMLElement,
     };
-    this.view.dispatch(this.view.state.tr.setMeta(columnResizingPluginKey, {
-      setDragging: { startX: event.clientX, startWidth: widths[column] },
-    }));
+    this.view.dispatch(
+      this.view.state.tr.setMeta(columnResizingPluginKey, {
+        setDragging: { startX: event.clientX, startWidth: widths[column] },
+      }),
+    );
     this.window.addEventListener("mousemove", this.move);
     this.window.addEventListener("mouseup", this.finish);
     this.window.addEventListener("blur", this.cancel);
     this.window.addEventListener("keydown", this.keydown);
     this.feedback = new TableResizeFeedback(table);
-    this.feedback.update(this.current.cell, column, widths, false, event.clientY);
+    this.feedback.update(
+      this.current.cell,
+      column,
+      widths,
+      false,
+      event.clientY,
+    );
     event.preventDefault();
     return true;
   }
 
   private resize(event: MouseEvent) {
     const drag = this.current!;
-    const requested = drag.widths[drag.column] +
-      (event.clientX - drag.startX) / drag.scale * drag.edgeFactor;
+    const requested =
+      drag.widths[drag.column] +
+      ((event.clientX - drag.startX) / drag.scale) * drag.edgeFactor;
     const widths = resizedTableColumns(
-      drag.widths, drag.column, requested, drag.available,
+      drag.widths,
+      drag.column,
+      requested,
+      drag.available,
     );
-    const limited = widths[drag.column] !== requested ||
+    const limited =
+      widths[drag.column] !== requested ||
       widths[drag.column] === TABLE_CELL_MIN_WIDTH ||
       widths[drag.column + 1] === TABLE_CELL_MIN_WIDTH;
     return { widths, limited };
@@ -95,7 +130,13 @@ class TableColumnDrag {
     if (!(event.buttons & 1)) return this.cancel();
     const { widths, limited } = this.resize(event);
     presentTableColumns(this.current.table, this.current.tableNode, widths);
-    this.feedback?.update(this.current.cell, this.current.column, widths, limited, event.clientY);
+    this.feedback?.update(
+      this.current.cell,
+      this.current.column,
+      widths,
+      limited,
+      event.clientY,
+    );
   };
 
   private finish = (event: MouseEvent) => {
@@ -124,13 +165,16 @@ class TableColumnDrag {
     if (this.view.state.doc === drag.source)
       presentTableColumns(drag.table, drag.tableNode);
     if (!this.view.isDestroyed)
-      this.view.dispatch(this.view.state.tr.setMeta(columnResizingPluginKey, {
-        setDragging: null,
-      }));
+      this.view.dispatch(
+        this.view.state.tr.setMeta(columnResizingPluginKey, {
+          setDragging: null,
+        }),
+      );
   };
 
   update() {
-    if (this.current && this.current.source !== this.view.state.doc) this.cancel();
+    if (this.current && this.current.source !== this.view.state.doc)
+      this.cancel();
   }
 
   private stop() {

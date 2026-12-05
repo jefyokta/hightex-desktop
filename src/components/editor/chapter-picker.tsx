@@ -39,13 +39,29 @@ type HeadingItemsProps = {
   depth?: number;
 };
 
-function HeadingItems({ nodes, chapter, onPick, depth = 1 }: HeadingItemsProps) {
-  return nodes.map(node => (
-    <HeadingItem key={node.id} node={node} chapter={chapter} onPick={onPick} depth={depth} />
+function HeadingItems({
+  nodes,
+  chapter,
+  onPick,
+  depth = 1,
+}: HeadingItemsProps) {
+  return nodes.map((node) => (
+    <HeadingItem
+      key={node.id}
+      node={node}
+      chapter={chapter}
+      onPick={onPick}
+      depth={depth}
+    />
   ));
 }
 
-function HeadingItem({ node, chapter, onPick, depth }: {
+function HeadingItem({
+  node,
+  chapter,
+  onPick,
+  depth,
+}: {
   node: ChapterOutlineNode;
   chapter: Chapter;
   onPick: PickChapter;
@@ -55,20 +71,35 @@ function HeadingItem({ node, chapter, onPick, depth }: {
     <>
       <CommandItem
         value={`${chapter.getId()}:${node.id}`}
-        keywords={[outlineText(node.text), headingNumber(node), chapterLabel(chapter)]}
+        keywords={[
+          outlineText(node.text),
+          headingNumber(node),
+          chapterLabel(chapter),
+        ]}
         onSelect={() => onPick(chapter, node)}
         style={{ paddingInlineStart: 14 + depth * 18 }}
         className="chapter-picker-heading"
       >
         <span className="chapter-picker-number">{headingNumber(node)}</span>
-        <span className="min-w-0 truncate"><TextRenderer texts={node.text} /></span>
+        <span className="min-w-0 truncate">
+          <TextRenderer texts={node.text} />
+        </span>
       </CommandItem>
-      <HeadingItems nodes={node.children} chapter={chapter} onPick={onPick} depth={depth + 1} />
+      <HeadingItems
+        nodes={node.children}
+        chapter={chapter}
+        onPick={onPick}
+        depth={depth + 1}
+      />
     </>
   );
 }
 
-function ChapterItems({ chapter, active, onPick }: {
+function ChapterItems({
+  chapter,
+  active,
+  onPick,
+}: {
   chapter: Chapter;
   active: boolean;
   onPick: PickChapter;
@@ -84,9 +115,13 @@ function ChapterItems({ chapter, active, onPick }: {
         className="chapter-picker-chapter"
       >
         <FileText className="size-4 text-muted-foreground" />
-        <span className="min-w-0 flex-1 truncate font-medium">{chapterLabel(chapter)}</span>
+        <span className="min-w-0 flex-1 truncate font-medium">
+          {chapterLabel(chapter)}
+        </span>
         {active && (
-          <span className="chapter-picker-current">{t("editor.chapter_navigation.current")}</span>
+          <span className="chapter-picker-current">
+            {t("editor.chapter_navigation.current")}
+          </span>
         )}
       </CommandItem>
       <HeadingItems nodes={nodes} chapter={chapter} onPick={onPick} />
@@ -103,16 +138,25 @@ export function ChapterPicker() {
     if (!chapter) return;
     const handleKey = (event: KeyboardEvent) => {
       if (
-        event.defaultPrevented || event.isComposing || event.repeat ||
-        event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey) ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.repeat ||
+        event.altKey ||
+        event.shiftKey ||
+        !(event.metaKey || event.ctrlKey) ||
         event.key.toLowerCase() !== "k"
-      ) return;
+      )
+        return;
       // An existing form dialog keeps ownership of its keyboard shortcuts.
-      if (!open && document.querySelector(
-        '[role="dialog"][data-state="open"], [role="dialog"][data-open]',
-      )) return;
+      if (
+        !open &&
+        document.querySelector(
+          '[role="dialog"][data-state="open"], [role="dialog"][data-open]',
+        )
+      )
+        return;
       event.preventDefault();
-      setOpen(value => !value);
+      setOpen((value) => !value);
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
@@ -121,7 +165,9 @@ export function ChapterPicker() {
   const pick: PickChapter = (target, heading) => {
     setOpen(false);
     // Allow the dialog focus scope to close before scrolling the document.
-    requestAnimationFrame(() => heading ? goToHeading(target, heading) : goTo(target));
+    requestAnimationFrame(() =>
+      heading ? goToHeading(target, heading) : goTo(target),
+    );
   };
 
   return (
@@ -138,28 +184,53 @@ export function ChapterPicker() {
       >
         <ListTree className="size-4" />
         <span className="hidden max-w-36 truncate lg:inline">
-          {chapter ? chapterLabel(chapter) : t("editor.chapter_navigation.label")}
+          {chapter
+            ? chapterLabel(chapter)
+            : t("editor.chapter_navigation.label")}
         </span>
-        <kbd className="chapter-picker-shortcut">{isMac ? "⌘ K" : "Ctrl K"}</kbd>
+        <kbd className="chapter-picker-shortcut">
+          {isMac ? "⌘ K" : "Ctrl K"}
+        </kbd>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="chapter-picker-dialog" showCloseButton={false} data-chapter-picker>
+        <DialogContent
+          className="chapter-picker-dialog"
+          showCloseButton={false}
+          data-chapter-picker
+        >
           <div className="chapter-picker-header">
-            <span className="chapter-picker-icon"><BookOpen className="size-5" /></span>
+            <span className="chapter-picker-icon">
+              <BookOpen className="size-5" />
+            </span>
             <div className="min-w-0 flex-1">
               <DialogTitle>{t("editor.chapter_navigation.open")}</DialogTitle>
-              <DialogDescription>{t("editor.chapter_navigation.description")}</DialogDescription>
+              <DialogDescription>
+                {t("editor.chapter_navigation.description")}
+              </DialogDescription>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setOpen(false)} aria-label={t("common.close")}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setOpen(false)}
+              aria-label={t("common.close")}
+            >
               <kbd className="chapter-picker-shortcut">Esc</kbd>
             </Button>
           </div>
           {open && (
-            <Command className="chapter-picker-command" defaultValue={chapter?.getId()}>
-              <CommandInput placeholder={t("editor.chapter_navigation.search")} autoFocus />
+            <Command
+              className="chapter-picker-command"
+              defaultValue={chapter?.getId()}
+            >
+              <CommandInput
+                placeholder={t("editor.chapter_navigation.search")}
+                autoFocus
+              />
               <CommandList className="chapter-picker-list">
-                <CommandEmpty>{t("editor.chapter_navigation.empty")}</CommandEmpty>
-                {chapters.map(item => (
+                <CommandEmpty>
+                  {t("editor.chapter_navigation.empty")}
+                </CommandEmpty>
+                {chapters.map((item) => (
                   <ChapterItems
                     key={item.getId()}
                     chapter={item}
@@ -171,8 +242,13 @@ export function ChapterPicker() {
             </Command>
           )}
           <div className="chapter-picker-footer">
-            <span>↑ ↓ <span>{t("editor.chapter_navigation.browse")}</span></span>
-            <span><CornerDownLeft className="size-3" /> {t("editor.chapter_navigation.select")}</span>
+            <span>
+              ↑ ↓ <span>{t("editor.chapter_navigation.browse")}</span>
+            </span>
+            <span>
+              <CornerDownLeft className="size-3" />{" "}
+              {t("editor.chapter_navigation.select")}
+            </span>
           </div>
         </DialogContent>
       </Dialog>

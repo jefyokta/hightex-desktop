@@ -26,8 +26,15 @@ export function waitForEditorExport(editor: Editor, signal: AbortSignal) {
   if (!chapter || !state)
     throw new EditorPDFStateError(t("editor.pagination.pdf_editor_not_ready"));
   if (!state.enabled)
-    throw new EditorPDFStateError(t("editor.pagination.pdf_pagination_disabled"));
-  return new EditorExportReadiness(editor, chapter, state.options, signal).wait();
+    throw new EditorPDFStateError(
+      t("editor.pagination.pdf_pagination_disabled"),
+    );
+  return new EditorExportReadiness(
+    editor,
+    chapter,
+    state.options,
+    signal,
+  ).wait();
 }
 
 /** One capture wait owns all listeners, resource waits, frames and its deadline. */
@@ -61,7 +68,10 @@ class EditorExportReadiness {
       this.reject = reject;
       this.editor.on("transaction", this.check);
       this.editor.on("destroy", this.destroyed);
-      this.view.dom.addEventListener("compositionstart", this.compositionChanged);
+      this.view.dom.addEventListener(
+        "compositionstart",
+        this.compositionChanged,
+      );
       this.view.dom.addEventListener("compositionend", this.compositionChanged);
       document.fonts.addEventListener("loadingdone", this.check);
       this.mutations = new MutationObserver(this.compositionChanged);
@@ -72,9 +82,13 @@ class EditorExportReadiness {
         characterData: true,
       });
       this.signal.addEventListener("abort", this.aborted, { once: true });
-      this.timer = setTimeout(() => this.fail(
-        new EditorPDFStateError(t("editor.pagination.pdf_prepare_timeout")),
-      ), 30000);
+      this.timer = setTimeout(
+        () =>
+          this.fail(
+            new EditorPDFStateError(t("editor.pagination.pdf_prepare_timeout")),
+          ),
+        30000,
+      );
       this.frame = requestAnimationFrame(() => {
         this.frame = undefined;
         void this.prepareResources().catch(this.fail);
@@ -94,21 +108,37 @@ class EditorExportReadiness {
 
   private current(): ReadyEditorExport | undefined {
     this.signal.throwIfAborted();
-    const state = !this.editor.isDestroyed && paginationKey.getState(this.editor.state);
-    if (state && !this.source && !this.view.composing) this.source = this.editor.state.doc;
-    if (!state || !state.enabled || state.options !== this.options ||
-        (this.source && this.editor.state.doc !== this.source) ||
-        getEditorChapter(this.editor) !== this.chapter)
+    const state =
+      !this.editor.isDestroyed && paginationKey.getState(this.editor.state);
+    if (state && !this.source && !this.view.composing)
+      this.source = this.editor.state.doc;
+    if (
+      !state ||
+      !state.enabled ||
+      state.options !== this.options ||
+      (this.source && this.editor.state.doc !== this.source) ||
+      getEditorChapter(this.editor) !== this.chapter
+    )
       throw new EditorPDFStateError(t("editor.pagination.pdf_source_changed"));
     if (state.layout.error)
       throw Error(state.error ?? t("editor.pagination.pdf_layout_failed"));
-    if (!this.resourcesReady || this.view.composing || state.pending ||
-        document.fonts.status !== "loaded" || citationStatus(this.view).loading ||
-        this.view.dom.querySelector(
-          '[data-image-status="loading"],[data-variable-status="loading"],[data-type="ref-component"] [data-status="loading"]',
-        ))
+    if (
+      !this.resourcesReady ||
+      this.view.composing ||
+      state.pending ||
+      document.fonts.status !== "loaded" ||
+      citationStatus(this.view).loading ||
+      this.view.dom.querySelector(
+        '[data-image-status="loading"],[data-variable-status="loading"],[data-type="ref-component"] [data-status="loading"]',
+      )
+    )
       return;
-    return { chapter: this.chapter, source: this.source!, options: this.options, plan: state.layout };
+    return {
+      chapter: this.chapter,
+      source: this.source!,
+      options: this.options,
+      plan: state.layout,
+    };
   }
 
   private check = () => {
@@ -116,12 +146,15 @@ class EditorExportReadiness {
     try {
       const ready = this.current();
       if (!ready) {
-        if (this.confirmation !== undefined) cancelAnimationFrame(this.confirmation);
+        if (this.confirmation !== undefined)
+          cancelAnimationFrame(this.confirmation);
         this.confirmation = undefined;
       } else if (this.confirmation === undefined) {
         // Let source/resource invalidations queued by publication settle over two frames.
         this.confirmation = requestAnimationFrame(() => {
-          this.confirmation = requestAnimationFrame(() => this.confirm(ready.plan));
+          this.confirmation = requestAnimationFrame(() =>
+            this.confirm(ready.plan),
+          );
         });
       }
     } catch (error) {
@@ -146,9 +179,10 @@ class EditorExportReadiness {
   // ProseMirror must flush compositionend DOM changes before adopting its source.
   private compositionChanged = () => queueMicrotask(this.check);
   private aborted = () => this.fail(this.signal.reason);
-  private destroyed = () => this.fail(
-    new EditorPDFStateError(t("editor.pagination.pdf_source_changed")),
-  );
+  private destroyed = () =>
+    this.fail(
+      new EditorPDFStateError(t("editor.pagination.pdf_source_changed")),
+    );
   private fail = (error: unknown) => {
     if (this.settled) return;
     this.cleanup();
@@ -159,11 +193,18 @@ class EditorExportReadiness {
     this.settled = true;
     clearTimeout(this.timer);
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
-    if (this.confirmation !== undefined) cancelAnimationFrame(this.confirmation);
+    if (this.confirmation !== undefined)
+      cancelAnimationFrame(this.confirmation);
     this.editor.off("transaction", this.check);
     this.editor.off("destroy", this.destroyed);
-    this.view.dom.removeEventListener("compositionstart", this.compositionChanged);
-    this.view.dom.removeEventListener("compositionend", this.compositionChanged);
+    this.view.dom.removeEventListener(
+      "compositionstart",
+      this.compositionChanged,
+    );
+    this.view.dom.removeEventListener(
+      "compositionend",
+      this.compositionChanged,
+    );
     document.fonts.removeEventListener("loadingdone", this.check);
     this.mutations?.disconnect();
     this.signal.removeEventListener("abort", this.aborted);

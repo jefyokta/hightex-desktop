@@ -1,5 +1,8 @@
 import { ShouldSendToRenderer } from "./should-send-to-renderer";
-import { getCloudErrorId, type CloudErrorCode } from "../../sharable-types/cloud-error";
+import {
+  getCloudErrorId,
+  type CloudErrorCode,
+} from "../../sharable-types/cloud-error";
 
 export class CloudError extends ShouldSendToRenderer {
   protected rendererErrorClass = "CloudError";

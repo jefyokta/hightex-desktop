@@ -38,11 +38,12 @@ export function WorkspaceWelcomeDialog() {
   const operation = useRef(false);
 
   useEffect(() => {
-    if (!workspaceId || useIPC("application").application?.editorDocumentId) return;
+    if (!workspaceId || useIPC("application").application?.editorDocumentId)
+      return;
     let alive = true;
     const refresh = () => {
-      void useIPC("hightex").hightex.onboarding
-        .status()
+      void useIPC("hightex")
+        .hightex.onboarding.status()
         .then((status) => {
           if (alive) setInstallation({ workspaceId, status });
         })
@@ -95,7 +96,8 @@ export function WorkspaceWelcomeDialog() {
     operation.current = true;
     setSaving(true);
     try {
-      const status = await useIPC("hightex").hightex.onboarding.acknowledgeProfileSetup();
+      const status =
+        await useIPC("hightex").hightex.onboarding.acknowledgeProfileSetup();
       setInstallation({ workspaceId, status });
       if (editProfile) navigate("/profile");
       window.dispatchEvent(new Event("hightex:onboarding-changed"));

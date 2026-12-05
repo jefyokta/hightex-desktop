@@ -55,8 +55,7 @@ export class DocumentNumberingView {
         (state.pending && !before?.pending))
     )
       this.invalidate();
-    if (!state.numbering || state.numbering.pending)
-      this.schedule();
+    if (!state.numbering || state.numbering.pending) this.schedule();
   }
 
   private publish(numbering: DocumentNumberingState) {
@@ -97,8 +96,13 @@ export class DocumentNumberingView {
   private readyState() {
     if (this.destroyed || this.editor.isDestroyed || !this.chapter) return;
     const state = paginationKey.getState(this.editor.state);
-    if (state?.enabled && state.options.documentNumbering !== false &&
-        !state.pending && !state.layout.error && !this.editor.view.composing)
+    if (
+      state?.enabled &&
+      state.options.documentNumbering !== false &&
+      !state.pending &&
+      !state.layout.error &&
+      !this.editor.view.composing
+    )
       return state;
   }
 
@@ -132,9 +136,16 @@ export class DocumentNumberingView {
         return;
       }
       if (!result.excluded && result.labels.length !== latest.layout.pages)
-        throw Error(`Document and editor page counts differ for ${chapter.getId()}: document=${result.labels.length}, editor=${latest.layout.pages}`);
-      this.publish({ labels: result.excluded ? Array(latest.layout.pages).fill("") : result.labels,
-        excluded: result.excluded, pending: false });
+        throw Error(
+          `Document and editor page counts differ for ${chapter.getId()}: document=${result.labels.length}, editor=${latest.layout.pages}`,
+        );
+      this.publish({
+        labels: result.excluded
+          ? Array(latest.layout.pages).fill("")
+          : result.labels,
+        excluded: result.excluded,
+        pending: false,
+      });
     } catch (error) {
       if (!task.signal.aborted && !this.destroyed) {
         this.publish({

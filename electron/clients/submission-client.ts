@@ -123,18 +123,31 @@ export const parseSubmissionList = (
     if (audience !== "advisor" || !Array.isArray(ready))
       throw new Error("Invalid revision work");
     const readyRevisionSubmissionIds = [...new Set(ready.map(id))];
-    if (readyRevisionSubmissionIds.some(value => !items.some(item => item.id === value)))
+    if (
+      readyRevisionSubmissionIds.some(
+        (value) => !items.some((item) => item.id === value),
+      )
+    )
       throw new Error("Revision work is outside the inbox");
     result.readyRevisionSubmissionIds = readyRevisionSubmissionIds;
   }
   const work = response.student_revision_work;
   if (work !== undefined) {
-    if (audience !== "student") throw new Error("Invalid student revision work");
+    if (audience !== "student")
+      throw new Error("Invalid student revision work");
     if (work === null) result.studentRevisionWork = null;
     else {
       const target = record(work);
-      const documentId = id(target.document_id), submissionId = id(target.submission_id);
-      if (!items.some(item => item.documentId === documentId && item.id === submissionId && item.recipientId))
+      const documentId = id(target.document_id),
+        submissionId = id(target.submission_id);
+      if (
+        !items.some(
+          (item) =>
+            item.documentId === documentId &&
+            item.id === submissionId &&
+            item.recipientId,
+        )
+      )
         throw new Error("Student revision work is outside the history");
       result.studentRevisionWork = { documentId, submissionId };
     }
@@ -250,11 +263,17 @@ export class SubmissionClient {
     }
   }
 
-  async list(includeRevisionWork = false): Promise<SubmissionResult<SubmissionList>> {
+  async list(
+    includeRevisionWork = false,
+  ): Promise<SubmissionResult<SubmissionList>> {
     const context = this.context();
     if (!context.ok) return context;
     try {
-      const response = await this.transport.request(includeRevisionWork ? "/submission?include_revision_work=1" : "/submission");
+      const response = await this.transport.request(
+        includeRevisionWork
+          ? "/submission?include_revision_work=1"
+          : "/submission",
+      );
       if (!this.isCurrent(context.data))
         return { ok: false, error: { code: "session_changed" } };
       if (!response.ok) return this.failure(response.status, response.data);

@@ -1,11 +1,27 @@
 // Local archive diagnosis; production export must not execute these image audits.
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {PDFDocument}=require('pdf-lib');
-exports.run=async({execute,until,win,artifacts,files,importArchive,editorPDFTest})=>{
-  assert.equal(files.length,1);
-  console.log('Image placement artifacts:',artifacts);
-  await importArchive(execute,files[0],process.env.HIGHTEX_IMAGE_RAW_SOURCE ? {forEditing:false,mode:'overwrite'} : {});
-  if(process.env.HIGHTEX_IMAGE_WORKSPACE){
+const assert = require("node:assert/strict"),
+  fs = require("node:fs"),
+  path = require("node:path");
+const { PDFDocument } = require("pdf-lib");
+exports.run = async ({
+  execute,
+  until,
+  win,
+  artifacts,
+  files,
+  importArchive,
+  editorPDFTest,
+}) => {
+  assert.equal(files.length, 1);
+  console.log("Image placement artifacts:", artifacts);
+  await importArchive(
+    execute,
+    files[0],
+    process.env.HIGHTEX_IMAGE_RAW_SOURCE
+      ? { forEditing: false, mode: "overwrite" }
+      : {},
+  );
+  if (process.env.HIGHTEX_IMAGE_WORKSPACE) {
     await execute(`
       const {ChapterLayoutCompiler}=await import('/src/document-engine/layout/chapter-compiler.ts');
       const {PageImageSnapshot}=await import('/src/editor/pagination/measurement/image-snapshot.ts');
@@ -23,28 +39,83 @@ exports.run=async({execute,until,win,artifacts,files,importArchive,editorPDFTest
       mountCustomFixture(workspacePDFRow(await db.documents.get(archiveContext.id)));
     `);
     await until("document.querySelector('[data-tour=document-actions]')");
-    win.show();win.focus();win.webContents.focus();
-    const point=await execute(`const box=document.querySelector('[data-tour=document-actions]').getBoundingClientRect();return {x:Math.round(box.left+box.width/2),y:Math.round(box.top+box.height/2)}`);
-    win.webContents.sendInputEvent({type:'mouseDown',...point,button:'left',clickCount:1});
-    win.webContents.sendInputEvent({type:'mouseUp',...point,button:'left',clickCount:1});
+    win.show();
+    win.focus();
+    win.webContents.focus();
+    const point = await execute(
+      `const box=document.querySelector('[data-tour=document-actions]').getBoundingClientRect();return {x:Math.round(box.left+box.width/2),y:Math.round(box.top+box.height/2)}`,
+    );
+    win.webContents.sendInputEvent({
+      type: "mouseDown",
+      ...point,
+      button: "left",
+      clickCount: 1,
+    });
+    win.webContents.sendInputEvent({
+      type: "mouseUp",
+      ...point,
+      button: "left",
+      clickCount: 1,
+    });
     await until("document.querySelector('[role=menuitem]')");
-    await execute(`const {t}=await import('/src/utils/lang.ts');const action=[...document.querySelectorAll('[role=menuitem]')].find(node=>node.textContent.trim()===t('dashboard.export_pdf'));if(!action)throw Error('Missing workspace PDF action');action.click()`);
-    await until("document.querySelector('[data-editor-pdf-completed=saved],[data-editor-pdf-error]')",180000);
-    const status=await execute(`return {error:document.querySelector('[data-editor-pdf-error]')?.textContent,sourceUnchanged:workspaceSourceBefore===await archiveSavedSource(archiveContext.id),errors,trace:workspaceLayoutTrace}`);
-    fs.writeFileSync(path.join(artifacts,'workspace-image-export.json'),JSON.stringify(status,null,2));
-    assert.equal(status.error,undefined);assert.equal(status.sourceUnchanged,true);assert.deepEqual(status.errors,[]);
-    assert(status.trace.length>0,'No independent section observations recorded');
-    assert(status.trace.every(section=>section.styleTags.every(style=>!style.tiptap)),'Workspace proof retained an injected Tiptap style');
-    assert.equal(status.trace.flatMap(section=>section.badTargets).length,0,'Workspace destinations enter page gaps');
-    assert.equal(status.trace.flatMap(section=>section.images).filter(image=>image.overflow>1).length,0,'Workspace images cross page boundaries');
-    const file=editorPDFTest.outputs.at(-1),pdf=await PDFDocument.load(fs.readFileSync(file));
-    fs.copyFileSync(file,path.join(artifacts,'workspace-image-export.pdf'));
-    status.pages=pdf.getPageCount();status.complete=true;
-    fs.writeFileSync(path.join(artifacts,'workspace-image-export.json'),JSON.stringify(status,null,2));
-    console.log('PASS actual workspace PDF menu:',artifacts,status.pages,'pages');return;
+    await execute(
+      `const {t}=await import('/src/utils/lang.ts');const action=[...document.querySelectorAll('[role=menuitem]')].find(node=>node.textContent.trim()===t('dashboard.export_pdf'));if(!action)throw Error('Missing workspace PDF action');action.click()`,
+    );
+    await until(
+      "document.querySelector('[data-editor-pdf-completed=saved],[data-editor-pdf-error]')",
+      180000,
+    );
+    const status = await execute(
+      `return {error:document.querySelector('[data-editor-pdf-error]')?.textContent,sourceUnchanged:workspaceSourceBefore===await archiveSavedSource(archiveContext.id),errors,trace:workspaceLayoutTrace}`,
+    );
+    fs.writeFileSync(
+      path.join(artifacts, "workspace-image-export.json"),
+      JSON.stringify(status, null, 2),
+    );
+    assert.equal(status.error, undefined);
+    assert.equal(status.sourceUnchanged, true);
+    assert.deepEqual(status.errors, []);
+    assert(
+      status.trace.length > 0,
+      "No independent section observations recorded",
+    );
+    assert(
+      status.trace.every((section) =>
+        section.styleTags.every((style) => !style.tiptap),
+      ),
+      "Workspace proof retained an injected Tiptap style",
+    );
+    assert.equal(
+      status.trace.flatMap((section) => section.badTargets).length,
+      0,
+      "Workspace destinations enter page gaps",
+    );
+    assert.equal(
+      status.trace
+        .flatMap((section) => section.images)
+        .filter((image) => image.overflow > 1).length,
+      0,
+      "Workspace images cross page boundaries",
+    );
+    const file = editorPDFTest.outputs.at(-1),
+      pdf = await PDFDocument.load(fs.readFileSync(file));
+    fs.copyFileSync(file, path.join(artifacts, "workspace-image-export.pdf"));
+    status.pages = pdf.getPageCount();
+    status.complete = true;
+    fs.writeFileSync(
+      path.join(artifacts, "workspace-image-export.json"),
+      JSON.stringify(status, null, 2),
+    );
+    console.log(
+      "PASS actual workspace PDF menu:",
+      artifacts,
+      status.pages,
+      "pages",
+    );
+    return;
   }
-  if(process.env.HIGHTEX_IMAGE_BOUNDARY){
-    const value=await execute(`
+  if (process.env.HIGHTEX_IMAGE_BOUNDARY) {
+    const value = await execute(`
       const {prepareDocumentExport}=await import('/src/document-export/source/prepare-document.ts');
       const {EditorSectionRenderer}=await import('/src/document-engine/renderers/editor.ts');
       const task=new AbortController(),input=await prepareDocumentExport(archiveContext.id,task.signal),cases=[];
@@ -63,11 +134,24 @@ exports.run=async({execute,until,win,artifacts,files,importArchive,editorPDFTest
       }
       return {cases,sourceUnchanged:archiveBefore===await archiveSavedSource(archiveContext.id)};
     `);
-    fs.writeFileSync(path.join(artifacts,'image-boundary.json'),JSON.stringify(value,null,2));
-    console.log(JSON.stringify(value.cases.map(item=>({lines:item.lines,pages:item.pages,target:item.images[4],overflows:item.images.filter(image=>image.overflow>1)}))));
-    assert.equal(value.sourceUnchanged,true);return;
+    fs.writeFileSync(
+      path.join(artifacts, "image-boundary.json"),
+      JSON.stringify(value, null, 2),
+    );
+    console.log(
+      JSON.stringify(
+        value.cases.map((item) => ({
+          lines: item.lines,
+          pages: item.pages,
+          target: item.images[4],
+          overflows: item.images.filter((image) => image.overflow > 1),
+        })),
+      ),
+    );
+    assert.equal(value.sourceUnchanged, true);
+    return;
   }
-  const value=await execute(`
+  const value = await execute(`
     const {ChapterLayoutCompiler}=await import('/src/document-engine/layout/chapter-compiler.ts');
     const {PageImageSnapshot}=await import('/src/editor/pagination/measurement/image-snapshot.ts');
     const original=ChapterLayoutCompiler.prototype.paginate;window.imagePlacementTrace=[];
@@ -86,11 +170,34 @@ exports.run=async({execute,until,win,artifacts,files,importArchive,editorPDFTest
     }catch(error){return {ok:false,message:error.message,stack:error.stack,trace:imagePlacementTrace,sourceUnchanged:archiveBefore===await archiveSavedSource(archiveContext.id)}}
     finally{clearTimeout(timer);ChapterLayoutCompiler.prototype.paginate=original}
   `);
-  fs.writeFileSync(path.join(artifacts,'image-placement.json'),JSON.stringify(value,null,2));
-  console.log(JSON.stringify({ok:value.ok,pages:value.pages,error:value.message,images:value.trace.flatMap(item=>item.images).length,overflows:value.trace.flatMap(item=>item.images.filter(image=>image.overflow>1).map(image=>({section:item.section,...image}))),sourceUnchanged:value.sourceUnchanged}));
-  if(!process.env.HIGHTEX_IMAGE_PRINT)return;
-  assert.equal(value.ok,true);assert.equal(value.sourceUnchanged,true);
-  assert.equal(value.trace.flatMap(item=>item.images).filter(image=>image.overflow>1).length,0,'Fixture image audit found bottom overflow');
+  fs.writeFileSync(
+    path.join(artifacts, "image-placement.json"),
+    JSON.stringify(value, null, 2),
+  );
+  console.log(
+    JSON.stringify({
+      ok: value.ok,
+      pages: value.pages,
+      error: value.message,
+      images: value.trace.flatMap((item) => item.images).length,
+      overflows: value.trace.flatMap((item) =>
+        item.images
+          .filter((image) => image.overflow > 1)
+          .map((image) => ({ section: item.section, ...image })),
+      ),
+      sourceUnchanged: value.sourceUnchanged,
+    }),
+  );
+  if (!process.env.HIGHTEX_IMAGE_PRINT) return;
+  assert.equal(value.ok, true);
+  assert.equal(value.sourceUnchanged, true);
+  assert.equal(
+    value.trace
+      .flatMap((item) => item.images)
+      .filter((image) => image.overflow > 1).length,
+    0,
+    "Fixture image audit found bottom overflow",
+  );
   await execute(`
     const {editorPDFIdentity}=await import('/shared/editor-pdf-contract.ts');
     const {sha256Text}=await import('/src/utils/sha256.ts');
@@ -99,11 +206,27 @@ exports.run=async({execute,until,win,artifacts,files,importArchive,editorPDFTest
     archiveSnapshot.fingerprint=await sha256Text(editorPDFIdentity(archiveSnapshot));
     await window.editorPDFExperimental.export(archiveSnapshot,crypto.randomUUID());
   `);
-  const file=editorPDFTest.outputs.at(-1),pdf=await PDFDocument.load(fs.readFileSync(file));
-  assert.equal(pdf.getPageCount(),value.pages);
-  assert.equal(await execute('return archiveBefore===await archiveSavedSource(archiveContext.id)'),true);
-  value.native={pages:pdf.getPageCount(),auditReferenceDelta:66.4,unchangedContent:true};
-  fs.copyFileSync(file,path.join(artifacts,'image-placement.pdf'));
-  fs.writeFileSync(path.join(artifacts,'image-placement.json'),JSON.stringify(value,null,2));
-  console.log('PASS workspace document export without a runtime image/geometry test gate:',artifacts);
+  const file = editorPDFTest.outputs.at(-1),
+    pdf = await PDFDocument.load(fs.readFileSync(file));
+  assert.equal(pdf.getPageCount(), value.pages);
+  assert.equal(
+    await execute(
+      "return archiveBefore===await archiveSavedSource(archiveContext.id)",
+    ),
+    true,
+  );
+  value.native = {
+    pages: pdf.getPageCount(),
+    auditReferenceDelta: 66.4,
+    unchangedContent: true,
+  };
+  fs.copyFileSync(file, path.join(artifacts, "image-placement.pdf"));
+  fs.writeFileSync(
+    path.join(artifacts, "image-placement.json"),
+    JSON.stringify(value, null, 2),
+  );
+  console.log(
+    "PASS workspace document export without a runtime image/geometry test gate:",
+    artifacts,
+  );
 };

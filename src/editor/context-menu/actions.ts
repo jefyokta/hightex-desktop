@@ -1,4 +1,8 @@
-import type { ContextMenuActionProvider, ContextMenuContext, NodeActionItem } from "./contracts";
+import type {
+  ContextMenuActionProvider,
+  ContextMenuContext,
+  NodeActionItem,
+} from "./contracts";
 import { DefaultNodeAction } from "./actions/default-node-action";
 import { ImageFigureAction } from "./actions/image-figure-action";
 import { ImageAction } from "./actions/image-action";
@@ -25,11 +29,11 @@ export class ContextMenuActions {
   ) {}
 
   public collect(context: ContextMenuContext): NodeActionItem[] {
-    const items = [...this.providers, this.defaults].flatMap(provider =>
+    const items = [...this.providers, this.defaults].flatMap((provider) =>
       provider.supports(context) ? provider.items(context) : [],
     );
     const keys = new Set<string>();
-    return items.filter(item => {
+    return items.filter((item) => {
       if (!item.key) return true;
       if (keys.has(item.key)) return false;
       keys.add(item.key);

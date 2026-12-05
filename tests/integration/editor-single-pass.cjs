@@ -1,12 +1,12 @@
-const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const path=require('node:path');
-const {execFileSync}=require('node:child_process');
-const {PDFDocument}=require('pdf-lib');
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const { PDFDocument } = require("pdf-lib");
 
-exports.run=async({execute,win,artifacts,editorPDFTest})=>{
- editorPDFTest.connect(win.webContents.getURL());
- const snapshot=await execute(`
+exports.run = async ({ execute, win, artifacts, editorPDFTest }) => {
+  editorPDFTest.connect(win.webContents.getURL());
+  const snapshot = await execute(`
   setPages(false);await waitSaved();
   const {captureDocumentContexts}=await import('/src/document-export/snapshot/capture-contexts.ts');
   const {DocumentResources}=await import('/src/document-engine/resources/document-resources.ts');
@@ -27,15 +27,37 @@ exports.run=async({execute,win,artifacts,editorPDFTest})=>{
   try{return await captureDocumentContexts(pages,{documentId:'fixture',title:'Single pass probe',author:'Fixture',sourceHash:'a'.repeat(64),planHash:'b'.repeat(64),sections:[{id:'1',firstPage:1,pages:3,labels:['1','2','3']}]},new DocumentResources(new AbortController().signal),'',new AbortController().signal)}
   finally{pages.forEach(page=>page.element.remove());paper.remove()}
  `);
- const baseline=await editorPDFTest.generate(snapshot,4);
- fs.writeFileSync(path.join(artifacts,'single-baseline.pdf'),baseline.bytes);
- const next=await editorPDFTest.generateSinglePass(snapshot);
- fs.writeFileSync(path.join(artifacts,'single-pass.pdf'),next.bytes);
- const pdf=await PDFDocument.load(next.bytes);
- const baselineText=execFileSync('pdftotext',['-layout',path.join(artifacts,'single-baseline.pdf'),'-'],{encoding:'utf8'});
- const nextText=execFileSync('pdftotext',['-layout',path.join(artifacts,'single-pass.pdf'),'-'],{encoding:'utf8'});
- const report={baseline:{ms:baseline.ms,calls:baseline.calls},next:{ms:next.ms,calls:next.calls,nativePages:next.nativePages,pages:pdf.getPageCount()},text:baselineText===nextText};
- fs.writeFileSync(path.join(artifacts,'single-pass.json'),JSON.stringify(report,null,2));
- assert.equal(next.nativePages,3);assert.equal(pdf.getPageCount(),3);assert.equal(report.text,true);
- console.log('PASS single-pass probe:',artifacts,JSON.stringify(report));
+  const baseline = await editorPDFTest.generate(snapshot, 4);
+  fs.writeFileSync(path.join(artifacts, "single-baseline.pdf"), baseline.bytes);
+  const next = await editorPDFTest.generateSinglePass(snapshot);
+  fs.writeFileSync(path.join(artifacts, "single-pass.pdf"), next.bytes);
+  const pdf = await PDFDocument.load(next.bytes);
+  const baselineText = execFileSync(
+    "pdftotext",
+    ["-layout", path.join(artifacts, "single-baseline.pdf"), "-"],
+    { encoding: "utf8" },
+  );
+  const nextText = execFileSync(
+    "pdftotext",
+    ["-layout", path.join(artifacts, "single-pass.pdf"), "-"],
+    { encoding: "utf8" },
+  );
+  const report = {
+    baseline: { ms: baseline.ms, calls: baseline.calls },
+    next: {
+      ms: next.ms,
+      calls: next.calls,
+      nativePages: next.nativePages,
+      pages: pdf.getPageCount(),
+    },
+    text: baselineText === nextText,
+  };
+  fs.writeFileSync(
+    path.join(artifacts, "single-pass.json"),
+    JSON.stringify(report, null, 2),
+  );
+  assert.equal(next.nativePages, 3);
+  assert.equal(pdf.getPageCount(), 3);
+  assert.equal(report.text, true);
+  console.log("PASS single-pass probe:", artifacts, JSON.stringify(report));
 };

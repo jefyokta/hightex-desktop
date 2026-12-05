@@ -39,7 +39,9 @@ body.table-column-resizing * {
   opacity: 1;
 }
 
-.dark .table-column-resize-feedback[data-limited="true"] .table-column-resize-hint {
+.dark
+  .table-column-resize-feedback[data-limited="true"]
+  .table-column-resize-hint {
   color: #fbbf24;
 }
 
@@ -47,7 +49,9 @@ body.table-column-resizing * {
   background: #6366f1;
 }
 
-.page .chapter-table[data-column-resize-limit="true"] .column-resize-handle::before {
+.page
+  .chapter-table[data-column-resize-limit="true"]
+  .column-resize-handle::before {
   background: #d97706;
 }
 

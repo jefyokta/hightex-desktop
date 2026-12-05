@@ -1,12 +1,20 @@
 // Cold/reused compiler equivalence and lease ownership, without printing or app builds.
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const { measureContent, compareContent, measureTableContent, compareTableContent } = require('./editor-pdf-geometry.cjs');
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const {
+  measureContent,
+  compareContent,
+  measureTableContent,
+  compareTableContent,
+} = require("./editor-pdf-geometry.cjs");
 
-exports.run = async ({execute,artifacts}) => {
-  const cycles=Number(process.env.HIGHTEX_LAYOUT_REUSE_CYCLES??20);
-  assert.ok(Number.isInteger(cycles)&&cycles>=0&&cycles<=20,'Invalid bounded cycle count');
+exports.run = async ({ execute, artifacts }) => {
+  const cycles = Number(process.env.HIGHTEX_LAYOUT_REUSE_CYCLES ?? 20);
+  assert.ok(
+    Number.isInteger(cycles) && cycles >= 0 && cycles <= 20,
+    "Invalid bounded cycle count",
+  );
   const result = await execute(`
     const {ChapterLayoutCompiler}=await import('/src/document-engine/layout/chapter-compiler.ts');
     const {readDocumentSnapshot}=await import('/src/editor/storage/document-snapshot.ts');
@@ -129,24 +137,70 @@ exports.run = async ({execute,artifacts}) => {
         unchanged:baseline===JSON.stringify(editor.getJSON())&&stored===JSON.stringify(await db.chapters.toArray()),errors:window.errors};
     }finally{clearTimeout(timer);compiler.dispose();images.dispose()}
   `);
-  fs.writeFileSync(path.join(artifacts,'layout-reuse.json'),JSON.stringify(result));
-  for(const report of result.reports){
-    assert.deepEqual(report.actual,report.expected,report.name+' portable result changed');
-    report.geometry=compareContent(report.cold,report.warm,.75);
-    report.tables=compareTableContent(report.coldTables,report.warmTables);
-    if(['text edit','table cell edit','table column resize','image width edit','abstract edit'].includes(report.name))assert.equal(report.reused,true,report.name+' rebuilt the measuring surface');
-    delete report.expected;delete report.actual;delete report.cold;delete report.warm;
-    delete report.coldTables;delete report.warmTables;
+  fs.writeFileSync(
+    path.join(artifacts, "layout-reuse.json"),
+    JSON.stringify(result),
+  );
+  for (const report of result.reports) {
+    assert.deepEqual(
+      report.actual,
+      report.expected,
+      report.name + " portable result changed",
+    );
+    report.geometry = compareContent(report.cold, report.warm, 0.75);
+    report.tables = compareTableContent(report.coldTables, report.warmTables);
+    if (
+      [
+        "text edit",
+        "table cell edit",
+        "table column resize",
+        "image width edit",
+        "abstract edit",
+      ].includes(report.name)
+    )
+      assert.equal(
+        report.reused,
+        true,
+        report.name + " rebuilt the measuring surface",
+      );
+    delete report.expected;
+    delete report.actual;
+    delete report.cold;
+    delete report.warm;
+    delete report.coldTables;
+    delete report.warmTables;
   }
-  assert.deepEqual(result.leases,{independent:true,unchanged:true});
-  assert.equal(result.cancellation,true);assert.equal(result.cancelledSurfaceReleased,true);
-  assert.equal(result.lifecycle.filter(cycle=>cycle.outcome==='completed').length,Math.ceil(cycles/2));
-  assert.equal(result.lifecycle.filter(cycle=>cycle.outcome==='cancelled').length,Math.floor(cycles/2));
-  assert.ok(result.lifecycle.every(cycle=>cycle.surfaces<=1&&cycle.measuring===0));
-  assert.equal(result.disabledReleased,true);assert.equal(result.cleanup,0);assert.equal(result.unchanged,true);assert.deepEqual(result.errors,[]);
-  fs.writeFileSync(path.join(artifacts,'layout-reuse-summary.json'),JSON.stringify(result,null,2));
-  console.log('PASS canonical layout reuse:',artifacts,JSON.stringify(result));
+  assert.deepEqual(result.leases, { independent: true, unchanged: true });
+  assert.equal(result.cancellation, true);
+  assert.equal(result.cancelledSurfaceReleased, true);
+  assert.equal(
+    result.lifecycle.filter((cycle) => cycle.outcome === "completed").length,
+    Math.ceil(cycles / 2),
+  );
+  assert.equal(
+    result.lifecycle.filter((cycle) => cycle.outcome === "cancelled").length,
+    Math.floor(cycles / 2),
+  );
+  assert.ok(
+    result.lifecycle.every(
+      (cycle) => cycle.surfaces <= 1 && cycle.measuring === 0,
+    ),
+  );
+  assert.equal(result.disabledReleased, true);
+  assert.equal(result.cleanup, 0);
+  assert.equal(result.unchanged, true);
+  assert.deepEqual(result.errors, []);
+  fs.writeFileSync(
+    path.join(artifacts, "layout-reuse-summary.json"),
+    JSON.stringify(result, null, 2),
+  );
+  console.log(
+    "PASS canonical layout reuse:",
+    artifacts,
+    JSON.stringify(result),
+  );
 };
-if(process.argv[1]&&path.resolve(process.argv[1])===__filename){
-  process.env.HIGHTEX_LAYOUT_REUSE='1';require('./editor-pagination.cjs');
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  process.env.HIGHTEX_LAYOUT_REUSE = "1";
+  require("./editor-pagination.cjs");
 }

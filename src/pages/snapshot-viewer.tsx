@@ -63,8 +63,8 @@ export const SnapshotViewer = () => {
 
     let cancelled = false;
 
-    useIPC("ipcRenderer").ipcRenderer
-      .invoke("snapshot:view", id)
+    useIPC("ipcRenderer")
+      .ipcRenderer.invoke("snapshot:view", id)
       .then(async (r: ArrayBuffer) => {
         if (cancelled) return;
 

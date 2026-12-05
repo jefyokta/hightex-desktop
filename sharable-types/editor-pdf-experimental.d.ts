@@ -31,15 +31,33 @@ declare global {
     projection: EditorPDFProjection;
   }
   interface EditorPDFProjection {
-    contexts: { pages: number; width: number; height: number; stride: number }[];
+    contexts: {
+      pages: number;
+      width: number;
+      height: number;
+      stride: number;
+    }[];
     views: { context: number; page: number }[];
     targets: { id: string; page: number; x: number; y: number }[];
-    links: { target: string; page: number; x: number; y: number; width: number; height: number }[];
+    links: {
+      target: string;
+      page: number;
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    }[];
   }
   interface EditorPDFExperimentalAPI {
-    onProgress(requestId: string, callback: (progress: EditorPDFProgress) => void): () => void;
+    onProgress(
+      requestId: string,
+      callback: (progress: EditorPDFProgress) => void,
+    ): () => void;
     debug(snapshot: EditorPDFSnapshot, requestId: string): Promise<void>;
-    generate(snapshot: EditorPDFSnapshot, requestId: string): Promise<Uint8Array>;
+    generate(
+      snapshot: EditorPDFSnapshot,
+      requestId: string,
+    ): Promise<Uint8Array>;
     export(
       snapshot: EditorPDFSnapshot,
       requestId: string,
@@ -56,8 +74,8 @@ declare global {
   }
   interface Window {
     editorPDFExperimental: EditorPDFExperimentalAPI;
-    editorPDFViewport?: { 
-      select(index: number, fingerprint: string, count?: number): void 
+    editorPDFViewport?: {
+      select(index: number, fingerprint: string, count?: number): void;
     };
   }
 }

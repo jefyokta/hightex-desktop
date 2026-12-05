@@ -1,8 +1,8 @@
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 
-exports.run = async ({execute, artifacts}) => {
+exports.run = async ({ execute, artifacts }) => {
   const report = await execute(`
     setPages(false);await waitSaved();
     const {observeDocumentSources}=await import('/src/editor/storage/document-source-observer.ts');
@@ -64,14 +64,18 @@ exports.run = async ({execute, artifacts}) => {
       await db.chapters.delete('observer-case.1');await db.images.bulkDelete(['observer-owned','observer-foreign']);
     }
   `);
-  fs.writeFileSync(path.join(artifacts,'source-observation.json'),JSON.stringify(report,null,2));
-  assert.equal(report.initialReads,1);
-  assert.deepEqual(report.autosave,{reads:0,changes:0});
-  assert.equal(report.external.reads,0);
-  assert.ok(report.replacement.reads>report.initialReads);
-  assert.ok(report.foreignReplacement.changes>report.referenced.changes);
-  assert.ok(report.deletion.changes>report.foreignReplacement.changes);
-  assert.equal(report.stopped,true);
-  assert.ok(report.unconditional.changes>0);assert.equal(report.unconditional.reads,0);
-  console.log('PASS source observation:',artifacts,JSON.stringify(report));
+  fs.writeFileSync(
+    path.join(artifacts, "source-observation.json"),
+    JSON.stringify(report, null, 2),
+  );
+  assert.equal(report.initialReads, 1);
+  assert.deepEqual(report.autosave, { reads: 0, changes: 0 });
+  assert.equal(report.external.reads, 0);
+  assert.ok(report.replacement.reads > report.initialReads);
+  assert.ok(report.foreignReplacement.changes > report.referenced.changes);
+  assert.ok(report.deletion.changes > report.foreignReplacement.changes);
+  assert.equal(report.stopped, true);
+  assert.ok(report.unconditional.changes > 0);
+  assert.equal(report.unconditional.reads, 0);
+  console.log("PASS source observation:", artifacts, JSON.stringify(report));
 };

@@ -28,7 +28,11 @@ import { ServerUrl } from "../url/server-url";
 import { FormArchiveService } from "../service/form-archive-service";
 import { EditorPDFExperimentalHandlers } from "./editor-pdf-experimental-handlers";
 import { guidanceService } from "../service/guidance-service";
-import type { CreateRevision, GuidanceTarget, UpdateRevision } from "../../shared/guidance-contract";
+import type {
+  CreateRevision,
+  GuidanceTarget,
+  UpdateRevision,
+} from "../../shared/guidance-contract";
 import type { FormPrintInput } from "../../src/forms/model";
 import {
   lecturerDirectory,
@@ -38,9 +42,15 @@ import {
 export class HighTexHandler {
   static register() {
     EditorPDFExperimentalHandlers.register();
-    IPCMain.handle("hightex:guidance:list", (_, input: GuidanceTarget) => guidanceService.list(input));
-    IPCMain.handle("hightex:guidance:create", (_, input: CreateRevision) => guidanceService.create(input));
-    IPCMain.handle("hightex:guidance:update", (_, input: UpdateRevision) => guidanceService.update(input));
+    IPCMain.handle("hightex:guidance:list", (_, input: GuidanceTarget) =>
+      guidanceService.list(input),
+    );
+    IPCMain.handle("hightex:guidance:create", (_, input: CreateRevision) =>
+      guidanceService.create(input),
+    );
+    IPCMain.handle("hightex:guidance:update", (_, input: UpdateRevision) =>
+      guidanceService.update(input),
+    );
     IPCMain.handle("hightex:lecturers:cloud", () =>
       WorkspaceRuntime.profile?.type === "cloud"
         ? lecturerCloud.fetch()
@@ -75,7 +85,9 @@ export class HighTexHandler {
     IPCMain.handle("hightex:submission:context", () =>
       submissionService.context(),
     );
-    IPCMain.handle("hightex:submission:list", () => submissionService.list(true));
+    IPCMain.handle("hightex:submission:list", () =>
+      submissionService.list(true),
+    );
     IPCMain.handle(
       "hightex:submission:recipients",
       (_, input: { sessionId: string }) => submissionService.recipients(input),

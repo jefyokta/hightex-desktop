@@ -71,12 +71,12 @@ window.rightClick=async selector=>{
 window.ready=true;
 </script></body></html>`;
 
-const execute = code => win.webContents.executeJavaScript(code, true);
+const execute = (code) => win.webContents.executeJavaScript(code, true);
 async function until(code) {
   const limit = Date.now() + 10000;
-  while (!await execute(`Boolean(${code})`)) {
+  while (!(await execute(`Boolean(${code})`))) {
     if (Date.now() > limit) throw Error(`Timed out: ${code}`);
-    await new Promise(resolve => setTimeout(resolve, 30));
+    await new Promise((resolve) => setTimeout(resolve, 30));
   }
 }
 async function clickAction(label) {
@@ -86,94 +86,204 @@ async function clickAction(label) {
   })()`);
 }
 
-app.whenReady().then(async () => {
-  const project = path.resolve(__dirname, "../..");
-  const { createServer: createVite } = await import("vite");
-  vite = await createVite({
-    configFile: false, root: project, cacheDir: path.join(artifacts, "vite"),
-    plugins: [(await import("@vitejs/plugin-react")).default(), (await import("@tailwindcss/vite")).default()],
-    resolve: { alias: { "@": path.join(project, "src") } },
-    server: { middlewareMode: true, hmr: false }, logLevel: "error",
-  });
-  server = createServer(async (request, response) => {
-    if (request.url === "/") {
-      response.setHeader("content-type", "text/html");
-      response.end(await vite.transformIndexHtml("/", html));
-    } else vite.middlewares(request, response, () => { response.writeHead(404); response.end(); });
-  });
-  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-  win = new BrowserWindow({ show: false, width: 1024, height: 860, webPreferences: { contextIsolation: true, backgroundThrottling: false } });
-  const errors = [];
-  win.webContents.on("console-message", event => {
-    if (event.level === "error") { errors.push(event.message); console.error(event.message); }
-  });
-  await win.loadURL(`http://127.0.0.1:${server.address().port}/`);
-  await until("window.ready && document.querySelector('#second-image img') && document.querySelector('#first button')");
-  await until("document.querySelector('#first-image').dataset.imageStatus==='ready'");
-  await execute("connectMenu();undefined");
-  const before = await execute("JSON.stringify(editor.getJSON())");
+app
+  .whenReady()
+  .then(async () => {
+    const project = path.resolve(__dirname, "../..");
+    const { createServer: createVite } = await import("vite");
+    vite = await createVite({
+      configFile: false,
+      root: project,
+      cacheDir: path.join(artifacts, "vite"),
+      plugins: [
+        (await import("@vitejs/plugin-react")).default(),
+        (await import("@tailwindcss/vite")).default(),
+      ],
+      resolve: { alias: { "@": path.join(project, "src") } },
+      server: { middlewareMode: true, hmr: false },
+      logLevel: "error",
+    });
+    server = createServer(async (request, response) => {
+      if (request.url === "/") {
+        response.setHeader("content-type", "text/html");
+        response.end(await vite.transformIndexHtml("/", html));
+      } else
+        vite.middlewares(request, response, () => {
+          response.writeHead(404);
+          response.end();
+        });
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    win = new BrowserWindow({
+      show: false,
+      width: 1024,
+      height: 860,
+      webPreferences: { contextIsolation: true, backgroundThrottling: false },
+    });
+    const errors = [];
+    win.webContents.on("console-message", (event) => {
+      if (event.level === "error") {
+        errors.push(event.message);
+        console.error(event.message);
+      }
+    });
+    await win.loadURL(`http://127.0.0.1:${server.address().port}/`);
+    await until(
+      "window.ready && document.querySelector('#second-image img') && document.querySelector('#first button')",
+    );
+    await until(
+      "document.querySelector('#first-image').dataset.imageStatus==='ready'",
+    );
+    await execute("connectMenu();undefined");
+    const before = await execute("JSON.stringify(editor.getJSON())");
 
-  if (!hoverOnly) {
-    await execute("editor.commands.setTextSelection({from:1,to:5});rightClick('#second-image img')");
-    await until("document.querySelector('[data-editor-context-menu]')");
-    assert(await execute("menu.getState().items.some(item=>item.label==='Ubah menjadi gambar biasa')"));
-    assert.equal(await execute("JSON.stringify(editor.getJSON())"), before, "opening a context menu preserves source");
-    await clickAction("Ubah menjadi gambar biasa");
-    await until("!document.querySelector('#second')");
-    assert(await execute("!!document.querySelector('#first') && document.querySelector('#second-image img') && !document.querySelector('#second-caption') && document.querySelector('#before').textContent==='Keep this paragraph'"));
-    await execute("editor.commands.undo()");
-    await until("document.querySelector('#second figcaption')");
-    assert.equal(await execute("JSON.stringify(editor.getJSON())"), before);
+    if (!hoverOnly) {
+      await execute(
+        "editor.commands.setTextSelection({from:1,to:5});rightClick('#second-image img')",
+      );
+      await until("document.querySelector('[data-editor-context-menu]')");
+      assert(
+        await execute(
+          "menu.getState().items.some(item=>item.label==='Ubah menjadi gambar biasa')",
+        ),
+      );
+      assert.equal(
+        await execute("JSON.stringify(editor.getJSON())"),
+        before,
+        "opening a context menu preserves source",
+      );
+      await clickAction("Ubah menjadi gambar biasa");
+      await until("!document.querySelector('#second')");
+      assert(
+        await execute(
+          "!!document.querySelector('#first') && document.querySelector('#second-image img') && !document.querySelector('#second-caption') && document.querySelector('#before').textContent==='Keep this paragraph'",
+        ),
+      );
+      await execute("editor.commands.undo()");
+      await until("document.querySelector('#second figcaption')");
+      assert.equal(await execute("JSON.stringify(editor.getJSON())"), before);
 
-    await execute("rightClick('#first-caption em')");
-    await until("document.querySelector('[data-editor-context-menu]')");
-    await clickAction("Ubah menjadi gambar biasa");
-    assert(await execute("!document.querySelector('#first') && !!document.querySelector('#second')"));
-    await execute("editor.commands.undo();closeMenu()");
+      await execute("rightClick('#first-caption em')");
+      await until("document.querySelector('[data-editor-context-menu]')");
+      await clickAction("Ubah menjadi gambar biasa");
+      assert(
+        await execute(
+          "!document.querySelector('#first') && !!document.querySelector('#second')",
+        ),
+      );
+      await execute("editor.commands.undo();closeMenu()");
 
-    await execute("rightClick('#plain img')");
-    await until("document.querySelector('[data-editor-context-menu]')");
-    assert(!await execute("menu.getState().items.some(item=>item.label==='Ubah menjadi gambar biasa')"));
-    await clickAction("Hapus gambar");
-    assert(await execute("!document.querySelector('#plain') && document.querySelector('#before').textContent==='Keep this paragraph'"));
-    await execute("editor.commands.undo();closeMenu()");
+      await execute("rightClick('#plain img')");
+      await until("document.querySelector('[data-editor-context-menu]')");
+      assert(
+        !(await execute(
+          "menu.getState().items.some(item=>item.label==='Ubah menjadi gambar biasa')",
+        )),
+      );
+      await clickAction("Hapus gambar");
+      assert(
+        await execute(
+          "!document.querySelector('#plain') && document.querySelector('#before').textContent==='Keep this paragraph'",
+        ),
+      );
+      await execute("editor.commands.undo();closeMenu()");
 
-    await execute("rightClick('#heading strong')");
-    assert(await execute("menu.getState().items.some(item=>item.label==='Heading 3')"));
-    await clickAction("Heading 3");
-    assert.equal(await execute("document.querySelector('#heading').tagName"), "H3");
-    await execute("editor.commands.undo();rightClick('#cell')");
-    assert(await execute("menu.getState().items.some(item=>item.label==='Tambah baris setelah ini')"));
-    await clickAction("Tambah baris setelah ini");
-    assert.equal(await execute("editor.getJSON().content.find(node=>node.type==='table').content.length"), 2);
-    await execute("editor.commands.undo();closeMenu();rightClick('#item-text')");
-    assert(await execute("menu.getState().items.some(item=>item.label==='Kurangi indentasi item')"));
-    await execute("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));frame()");
-    assert(!await execute("menu.getState().visible"));
-  }
+      await execute("rightClick('#heading strong')");
+      assert(
+        await execute(
+          "menu.getState().items.some(item=>item.label==='Heading 3')",
+        ),
+      );
+      await clickAction("Heading 3");
+      assert.equal(
+        await execute("document.querySelector('#heading').tagName"),
+        "H3",
+      );
+      await execute("editor.commands.undo();rightClick('#cell')");
+      assert(
+        await execute(
+          "menu.getState().items.some(item=>item.label==='Tambah baris setelah ini')",
+        ),
+      );
+      await clickAction("Tambah baris setelah ini");
+      assert.equal(
+        await execute(
+          "editor.getJSON().content.find(node=>node.type==='table').content.length",
+        ),
+        2,
+      );
+      await execute(
+        "editor.commands.undo();closeMenu();rightClick('#item-text')",
+      );
+      assert(
+        await execute(
+          "menu.getState().items.some(item=>item.label==='Kurangi indentasi item')",
+        ),
+      );
+      await execute(
+        "document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));frame()",
+      );
+      assert(!(await execute("menu.getState().visible")));
+    }
 
-  await execute("document.querySelector('#first').scrollIntoView({block:'center'});frame()");
-  const figurePoint = await execute("(()=>{const rect=document.querySelector('#first').getBoundingClientRect();return {x:Math.round(rect.left+rect.width/2),y:Math.round(rect.top+rect.height/2)}})()");
-  win.webContents.sendInputEvent({ type: "mouseMove", ...figurePoint });
-  await execute("frame()");
-  const trigger = await execute("(()=>{const rect=document.querySelector('#first button[aria-label=\"Aksi node\"]').getBoundingClientRect();return {x:Math.round(rect.left+rect.width/2),y:Math.round(rect.top+rect.height/2),width:rect.width,height:rect.height}})()");
-  assert(trigger.width > 0 && trigger.height > 0, "hover reveals the figure action trigger");
-  win.webContents.sendInputEvent({ type: "mouseMove", x: trigger.x, y: trigger.y });
-  win.webContents.sendInputEvent({ type: "mouseDown", x: trigger.x, y: trigger.y, button: "left", clickCount: 1 });
-  win.webContents.sendInputEvent({ type: "mouseUp", x: trigger.x, y: trigger.y, button: "left", clickCount: 1 });
-  await until("document.querySelector('[data-slot=dropdown-menu-content] [role=menuitem]')");
-  await execute("Promise.all(document.querySelector('[data-slot=dropdown-menu-content]').getAnimations({subtree:true}).map(animation=>animation.finished)).then(()=>undefined)");
-  const geometry = await execute(`(() => {
+    await execute(
+      "document.querySelector('#first').scrollIntoView({block:'center'});frame()",
+    );
+    const figurePoint = await execute(
+      "(()=>{const rect=document.querySelector('#first').getBoundingClientRect();return {x:Math.round(rect.left+rect.width/2),y:Math.round(rect.top+rect.height/2)}})()",
+    );
+    win.webContents.sendInputEvent({ type: "mouseMove", ...figurePoint });
+    await execute("frame()");
+    const trigger = await execute(
+      "(()=>{const rect=document.querySelector('#first button[aria-label=\"Aksi node\"]').getBoundingClientRect();return {x:Math.round(rect.left+rect.width/2),y:Math.round(rect.top+rect.height/2),width:rect.width,height:rect.height}})()",
+    );
+    assert(
+      trigger.width > 0 && trigger.height > 0,
+      "hover reveals the figure action trigger",
+    );
+    win.webContents.sendInputEvent({
+      type: "mouseMove",
+      x: trigger.x,
+      y: trigger.y,
+    });
+    win.webContents.sendInputEvent({
+      type: "mouseDown",
+      x: trigger.x,
+      y: trigger.y,
+      button: "left",
+      clickCount: 1,
+    });
+    win.webContents.sendInputEvent({
+      type: "mouseUp",
+      x: trigger.x,
+      y: trigger.y,
+      button: "left",
+      clickCount: 1,
+    });
+    await until(
+      "document.querySelector('[data-slot=dropdown-menu-content] [role=menuitem]')",
+    );
+    await execute(
+      "Promise.all(document.querySelector('[data-slot=dropdown-menu-content]').getAnimations({subtree:true}).map(animation=>animation.finished)).then(()=>undefined)",
+    );
+    const geometry = await execute(`(() => {
     const menu=document.querySelector('[data-slot=dropdown-menu-content]');
     const item=[...menu.querySelectorAll('[role=menuitem]')].find(item=>item.textContent==='Ubah menjadi gambar biasa');
     const span=item.querySelector('span'),rect=span.getBoundingClientRect(),style=getComputedStyle(span);
     return {width:menu.getBoundingClientRect().width,labelHeight:rect.height,lineHeight:parseFloat(style.lineHeight),fontSize:style.fontSize,portalled:!menu.closest('.page')};
   })()`);
-  assert(geometry.portalled && geometry.width >= 256 && geometry.labelHeight <= geometry.lineHeight * 1.1, JSON.stringify(geometry));
-  const sourceBeforeHover = await execute("JSON.stringify(editor.getJSON())");
-  const menuPoint = await execute("(()=>{const rect=document.querySelector('[data-slot=dropdown-menu-content] [role=menuitem]').getBoundingClientRect();return {x:Math.round(rect.left+rect.width/2),y:Math.round(rect.top+rect.height/2)}})()");
-  win.webContents.sendInputEvent({ type: "mouseMove", ...menuPoint });
-  const hoverSamples = await execute(`(async()=>{
+    assert(
+      geometry.portalled &&
+        geometry.width >= 256 &&
+        geometry.labelHeight <= geometry.lineHeight * 1.1,
+      JSON.stringify(geometry),
+    );
+    const sourceBeforeHover = await execute("JSON.stringify(editor.getJSON())");
+    const menuPoint = await execute(
+      "(()=>{const rect=document.querySelector('[data-slot=dropdown-menu-content] [role=menuitem]').getBoundingClientRect();return {x:Math.round(rect.left+rect.width/2),y:Math.round(rect.top+rect.height/2)}})()",
+    );
+    win.webContents.sendInputEvent({ type: "mouseMove", ...menuPoint });
+    const hoverSamples = await execute(`(async()=>{
     const samples=[];
     for(let frame=0;frame<16;frame++) {
       await new Promise(requestAnimationFrame);
@@ -183,39 +293,114 @@ app.whenReady().then(async () => {
     }
     return samples;
   })()`);
-  writeFileSync(path.join(artifacts, "menu-hover.json"), JSON.stringify(hoverSamples, null, 2));
-  console.log(JSON.stringify({
-    samples: hoverSamples.length,
-    anchorVisible: hoverSamples.every(sample => sample.triggerWidth > 0 && sample.triggerHeight > 0),
-    menuPositions: [...new Set(hoverSamples.map(sample => JSON.stringify([sample.x, sample.y, sample.width, sample.height])))],
-    artifacts,
-  }));
-  assert(hoverSamples.every(sample => sample.triggerWidth > 0 && sample.triggerHeight > 0), "the anchor remains visible while the pointer is inside the portalled menu");
-  assert.equal(new Set(hoverSamples.map(sample => JSON.stringify([sample.x, sample.y, sample.width, sample.height]))).size, 1, "the open menu stays in one position while hovering its items");
-  assert.equal(await execute("JSON.stringify(editor.getJSON())"), sourceBeforeHover, "menu hover preserves source");
-  writeFileSync(path.join(artifacts, "figure-menu.png"), (await win.webContents.capturePage()).toPNG());
-  await execute("[...document.querySelectorAll('[data-slot=dropdown-menu-content] [role=menuitem]')].find(item=>item.textContent==='Ubah menjadi gambar biasa').click()");
-  await until("!document.querySelector('#first')");
-  assert(await execute("!document.querySelector('#first-caption') && !!document.querySelector('#first-image img') && !!document.querySelector('#second')"));
-  await execute("editor.commands.undo();closeMenu()");
-  assert.equal(await execute("JSON.stringify(editor.getJSON())"), before, "undo restores the figure and its caption");
-  if (hoverOnly) {
-    await execute("rightClick('#second-caption em')");
-    await until("document.querySelector('[data-editor-context-menu]')");
-    await clickAction("Ubah menjadi gambar biasa");
-    assert(await execute("!document.querySelector('#second') && !document.querySelector('#second-caption') && !!document.querySelector('#second-image img') && !!document.querySelector('#first')"));
+    writeFileSync(
+      path.join(artifacts, "menu-hover.json"),
+      JSON.stringify(hoverSamples, null, 2),
+    );
+    console.log(
+      JSON.stringify({
+        samples: hoverSamples.length,
+        anchorVisible: hoverSamples.every(
+          (sample) => sample.triggerWidth > 0 && sample.triggerHeight > 0,
+        ),
+        menuPositions: [
+          ...new Set(
+            hoverSamples.map((sample) =>
+              JSON.stringify([sample.x, sample.y, sample.width, sample.height]),
+            ),
+          ),
+        ],
+        artifacts,
+      }),
+    );
+    assert(
+      hoverSamples.every(
+        (sample) => sample.triggerWidth > 0 && sample.triggerHeight > 0,
+      ),
+      "the anchor remains visible while the pointer is inside the portalled menu",
+    );
+    assert.equal(
+      new Set(
+        hoverSamples.map((sample) =>
+          JSON.stringify([sample.x, sample.y, sample.width, sample.height]),
+        ),
+      ).size,
+      1,
+      "the open menu stays in one position while hovering its items",
+    );
+    assert.equal(
+      await execute("JSON.stringify(editor.getJSON())"),
+      sourceBeforeHover,
+      "menu hover preserves source",
+    );
+    writeFileSync(
+      path.join(artifacts, "figure-menu.png"),
+      (await win.webContents.capturePage()).toPNG(),
+    );
+    await execute(
+      "[...document.querySelectorAll('[data-slot=dropdown-menu-content] [role=menuitem]')].find(item=>item.textContent==='Ubah menjadi gambar biasa').click()",
+    );
+    await until("!document.querySelector('#first')");
+    assert(
+      await execute(
+        "!document.querySelector('#first-caption') && !!document.querySelector('#first-image img') && !!document.querySelector('#second')",
+      ),
+    );
     await execute("editor.commands.undo();closeMenu()");
-    assert.equal(await execute("JSON.stringify(editor.getJSON())"), before);
-  }
-  await execute("(async()=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await frame();handler.destroy();await rightClick('#first-image img');await frame()})()");
-  assert(!await execute("menu.getState().visible"), "destroy removes the handler");
-  assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ result: "PASS", scope: hoverOnly ? "portalled menu hover stability, unwrap/undo and cleanup" : "image/caption targeting, unwrap/undo, plain image deletion, heading/list/table actions, menu layout and cleanup", geometry, artifacts }));
-}).then(async () => {
-  clearTimeout(deadline); win?.destroy(); server?.close(); await vite?.close(); app.exit(0);
-}).catch(async error => {
-  console.error(error);
-  if (win && !win.isDestroyed())
-    console.error(await execute("JSON.stringify({last:window.lastContext,menu:window.menu?.getState().visible,body:document.body.innerText.slice(0,800)})").catch(() => ""));
-  clearTimeout(deadline); win?.destroy(); server?.close(); await vite?.close(); app.exit(1);
-});
+    assert.equal(
+      await execute("JSON.stringify(editor.getJSON())"),
+      before,
+      "undo restores the figure and its caption",
+    );
+    if (hoverOnly) {
+      await execute("rightClick('#second-caption em')");
+      await until("document.querySelector('[data-editor-context-menu]')");
+      await clickAction("Ubah menjadi gambar biasa");
+      assert(
+        await execute(
+          "!document.querySelector('#second') && !document.querySelector('#second-caption') && !!document.querySelector('#second-image img') && !!document.querySelector('#first')",
+        ),
+      );
+      await execute("editor.commands.undo();closeMenu()");
+      assert.equal(await execute("JSON.stringify(editor.getJSON())"), before);
+    }
+    await execute(
+      "(async()=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await frame();handler.destroy();await rightClick('#first-image img');await frame()})()",
+    );
+    assert(
+      !(await execute("menu.getState().visible")),
+      "destroy removes the handler",
+    );
+    assert.deepEqual(errors, []);
+    console.log(
+      JSON.stringify({
+        result: "PASS",
+        scope: hoverOnly
+          ? "portalled menu hover stability, unwrap/undo and cleanup"
+          : "image/caption targeting, unwrap/undo, plain image deletion, heading/list/table actions, menu layout and cleanup",
+        geometry,
+        artifacts,
+      }),
+    );
+  })
+  .then(async () => {
+    clearTimeout(deadline);
+    win?.destroy();
+    server?.close();
+    await vite?.close();
+    app.exit(0);
+  })
+  .catch(async (error) => {
+    console.error(error);
+    if (win && !win.isDestroyed())
+      console.error(
+        await execute(
+          "JSON.stringify({last:window.lastContext,menu:window.menu?.getState().visible,body:document.body.innerText.slice(0,800)})",
+        ).catch(() => ""),
+      );
+    clearTimeout(deadline);
+    win?.destroy();
+    server?.close();
+    await vite?.close();
+    app.exit(1);
+  });

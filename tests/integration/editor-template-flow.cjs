@@ -1,9 +1,14 @@
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 
-exports.runIndexPresentation = async ({execute,artifacts,win,editorPDFTest}) => {
-  const report=await execute(`
+exports.runIndexPresentation = async ({
+  execute,
+  artifacts,
+  win,
+  editorPDFTest,
+}) => {
+  const report = await execute(`
     setPages(false);await waitSaved();
     const {DocumentIndex}=await import('/src/document-engine/indexes/document-index.tsx');
     const {outlineTitle}=await import('/src/document-engine/indexes/outline-title.ts');
@@ -29,11 +34,15 @@ exports.runIndexPresentation = async ({execute,artifacts,win,editorPDFTest}) => 
       const renderer=new TemplateSectionRenderer(paginationGeometry({margins:{left:margin,right:margin}}),{data:async url=>url});
       const rendered=await renderer.render(section,{runId:'index-presentation',signal:task.signal});
       const paper=rendered.pages[0].element;
-      ${editorPDFTest ? `if(margin===30){
+      ${
+        editorPDFTest
+          ? `if(margin===30){
         const {captureDocumentContexts}=await import('/src/document-export/snapshot/capture-contexts.ts');
         const {DocumentResources}=await import('/src/document-engine/resources/document-resources.ts');
         window.indexPresentationSnapshot=await captureDocumentContexts(rendered.pages,{documentId:'fixture',title:'Index presentation',author:'Fixture',sourceHash:'a'.repeat(64),planHash:'b'.repeat(64),sections:[{id:'toc',firstPage:1,pages:rendered.pages.length,labels:rendered.pages.map((_,index)=>String(index+1))}]},new DocumentResources(task.signal),'',task.signal);
-      }` : ''}
+      }`
+          : ""
+      }
       if(margin===30){paper.style.cssText+=';position:absolute;left:0;top:0';document.body.append(paper);indexPresentationSurfaces.push(rendered)}
       const content=rendered.pages[0].content;
       results.push({margin,pages:rendered.pages.length,rows:Array.from(content.querySelectorAll('.toc-row'),row=>{
@@ -47,47 +56,92 @@ exports.runIndexPresentation = async ({execute,artifacts,win,editorPDFTest}) => 
     }
     return {title,abstract:abstractEntry.titleHTML,sourceUnchanged:source===heading.outerHTML,results};
   `);
-  fs.writeFileSync(path.join(artifacts,'index-presentation.json'),JSON.stringify(report,null,2));
-  await execute('window.scrollTo(0,0)');
-  const rect=await execute('const r=indexPresentationSurfaces[0].pages[0].element.getBoundingClientRect();return {x:Math.floor(r.x),y:Math.floor(r.y),width:Math.ceil(r.width),height:Math.ceil(r.height)}');
-  fs.writeFileSync(path.join(artifacts,'index-presentation.png'),(await win.webContents.capturePage(rect)).toPNG());
-  assert.equal(report.sourceUnchanged,true);
+  fs.writeFileSync(
+    path.join(artifacts, "index-presentation.json"),
+    JSON.stringify(report, null, 2),
+  );
+  await execute("window.scrollTo(0,0)");
+  const rect = await execute(
+    "const r=indexPresentationSurfaces[0].pages[0].element.getBoundingClientRect();return {x:Math.floor(r.x),y:Math.floor(r.y),width:Math.ceil(r.width),height:Math.ceil(r.height)}",
+  );
+  fs.writeFileSync(
+    path.join(artifacts, "index-presentation.png"),
+    (await win.webContents.capturePage(rect)).toPNG(),
+  );
+  assert.equal(report.sourceUnchanged, true);
   assert.ok(!/<(?:strong|b|u|s|code|a|span)\b/.test(report.title.titleHTML));
-  assert.ok(report.title.titleHTML.includes('<em>italic</em>'));
-  assert.ok(report.title.titleHTML.includes('<em>tautan</em>'));
-  assert.equal(report.abstract,'<em>Abstract</em>');
-  for(const result of report.results)for(const row of result.rows){
-    const weight=['long-title','third-level'].includes(row.id)?'400':'700';
-    assert.equal(row.weight,weight);assert.equal(row.numberWeight,weight);assert.equal(row.aligned,true,JSON.stringify(row));assert.equal(row.noOverlap,true,JSON.stringify(row));assert.equal(row.sameLine,true,JSON.stringify(row));
-    assert.equal(row.background,'none');assert.ok(row.dots>=3);assert.equal(row.inkInside,true,JSON.stringify(row));
-  }
-  if(editorPDFTest){
+  assert.ok(report.title.titleHTML.includes("<em>italic</em>"));
+  assert.ok(report.title.titleHTML.includes("<em>tautan</em>"));
+  assert.equal(report.abstract, "<em>Abstract</em>");
+  for (const result of report.results)
+    for (const row of result.rows) {
+      const weight = ["long-title", "third-level"].includes(row.id)
+        ? "400"
+        : "700";
+      assert.equal(row.weight, weight);
+      assert.equal(row.numberWeight, weight);
+      assert.equal(row.aligned, true, JSON.stringify(row));
+      assert.equal(row.noOverlap, true, JSON.stringify(row));
+      assert.equal(row.sameLine, true, JSON.stringify(row));
+      assert.equal(row.background, "none");
+      assert.ok(row.dots >= 3);
+      assert.equal(row.inkInside, true, JSON.stringify(row));
+    }
+  if (editorPDFTest) {
     editorPDFTest.connect(win.webContents.getURL());
-    const snapshot=await execute('return indexPresentationSnapshot');
-    const result=await editorPDFTest.generate(snapshot,4);
-    const file=path.join(artifacts,'index-presentation.pdf');fs.writeFileSync(file,result.bytes);
-    const {execFileSync}=require('node:child_process');
-    const text=execFileSync('pdftotext',['-layout',file,'-'],{encoding:'utf8'});
-    assert.ok(text.includes('ABSTRACT'));assert.ok(/\.{3}/.test(text.replace(/\s/g,'')));
-    execFileSync('pdftoppm',['-f','1','-l','1','-singlefile','-r','96','-png',file,path.join(artifacts,'index-pdf')],{timeout:15000});
+    const snapshot = await execute("return indexPresentationSnapshot");
+    const result = await editorPDFTest.generate(snapshot, 4);
+    const file = path.join(artifacts, "index-presentation.pdf");
+    fs.writeFileSync(file, result.bytes);
+    const { execFileSync } = require("node:child_process");
+    const text = execFileSync("pdftotext", ["-layout", file, "-"], {
+      encoding: "utf8",
+    });
+    assert.ok(text.includes("ABSTRACT"));
+    assert.ok(/\.{3}/.test(text.replace(/\s/g, "")));
+    execFileSync(
+      "pdftoppm",
+      [
+        "-f",
+        "1",
+        "-l",
+        "1",
+        "-singlefile",
+        "-r",
+        "96",
+        "-png",
+        file,
+        path.join(artifacts, "index-pdf"),
+      ],
+      { timeout: 15000 },
+    );
   }
-  await execute('for(const surface of indexPresentationSurfaces)surface.destroy()');
-  console.log('PASS index presentation:',artifacts);
+  await execute(
+    "for(const surface of indexPresentationSurfaces)surface.destroy()",
+  );
+  console.log("PASS index presentation:", artifacts);
 };
 
-exports.runLanguage = async ({execute,artifacts}) => {
-  const report=await execute(`
+exports.runLanguage = async ({ execute, artifacts }) => {
+  const report = await execute(`
     const {reviewRootLanguage}=await import('/tests/helpers/language-root-review.tsx');
     return await reviewRootLanguage();
   `);
-  fs.writeFileSync(path.join(artifacts,'language-root.json'),JSON.stringify(report,null,2));
-  assert.equal(report.listeners,1);assert.equal(report.subscriptions,1);assert.equal(report.cleanup,0);
-  assert.equal(report.en,'en:Cancelen:Cancelen:Cancel');assert.equal(report.id,'id:Batalid:Batalid:Batal');assert.equal(report.rootLanguage,'id');
-  console.log('PASS one root language subscription:',artifacts);
+  fs.writeFileSync(
+    path.join(artifacts, "language-root.json"),
+    JSON.stringify(report, null, 2),
+  );
+  assert.equal(report.listeners, 1);
+  assert.equal(report.subscriptions, 1);
+  assert.equal(report.cleanup, 0);
+  assert.equal(report.en, "en:Cancelen:Cancelen:Cancel");
+  assert.equal(report.id, "id:Batalid:Batalid:Batal");
+  assert.equal(report.rootLanguage, "id");
+  console.log("PASS one root language subscription:", artifacts);
 };
 
-exports.run = async ({execute,artifacts}) => {
-  const reports=await execute(`
+exports.run = async ({ execute, artifacts }) => {
+  const reports = await execute(`
     setPages(false);await waitSaved();
     const {TemplateSectionRenderer}=await import('/src/document-engine/renderers/template.ts');
     const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
@@ -107,15 +161,26 @@ exports.run = async ({execute,artifacts}) => {
     } finally {clearTimeout(timer)}
     return reports;
   `);
-  fs.writeFileSync(path.join(artifacts,'template-flow.json'),JSON.stringify(reports,null,2));
-  console.log('Template flow:',artifacts,JSON.stringify(reports));
-  for(const report of reports){assert.equal(report.ok,true,report.variant+': '+report.message);assert.equal(report.sourceUnchanged,true)}
-  assert.equal(reports.length,4);
+  fs.writeFileSync(
+    path.join(artifacts, "template-flow.json"),
+    JSON.stringify(reports, null, 2),
+  );
+  console.log("Template flow:", artifacts, JSON.stringify(reports));
+  for (const report of reports) {
+    assert.equal(report.ok, true, report.variant + ": " + report.message);
+    assert.equal(report.sourceUnchanged, true);
+  }
+  assert.equal(reports.length, 4);
 };
 
 // Actual category sheets, including all five committee members; one bounded native export.
-exports.runStaticSheets = async ({execute,artifacts,editorPDFTest,win}) => {
-  const result=await execute(`
+exports.runStaticSheets = async ({
+  execute,
+  artifacts,
+  editorPDFTest,
+  win,
+}) => {
+  const result = await execute(`
     setPages(false);await waitSaved();
     const {readExportDocument}=await import('/src/document-export/source/document-snapshot.ts');
     const {DocumentSections}=await import('/src/document-engine/adapters/current-category.tsx');
@@ -162,11 +227,15 @@ exports.runStaticSheets = async ({execute,artifacts,editorPDFTest,win}) => {
           gap:gap?.getBoundingClientRect().height,
           remaining:clip.bottom-(content.querySelector('.validity-sheet')?.getBoundingClientRect().bottom??clip.bottom)};
       });
-      ${process.env.HIGHTEX_VALIDITY_GAP_ONLY ? `
+      ${
+        process.env.HIGHTEX_VALIDITY_GAP_ONLY
+          ? `
       const paper=root.querySelector('[data-document-section="double-validity"]');
       paper.style.cssText+=';position:fixed;left:0;top:0';document.body.append(paper);
       window.validityGapPaper=paper.cloneNode(true);validityGapPaper.style.zoom='.7';document.body.append(validityGapPaper);
-      return {sheets};` : ""}
+      return {sheets};`
+          : ""
+      }
       window.staticSheetSnapshot=await captureDocumentContexts(engine.documentPages,{documentId:'fixture',title:'Static sheets',author:'Writer',sourceHash:input.sourceHash,planHash:await sha256Text(JSON.stringify(engine.identity)),sections:engine.sections},resources,'',task.signal);
       for(const variant of ['index','tall-index','bibliography','abbreviations']){
         const rendered=await renderer.render(templateFlowInput(variant),{signal:task.signal,runId:'generated-regression'});
@@ -175,27 +244,106 @@ exports.runStaticSheets = async ({execute,artifacts,editorPDFTest,win}) => {
       return {sheets,generated,sourceUnchanged:before.source===JSON.stringify(editor.getJSON()),storedUnchanged:before.stored===JSON.stringify(await db.documents.get('fixture')),historyUnchanged:before.history===JSON.stringify(historyDepth())};
     }finally{clearTimeout(timer);engine?.destroy();root.remove()}
   `);
-  fs.writeFileSync(path.join(artifacts,'static-sheets.json'),JSON.stringify(result,null,2));
-  if(process.env.HIGHTEX_VALIDITY_GAP_ONLY){
-    for(const sheet of result.sheets){assert.equal(sheet.pages,1,sheet.id);assert.deepEqual(sheet.outside,[],sheet.id);assert.equal(sheet.gap,40);assert.ok(sheet.remaining>=0,sheet.id+' exceeds page height');}
-    await execute("validityGapPaper.style.zIndex='1000';await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)");
-    fs.writeFileSync(path.join(artifacts,'validity-gap.png'),(await win.webContents.capturePage()).toPNG());
-    await execute('validityGapPaper.remove()');
-    console.log('PASS validity gap:',artifacts,JSON.stringify(result.sheets.map(({id,pages,gap,remaining})=>({id,pages,gap,remaining}))));return;
+  fs.writeFileSync(
+    path.join(artifacts, "static-sheets.json"),
+    JSON.stringify(result, null, 2),
+  );
+  if (process.env.HIGHTEX_VALIDITY_GAP_ONLY) {
+    for (const sheet of result.sheets) {
+      assert.equal(sheet.pages, 1, sheet.id);
+      assert.deepEqual(sheet.outside, [], sheet.id);
+      assert.equal(sheet.gap, 40);
+      assert.ok(sheet.remaining >= 0, sheet.id + " exceeds page height");
+    }
+    await execute(
+      "validityGapPaper.style.zIndex='1000';await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)",
+    );
+    fs.writeFileSync(
+      path.join(artifacts, "validity-gap.png"),
+      (await win.webContents.capturePage()).toPNG(),
+    );
+    await execute("validityGapPaper.remove()");
+    console.log(
+      "PASS validity gap:",
+      artifacts,
+      JSON.stringify(
+        result.sheets.map(({ id, pages, gap, remaining }) => ({
+          id,
+          pages,
+          gap,
+          remaining,
+        })),
+      ),
+    );
+    return;
   }
-  assert.equal(result.sheets.length,14);
-  for(const sheet of result.sheets){assert.equal(sheet.pages,1,sheet.id);assert.ok(sheet.count>0);assert.equal(sheet.transform,'',sheet.id+' must keep original text size');assert.deepEqual(sheet.outside,[],sheet.id+' clipped text')}
-  for(const value of ['sourceUnchanged','storedUnchanged','historyUnchanged'])assert.equal(result[value],true,value);
-  for(const entry of result.generated)assert.ok(entry.pages>1,'Generated list unexpectedly limited: '+entry.variant);
-  await execute('await window.editorPDFExperimental.export(staticSheetSnapshot,crypto.randomUUID())');
-  const {execFileSync}=require('node:child_process');
-  const pdf=editorPDFTest.outputs.at(-1);
-  const pages=execFileSync('pdftotext',['-layout',pdf,'-'],{encoding:'utf8'}).split('\f');
-  for(const sheet of result.sheets.filter(sheet=>sheet.id.endsWith('-validity'))){
-    const text=pages[sheet.firstPage-1].replace(/\s/g,'');
-    for(const token of ['Ketua','Sekretaris','Anggota1','Anggota2',...(sheet.id.startsWith('double-')?['Anggota3']:[]),'PengujiKedua'])assert.ok(text.includes(token),sheet.id+' missing '+token);
+  assert.equal(result.sheets.length, 14);
+  for (const sheet of result.sheets) {
+    assert.equal(sheet.pages, 1, sheet.id);
+    assert.ok(sheet.count > 0);
+    assert.equal(
+      sheet.transform,
+      "",
+      sheet.id + " must keep original text size",
+    );
+    assert.deepEqual(sheet.outside, [], sheet.id + " clipped text");
   }
-  const validity=result.sheets.find(sheet=>sheet.id==='double-validity');
-  execFileSync('pdftoppm',['-f',String(validity.firstPage),'-singlefile','-scale-to','1400','-png',pdf,path.join(artifacts,'committee-sheet')]);
-  console.log('PASS static sheets:',artifacts,JSON.stringify({sheets:result.sheets.map(({id,pages,transform})=>({id,pages,transform})),generated:result.generated}));
+  for (const value of [
+    "sourceUnchanged",
+    "storedUnchanged",
+    "historyUnchanged",
+  ])
+    assert.equal(result[value], true, value);
+  for (const entry of result.generated)
+    assert.ok(
+      entry.pages > 1,
+      "Generated list unexpectedly limited: " + entry.variant,
+    );
+  await execute(
+    "await window.editorPDFExperimental.export(staticSheetSnapshot,crypto.randomUUID())",
+  );
+  const { execFileSync } = require("node:child_process");
+  const pdf = editorPDFTest.outputs.at(-1);
+  const pages = execFileSync("pdftotext", ["-layout", pdf, "-"], {
+    encoding: "utf8",
+  }).split("\f");
+  for (const sheet of result.sheets.filter((sheet) =>
+    sheet.id.endsWith("-validity"),
+  )) {
+    const text = pages[sheet.firstPage - 1].replace(/\s/g, "");
+    for (const token of [
+      "Ketua",
+      "Sekretaris",
+      "Anggota1",
+      "Anggota2",
+      ...(sheet.id.startsWith("double-") ? ["Anggota3"] : []),
+      "PengujiKedua",
+    ])
+      assert.ok(text.includes(token), sheet.id + " missing " + token);
+  }
+  const validity = result.sheets.find(
+    (sheet) => sheet.id === "double-validity",
+  );
+  execFileSync("pdftoppm", [
+    "-f",
+    String(validity.firstPage),
+    "-singlefile",
+    "-scale-to",
+    "1400",
+    "-png",
+    pdf,
+    path.join(artifacts, "committee-sheet"),
+  ]);
+  console.log(
+    "PASS static sheets:",
+    artifacts,
+    JSON.stringify({
+      sheets: result.sheets.map(({ id, pages, transform }) => ({
+        id,
+        pages,
+        transform,
+      })),
+      generated: result.generated,
+    }),
+  );
 };

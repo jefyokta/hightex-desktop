@@ -1,51 +1,95 @@
 // Opt-in legacy service comparison. No legacy application implementation is patched.
-const fs = require('node:fs');
-const path = require('node:path');
-const electron = require('electron');
-const {PDFDocument} = require('pdf-lib');
+const fs = require("node:fs");
+const path = require("node:path");
+const electron = require("electron");
+const { PDFDocument } = require("pdf-lib");
 
-
-exports.prepare=({root,artifacts,load,dependencies})=>{
-  let input,base;
-  const preload=path.join(artifacts,'legacy-profile-preload.cjs');
-  fs.writeFileSync(preload,`const {contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('legacyFixture',{input:()=>ipcRenderer.invoke('fixture:legacy:input'),send:(channel,payload)=>ipcRenderer.send(channel,payload)});`);
-  electron.ipcMain.handle('fixture:legacy:input',()=>input);
-  const {PDFService}=load('electron/service/pdf-service.ts',{
+exports.prepare = ({ root, artifacts, load, dependencies }) => {
+  let input, base;
+  const preload = path.join(artifacts, "legacy-profile-preload.cjs");
+  fs.writeFileSync(
+    preload,
+    `const {contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('legacyFixture',{input:()=>ipcRenderer.invoke('fixture:legacy:input'),send:(channel,payload)=>ipcRenderer.send(channel,payload)});`,
+  );
+  electron.ipcMain.handle("fixture:legacy:input", () => input);
+  const { PDFService } = load("electron/service/pdf-service.ts", {
     ...dependencies,
-    '../main/application':{Application:{instance:{preloadEntry:preload,resolveRendererUrl:route=>new URL(route,base).href}}},
-    './logger-service':{LoggerService:{writeAsync:async()=>{}}},
-    '@main/exception/export-timeout':{ExportTimeout:class extends Error{constructor(){super('Legacy profile deadline')}}},
-    '../windows/editor-window':{EditorWindow:{flush:async()=>{}}},
+    "../main/application": {
+      Application: {
+        instance: {
+          preloadEntry: preload,
+          resolveRendererUrl: (route) => new URL(route, base).href,
+        },
+      },
+    },
+    "./logger-service": { LoggerService: { writeAsync: async () => {} } },
+    "@main/exception/export-timeout": {
+      ExportTimeout: class extends Error {
+        constructor() {
+          super("Legacy profile deadline");
+        }
+      },
+    },
+    "../windows/editor-window": { EditorWindow: { flush: async () => {} } },
   });
   return {
-    async generate(url,data){
-      base=url;input=data;
-      const service=new PDFService(),timings={nativePrintMs:[],payloadReadyMs:0,renderer:null};
-      const create=service.createWindow.bind(service),started=performance.now();
-      service.createWindow=()=>{
-        const win=create(),print=win.webContents.printToPDF.bind(win.webContents);
-        win.webContents.printToPDF=async options=>{
-          timings.payloadReadyMs=performance.now()-started;
-          timings.renderer=await win.webContents.executeJavaScript('window.legacyTimings');
-          const before=performance.now();try{return await print(options)}finally{timings.nativePrintMs.push(performance.now()-before)}
+    async generate(url, data) {
+      base = url;
+      input = data;
+      const service = new PDFService(),
+        timings = { nativePrintMs: [], payloadReadyMs: 0, renderer: null };
+      const create = service.createWindow.bind(service),
+        started = performance.now();
+      service.createWindow = () => {
+        const win = create(),
+          print = win.webContents.printToPDF.bind(win.webContents);
+        win.webContents.printToPDF = async (options) => {
+          timings.payloadReadyMs = performance.now() - started;
+          timings.renderer = await win.webContents.executeJavaScript(
+            "window.legacyTimings",
+          );
+          const before = performance.now();
+          try {
+            return await print(options);
+          } finally {
+            timings.nativePrintMs.push(performance.now() - before);
+          }
         };
         return win;
       };
-      const bytes=await service.generate(data.id);
-      const file=path.join(artifacts,'legacy-profile.pdf');fs.writeFileSync(file,bytes);
-      const pdf=await PDFDocument.load(bytes);
-      const result={ms:performance.now()-started,pages:pdf.getPageCount(),bytes:bytes.length,calls:timings.nativePrintMs.length,...timings};
-      fs.writeFileSync(path.join(artifacts,'legacy-export-profile.json'),JSON.stringify(result,null,2));
+      const bytes = await service.generate(data.id);
+      const file = path.join(artifacts, "legacy-profile.pdf");
+      fs.writeFileSync(file, bytes);
+      const pdf = await PDFDocument.load(bytes);
+      const result = {
+        ms: performance.now() - started,
+        pages: pdf.getPageCount(),
+        bytes: bytes.length,
+        calls: timings.nativePrintMs.length,
+        ...timings,
+      };
+      fs.writeFileSync(
+        path.join(artifacts, "legacy-export-profile.json"),
+        JSON.stringify(result, null, 2),
+      );
       return result;
     },
-    async serve(req,res,vite){
-      if(!/^\/document\/[^/]+\/print(?:\/true)?$/.test(new URL(req.url,'http://fixture').pathname))return false;
-      res.setHeader('content-type','text/html');
-      res.end(await vite.transformIndexHtml('/legacy-profile.html',exports.html));return true;
+    async serve(req, res, vite) {
+      if (
+        !/^\/document\/[^/]+\/print(?:\/true)?$/.test(
+          new URL(req.url, "http://fixture").pathname,
+        )
+      )
+        return false;
+      res.setHeader("content-type", "text/html");
+      res.end(
+        await vite.transformIndexHtml("/legacy-profile.html", exports.html),
+      );
+      return true;
     },
   };
 };
-exports.html=`<!doctype html><html><body style="margin:0;background:white"><div id="root"></div><script type="module">
+exports.html = `<!doctype html><html><body style="margin:0;background:white"><div id="root"></div><script type="module">
 import React from 'react';import {createRoot} from 'react-dom/client';
 import {MemoryRouter,Routes,Route} from 'react-router-dom';
 import {HighTexDB} from '/src/editor/storage/hightex-db.ts';

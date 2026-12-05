@@ -2,7 +2,15 @@ import type { ContextMenuContext, NodeActionItem } from "../contracts";
 import { NodeAction } from "../node-action";
 import { t } from "@/utils/lang";
 import {
-  AlignCenter, AlignLeft, AlignRight, Columns3, Grid2x2X, Merge, Plus, Split, Wrench,
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Columns3,
+  Grid2x2X,
+  Merge,
+  Plus,
+  Split,
+  Wrench,
 } from "lucide-react";
 
 export class TableAction extends NodeAction {
@@ -23,12 +31,17 @@ export class TableAction extends NodeAction {
       .sort((left, right) => right.position - left.position)[0];
 
     return [
-      ...(cell ? [{
-        label: t("editor.context_menu.apply_cell_width_to_all"),
-        icon: <Columns3 className="size-4" />,
-        onClick: () => editor.commands.applyCellWidthToTable(cell.position),
-        disabled: !editor.can().applyCellWidthToTable(cell.position),
-      }] : []),
+      ...(cell
+        ? [
+            {
+              label: t("editor.context_menu.apply_cell_width_to_all"),
+              icon: <Columns3 className="size-4" />,
+              onClick: () =>
+                editor.commands.applyCellWidthToTable(cell.position),
+              disabled: !editor.can().applyCellWidthToTable(cell.position),
+            },
+          ]
+        : []),
       {
         label: t("editor.context_menu.split_cell"),
         icon: <Split className="size-4" />,

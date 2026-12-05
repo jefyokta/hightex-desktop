@@ -11,7 +11,6 @@ import {
   createRoutesFromElements,
   RouterProvider,
   Outlet,
-
 } from "react-router-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -50,19 +49,28 @@ import { Review } from "./pages/review";
 import { SubmissionPrint } from "./pages/submission-print";
 import { WorkspaceMigrationPage } from "./pages/workspace-migration";
 import { Workspaces } from "./pages/workspaces";
-import { isEditorDocumentPath, editorTargetRoute } from "./workspaces/editor-navigation";
+import {
+  isEditorDocumentPath,
+  editorTargetRoute,
+} from "./workspaces/editor-navigation";
 import { MainWindowNavigation } from "./components/application-navigation";
 const config = plugins.config.get("@csl");
 config.locales.add("id-ID", xml);
 
-
-
 function EditorWindowRoutes({ documentId }: { documentId: string }) {
   const location = useLocation();
   const navigate = useNavigate();
-  useEffect(() => useIPC("application").application?.onNavigate(route => {
-    try { navigate(editorTargetRoute(documentId, route)); } catch { /* Another route cannot leave this document window. */ }
-  }), [documentId, navigate]);
+  useEffect(
+    () =>
+      useIPC("application").application?.onNavigate((route) => {
+        try {
+          navigate(editorTargetRoute(documentId, route));
+        } catch {
+          /* Another route cannot leave this document window. */
+        }
+      }),
+    [documentId, navigate],
+  );
   const lastEditorLocation = useRef({
     ...location,
     pathname: `/document/${encodeURIComponent(documentId)}`,
@@ -77,11 +85,8 @@ function EditorWindowRoutes({ documentId }: { documentId: string }) {
   }, [allowed, navigate]);
 
   return (
-    <Routes location={lastEditorLocation.current}
-
-    >
-      <Route element={<MainLayout />}
-      >
+    <Routes location={lastEditorLocation.current}>
+      <Route element={<MainLayout />}>
         <Route element={<EditorLayout />}>
           <Route
             path="/document/:id/:chapter?/:version?"

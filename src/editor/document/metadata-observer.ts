@@ -1,6 +1,9 @@
 import { liveQuery, type Subscription } from "dexie";
 import { useIPC } from "@/hooks/use-ipc";
-import { getWorkspaceAuthorProfile, resolveAuthorProfile } from "@/utils/document-profile";
+import {
+  getWorkspaceAuthorProfile,
+  resolveAuthorProfile,
+} from "@/utils/document-profile";
 import { Document } from ".";
 import { Manager } from "../manager";
 
@@ -18,8 +21,10 @@ export class DocumentMetadataObserver {
     private readonly changed: () => void,
     private readonly failed: (error: unknown) => void,
   ) {
-    this.subscription = liveQuery(() => document.table.get(document.id)).subscribe({
-      next: data => {
+    this.subscription = liveQuery(() =>
+      document.table.get(document.id),
+    ).subscribe({
+      next: (data) => {
         if (!data) return;
         this.stored = data;
         const signature = JSON.stringify({ ...data, updatedAt: undefined });
@@ -27,7 +32,9 @@ export class DocumentMetadataObserver {
         this.signature = signature;
         this.refresh(data);
       },
-      error: error => { if (!this.stopped) failed(error); },
+      error: (error) => {
+        if (!this.stopped) failed(error);
+      },
     });
     this.offCategories = useIPC("hightex").hightex.onCategoriesChanged?.(() => {
       if (this.stored) this.refresh(this.stored);
@@ -39,14 +46,20 @@ export class DocumentMetadataObserver {
     const current = () => !this.stopped && revision === this.revision;
     void (async () => {
       const [category, profile] = await Promise.all([
-        Document.resolveCategory(data.category), getWorkspaceAuthorProfile(),
+        Document.resolveCategory(data.category),
+        getWorkspaceAuthorProfile(),
       ]);
       if (!current()) return;
-      const resolved = { ...data, profile: resolveAuthorProfile(data, profile), authorProfileMode: "workspace" as const };
-      if (!await this.document.refreshMetadata(resolved, category, current)) return;
+      const resolved = {
+        ...data,
+        profile: resolveAuthorProfile(data, profile),
+        authorProfileMode: "workspace" as const,
+      };
+      if (!(await this.document.refreshMetadata(resolved, category, current)))
+        return;
       this.changed();
       Manager.app.dispatch("document:updated", { document: resolved });
-    })().catch(error => {
+    })().catch((error) => {
       if (current()) {
         this.signature = undefined;
         this.failed(error);

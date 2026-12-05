@@ -46,7 +46,11 @@ export const SubmissionListView = () => {
       else snapshotCache.clear();
       setResult(overview.result);
       setLoading(overview.loading);
-      setError(overview.error ? t(`submission_review.errors.${overview.error}`) : undefined);
+      setError(
+        overview.error
+          ? t(`submission_review.errors.${overview.error}`)
+          : undefined,
+      );
       return;
     }
     let canceled = false;
@@ -58,8 +62,8 @@ export const SubmissionListView = () => {
       return;
     }
     setLoading(true);
-    void useIPC("hightex").hightex.submission
-      .list()
+    void useIPC("hightex")
+      .hightex.submission.list()
       .then((response) => {
         if (canceled) return;
         if (response.ok) {
@@ -77,10 +81,18 @@ export const SubmissionListView = () => {
       canceled = true;
       snapshotCache.clear();
     };
-  }, [local, user, online, revision, overview?.result, overview?.loading, overview?.error]);
+  }, [
+    local,
+    user,
+    online,
+    revision,
+    overview?.result,
+    overview?.loading,
+    overview?.error,
+  ]);
 
   const refresh = () => {
-    setRevision(value => value + 1);
+    setRevision((value) => value + 1);
     void overview?.refresh();
   };
 
@@ -132,8 +144,16 @@ export const SubmissionListView = () => {
   return (
     <main className="mx-auto max-w-3xl space-y-5 pb-10">
       <PageHeader
-        title={t(result?.audience === "advisor" ? "mentoring.title" : "submission_review.title")}
-        description={t(result?.audience === "advisor" ? "mentoring.description" : "submission_review.description")}
+        title={t(
+          result?.audience === "advisor"
+            ? "mentoring.title"
+            : "submission_review.title",
+        )}
+        description={t(
+          result?.audience === "advisor"
+            ? "mentoring.description"
+            : "submission_review.description",
+        )}
         actions={
           <div className="flex items-center gap-2">
             <input

@@ -130,7 +130,10 @@ export const SubmissionPrint = () => {
     };
     window.addEventListener("message", listener);
     if (pdf)
-      void useIPC("snapshotPrint").snapshotPrint.init(request).then(initialize).catch(onError);
+      void useIPC("snapshotPrint")
+        .snapshotPrint.init(request)
+        .then(initialize)
+        .catch(onError);
     else
       window.parent.postMessage(
         { type: "snapshot:preview:ready", request },

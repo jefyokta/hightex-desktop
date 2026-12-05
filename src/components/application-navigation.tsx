@@ -7,9 +7,10 @@ import { isApplicationRoute } from "../../shared/application-navigation";
 export function MainWindowNavigation() {
   const navigate = useNavigate();
   useEffect(
-    () => useIPC("application").application?.onNavigate(route => {
-      if (isApplicationRoute(route)) navigate(route);
-    }),
+    () =>
+      useIPC("application").application?.onNavigate((route) => {
+        if (isApplicationRoute(route)) navigate(route);
+      }),
     [navigate],
   );
   return null;

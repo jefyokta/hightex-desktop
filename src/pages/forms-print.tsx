@@ -58,8 +58,8 @@ export function FormsPrint() {
     };
     window.addEventListener("message", listener);
     if (pdf) {
-      void useIPC("formPrint").formPrint
-        .init(request)
+      void useIPC("formPrint")
+        .formPrint.init(request)
         .then((input) => {
           if (active)
             accept(

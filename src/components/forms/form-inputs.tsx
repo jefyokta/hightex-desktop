@@ -277,7 +277,10 @@ export function FormInputs({
                 variant="ghost"
                 size="sm"
                 onClick={() =>
-                  useIPC("editor").editor.open(selectedDocument.id, selectedDocument.file)
+                  useIPC("editor").editor.open(
+                    selectedDocument.id,
+                    selectedDocument.file,
+                  )
                 }
               >
                 {t("forms.data_open_document")}

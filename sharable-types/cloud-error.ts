@@ -32,7 +32,11 @@ export function getCloudErrorId(error: unknown): string | undefined {
   const uuid = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
   let message = error;
   if (error && typeof error === "object") {
-    const value = error as { errorId?: unknown; error_id?: unknown; message?: unknown };
+    const value = error as {
+      errorId?: unknown;
+      error_id?: unknown;
+      message?: unknown;
+    };
     const id = value.errorId ?? value.error_id;
     if (typeof id === "string" && uuid.test(id)) return id;
     message = value.message;

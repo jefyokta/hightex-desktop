@@ -56,7 +56,8 @@ async function frozenEditing({ execute, until }) {
 async function readiness({ execute, until }) {
   const results = [];
   for (const action of ["abort", "edit"]) {
-    results.push(await execute(`
+    results.push(
+      await execute(`
       const {waitForEditorExport}=await import('/src/document-export/source/editor-readiness.ts');
       const {EditorPDFStateError}=await import('/src/exception/editor-pdf-state-error.ts');
       const action=${JSON.stringify(action)},task=new AbortController(),load=document.fonts.load;
@@ -79,7 +80,8 @@ async function readiness({ execute, until }) {
           selection:selection===JSON.stringify(editor.state.selection.toJSON()),history:history===JSON.stringify(historyDepth()),
           abortUnchanged:action!=='abort'||source===before};
       }finally{clearTimeout(deadline);release();document.fonts.load=load;task.abort();await pending}
-    `));
+    `),
+    );
     await until("layoutReady()&&!layout().error");
   }
   return results;
@@ -215,8 +217,9 @@ async function numbering({ execute, until }) {
     lifecycle.numberingBaseline={source:JSON.stringify(applicationEditor.getJSON()),selection:JSON.stringify(applicationEditor.state.selection.toJSON()),history:JSON.stringify(historyDepth(applicationEditor))};
     applicationEditor.commands.configureEditorPagination({documentNumbering:true});
   `);
-  const ready="!lifecycle.numberingState().pending&&!lifecycle.numberingState().layout.error&&lifecycle.numberingState().numbering&&!lifecycle.numberingState().numbering.pending";
-  await until(ready,20000);
+  const ready =
+    "!lifecycle.numberingState().pending&&!lifecycle.numberingState().layout.error&&lifecycle.numberingState().numbering&&!lifecycle.numberingState().numbering.pending";
+  await until(ready, 20000);
   const before = await execute(`
     const state=lifecycle.numberingState();
     if(state.numbering.error)throw Error(state.numbering.error);
@@ -224,7 +227,11 @@ async function numbering({ execute, until }) {
     const row=await db.chapters.get('fixture.1');row.content.push(p(sentence.repeat(100)));await db.chapters.put(row);
     return {first:labels[0],count:labels.length,pages:state.layout.pages};
   `);
-  await until(ready+`&&Number(lifecycle.numberingState().numbering.labels?.[0])>Number(${JSON.stringify(before.first)})`,20000);
+  await until(
+    ready +
+      `&&Number(lifecycle.numberingState().numbering.labels?.[0])>Number(${JSON.stringify(before.first)})`,
+    20000,
+  );
   return execute(`
     const state=lifecycle.numberingState(),baseline=lifecycle.numberingBaseline;
     const labels=state.numbering.labels,visible=Array.from(applicationEditor.view.dom.closest('.page').querySelectorAll('.editor-pagination-number'),node=>node.textContent);
@@ -237,7 +244,7 @@ async function numbering({ execute, until }) {
   `);
 }
 
-exports.reviewExportUI=async({execute,until,win,artifacts})=>{
+exports.reviewExportUI = async ({ execute, until, win, artifacts }) => {
   await execute(`
     const {DocumentRenderSession}=await import('/src/document-export/document-render.ts');
     const {ShouldReport}=await import('/src/exception/should-report.ts');
@@ -250,11 +257,21 @@ exports.reviewExportUI=async({execute,until,win,artifacts})=>{
     };
     document.querySelector('[data-editor-pdf-export]').click();
   `);
-  try{
-    await until("document.querySelector('[data-editor-pdf-error]')?.textContent.includes('EXPORT-UI-RECOVERY-PROBE')&&uiReview.report&&!document.querySelector('[data-editor-pdf-progress]')");
-    const error=await execute(`return {report:uiReview.report,unexpected:errors.slice(uiReview.errors),source:uiReview.source===JSON.stringify(applicationEditor.getJSON()),retry:!document.querySelector('[data-editor-pdf-export]').disabled}`);
-    assert.equal(error.report,true);assert.equal(error.source,true);assert.equal(error.retry,true);assert.equal(error.unexpected.length,1);
-    fs.writeFileSync(path.join(artifacts,'export-ui-error.png'),(await win.webContents.capturePage()).toPNG());
+  try {
+    await until(
+      "document.querySelector('[data-editor-pdf-error]')?.textContent.includes('EXPORT-UI-RECOVERY-PROBE')&&uiReview.report&&!document.querySelector('[data-editor-pdf-progress]')",
+    );
+    const error = await execute(
+      `return {report:uiReview.report,unexpected:errors.slice(uiReview.errors),source:uiReview.source===JSON.stringify(applicationEditor.getJSON()),retry:!document.querySelector('[data-editor-pdf-export]').disabled}`,
+    );
+    assert.equal(error.report, true);
+    assert.equal(error.source, true);
+    assert.equal(error.retry, true);
+    assert.equal(error.unexpected.length, 1);
+    fs.writeFileSync(
+      path.join(artifacts, "export-ui-error.png"),
+      (await win.webContents.capturePage()).toPNG(),
+    );
     await execute(`
       const {DocumentRenderSession}=await import('/src/document-export/document-render.ts');
       DocumentRenderSession.prototype.render=uiReview.render;removeEventListener('unhandledrejection',uiReview.listener);
@@ -262,20 +279,39 @@ exports.reviewExportUI=async({execute,until,win,artifacts})=>{
       applicationEditor.view.dispatch(nativeEditor.closeHistory(applicationEditor.state.tr));
       applicationEditor.commands.insertContentAt(applicationEditor.state.doc.content.size,{type:'paragraph',content:[{type:'refComponent',attrs:{ref:'imageFigure',link:'missing-ui-review',label:'999'}}]});
     `);
-    await until("!appPaginationKey.getState(applicationEditor.state).pending&&appPaginationKey.getState(applicationEditor.state).result?.issues.some(issue=>issue.key==='missing-ui-review')");
-    await execute("for(const panel of document.querySelectorAll('[data-pagination-diagnostics]')){const trigger=panel.querySelector('[data-slot=collapsible-trigger]');if(trigger.getAttribute('aria-expanded')!=='true')trigger.click()}await new Promise(requestAnimationFrame);const panel=Array.from(document.querySelectorAll('[data-pagination-diagnostics]')).find(panel=>panel.textContent.includes('missing-ui-review'));panel.querySelector('[data-pagination-open-source]').click()");
-    await until("applicationEditor.state.selection.node?.attrs.link==='missing-ui-review'");
-    const warning=await execute(`const diagnostics=Array.from(document.querySelectorAll('[data-pagination-diagnostics]')).find(panel=>panel.textContent.includes('missing-ui-review'));return {
+    await until(
+      "!appPaginationKey.getState(applicationEditor.state).pending&&appPaginationKey.getState(applicationEditor.state).result?.issues.some(issue=>issue.key==='missing-ui-review')",
+    );
+    await execute(
+      "for(const panel of document.querySelectorAll('[data-pagination-diagnostics]')){const trigger=panel.querySelector('[data-slot=collapsible-trigger]');if(trigger.getAttribute('aria-expanded')!=='true')trigger.click()}await new Promise(requestAnimationFrame);const panel=Array.from(document.querySelectorAll('[data-pagination-diagnostics]')).find(panel=>panel.textContent.includes('missing-ui-review'));panel.querySelector('[data-pagination-open-source]').click()",
+    );
+    await until(
+      "applicationEditor.state.selection.node?.attrs.link==='missing-ui-review'",
+    );
+    const warning =
+      await execute(`const diagnostics=Array.from(document.querySelectorAll('[data-pagination-diagnostics]')).find(panel=>panel.textContent.includes('missing-ui-review'));return {
       visible:diagnostics.querySelector('[data-slot=collapsible-trigger]').getAttribute('aria-expanded')==='true',source:applicationEditor.state.selection.node?.attrs.link==='missing-ui-review',recovered:applicationEditor.view.dom.textContent.includes('Gambar ?'),
       exportEnabled:!document.querySelector('[data-editor-pdf-export]').disabled};`);
     assert.ok(Object.values(warning).every(Boolean));
-    fs.writeFileSync(path.join(artifacts,'export-ui-warning.png'),(await win.webContents.capturePage()).toPNG());
-    await execute("applicationEditor.commands.undo();await (await import('/src/editor/storage/index.ts')).Storage.instance.waitForDocument('fixture')");
-    await until('!appPaginationKey.getState(applicationEditor.state).pending');
-    assert.equal(await execute('return uiReview.source===JSON.stringify(applicationEditor.getJSON())'),true);
-    return {error,warning,sourceRestored:true};
-  }finally{
-    await execute(`const {DocumentRenderSession}=await import('/src/document-export/document-render.ts');DocumentRenderSession.prototype.render=uiReview.render;removeEventListener('unhandledrejection',uiReview.listener)`);
+    fs.writeFileSync(
+      path.join(artifacts, "export-ui-warning.png"),
+      (await win.webContents.capturePage()).toPNG(),
+    );
+    await execute(
+      "applicationEditor.commands.undo();await (await import('/src/editor/storage/index.ts')).Storage.instance.waitForDocument('fixture')",
+    );
+    await until("!appPaginationKey.getState(applicationEditor.state).pending");
+    assert.equal(
+      await execute(
+        "return uiReview.source===JSON.stringify(applicationEditor.getJSON())",
+      ),
+      true,
+    );
+    return { error, warning, sourceRestored: true };
+  } finally {
+    await execute(
+      `const {DocumentRenderSession}=await import('/src/document-export/document-render.ts');DocumentRenderSession.prototype.render=uiReview.render;removeEventListener('unhandledrejection',uiReview.listener)`,
+    );
   }
 };
 
@@ -294,7 +330,8 @@ exports.runLifecycle = async (context) => {
     save();
     for (const result of audit.readiness)
       for (const [field, value] of Object.entries(result))
-        if (field !== "action") assert.equal(value, true, result.action + " " + field);
+        if (field !== "action")
+          assert.equal(value, true, result.action + " " + field);
     audit.frozen = await frozenEditing(context);
     save();
     for (const field of [

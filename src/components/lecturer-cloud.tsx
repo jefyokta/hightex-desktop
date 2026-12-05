@@ -44,8 +44,8 @@ function LecturerWebDownload() {
         onClick={() => {
           setBusy(true);
           setFailed(false);
-          void useIPC("hightex").hightex.lecturers
-            .openWebDownload()
+          void useIPC("hightex")
+            .hightex.lecturers.openWebDownload()
             .catch(() => setFailed(true))
             .finally(() => setBusy(false));
         }}

@@ -30,7 +30,10 @@ export const exportCloudArtifact = async (
     sessionId: session.sessionId,
     serverDocumentId,
   });
-  if ((await useIPC("hightex").hightex.cloud.context()).sessionId !== session.sessionId)
+  if (
+    (await useIPC("hightex").hightex.cloud.context()).sessionId !==
+    session.sessionId
+  )
     throw new CloudError("session_changed");
   return { ...(await new Exporter(id).exportForPush(academic)), academic };
 };

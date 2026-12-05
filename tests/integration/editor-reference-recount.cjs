@@ -1,6 +1,6 @@
-const assert = require('node:assert/strict');
+const assert = require("node:assert/strict");
 
-exports.verifyReferenceRecount = async ({execute,until}) => {
+exports.verifyReferenceRecount = async ({ execute, until }) => {
   await execute(`
     setPages(false);
     const input=editor.getJSON(), firstTable=makeTable(2);
@@ -25,9 +25,11 @@ exports.verifyReferenceRecount = async ({execute,until}) => {
     window.recountLabels=()=>Array.from(editor.view.dom.querySelectorAll('[data-type="ref-component"][data-link]'),node=>node.textContent);
     setPages(true);
   `);
-  const expected=['Tabel 1.2','Persamaan 2','Gambar 1.2'];
-  await until(`layoutReady()&&!layout().error&&JSON.stringify(recountLabels())===${JSON.stringify(JSON.stringify(expected))}`);
-  const result=await execute(`
+  const expected = ["Tabel 1.2", "Persamaan 2", "Gambar 1.2"];
+  await until(
+    `layoutReady()&&!layout().error&&JSON.stringify(recountLabels())===${JSON.stringify(JSON.stringify(expected))}`,
+  );
+  const result = await execute(`
     const cached=await db.chapterGraphs.get('fixture.1');
     const {readDocumentSnapshot}=await import('/src/editor/storage/document-snapshot.ts');
     const {documentRenderModel}=await import('/src/editor/document/render-model.ts');
@@ -39,13 +41,20 @@ exports.verifyReferenceRecount = async ({execute,until}) => {
     try{fallbacks=Array.from(root.querySelectorAll('a[data-type=ref-component]'),node=>({text:node.textContent,status:node.dataset.status,color:getComputedStyle(node).color}))}finally{rendered.dispose();paper.remove()}
     return {labels:recountLabels(),sourceUnchanged:recountBefore===JSON.stringify(editor.getJSON()),cachedNumbers:cached.data.tables.map(item=>item.numbering),serializedLabelRetained:JSON.stringify(editor.getJSON()).includes('NOMOR SALAH 999'),fallbacks};
   `);
-  assert.deepEqual(result.labels,expected);
-  assert.equal(result.sourceUnchanged,true);
-  assert.equal(result.serializedLabelRetained,true,'Recount must not rewrite authored source');
-  assert.ok(result.cachedNumbers.every(number=>number==='999'),'Warm should recount without rewriting cache');
-  assert.deepEqual(result.fallbacks,[
-    {text:'Gambar ?',status:'missing',color:'rgb(220, 38, 38)'},
-    {text:'Tabel ?',status:'missing',color:'rgb(220, 38, 38)'},
+  assert.deepEqual(result.labels, expected);
+  assert.equal(result.sourceUnchanged, true);
+  assert.equal(
+    result.serializedLabelRetained,
+    true,
+    "Recount must not rewrite authored source",
+  );
+  assert.ok(
+    result.cachedNumbers.every((number) => number === "999"),
+    "Warm should recount without rewriting cache",
+  );
+  assert.deepEqual(result.fallbacks, [
+    { text: "Gambar ?", status: "missing", color: "rgb(220, 38, 38)" },
+    { text: "Tabel ?", status: "missing", color: "rgb(220, 38, 38)" },
   ]);
   return result;
 };

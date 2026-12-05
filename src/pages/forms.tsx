@@ -429,8 +429,8 @@ export function Forms() {
     setError(false);
     const refreshProfile = () => {
       setProfileFailed(false);
-      void useIPC("profile").profile
-        ?.get()
+      void useIPC("profile")
+        .profile?.get()
         .then((profile) => {
           if (active) setProfile(profile);
         })

@@ -79,12 +79,14 @@ export class StylesheetSnapshot implements DocumentPresentation {
   }
 
   private stylesCurrent(current: CSSStyleSheet[]) {
-    return this.sheets !== undefined &&
+    return (
+      this.sheets !== undefined &&
       current.length === this.sheets.length &&
       current.every((sheet, index) => sheet === this.sheets![index]) &&
       Array.from(this.revisions).every(
         ([sheet, revision]) => this.revision(sheet) === revision,
-      );
+      )
+    );
   }
 
   assertCurrent() {
@@ -136,8 +138,10 @@ export class StylesheetSnapshot implements DocumentPresentation {
   async layoutFingerprint(): Promise<string> {
     await this.styles();
     const appearance = document.documentElement.className;
-    if (this.fingerprint?.appearance === appearance &&
-        this.fingerprint.captured === this.captured)
+    if (
+      this.fingerprint?.appearance === appearance &&
+      this.fingerprint.captured === this.captured
+    )
       return this.fingerprint.value;
     // Tiptap injects/removes equivalent base rules as views mount/unmount.
     // Pagination's persistent content CSS already owns these metrics.

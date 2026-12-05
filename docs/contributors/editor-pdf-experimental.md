@@ -342,7 +342,6 @@ layout and print host, with repair controls outside measured content. Input IDs,
 source JSON and stored assets are not repaired by capture. Any future blocking
 scanner policy belongs to a separate pre-compile stage.
 
-
 Native batch-size experiments must include fractional physical geometry such as
 A4. An integer CSS stride can conceal native paper/crop rounding differences:
 compare page rasters and external link coordinates, not only extracted text and
@@ -350,7 +349,6 @@ page count. The default remains four views with the existing 12000px strip cap;
 a larger batch is not an accepted optimization merely because an integer-size
 fixture passes. `HIGHTEX_NATIVE_BATCHES=1` is an opt-in comparison experiment, not
 a passing release acceptance check for eight-view output.
-
 
 Viewport selection keeps the current canonical context mounted for consecutive
 batches of that section. A context returns to the bank only when changing sections;

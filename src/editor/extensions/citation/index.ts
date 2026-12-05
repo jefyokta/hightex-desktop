@@ -72,6 +72,10 @@ export const Cite = Node.create<CiteOptions>({
   },
 
   addProseMirrorPlugins() {
-    return [citationSuggestion(this.editor, "@"), citationSuggestion(this.editor, "#"), CitePaste];
+    return [
+      citationSuggestion(this.editor, "@"),
+      citationSuggestion(this.editor, "#"),
+      CitePaste,
+    ];
   },
 });

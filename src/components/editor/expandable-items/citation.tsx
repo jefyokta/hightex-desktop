@@ -37,41 +37,83 @@ export function Citation() {
   const insertion = useRef<{ editor: Editor; state: EditorState }>();
 
   const openPicker = (open: boolean) => {
-    insertion.current = open && editor ? { editor, state: editor.state } : undefined;
+    insertion.current =
+      open && editor ? { editor, state: editor.state } : undefined;
     setPickerOpen(open);
   };
 
   const insertReference = (key: string) => {
     const target = insertion.current;
     openPicker(false);
-    if (!target || target.editor !== editor || editor.isDestroyed || !editor.isEditable) return;
+    if (
+      !target ||
+      target.editor !== editor ||
+      editor.isDestroyed ||
+      !editor.isEditable
+    )
+      return;
     if (editor.state.doc !== target.state.doc) return;
     const { from, to } = target.state.selection;
-    editor.chain().focus().insertContentAt({ from, to }, { type: "cite", attrs: { cite: key, citeA: false } }).run();
+    editor
+      .chain()
+      .focus()
+      .insertContentAt(
+        { from, to },
+        { type: "cite", attrs: { cite: key, citeA: false } },
+      )
+      .run();
   };
 
   return (
-    <div data-tour="editor-citation-library" className="flex h-full flex-col bg-background">
-      <TabHeader title={t("editor.expandable.citation.title")} desc={t("editor.expandable.citation.description")} />
+    <div
+      data-tour="editor-citation-library"
+      className="flex h-full flex-col bg-background"
+    >
+      <TabHeader
+        title={t("editor.expandable.citation.title")}
+        desc={t("editor.expandable.citation.description")}
+      />
       <div className="flex gap-2 border-b px-3 py-3">
-        <Button size="sm" className="min-w-0 flex-1 gap-1.5 rounded-xl px-2 text-[11px] whitespace-nowrap"
-          disabled={loading || error} onClick={() => bibtex.setOpen(true)}>
-          <Plus className="size-4 shrink-0" />{t("citation.add")}
+        <Button
+          size="sm"
+          className="min-w-0 flex-1 gap-1.5 rounded-xl px-2 text-[11px] whitespace-nowrap"
+          disabled={loading || error}
+          onClick={() => bibtex.setOpen(true)}
+        >
+          <Plus className="size-4 shrink-0" />
+          {t("citation.add")}
         </Button>
-        <Button size="sm" variant="outline" className="min-w-0 flex-1 gap-1.5 rounded-xl px-2 text-[11px] whitespace-nowrap"
-          disabled={loading || error} onClick={zotero.openImport}>
-          <Zotero className="size-3.5 shrink-0 fill-current" />{t("citation.import_zotero")}
+        <Button
+          size="sm"
+          variant="outline"
+          className="min-w-0 flex-1 gap-1.5 rounded-xl px-2 text-[11px] whitespace-nowrap"
+          disabled={loading || error}
+          onClick={zotero.openImport}
+        >
+          <Zotero className="size-3.5 shrink-0 fill-current" />
+          {t("citation.import_zotero")}
         </Button>
       </div>
-      <Button variant="outline" className="mx-3 mt-3" onClick={() => openPicker(true)} disabled={!editor?.isEditable}>
-        <Search className="size-4" />{t("editor.inline.citation_add")}
+      <Button
+        variant="outline"
+        className="mx-3 mt-3"
+        onClick={() => openPicker(true)}
+        disabled={!editor?.isEditable}
+      >
+        <Search className="size-4" />
+        {t("editor.inline.citation_add")}
       </Button>
       <div className="border-b p-4">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input type="search" aria-label={t("editor.expandable.citation.search")} value={query}
-            onChange={event => setQuery(event.target.value)} placeholder={t("editor.expandable.citation.search")}
-            className="h-10 rounded-xl bg-background pl-10 pr-4" />
+          <Input
+            type="search"
+            aria-label={t("editor.expandable.citation.search")}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("editor.expandable.citation.search")}
+            className="h-10 rounded-xl bg-background pl-10 pr-4"
+          />
         </div>
       </div>
       <div className="flex-1 overflow-auto p-4 pb-20">
@@ -104,22 +146,44 @@ export function Citation() {
         )}
 
         {!loading && error && (
-          <div role="alert" className="space-y-3 py-8 text-center text-sm text-muted-foreground">
+          <div
+            role="alert"
+            className="space-y-3 py-8 text-center text-sm text-muted-foreground"
+          >
             <p>{t("citation.load_failed")}</p>
-            <Button variant="outline" onClick={retry}>{t("dashboard.retry")}</Button>
+            <Button variant="outline" onClick={retry}>
+              {t("dashboard.retry")}
+            </Button>
           </div>
         )}
         {!loading && !error && filtered.length > 0 && (
-          <EditorCitationList citations={filtered} onEdit={authors.edit} onSave={library.updateDetails} usage={usage} onNavigateUsage={location => void navigateUsage({
-            pluginId: "reference-usage", code: "usage", message: location.excerpt, severity: "warning",
-            chapterId: location.chapterId, path: location.path, nodeId: location.nodeId,
-          })} />
+          <EditorCitationList
+            citations={filtered}
+            onEdit={authors.edit}
+            onSave={library.updateDetails}
+            usage={usage}
+            onNavigateUsage={(location) =>
+              void navigateUsage({
+                pluginId: "reference-usage",
+                code: "usage",
+                message: location.excerpt,
+                severity: "warning",
+                chapterId: location.chapterId,
+                path: location.path,
+                nodeId: location.nodeId,
+              })
+            }
+          />
         )}
       </div>
       <BibtexImportDialog form={bibtex} />
       <ZoteroImportDialog importer={zotero} />
       <CitationAuthorsDialog form={authors} />
-      <ReferencePickerDialog open={pickerOpen && insertion.current?.editor === editor} onOpenChange={openPicker} onChoose={insertReference} />
+      <ReferencePickerDialog
+        open={pickerOpen && insertion.current?.editor === editor}
+        onOpenChange={openPicker}
+        onChoose={insertReference}
+      />
     </div>
   );
 }
