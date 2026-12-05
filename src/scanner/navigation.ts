@@ -3,9 +3,11 @@ import type { Node } from "@tiptap/pm/model";
 import { resolveDiagnosticTarget, type ScanDiagnostic } from "@hightex/scanner";
 import type { SectionSourceLocator } from "../../shared/section-layout";
 import { archiveSha256 } from "@/utils/htx/import-model";
+import { getEditorChapterBuffer } from "@/editor/event";
 
 export type EditorDiagnostic = ScanDiagnostic & {
   source?: SectionSourceLocator;
+  chapterRevision?: string;
 };
 
 export const SCANNER_DIAGNOSTIC_PREFIX = "scanner:diagnostic:";
@@ -80,6 +82,7 @@ export function decodeScannerDiagnostic(
       )
         return;
     }
+    if (item.chapterRevision !== undefined && (typeof item.chapterRevision !== "string" || !/^[a-f0-9]{64}$/.test(item.chapterRevision))) return;
     return diagnostic as EditorDiagnostic;
   } catch {
     return;
@@ -129,17 +132,23 @@ export function focusScannerDiagnostic(
 export async function focusEditorDiagnostic(
   editor: Editor,
   diagnostic: EditorDiagnostic,
+  signal?: AbortSignal,
 ): Promise<boolean> {
+  if (editor.isDestroyed || signal?.aborted) return false;
+  const doc = editor.state.doc, selection = editor.state.selection;
+  const current = () => !editor.isDestroyed && !signal?.aborted && editor.state.doc === doc && editor.state.selection.eq(selection);
+  if (diagnostic.chapterRevision) {
+    const buffer = getEditorChapterBuffer(editor);
+    if (!buffer || await archiveSha256(new TextEncoder().encode(JSON.stringify(buffer.content))) !== diagnostic.chapterRevision
+      || !current()) return false;
+  }
   if (!diagnostic.source) return focusScannerDiagnostic(editor, diagnostic);
-  if (editor.isDestroyed) return false;
-  const doc = editor.state.doc,
-    source = diagnostic.source;
+  const source = diagnostic.source;
   const hash = await archiveSha256(
     new TextEncoder().encode(JSON.stringify(doc.toJSON())),
   );
   if (
-    editor.isDestroyed ||
-    editor.state.doc !== doc ||
+    !current() ||
     hash !== source.sourceRevision ||
     source.to > doc.content.size
   )

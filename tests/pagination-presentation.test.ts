@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { Schema } from "@tiptap/pm/model";
+import { EditorState } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
@@ -27,14 +28,14 @@ test("source navigation uses the recorded revision and position even when IDs re
   let selected: number | undefined;
   const chain = { focus() { return this; }, setNodeSelection(from: number) { selected = from;return this; },
     scrollIntoView() { return this; }, run: () => true };
-  const state = { doc };
-  const editor = { isDestroyed: false, state, chain: () => chain } as unknown as Editor;
+  let state = EditorState.create({ doc });
+  const editor = { isDestroyed: false, get state() { return state; }, chain: () => chain } as unknown as Editor;
   const diagnostic = { code: "content.unresolved", severity: "warning" as const, pluginId: "pagination", message: "Missing value",
     chapterId: "doc.1", source: { chapterId: "doc.1", sourceRevision, from: first.nodeSize, to: doc.content.size, nodeId: "same" } };
   expect(await focusEditorDiagnostic(editor, diagnostic)).toBe(true);
   expect(selected).toBe(first.nodeSize);
   selected = undefined;
-  state.doc = schema.node("doc", null, schema.node("paragraph", null, schema.text("edited")));
+  state = EditorState.create({ doc: schema.node("doc", null, schema.node("paragraph", null, schema.text("edited"))) });
   expect(await focusEditorDiagnostic(editor, diagnostic)).toBe(false);
   expect(selected).toBeUndefined();
 });
