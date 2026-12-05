@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
 const artifacts = mkdtempSync(path.join(os.tmpdir(), "hightex-comparison-"));
 app.setPath("userData", artifacts);
 let vite, server, win, writer;
+const changeNavigation = process.argv.includes("--change-navigation-only");
 let failFlush = false;
 let exitCode = 0;
 const flushes = [];
@@ -24,9 +25,9 @@ const html = `<!doctype html><html><body><div id="root"></div><script type="modu
 import React from 'react';import {createRoot} from 'react-dom/client';import {useEditor,EditorContent} from '@tiptap/react';import {ChapterExtensions} from '/src/editor/chapter/chapter-extensions.ts';
 import {BranchComparisonDialog} from '/src/components/editor/branch-comparison-dialog.tsx';
 import {HighTexDB} from '/src/editor/storage/hightex-db.ts';
-import {compareDocumentBranch} from '/src/editor/storage/document-comparison.ts';import {Chapter} from '/src/editor/chapter/chapter.ts';import {Document} from '/src/editor/document/index.ts';
+import {compareDocumentBranch,compareDocumentModels} from '/src/editor/storage/document-comparison.ts';import {Chapter} from '/src/editor/chapter/chapter.ts';import {Document} from '/src/editor/document/index.ts';
 import '/src/App.css';
-window.activeChapter={getChapter:()=>"1"};window.activeDocument={id:'branch'};Chapter.instance=window.activeChapter;Document.instance=window.activeDocument;window.globalsIntact=()=>Chapter.instance===window.activeChapter&&Document.instance===window.activeDocument;
+window.activeChapter={getChapter:()=>"1",getId:()=>"branch.1",query:{isAttachmentChapter:()=>false}};window.activeDocument={id:'branch'};Chapter.instance=window.activeChapter;Document.instance=window.activeDocument;window.globalsIntact=()=>Chapter.instance===window.activeChapter&&Document.instance===window.activeDocument;
 window.config={get:()=>({language:'en'})};window.profile={get:async()=>({name:'Writer',nim:'001',advisorName:'Advisor',advisorNip:'002',cv:'',isCloud:false}),picture:async()=>false};
 const db=HighTexDB.getInstance();await db.open();window.db=db;
 const doc={id:'main',title:'Main title',altTitle:'',category:'1',keywords:{indonesian:[],english:[]},config:{}};
@@ -47,7 +48,26 @@ await db.cite.bulkPut([{key:'main-cite',documentId:'main',bib},{key:'branch-cite
 window.capture=async()=>JSON.stringify({documents:await db.documents.toArray(),chapters:await db.chapters.toArray(),cites:await db.cite.toArray(),variables:await db.documentVariables.toArray(),aliases:await db.aliases.toArray(),images:await Promise.all((await db.images.toArray()).map(async image=>({...image,blob:[...new Uint8Array(await image.blob.arrayBuffer())]})))});
 window.original=await window.capture();window.comparison=await compareDocumentBranch('branch');
 function TableEditor(){const editor=useEditor({extensions:ChapterExtensions.contentSchema('1'),content:{type:'doc',content:[table]},editable:true});window.tableEditor=editor;return React.createElement('div',{className:'page',id:'editor-table-proof',style:{position:'fixed',left:'-10000px',top:0}},React.createElement(EditorContent,{editor}))};
-function Fixture(){const [open,setOpen]=React.useState(true);window.reopen=()=>setOpen(true);return React.createElement(React.Fragment,null,React.createElement(TableEditor),React.createElement(BranchComparisonDialog,{open,onOpenChange:setOpen,branchId:'branch'}))};
+import {SubmissionComparisonDialog} from '/src/components/submission/submission-comparison-dialog.tsx';
+import {DocumentComparisonDialog} from '/src/components/editor/document-comparison-dialog.tsx';
+import {readSnapshot} from '/src/review/snapshot-reader.ts';import {Exporter} from '/src/utils/htx/exporter.ts';import {sha256Bytes} from '/src/utils/sha256.ts';
+function Fixture(){const [open,setOpen]=React.useState(true),[snapshot,setSnapshot]=React.useState(),[preview,setPreview]=React.useState();window.reopen=()=>setOpen(true);
+window.previewComparison=async kind=>{
+ const model=window.comparison.sources.main;
+ const base=kind==='empty-metadata'?{...model,chapters:[]}:model;
+ const comparison=await compareDocumentModels(base,kind==='metadata'||kind==='empty-metadata'?{...base,document:{...base.document,title:'Changed title'}}:base);
+ setPreview({kind,comparison,loading:kind==='loading',failed:kind==='failed'});setOpen(true);
+};
+window.openSubmissionCompare=async()=>{
+ const [left,right]=await Promise.all([new Exporter('main').buildExport(),new Exporter('branch').buildExport()]);
+ const session={sessionId:'review-fixture',accountId:'advisor-fixture',serverUrl:'https://example.test/api/'};
+ const summary=id=>({id,documentId:'server-document',recipientId:'advisor-fixture',recipientName:'Advisor',title:'Fixture',status:'reviewed',createdAt:'2026-12-04T00:00:00Z',snapshotPurgedAt:null});
+ window.hightex={submission:{detail:async()=>({ok:true,data:{submission:summary('2'),comments:[]}}),history:async()=>({ok:true,data:{session,documentId:'server-document',items:[summary('1'),summary('2')]}}),
+ file:async()=>({ok:true,data:{session,documentId:'server-document',submissionId:'1',file:left.buffer,sha256:await sha256Bytes(left.buffer)}}),context:async()=>({ok:true,data:session})}};
+ const source={kind:'submission',session,documentId:'server-document',submissionId:'2',sha256:await sha256Bytes(right.buffer)};
+ setSnapshot(await readSnapshot(right.buffer,source));setOpen(true);
+};
+return React.createElement(React.Fragment,null,React.createElement(TableEditor),preview?React.createElement(DocumentComparisonDialog,{key:preview.kind,...preview,open,onOpenChange:setOpen,onRetry:()=>window.previewComparison('identical'),title:'Compare documents',beforeLabel:'Before',afterLabel:'After'}):snapshot?React.createElement(SubmissionComparisonDialog,{snapshot,open,onOpenChange:setOpen}):React.createElement(BranchComparisonDialog,{open,onOpenChange:setOpen,branchId:'branch'}))};
 createRoot(document.getElementById('root')).render(React.createElement(React.StrictMode,null,React.createElement(Fixture)));
 </script></body></html>`;
 const writerHTML = `<!doctype html><html><body><div id="editor"></div><script type="module">
@@ -68,6 +88,11 @@ const execute = async (code) => {
     });
   }
 };
+async function reopenComparison() {
+  await execute(`document.querySelector('[data-comparison-footer] button').click()`);
+  await until(`!document.querySelector('[data-tour="branch-comparison-dialog"]')`);
+  await execute(`window.reopen()`);
+}
 async function until(code) {
   const end = Date.now() + 30000;
   while (!(await execute(`Boolean(${code})`))) {
@@ -97,7 +122,16 @@ app
         res.end(
           await vite.transformIndexHtml(
             req.url,
-            req.url === "/writer" ? writerHTML : html,
+            req.url === "/writer" ? writerHTML : changeNavigation
+              ? html.replace("React.createElement(TableEditor),", "").replace("window.original=await window.capture();", `
+await db.chapters.bulkPut([
+ {id:'main.1',content:[...nodes,p('ending',text('Main ending')),p('tail',text('Shared tail'))]},
+ {id:'branch.1',content:[...revised,p('ending',text('Branch ending')),p('tail',text('Shared tail'))]},
+ {id:'main.2',content:[p('anchor-a',text('Anchor A')),p('anchor-b',text('Anchor B')),p('removed-inside',text('Removed inside chapter')),p('anchor-c',text('Anchor C'))]},
+ {id:'branch.2',content:[p('anchor-a',text('Anchor A')),p('inserted-inside',text('Added inside chapter')),p('anchor-b',text('Anchor B')),p('anchor-c',text('Anchor C'))]},
+]);
+window.original=await window.capture();`)
+              : process.argv.includes("--simple-comparison-only") ? html.replace("React.createElement(TableEditor),", "") : html,
           ),
         );
       } else
@@ -131,6 +165,14 @@ app
     await until(
       `document.querySelectorAll('[data-comparison-side] .tiptap table').length===2 && document.querySelectorAll('[data-comparison-side] img[src^="blob:"]').length===2`,
     );
+    if (changeNavigation) {
+      await require('./comparison-change-navigation.cjs').run({ execute, until, win, artifacts });
+      return;
+    }
+    if (process.argv.includes('--simple-comparison-only')) {
+      await require('./simple-comparison.cjs').run({ execute, until, win, artifacts });
+      return;
+    }
     assert.equal(
       await execute(
         `window.comparison.sections.find(section=>section.key==='chapters').entries.length`,
@@ -292,9 +334,9 @@ app
     await until(
       `document.body.textContent.includes('Added chapter') && document.querySelectorAll('[data-comparison-side]').length===1`,
     );
-    await execute(
-      `document.querySelector('[aria-label="Next change"]').click()`,
-    );
+    await execute(`document.querySelector('[data-comparison-details]').click()`);
+    await until(`document.querySelector('[data-comparison-detail-summary]')`);
+    await execute(`document.querySelector('[aria-label="Next change"]').click()`);
     await until(`document.querySelector('[data-comparison-entry] pre')`);
     assert.equal(
       await execute(
@@ -303,9 +345,9 @@ app
       true,
     );
     await win.setSize(500, 900);
-    await until(`document.querySelector('select[aria-label="Changes"]')`);
+    await until(`document.querySelector('[data-comparison-navigation] select')`);
     await execute(
-      `const select=document.querySelector('select[aria-label="Changes"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'0');select.dispatchEvent(new Event('change',{bubbles:true}))`,
+      `const select=document.querySelector('[data-comparison-navigation] select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'chapters:1');select.dispatchEvent(new Event('change',{bubbles:true}))`,
     );
     await until(
       `document.querySelectorAll('[data-comparison-side] table').length===2`,
@@ -358,7 +400,7 @@ app
     );
     await until("document.querySelector('[data-comparison-stale]')");
     await execute(
-      "(()=>{const select=document.querySelector('select[aria-label=\"Changes\"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'2');select.dispatchEvent(new Event('change',{bubbles:true}))})()",
+      "(()=>{const select=document.querySelector('[data-comparison-navigation] select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'chapters:3');select.dispatchEvent(new Event('change',{bubbles:true}))})()",
     );
     await until(
       "document.querySelector('[data-comparison-entry]').textContent.includes('Removed chapter')",
@@ -377,7 +419,7 @@ app
       "document.querySelectorAll('[data-comparison-side] table').length===2 && !document.querySelector('[data-comparison-stale]')",
     );
     await execute(
-      "(()=>{const select=document.querySelector('select[aria-label=\"Changes\"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'2');select.dispatchEvent(new Event('change',{bubbles:true}))})()",
+      "(()=>{const select=document.querySelector('[data-comparison-navigation] select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'chapters:3');select.dispatchEvent(new Event('change',{bubbles:true}))})()",
     );
     await until(
       "document.querySelector('[data-comparison-entry]').textContent.includes('Edited in Main window')",
@@ -385,12 +427,12 @@ app
     await writer.webContents.executeJavaScript(
       "window.edit('Pending edit in existing editor')",
     );
-    await execute("document.querySelector('[aria-label=\"Refresh\"]').click()");
+    await reopenComparison();
     await until(
       "document.querySelectorAll('[data-comparison-side] table').length===2 && !document.querySelector('[data-comparison-stale]')",
     );
     await execute(
-      "(()=>{const select=document.querySelector('select[aria-label=\"Changes\"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'2');select.dispatchEvent(new Event('change',{bubbles:true}))})()",
+      "(()=>{const select=document.querySelector('[data-comparison-navigation] select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'chapters:3');select.dispatchEvent(new Event('change',{bubbles:true}))})()",
     );
     await until(
       "document.querySelector('[data-comparison-entry]').textContent.includes('Pending edit in existing editor')",
@@ -415,7 +457,7 @@ app
     );
     const baseline = await execute("window.capture()");
     failFlush = true;
-    await execute("document.querySelector('[aria-label=\"Refresh\"]').click()");
+    await reopenComparison();
     await until(
       "[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='Retry')",
     );
