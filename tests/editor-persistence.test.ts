@@ -4,6 +4,8 @@ import type { Chapter } from "../src/editor/chapter";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+import { chapterTrailingContent } from "../src/editor/chapter/trailing-content";
+import { Schema } from "@tiptap/pm/model";
 
 function loadSource<T>(file: string, modules: Record<string, unknown>): T {
   const sandbox = {
@@ -39,9 +41,16 @@ const paragraph = (text: string): JSONContent[] => [
 function editorFixture() {
   const read = deferred<JSONContent[]>();
   const writes: JSONContent[][] = [];
+  const schema = new Schema({
+    nodes: {
+      doc: { content: "paragraph+" },
+      paragraph: { content: "text*" },
+      text: {},
+    },
+  });
   const state = {
-    doc: { type: "doc", content: [] as JSONContent[] },
-    schema: {},
+    doc: schema.nodeFromJSON({ type: "doc", content: [] }),
+    schema,
     plugins: [],
   };
   const model = {
@@ -52,11 +61,11 @@ function editorFixture() {
       this.isEditable = value;
     },
     getJSON() {
-      return this.state.doc;
+      return this.state.doc.toJSON() as JSONContent;
     },
     commands: {
-      setContent(doc: typeof state.doc) {
-        model.state.doc = doc;
+      setContent(doc: JSONContent) {
+        model.state.doc = model.state.schema.nodeFromJSON(doc);
       },
       fixTables() {},
     },
@@ -69,8 +78,11 @@ function editorFixture() {
   const editor = model as unknown as Editor;
   const chapter = {
     getId: () => "doc.4",
-    getContent: () => read.promise,
+    sourceContent: (content: JSONContent[]) => content,
     setContent: async (content: JSONContent[]) => {
+      writes.push(structuredClone(content));
+    },
+    restoreContent: async (content: JSONContent[]) => {
       writes.push(structuredClone(content));
     },
   } as unknown as Chapter;
@@ -87,8 +99,12 @@ function editorFixture() {
         EditorState: { create: (next: typeof state) => next },
       },
       "../storage": {
-        Storage: { instance: { waitForChapter: async () => {} } },
+        Storage: { instance: {
+          waitForChapter: async () => {},
+          getChapter: async () => ({ id: "doc.4", content: await read.promise }),
+        } },
       },
+      "../chapter/trailing-content": { chapterTrailingContent },
       "@/utils/content-fixer": {
         ContentFixer: (content: JSONContent[]) => ({ type: "doc", content }),
       },
@@ -117,9 +133,90 @@ test("placeholder and normalization transactions cannot autosave before the chap
   expect(f.getEditorChapter(f.editor)).toBe(f.chapter);
   expect(f.model.isEditable).toBe(true);
 
-  f.model.state.doc.content = paragraph("Edited chapter four");
+  f.model.commands.setContent({ type: "doc", content: paragraph("Edited chapter four") });
   await f.events.update({ editor: f.editor });
   expect(f.writes).toEqual([paragraph("Edited chapter four")]);
+});
+
+test("initial trailing normalization stays in the editor until an intentional edit is saved", async () => {
+  const f = editorFixture();
+  f.model.state.schema = new Schema({
+    nodes: {
+      doc: { content: "block+" },
+      paragraph: { group: "block", content: "text*" },
+      heading: { group: "block", content: "text*" },
+      text: {},
+    },
+  });
+  const input: JSONContent[] = [{ type: "heading", content: [{ type: "text", text: "Empty chapter" }] }];
+  const before = JSON.stringify(input);
+  f.read.resolve(input);
+  expect(await f.events.create({ editor: f.editor, chapter: f.chapter })).toBe(true);
+  expect(f.model.getJSON().content?.map(node => node.type)).toEqual(["heading", "paragraph"]);
+  expect(f.writes).toEqual([]);
+  expect(JSON.stringify(input)).toBe(before);
+  f.model.commands.setContent({ type: "doc", content: [input[0], paragraph("Authored after opening")[0]] });
+  await f.events.update({ editor: f.editor });
+  expect(f.writes).toEqual([[input[0], paragraph("Authored after opening")[0]]]);
+  expect(JSON.stringify(input)).toBe(before);
+});
+
+test("normalization-only flush keeps raw source and undo restores it without generated blocks", async () => {
+  const f = editorFixture();
+  f.read.resolve([]);
+  await f.events.create({ editor: f.editor, chapter: f.chapter });
+  const initial = f.model.getJSON();
+  expect(initial.content?.map(node => node.type)).toEqual(["paragraph"]);
+  expect(f.getEditorChapterBuffer(f.editor)).toEqual({ id: "doc.4", content: [] });
+  await f.events.update({ editor: f.editor });
+  expect(f.writes).toEqual([]);
+  f.model.commands.setContent({ type: "doc", content: paragraph("Actual edit") });
+  await f.events.update({ editor: f.editor });
+  expect(f.getEditorChapterBuffer(f.editor)?.content).toEqual(paragraph("Actual edit"));
+  f.model.commands.setContent(initial);
+  await f.events.update({ editor: f.editor });
+  expect(f.writes).toEqual([paragraph("Actual edit"), []]);
+  expect(f.getEditorChapterBuffer(f.editor)?.content).toEqual([]);
+  await f.events.update({ editor: f.editor });
+  expect(f.writes).toHaveLength(2);
+});
+
+test("failed editor writes and original-source restoration remain retryable", async () => {
+  const f = editorFixture();
+  f.read.resolve([]);
+  await f.events.create({ editor: f.editor, chapter: f.chapter });
+  const initial = f.model.getJSON();
+  let saves = 0, restores = 0;
+  f.chapter.setContent = async () => { if (++saves === 1) throw Error("Save failed"); };
+  f.chapter.restoreContent = async () => { if (++restores === 1) throw Error("Restore failed"); };
+  f.model.commands.setContent({ type: "doc", content: paragraph("Actual edit") });
+  await expect(f.events.update({ editor: f.editor })).rejects.toThrow("Save failed");
+  await f.events.update({ editor: f.editor });
+  expect(saves).toBe(2);
+  f.model.commands.setContent(initial);
+  await expect(f.events.update({ editor: f.editor })).rejects.toThrow("Restore failed");
+  await f.events.update({ editor: f.editor });
+  expect(restores).toBe(2);
+  await f.events.update({ editor: f.editor });
+  expect(restores).toBe(2);
+});
+
+test("undo queues original source while an earlier edit is still saving", async () => {
+  const f = editorFixture();
+  f.read.resolve([]);
+  await f.events.create({ editor: f.editor, chapter: f.chapter });
+  const initial = f.model.getJSON(), pending = deferred<void>();
+  f.chapter.setContent = () => pending.promise;
+  f.model.commands.setContent({ type: "doc", content: paragraph("Pending edit") });
+  const edited = f.events.update({ editor: f.editor });
+  f.model.commands.setContent(initial);
+  await f.events.update({ editor: f.editor });
+  expect(f.writes).toEqual([[]]);
+  pending.resolve();
+  await edited;
+  await f.events.update({ editor: f.editor });
+  expect(f.writes).toEqual([[]]);
+  expect(f.getEditorChapterBuffer(f.editor)?.content).toEqual([]);
 });
 
 test("a canceled load cannot populate, enable, or bind the old editor", async () => {
@@ -133,7 +230,7 @@ test("a canceled load cannot populate, enable, or bind the old editor", async ()
   current = false;
   f.read.resolve(paragraph("Obsolete content"));
   expect(await initialized).toBe(false);
-  expect(f.model.state.doc.content).toEqual([]);
+  expect(f.model.getJSON().content ?? []).toEqual([]);
   expect(f.model.isEditable).toBe(false);
   expect(f.getEditorChapter(f.editor)).toBeUndefined();
   await f.events.update({ editor: f.editor });
@@ -167,11 +264,11 @@ test("intentional clearing after loading is saved, while disposed editors cannot
   const f = editorFixture();
   f.read.resolve(paragraph("Original"));
   await f.events.create({ editor: f.editor, chapter: f.chapter });
-  f.model.state.doc.content = [];
+  f.model.commands.setContent({ type: "doc", content: [] });
   await f.events.update({ editor: f.editor });
   expect(f.writes).toEqual([[]]);
   f.events.destroy({ editor: f.editor });
-  f.model.state.doc.content = paragraph("Late update");
+  f.model.commands.setContent({ type: "doc", content: paragraph("Late update") });
   await f.events.update({ editor: f.editor });
   expect(f.writes).toEqual([[]]);
   expect(f.getEditorChapter(f.editor)).toBeUndefined();

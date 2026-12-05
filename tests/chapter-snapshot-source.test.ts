@@ -94,3 +94,66 @@ test("capturing legacy grids uses the same native table conversion as opening th
   expect(source.textContent).toBe("Legacy table text");
   expect(JSON.stringify(input)).toBe(before);
 });
+
+const chapterSchema = new Schema({
+  nodes: {
+    doc: { content: "block+" },
+    paragraph: {
+      group: "block",
+      content: "text*",
+      attrs: { id: { default: null } },
+    },
+    heading: {
+      group: "block",
+      content: "text*",
+      attrs: { id: { default: null }, level: { default: 1 } },
+    },
+    figure: { group: "block", atom: true, attrs: { id: { default: null } } },
+    list: { group: "block", content: "paragraph+", attrs: { id: { default: null } } },
+    text: {},
+  },
+});
+
+test("snapshot trailing content matches a heading-only editor without changing stored input", () => {
+  const input = [{ type: "heading", attrs: { id: "title" }, content: [{ type: "text", text: "Empty chapter" }] }];
+  const before = JSON.stringify(input);
+  const source = chapterSnapshotSource(chapterSchema, input, "chapter.2");
+  expect(source.childCount).toBe(2);
+  expect(source.lastChild?.type.name).toBe("paragraph");
+  expect(source.lastChild?.attrs.id).toBe("snapshot-chapter.2-1");
+  expect(source.firstChild?.attrs.id).toBe("title");
+  expect(source.eq(chapterSnapshotSource(chapterSchema, source.toJSON().content, "chapter.2"))).toBe(true);
+  expect(JSON.stringify(input)).toBe(before);
+  const presented = chapterSchema.node("doc", null, [
+    source.firstChild!, chapterSchema.node("paragraph", { id: "live-trailing" }),
+  ]);
+  expect(chapterSnapshotSource(chapterSchema, input, "chapter.2", presented).eq(presented)).toBe(true);
+  const changed = chapterSchema.node("doc", null, [
+    source.firstChild!, chapterSchema.node("paragraph", { id: "live-trailing" }, chapterSchema.text("Unsaved change")),
+  ]);
+  expect(chapterSnapshotSource(chapterSchema, input, "chapter.2", changed).eq(changed)).toBe(false);
+});
+
+test("snapshot trailing normalization preserves every authored blank and final block", () => {
+  const blanks = [
+    { type: "heading", attrs: { id: "title" } },
+    { type: "paragraph", attrs: { id: "blank-one" } },
+    { type: "paragraph", attrs: { id: "blank-two" } },
+  ];
+  const source = chapterSnapshotSource(chapterSchema, blanks, "chapter.3");
+  expect(source.childCount).toBe(3);
+  expect(source.child(1).attrs.id).toBe("blank-one");
+  expect(source.child(2).attrs.id).toBe("blank-two");
+  for (const final of [
+    { type: "figure", attrs: { id: "last-figure" } },
+    { type: "list", attrs: { id: "last-list" }, content: [{ type: "paragraph", attrs: { id: "list-item" } }] },
+  ]) {
+    const input = [blanks[0], final];
+    const before = JSON.stringify(input);
+    const result = chapterSnapshotSource(chapterSchema, input, "chapter.4");
+    expect(result.childCount).toBe(3);
+    expect(result.child(1).type.name).toBe(final.type);
+    expect(result.lastChild?.type.name).toBe("paragraph");
+    expect(JSON.stringify(input)).toBe(before);
+  }
+});

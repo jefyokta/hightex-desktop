@@ -35,6 +35,9 @@ import {
   documentRenderModel,
   documentRenderFingerprint,
 } from "../src/editor/document/render-model";
+import { getSchema } from "@tiptap/core";
+import { ChapterExtensions } from "../src/editor/chapter/chapter-extensions";
+import { chapterSnapshotSource } from "../src/editor/chapter/snapshot-source";
 
 const category: Category = {
   id: 1,
@@ -297,6 +300,27 @@ describe("file-backed opening", () => {
     expect(reads).toBe(2);
     expect(await db.documents.count()).toBe(1);
     expect((await db.chapters.get(`${id}.1`))?.content[0].content?.[0].text).toBe("From disk");
+  });
+
+  test("reopening after chapter initialization preserves clean recovery baselines and later edits", async () => {
+    const id = await storedFile();
+    for (let iteration = 0; iteration < 3; iteration++) {
+      const files = new DocumentFileSource();
+      await files.load(id);
+      const document = await new Document(id).warm({ activate: false, forEditing: true });
+      const chapter = document.chapters.find(item => item.getChapter() === "1")!;
+      const normalized = chapterSnapshotSource(getSchema(ChapterExtensions.contentSchema("1")), await chapter.getContent(), chapter.getId());
+      await chapter.setContent(normalized.toJSON().content ?? []);
+      await files.initialized(id, (await new Exporter(id).buildExport()).buffer);
+      expect((await files.status(id)).modified).toBe(false);
+      expect(await new DocumentRecoveries().list(id)).toEqual([]);
+    }
+    await db.documents.update(id, { title: "Intentional unsaved title" });
+    await new DocumentFileSource().load(id);
+    const recovery = await new DocumentRecoveries().list(id);
+    expect(recovery).toHaveLength(1);
+    expect(recovery[0].title).toBe("Intentional unsaved title");
+    expect((await db.documents.get(id))?.title).toBe(`Document ${id}`);
   });
 
   test("reference count stays bounded across repeated file open and save round trips", async () => {

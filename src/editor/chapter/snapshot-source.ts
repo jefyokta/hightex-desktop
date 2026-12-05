@@ -1,6 +1,7 @@
 import { migrateGridContent } from "../extensions/table/legacy-content";
 import type { JSONContent } from "@tiptap/core";
 import type { Schema, Node as ModelNode } from "@tiptap/pm/model";
+import { chapterTrailingContent } from "./trailing-content";
 
 /** Missing IDs belong to this immutable rendering; explicit source IDs stay intact. */
 export function chapterSnapshotSource(
@@ -39,7 +40,7 @@ export function chapterSnapshotSource(
   };
   const source = schema.nodeFromJSON({
     type: "doc",
-    content: migrateGridContent(content).map((node, index) =>
+    content: chapterTrailingContent(schema, migrateGridContent(content)).map((node, index) =>
       visit(node, String(index), presentation?.maybeChild(index) ?? undefined),
     ),
   });

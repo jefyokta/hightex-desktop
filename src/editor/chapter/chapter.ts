@@ -161,6 +161,15 @@ export class Chapter {
       ? c
       : this.filterContent(c);
 
+    await this.persistContent(cleanContent);
+  }
+
+  /** Undo may return to a source whose heading/trailing block was only generated. */
+  async restoreContent(content: JSONContent[]) {
+    await this.persistContent(content);
+  }
+
+  private async persistContent(cleanContent: JSONContent[]) {
     await Storage.instance.setChapter({
       id: this.chapterId,
       content: cleanContent,

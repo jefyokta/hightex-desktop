@@ -1,20 +1,43 @@
-import type { Editor } from "@tiptap/core";
+import type { Editor, JSONContent } from "@tiptap/core";
+import type { Node as ModelNode } from "@tiptap/pm/model";
 import { ensureUniqueId } from "../extensions/uuid/normalize-editor";
 import { EditorState } from "@tiptap/pm/state";
 import type { Chapter } from "../chapter/chapter";
 import { Storage } from "../storage";
 import { ContentFixer } from "@/utils/content-fixer";
 import { migrateGridToTable } from "@/utils/migrate-grid-to-table";
+import { chapterTrailingContent } from "../chapter/trailing-content";
 
-const editorSessions = new WeakMap<
-  Editor,
-  { chapter: Chapter; ready: boolean }
->();
+interface EditorSession {
+  chapter: Chapter;
+  ready: boolean;
+  original: JSONContent[];
+  initial?: ModelNode;
+  lastSource?: ModelNode;
+}
+const editorSessions = new WeakMap<Editor, EditorSession>();
 const normalizing = new WeakSet<Editor>();
 
 export function getEditorChapter(editor: Editor): Chapter | undefined {
   const session = editorSessions.get(editor);
   return !editor.isDestroyed && session?.ready ? session.chapter : undefined;
+}
+
+export function isInitialEditorSource(editor: Editor): boolean {
+  const session = editorSessions.get(editor);
+  return !editor.isDestroyed && Boolean(session?.ready && editor.state.doc.eq(session.initial!));
+}
+
+/** An untouched or fully undone editor still represents its original stored source. */
+export function getEditorChapterBuffer(editor: Editor) {
+  const session = editorSessions.get(editor);
+  if (editor.isDestroyed || !session?.ready) return;
+  return {
+    id: session.chapter.getId(),
+    content: isInitialEditorSource(editor)
+      ? session.original
+      : editor.getJSON().content ?? [],
+  };
 }
 
 export const events = {
@@ -29,8 +52,7 @@ export const events = {
   }): Promise<boolean> => {
     editorSessions.delete(editor);
     if (editor.isDestroyed || !isCurrent()) return false;
-    const session = { chapter, ready: false };
-    // editor.state.plugins.map((p)=>console.log(p.key))
+    const session: EditorSession = { chapter, ready: false, original: [] };
 
     editorSessions.set(editor, session);
     const active = () =>
@@ -41,18 +63,22 @@ export const events = {
 
     await Storage.instance.waitForChapter(chapter.getId());
     if (!active()) return false;
-    const content = await chapter.getContent();
+    const stored = await Storage.instance.getChapter(chapter.getId());
     if (!active()) return false;
+    session.original = stored?.content ?? [];
+    const content = chapter.sourceContent(session.original);
     const migrated = await migrateGridToTable(content);
     if (!active()) return false;
 
     const fixed = ContentFixer(migrated, editor.state.schema);
-    editor.commands.setContent(fixed, { emitUpdate: false });
+    editor.commands.setContent({
+      ...fixed,
+      content: chapterTrailingContent(editor.state.schema, fixed.content ?? []),
+    }, { emitUpdate: false });
     if ("fixTables" in editor.commands) editor.commands.fixTables();
     const identities = chapter.document?.identities;
     const ids = ensureUniqueId(editor, identities?.reserved(chapter.getId()));
     identities?.remember(chapter.getId(), ids);
-    // convertTableHeaderLikeCells(editor);
     if (!active()) return false;
     editor.view.updateState(
       EditorState.create({
@@ -62,6 +88,8 @@ export const events = {
       }),
     );
     if (!active()) return false;
+    session.initial = editor.state.doc;
+    session.lastSource = editor.state.doc;
     session.ready = true;
     editor.setEditable(true, false);
     return true;
@@ -69,6 +97,8 @@ export const events = {
   update: async ({ editor }: { editor: Editor }): Promise<void> => {
     const chapter = getEditorChapter(editor);
     if (!chapter || !editor.isEditable || normalizing.has(editor)) return;
+    const session = editorSessions.get(editor)!;
+    if (editor.state.doc.eq(session.lastSource!)) return;
 
     normalizing.add(editor);
     try {
@@ -79,7 +109,17 @@ export const events = {
     } finally {
       normalizing.delete(editor);
     }
-    await chapter.setContent(editor.getJSON().content ?? []);
+    const source = editor.state.doc, previous = session.lastSource;
+    // Storage owns write ordering; remember the requested source before awaiting
+    // so undo cannot skip its restoration while an earlier edit is still saving.
+    session.lastSource = source;
+    try {
+      if (source.eq(session.initial!)) await chapter.restoreContent(session.original);
+      else await chapter.setContent(editor.getJSON().content ?? []);
+    } catch (error) {
+      if (session.lastSource === source) session.lastSource = previous;
+      throw error;
+    }
   },
   destroy: ({ editor }: { editor: Editor }): void => {
     editorSessions.delete(editor);
