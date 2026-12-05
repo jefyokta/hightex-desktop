@@ -5,6 +5,7 @@ import { headingNavigationTarget } from "@/editor/chapter/heading-navigation";
 import { Manager } from "@/editor/manager";
 import { useParams } from "@/hooks/use-params";
 import { useChapterStore } from "@/hooks/use-chapter";
+import { editorChapterPath } from "@/workspaces/editor-navigation";
 
 export function useChapterNavigation() {
   const { chapter: activeChapter } = useChapterStore();
@@ -27,7 +28,7 @@ export function useChapterNavigation() {
       if (!chapter || !target || target.getId() === chapter.getId()) return;
       const version = target.getVersion();
       navigate(
-        `/document/${target.getDocumentId()}/${target.getChapter()}${version ? `/${version}` : ""}`,
+        editorChapterPath(target.getDocumentId(), target.getChapter(), version),
       );
     },
     [chapter, navigate],
