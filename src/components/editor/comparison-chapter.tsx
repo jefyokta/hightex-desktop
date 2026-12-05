@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { JSONContent } from "@tiptap/core";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
+import type { ChapterBlockChange } from "@/editor/storage/comparison-blocks";
 import { renderChapterContent } from "@/editor/chapter/render-content";
 import { Button } from "@/components/ui/button";
 import { t } from "@/utils/lang";
@@ -14,12 +15,16 @@ export function ComparisonChapter({
   chapterId,
   side,
   changed,
+  focus,
+  active,
 }: {
   model: DocumentRenderModel;
   nodes: JSONContent[];
   chapterId: string;
   side: "main" | "branch";
   changed: boolean[];
+  focus?: ChapterBlockChange["main"];
+  active: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLDivElement>(null);
@@ -28,6 +33,25 @@ export function ComparisonChapter({
   const [height, setHeight] = useState(1123);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const root = content.current;
+    if (!root) return;
+    let active = true;
+    void (async () => {
+      await document.fonts.ready;
+      await Promise.all(Array.from(root.querySelectorAll("img")).map(image => image.decode().catch(() => {})));
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      if (!active) return;
+      const target = focus
+        ? root.children[Math.min(focus.from, root.children.length - 1)]
+        : root.querySelector<HTMLElement>("[data-compare-change]");
+      const viewport = container.current?.closest<HTMLElement>("[data-comparison-scroll]");
+      if (target && viewport && viewport.clientHeight) {
+        viewport.scrollTop += target.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 24;
+      }
+    })();
+    return () => { active = false; };
+  }, [model, nodes, chapterId, side, changed, focus, active, retry]);
   useLayoutEffect(() => {
     if (!content.current) return;
     const root = content.current;
@@ -65,6 +89,12 @@ export function ComparisonChapter({
       root.replaceChildren();
     };
   }, [model, nodes, chapterId, side, changed, retry]);
+  useLayoutEffect(() => {
+    Array.from(content.current?.children ?? []).forEach((element, index) => {
+      if (focus && index >= focus.from && index < focus.to) element.setAttribute("data-compare-current", "true");
+      else element.removeAttribute("data-compare-current");
+    });
+  }, [model, nodes, changed, focus, retry]);
   useLayoutEffect(() => {
     const measure = () => {
       if (container.current && paper.current) {
