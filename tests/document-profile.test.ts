@@ -196,7 +196,7 @@ describe("file-backed opening", () => {
     const recovery = (await db.documents.toArray()).find((document) => document.id !== id)!;
     expect(recovery.title).toBe("Unsaved title");
     expect(recovery.parentId).toBe(id);
-    expect(recovery.branchName).toBe("Autosave recovery");
+    expect(recovery.branchName).toMatch(/^Autosave recovery · \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}$/);
     expect(recovery.parentRevision).toStartWith("document-v1:");
     expect(recovery.file).toBeUndefined();
     const recovered = parseHighTexV2((await new Exporter(recovery.id).buildExport()).buffer);
@@ -216,7 +216,7 @@ describe("file-backed opening", () => {
     const [main, branch] = await listDocumentBranches(id);
     expect(main.id).toBe(id);
     expect(branch.title).toBe(main.title);
-    expect(branch.branchName).toBe("Autosave recovery");
+    expect(branch.branchName).toMatch(/^Autosave recovery · \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}$/);
     const archive = parseHighTexV2((await new Exporter(branch.id).buildExport()).buffer);
     expect(archive.document.title).toBe(main.title);
     await mergeDocumentBranch(branch.id);
@@ -238,7 +238,8 @@ describe("file-backed opening", () => {
     const third = await secondService.preserve(original, source);
     expect(third.id).not.toBe(first.id);
     expect(third.title).toBe(original.title);
-    expect(third.branchName).toBe("Autosave recovery 2");
+    expect(third.branchName).not.toBe(first.branchName);
+    expect(third.branchName).toMatch(/^Autosave recovery · \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}(?: \d+)?$/);
     expect(JSON.stringify((await db.chapters.get(`${first.id}.1`))?.content)).toContain("Edited recovery");
     expect((await firstService.preserve(original, source)).id).toBe(third.id);
     expect(await db.documents.count()).toBe(3);
