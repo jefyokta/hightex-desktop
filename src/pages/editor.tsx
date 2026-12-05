@@ -14,7 +14,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import "./../css/editor.css";
 import "katex/dist/katex.css";
 
-import { useParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useParams as param } from "@/hooks/use-params";
 
 import { EditorParams } from "../types/params/editor";
@@ -53,11 +53,30 @@ import { SectionCompositionEditor } from "@/components/editor/section-compositio
 import { hasChapterComposition } from "@/document-engine/adapters/editor-composition";
 import { DocumentMetadataObserver } from "@/editor/document/metadata-observer";
 import { paginationReport } from "@/editor/pagination/report-error";
+import { chapterReadingPosition } from "@/editor/chapter/reading-position";
+import { useChapterResume } from "@/hooks/use-chapter-resume";
+import { editorChapterPath } from "@/workspaces/editor-navigation";
+import { decodeScannerDiagnostic } from "@/scanner/navigation";
 
 export const Editor: React.FC = () => {
+  const { id, chapter, version } = useParams<EditorParams>();
+  const location = useLocation();
+  if (id && !chapter && !version) {
+    const target = chapterReadingPosition.read(id) ?? "1";
+    return <Navigate replace to={{ pathname: editorChapterPath(id, target), search: location.search, hash: location.hash }}
+      state={{ ...location.state, chapterResume: { documentId: id, chapter: target } }} />;
+  }
+  return <DocumentEditor />;
+};
+
+const DocumentEditor: React.FC = () => {
   const { zoom, showZoomUI, containerRef, zoomIn, zoomOut } = useZoom();
 
   const { id, version, chapter } = useParams<EditorParams>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const routeLocation = useRef(location);
+  routeLocation.current = location;
   const [loadedChapter, setLoadedChapter] = useState<Chapter | null>(null);
   const [loadError, setLoadError] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -65,6 +84,11 @@ export const Editor: React.FC = () => {
   const chapterId = `${id}.${chapter ?? "1"}${version ? `.${version}` : ""}`;
   const currentChapter =
     loadedChapter?.getId() === chapterId ? loadedChapter : null;
+  const requestedFinding = useMemo(() => {
+    const query = new URLSearchParams(location.search), value = query.get("diagnostic");
+    if (!value || decodeScannerDiagnostic(value)?.chapterId !== chapterId) return;
+    return { value, key: query.get("request") ?? value };
+  }, [location.search, chapterId]);
   const { config } = useConfig();
 
   const [editorKey, setEditorKey] = useState(uniqId());
@@ -123,6 +147,8 @@ export const Editor: React.FC = () => {
 
   useEffect(() => {
     let alive = true;
+    const resume = routeLocation.current.state?.chapterResume;
+    const automaticResume = !version && resume?.documentId === id && resume?.chapter === chapter;
 
     const init = async () => {
       setLoadedChapter(null);
@@ -141,6 +167,17 @@ export const Editor: React.FC = () => {
       const currentChapter = doc.chapters.find(
         (c) => c.getChapter() == (chapter ?? 1),
       );
+      if (!currentChapter && automaticResume) {
+        const fallback = doc.chapters.find(item => item.getChapter() === "1")
+          ?? doc.chapters.find(item => !item.frozen) ?? doc.chapters[0];
+        if (fallback) {
+          const target = fallback.getChapter();
+          const route = routeLocation.current;
+          navigate({ pathname: editorChapterPath(id!, target), search: route.search, hash: route.hash },
+            { replace: true, state: { ...route.state, chapterResume: { documentId: id, chapter: target } } });
+          return;
+        }
+      }
       if (!currentChapter) {
         console.log("chapter not found", chapter);
         throw new ChapterNotFound(chapter);
@@ -160,7 +197,7 @@ export const Editor: React.FC = () => {
     return () => {
       alive = false;
     };
-  }, [id, version, chapter, loadAttempt]);
+  }, [id, version, chapter, loadAttempt, navigate]);
 
   const [showFind, setShowFind] = useState(false);
   const [showReplace, setShowReplace] = useState(false);
@@ -240,6 +277,7 @@ export const Editor: React.FC = () => {
                 <EditorComponent
                   key={`${chapterId}:${editorKey}`}
                   chapter={currentChapter}
+                  requestedFinding={requestedFinding}
                 />
               )
             ) : loadError ? (
@@ -264,7 +302,7 @@ export const Editor: React.FC = () => {
   );
 };
 
-const EditorComponent = ({ chapter }: { chapter: Chapter }) => {
+const EditorComponent = ({ chapter, requestedFinding }: { chapter: Chapter; requestedFinding?: { value: string; key: string } }) => {
   const { setEditor } = useCurrentEditor();
   const { params, setParams } = param();
   const navigationTargets = useRef(params);
@@ -273,13 +311,14 @@ const EditorComponent = ({ chapter }: { chapter: Chapter }) => {
   const composite = hasChapterComposition(chapter.getChapter());
   const [ready, setReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  useChapterResume(chapter, ready && !loadFailed);
   const [hasNavigationTarget, setHasNavigationTarget] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
   useChapterScroll(
     chapter.getId(),
     ready && !loadFailed,
     pageRef,
-    !hasNavigationTarget,
+    !hasNavigationTarget && !requestedFinding,
   );
   const alive = useRef(true);
   const contentError = useRef(false);
@@ -362,7 +401,7 @@ const EditorComponent = ({ chapter }: { chapter: Chapter }) => {
     enableContentCheck: true,
   });
 
-  useChapterTarget(editor, chapter.getId(), navigationTarget, ready, pageRef);
+  useChapterTarget(editor, chapter.getId(), requestedFinding?.value ?? navigationTarget, ready, pageRef, requestedFinding?.key);
 
   useLayoutEffect(() => {
     alive.current = true;
