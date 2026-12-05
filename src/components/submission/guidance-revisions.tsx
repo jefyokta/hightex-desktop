@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { CheckCheck, ListTodo, MessageSquare, RotateCcw } from "lucide-react";
 import type { GuidanceRevision, GuidanceTarget, RevisionAction, RevisionAnchor } from "../../../shared/guidance-contract";
 import type { SnapshotReadModel } from "@/review/snapshot-reader";
 import { revisionLocations } from "@/review/revision-anchor";
-import { useGuidanceRevisions, type RevisionWrite } from "@/hooks/use-guidance-revisions";
+import { useGuidanceRevisions } from "@/hooks/use-guidance-revisions";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,13 +23,8 @@ export function GuidanceRevisions({ snapshot, target, onSource, onAccessDenied }
   const form = useGuidanceRevisions(source?.kind === "submission" ? {
     sessionId: source.session.sessionId, documentId: source.documentId, submissionId: source.submissionId,
   } : target, onAccessDenied);
-  const [instruction, setInstruction] = useState("");
+  const { instruction, selected } = form.draft;
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState("");
-  useEffect(() => {
-    const write = form.confirmed;
-    if (write?.kind === "create") setInstruction(value => value.trim() === write.input.instruction ? "" : value);
-  }, [form.confirmed]);
   const locations = useMemo(() => snapshot ? revisionLocations(snapshot) : [], [snapshot]);
   const filtered = locations.filter(location => location.label.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
   const selectedLocation = locations.find(location => `${location.anchor.chapterId}:${location.anchor.path.join(".")}` === selected);
@@ -44,15 +39,16 @@ export function GuidanceRevisions({ snapshot, target, onSource, onAccessDenied }
       <Button size="icon-sm" variant="ghost" disabled={form.busy} onClick={() => void form.refresh()} aria-label={t("mentoring.refresh")}><RotateCcw className="size-4" /></Button>
     </header>
     {form.error && <p role="alert" className="rounded-lg bg-destructive/5 p-3 text-xs text-destructive">{form.error}</p>}
-    {form.pending && <div className="space-y-2 rounded-lg border p-3 text-xs">
+    {form.draftError && <p role="alert" data-revision-draft-error className="text-xs text-destructive">{t("mentoring.draft_failed")}</p>}
+    {form.pending && <div data-revision-pending className="space-y-2 rounded-lg border p-3 text-xs">
       <p>{t("submission_review.errors.outcome_unknown")}</p>
-      <Button size="sm" variant="outline" disabled={form.busy} onClick={() => void form.retry()}>{t("dashboard.retry")}</Button>
+      <Button size="sm" variant="outline" disabled={form.busy} onClick={() => void (form.retryable ? form.retry() : form.refresh())}>{t(form.retryable ? "dashboard.retry" : "mentoring.refresh")}</Button>
     </div>}
     {snapshot && form.state?.canManage && <form className="space-y-3 rounded-xl border bg-muted/20 p-3" onSubmit={event => { event.preventDefault(); void create(); }}>
       <label className="block space-y-2 text-xs font-medium">
         <span>{t("mentoring.target")}</span>
         <Input type="search" value={query} disabled={locked} onChange={event => setQuery(event.target.value)} placeholder={t("mentoring.target")} />
-        <NativeSelect value={selected} disabled={locked} onChange={event => setSelected(event.target.value)}>
+        <NativeSelect value={selected} disabled={locked} onChange={event => form.edit({ selected: event.target.value })}>
           <option value="">{t("mentoring.target")}</option>
           {filtered.map(location => {
             const key = `${location.anchor.chapterId}:${location.anchor.path.join(".")}`;
@@ -62,7 +58,7 @@ export function GuidanceRevisions({ snapshot, target, onSource, onAccessDenied }
       </label>
       {selectedLocation && <button type="button" onClick={() => onSource?.(selectedLocation.anchor)} className="block text-left text-xs text-muted-foreground underline">{selectedLocation.anchor.quote.slice(0, 180)}</button>}
       <label className="block space-y-2 text-xs font-medium"><span>{t("mentoring.instruction")}</span>
-        <Textarea value={instruction} disabled={locked} onChange={event => setInstruction(event.target.value)} maxLength={4000} className="min-h-24" /></label>
+        <Textarea value={instruction} disabled={locked} onChange={event => form.edit({ instruction: event.target.value })} maxLength={4000} className="min-h-24" /></label>
       <Button size="sm" disabled={locked || !selectedLocation || !instruction.trim()}>{t("mentoring.create")}</Button>
     </form>}
     {form.busy && !form.state && <p role="status" className="text-xs text-muted-foreground">{t("common.loading")}</p>}
@@ -70,25 +66,21 @@ export function GuidanceRevisions({ snapshot, target, onSource, onAccessDenied }
     {form.state?.items.map(revision => <RevisionCard key={revision.id} revision={revision}
       disabled={locked} canManage={form.state!.canManage && revision.reviewerId === form.state!.session.accountId}
       canProgress={form.state!.canProgress && revision.reviewerId === form.state!.recipientId} onSource={onSource ? () => onSource(revision.anchor) : undefined}
-      confirmed={form.confirmed} onAction={(action, message) => form.update(revision, action, message)} />)}
+      reply={form.draft.replies[revision.id] ?? ""} onReply={value => form.setReply(revision.id, value)}
+      onAction={(action, message) => form.update(revision, action, message)} />)}
   </section>;
 }
 
-function RevisionCard({ revision, disabled, canManage, canProgress, onSource, onAction, confirmed }: {
+function RevisionCard({ revision, disabled, canManage, canProgress, onSource, onAction, reply, onReply }: {
   revision: GuidanceRevision;
   disabled: boolean;
   canManage: boolean;
   canProgress: boolean;
   onSource?(): void;
   onAction(action: RevisionAction, message?: string): Promise<boolean> | undefined;
-  confirmed?: RevisionWrite;
+  reply: string;
+  onReply(value: string): void;
 }) {
-  const [reply, setReply] = useState("");
-  useEffect(() => {
-    if (confirmed?.kind === "update" && confirmed.input.revisionId === revision.id && confirmed.input.action === "reply") {
-      setReply(value => value.trim() === confirmed.input.message ? "" : value);
-    }
-  }, [confirmed, revision.id]);
   return <article data-revision-id={revision.id} className="space-y-3 rounded-xl border bg-background p-4">
     <Badge variant="secondary">{t(`mentoring.${revision.status}`)}</Badge>
     <p className="whitespace-pre-wrap text-sm leading-relaxed">{revision.instruction}</p>
@@ -113,7 +105,7 @@ function RevisionCard({ revision, disabled, canManage, canProgress, onSource, on
     {(canManage || canProgress) && <form className="space-y-2" onSubmit={event => {
       event.preventDefault(); void onAction("reply", reply);
     }}>
-      <Textarea disabled={disabled} value={reply} onChange={event => setReply(event.target.value)} maxLength={4000}
+      <Textarea disabled={disabled} value={reply} onChange={event => onReply(event.target.value)} maxLength={4000}
         aria-label={t("mentoring.reply")} placeholder={t("mentoring.reply")} className="min-h-16 text-xs" />
       <Button size="sm" variant="ghost" disabled={disabled || !reply.trim()}><MessageSquare className="size-3.5" />{t("mentoring.send")}</Button>
     </form>}
