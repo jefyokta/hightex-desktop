@@ -80,7 +80,7 @@ export class ReadOnlyChapter {
     context?: ReturnType<typeof chapterRenderContext>,
     images?: Pick<ChapterImageResources, "url">,
     nodeViews = chapterContentNodeViews(source.type.schema, host.ownerDocument),
-    identity?: SectionLayoutIdentity,
+    identity?: Pick<SectionLayoutIdentity, "sectionId" | "sourceHash">,
   ) {
     this.currentSource = source;
     // Match EditorContent's wrapper so block margins collapse exactly as they
@@ -117,7 +117,7 @@ export class ReadOnlyChapter {
     model: DocumentRenderModel,
     context: ReturnType<typeof chapterRenderContext>,
     images: Pick<ChapterImageResources, "url">,
-    identity: SectionLayoutIdentity,
+    identity: Pick<SectionLayoutIdentity, "sectionId" | "sourceHash">,
   ) {
     this.revision++;
     this.appliedLayout = undefined;
@@ -136,7 +136,7 @@ export class ReadOnlyChapter {
     model: DocumentRenderModel,
     context?: ReturnType<typeof chapterRenderContext>,
     images?: Pick<ChapterImageResources, "url">,
-    identity?: SectionLayoutIdentity,
+    identity?: Pick<SectionLayoutIdentity, "sectionId" | "sourceHash">,
   ) {
     this.sourceOf = identity && sectionDOMLocator(this.view, identity);
     this.rendered = resolveChapterContent(

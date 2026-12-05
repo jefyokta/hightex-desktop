@@ -22,6 +22,8 @@ import {
 import { SubmissionHistoryList } from "./history-list";
 import { LocalSubmissionComparison } from "./local-submission-comparison";
 import { recipientSubmissionHistory } from "@/review/submission-comparison";
+import { SubmissionDocumentCheck } from "./submission-document-check";
+import { submissionDocumentProblems } from "../../../shared/submission-document";
 
 export const StudentSubmission = ({
   onUpdated,
@@ -233,11 +235,7 @@ export const StudentSubmission = ({
         kind: "local",
         filename: "submission.hightex",
       });
-      if (
-        !model.document.profile?.name.trim() ||
-        !model.document.profile.nim.trim() ||
-        !model.document.title.trim()
-      )
+      if (submissionDocumentProblems({ title: model.document.title, profile: model.document.profile, chapters: model.chapters }).length)
         throw new Error("submission_error:invalid_document");
       await assertCurrent(session);
       const prepared = await useIPC("hightex").hightex.submission.workflow.prepare({
@@ -517,6 +515,11 @@ export const StudentSubmission = ({
                   {t("submission_student.open_cloud")}
                 </Link>
               )}
+              {loaded && selectedDoc && linked && session && current && category && recipient && <SubmissionDocumentCheck
+                key={`${session.sessionId}:${selectedDoc.id}:${recipient.id}:${current.sha256}`}
+                documentId={selectedDoc.id} category={category} session={session} serverDocumentId={current.document_id}
+                recipientId={recipient.id}
+                disabled={busy || !online} />}
             </div>
           </>
         )}

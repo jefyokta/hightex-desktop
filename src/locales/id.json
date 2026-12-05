@@ -1,4 +1,23 @@
 {
+  "submission_check": {
+    "scope": "Kesesuaian pedoman belum diperiksa.",
+    "partial": "Pemeriksaan isi selesai; revisi pengajuan belum berhasil diperiksa.",
+    "section_empty": "Bagian “{title}” yang tercantum pada kategori belum berisi tulisan.",
+    "pending_revision": "Revisi masih perlu dikerjakan pada pengajuan #{submission}",
+    "revisions_unknown": "Revisi pengajuan belum berhasil diperiksa. Buka daftar revisi untuk memastikan pekerjaan yang tersisa.",
+    "resource": { "image": "Gambar tidak tersedia pada versi ini.", "citation": "Sumber sitasi tidak ditemukan atau tidak dapat dibaca.", "reference": "Tujuan referensi tidak ditemukan.", "variable": "Nilai variabel tidak tersedia.", "math": "Rumus belum dapat ditampilkan.", "link": "Tautan tidak valid atau tujuan di dalam dokumen tidak ditemukan.", "font": "Font untuk bagian ini belum berhasil dimuat." },
+    "action": "Periksa dokumen",
+    "idle": "Isi dokumen belum diperiksa.",
+    "scanning": "Memeriksa versi tersimpan…",
+    "findings": "Ada {count} temuan pada versi yang diperiksa.",
+    "clear": "Pemeriksaan ini tidak menemukan masalah.",
+    "stale": "Dokumen atau konteks berubah. Periksa ulang sebelum memakai hasil ini.",
+    "failed": "Pemeriksaan belum selesai. Coba lagi setelah menutup editor dan memeriksa koneksi.",
+    "cancelled": "Pemeriksaan dibatalkan.",
+    "details": "Lihat temuan",
+    "open_editor": "Buka editor untuk memperbaiki",
+    "problem": { "title": "Judul dokumen belum diisi.", "name": "Nama penulis belum diisi.", "nim": "NIM penulis belum diisi.", "content": "Isi dokumen belum tersedia." }
+  },
   "usage": {
     "count": "Dipakai {count} kali",
     "loading": "Memuat pemakaian referensi…",

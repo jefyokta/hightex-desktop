@@ -6,12 +6,13 @@ import type {
   DefaultScanEvent as ScanEvent,
   ScanResults,
   ScanDiagnostic,
+  ScanContext,
 } from "@hightex/scanner";
 
 export type ScanStatus = "idle" | "scanning" | "done" | "cancelled" | "failed";
 export type ScanError = { id: string; message: string };
 
-export function useScan() {
+export function useScan(readSnapshot?: () => Promise<ScanContext>) {
   const [status, setStatus] = useState<ScanStatus>("idle");
   const [current, setCurrent] = useState<string | null>(null);
   const [completed, setCompleted] = useState(0);
@@ -70,7 +71,7 @@ export function useScan() {
     setCurrent(null);
 
     const doc = Document.instance;
-    if (!doc) {
+    if (!readSnapshot && !doc) {
       setErrors([{ id: "*", message: "Dokumen belum siap" }]);
       setStatus("failed");
       return;
@@ -79,9 +80,13 @@ export function useScan() {
     setStatus("scanning");
 
     try {
-      await Storage.instance.waitForDocument(doc.id);
-      if (id !== runId.current) return;
-      const snapshot = await createSnapshot(doc);
+      let snapshot: ScanContext;
+      if (readSnapshot) snapshot = await readSnapshot();
+      else {
+        await Storage.instance.waitForDocument(doc!.id);
+        if (id !== runId.current) return;
+        snapshot = await createSnapshot(doc!);
+      }
       if (id !== runId.current) return;
 
       const w = new Worker(
@@ -118,7 +123,7 @@ export function useScan() {
       handle({ type: "error", id: "*", message: String(e) });
       handle({ type: "done" });
     }
-  }, [stop, handle]);
+  }, [stop, handle, readSnapshot]);
 
   const cancel = useCallback(() => {
     stop();
