@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
-import type { CiteUtils } from "bibtex.js";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { CiteUtils } from "bibtex.js";
 import { toast } from "sonner";
 import type { ReferenceUsage } from "@/editor/storage/reference-repository";
 import { useReferenceCatalog } from "./use-reference-catalog";
@@ -7,27 +7,36 @@ import { t } from "@/utils/lang";
 import { confirm } from "@/utils/confirm";
 import type { CitationAuthor } from "@/utils/citation-authors";
 import type { ReferenceEditValues } from "@/utils/reference-edit";
+import { referenceDetails } from "@/utils/reference-details";
+import { truncate } from "@/utils/truncate";
 
 const feedbackToastId = "citation-feed-back";
 
 export function useCitationLibrary() {
   const { repository, citations, search, status, retry } = useReferenceCatalog();
   const [query, setQuery] = useState("");
+  const deleting = useRef(false);
   const filtered = useMemo(() => search(query), [search, query]);
 
   const deleteCitation = useCallback(
     async (id: string) => {
+      if (deleting.current) return;
+      deleting.current = true;
+      let title = t("editor.expandable.citation.untitled");
       const used = (usage: ReferenceUsage[]) => {
         toast.warning(t("citation.in_use"), {
-          description: usage.map(item => `${item.title} (${item.chapters.join(", ")})`).join("; "),
+          description: t("citation.delete_in_use", { title: truncate(title, 100), count: usage.length }),
         });
       };
       try {
+        const [record] = await repository.get([id]);
+        if (!record) throw Error(t("citation.viewer.edit_missing"));
+        title = referenceDetails(new CiteUtils(record.bib)).title || title;
         const usage = await repository.usage(id);
         if (usage.length) { used(usage); return; }
         if (!await confirm({
           title: t("citation.delete_title"),
-          desc: t("citation.delete_description", { key: id }),
+          desc: t("citation.delete_description", { title: truncate(title, 160) }),
           confirmText: t("citation.delete"),
           cancelText: t("common.cancel"),
         })) return;
@@ -37,6 +46,8 @@ export function useCitationLibrary() {
         }
       } catch {
         toast.error(t("citation.delete_failed"));
+      } finally {
+        deleting.current = false;
       }
     },
     [repository],

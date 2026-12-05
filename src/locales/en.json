@@ -1598,7 +1598,8 @@
     },
     "load_failed": "References could not be loaded. Please try again.",
     "delete_title": "Delete this reference?",
-    "delete_description": "Reference “{key}” will be removed from your library. Documents citing it may need updating.",
+    "delete_description": "Remove “{title}” from your library?",
+    "delete_in_use": "“{title}” is still used in {count} documents. Remove its citations from those documents first.",
     "delete_failed": "The reference could not be deleted. Please try again.",
     "copied": "Citation copied",
     "copy_failed": "Unable to copy. Please try again."

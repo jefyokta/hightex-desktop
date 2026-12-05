@@ -1598,7 +1598,8 @@
     },
     "load_failed": "Referensi belum berhasil dimuat. Silakan coba lagi.",
     "delete_title": "Hapus referensi ini?",
-    "delete_description": "Referensi “{key}” akan dihapus dari pustaka. Dokumen yang mengutipnya mungkin perlu diperbarui.",
+    "delete_description": "Hapus “{title}” dari pustaka?",
+    "delete_in_use": "“{title}” masih dipakai di {count} dokumen. Hapus sitasinya dari dokumen terlebih dahulu.",
     "delete_failed": "Referensi belum berhasil dihapus. Silakan coba lagi.",
     "copied": "Sitasi disalin",
     "copy_failed": "Belum berhasil menyalin. Silakan coba lagi."
