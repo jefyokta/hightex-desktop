@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { parseHighTexV2 } from "@hightex/importer";
 import type { CloudSyncClient } from "../clients/cloud-sync-client";
 import type { SubmissionClient } from "../clients/submission-client";
+import { submissionDocumentProblems } from "../../shared/submission-document";
 
 interface WorkflowStore {
   read(): Record<string, SubmissionAttempt>;
@@ -24,26 +25,11 @@ const validateArtifact = (input: CloudPushInput) => {
     return fail("invalid_document");
   try {
     const model = parseHighTexV2(input.file);
-    const hasContent = (value: unknown): boolean => {
-      if (Array.isArray(value)) return value.some(hasContent);
-      if (!value || typeof value !== "object") return false;
-      const node = value as { text?: string; type?: string; content?: unknown };
-      return Boolean(
-        node.text?.trim() ||
-        ["image", "blockMath", "mathInline"].includes(node.type ?? "") ||
-        hasContent(node.content),
-      );
-    };
     if (
       model.document.id !== input.document.id ||
       String(model.document.category) !== input.document.category ||
       model.document.title !== input.document.title ||
-      !input.document.title.trim() ||
-      typeof model.profile?.name !== "string" ||
-      !model.profile?.name.trim() ||
-      typeof model.profile?.nim !== "string" ||
-      !model.profile?.nim.trim() ||
-      !model.chapters.some((chapter) => hasContent(chapter.content))
+      submissionDocumentProblems({ title: input.document.title, profile: model.profile, chapters: model.chapters }).length > 0
     )
       throw new Error("Incomplete artifact");
     return model;
