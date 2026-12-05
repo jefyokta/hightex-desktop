@@ -60,6 +60,10 @@ declare global {
     session: ReviewSession;
     audience: "advisor" | "student";
     items: SubmissionSummary[];
+    /** Optional on older servers; ready work is independent of submission status. */
+    readyRevisionSubmissionIds?: string[];
+    /** Absent on older servers; null means checked with no active author task. */
+    studentRevisionWork?: { documentId: string; submissionId: string } | null;
   }
   interface SubmissionSnapshot {
     session: ReviewSession;
@@ -97,6 +101,7 @@ declare global {
     session: ReviewSession;
     students: AdvisorStudent[];
     queue: SubmissionSummary[];
+    readyRevisionSubmissionIds?: string[];
   }
   type AdvisorReviewAction = "start" | "comment" | "complete";
   interface AdvisorPendingAction {

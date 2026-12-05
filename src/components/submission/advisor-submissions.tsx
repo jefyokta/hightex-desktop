@@ -8,6 +8,7 @@ import { Button } from "../ui/button";
 import { Card, CardContent } from "../ui/card";
 import { Input } from "../ui/input";
 import { SubmissionHistoryList } from "./history-list";
+import { advisorSubmissionWork } from "@/review/advisor-work";
 
 export const AdvisorSubmissions = ({ revision = 0 }: { revision?: number }) => {
   const [directory, setDirectory] = useState<AdvisorDirectory>();
@@ -108,7 +109,7 @@ export const AdvisorSubmissions = ({ revision = 0 }: { revision?: number }) => {
         {loading ? (
           <div className="h-24 animate-pulse rounded-xl bg-muted" />
         ) : (
-          directory && <SubmissionHistoryList items={directory.queue} />
+          directory && <SubmissionHistoryList items={advisorSubmissionWork(directory)} readyRevisionSubmissionIds={directory.readyRevisionSubmissionIds} />
         )}
       </div>
       <div className="rounded-2xl bg-neutral-50 p-5 dark:bg-neutral-900 space-y-4">

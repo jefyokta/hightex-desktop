@@ -75,7 +75,7 @@ export class HighTexHandler {
     IPCMain.handle("hightex:submission:context", () =>
       submissionService.context(),
     );
-    IPCMain.handle("hightex:submission:list", () => submissionService.list());
+    IPCMain.handle("hightex:submission:list", () => submissionService.list(true));
     IPCMain.handle(
       "hightex:submission:recipients",
       (_, input: { sessionId: string }) => submissionService.recipients(input),

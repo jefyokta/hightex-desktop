@@ -21,9 +21,13 @@ import { t } from "@/utils/lang";
 import { normalizeAuthorProfile } from "@/utils/document-profile";
 import { liveQuery } from "dexie";
 import { previewDocumentDraft } from "@/editor/document-drafts";
+import { Link } from "react-router-dom";
+import { useSubmissionOverview } from "@/context/submission-overview-context";
 
 export const Dashboard = () => {
   useAppLanguage();
+  const overview = useSubmissionOverview();
+  const revisionWork = !overview?.loading && overview?.result?.audience === "student" ? overview.result.studentRevisionWork : undefined;
   const [documents, setDocuments] = useState<HighTexDocument[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -248,6 +252,11 @@ export const Dashboard = () => {
         </div>
       )}
       <DocumentList
+        primaryAction={revisionWork ? <Button asChild className="workspace-primary">
+          <Link data-document-next-work to={`/dashboard/submissions/${encodeURIComponent(revisionWork.documentId)}/${encodeURIComponent(revisionWork.submissionId)}?panel=revisions`}>
+            {t("mentoring.work_revisions")}
+          </Link>
+        </Button> : undefined}
         documents={documents}
         categories={categories}
         onSave={saveDocument}

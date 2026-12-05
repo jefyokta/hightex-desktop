@@ -1,6 +1,6 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useUser } from "@/hooks/use-user";
 import { useOnline } from "@/hooks/use-online";
 import {
@@ -19,6 +19,7 @@ import { useWorkspaces } from "@/hooks/use-workspaces";
 
 export const Review = () => {
   const { documentId, submissionId } = useParams();
+  const [searchParams] = useSearchParams();
   const { user } = useUser();
   const online = useOnline();
   const { state } = useWorkspaces();
@@ -166,6 +167,7 @@ export const Review = () => {
       <SubmissionSnapshotViewer
         key={`${snapshot.source.session.sessionId}:${submissionId}:${snapshot.sha256}`}
         snapshot={snapshot}
+        showRevisions={searchParams.get("panel") === "revisions"}
         onAccessDenied={denyAccess}
         onBack={() => navigate("/dashboard/submissions")}
       />
