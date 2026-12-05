@@ -368,6 +368,8 @@
     "import_from_cloud": "Import from Cloud",
     "no_documents": "Create your first document or bring an existing .hightex file into your workspace.",
     "new_document": "New document",
+    "continue_writing": "Continue writing",
+    "continue_document": "Continue writing: {title}",
     "edit_document": "Edit document details",
     "edit_description": "Update the document title, category and keywords in one place.",
     "create_description": "Give your document a title and choose its writing template.",
