@@ -1,4 +1,5 @@
 import { useAppLanguage } from "@/hooks/use-app-language";
+import { useIPC } from "@/hooks/use-ipc";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -13,6 +14,7 @@ import {
   X,
   CheckSquare2,
   History,
+  ArrowUpRight,
 } from "lucide-react";
 import {
   useId,
@@ -21,6 +23,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type ReactNode,
 } from "react";
 import { toast } from "sonner";
 import { Row } from "./rows";
@@ -30,10 +33,11 @@ import { useMultiSelect } from "@/hooks/use-multi-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { t } from "@/utils/lang";
-import { filterDocuments, type DocumentSort } from "@/utils/document-list";
+import { filterDocuments, recentDocuments, type DocumentSort } from "@/utils/document-list";
 import { RecoveryDialog } from "./recovery-dialog";
 
 interface Props {
+  primaryAction?: ReactNode;
   documents: HighTexDocument[];
   categories: Category[];
   onSave: (id: string, metadata: DocumentMetadata, original?: HighTexDocument) => Promise<void>;
@@ -45,6 +49,7 @@ interface Props {
 }
 
 export const DocumentList = ({
+  primaryAction,
   documents,
   categories,
   onSave,
@@ -68,6 +73,7 @@ export const DocumentList = ({
   const { selected, setSelected, clear, toggleSelect } =
     useMultiSelect<string>("documents");
   const listedDocuments = useMemo(() => documents.filter(document => !document.recovery || document.parentId), [documents]);
+  const resume = useMemo(() => recentDocuments(documents)[0], [documents]);
   const recoveries = documents.filter(document => document.recovery).length;
   const visible = useMemo(
     () => filterDocuments(listedDocuments, query, category, sort),
@@ -208,6 +214,17 @@ export const DocumentList = ({
         description={t("dashboard.documents_subtitle")}
         actions={
           <>
+            {!selectMode && !query.trim() && category === "all" && (primaryAction ?? (resume && <Button
+              data-document-resume={resume.id}
+              className="workspace-primary h-auto max-w-full min-w-0 justify-start py-2"
+              title={resume.title}
+              aria-label={t("dashboard.continue_document", { title: resume.title })}
+              disabled={busy}
+              onClick={() => void run(() => useIPC("editor").editor.open(resume.id, resume.file))}
+            ><ArrowUpRight className="shrink-0" /><span className="min-w-0 max-w-56 text-left">
+              <span className="block">{t("dashboard.continue_writing")}</span>
+              <span data-document-resume-title className="block truncate text-xs font-normal opacity-80">{resume.title || t("common.untitled_document")}</span>
+            </span></Button>))}
             {recoveries > 0 && <Button variant="outline" onClick={() => setRecoveryOpen(true)}>
               <History />{t("recovery.title")}
               <span className="rounded-md bg-muted px-1.5 text-[11px] tabular-nums">{recoveries}</span>
@@ -222,7 +239,8 @@ export const DocumentList = ({
               {t("dashboard.import_from_file")}
             </Button>
             <Button
-              className="workspace-primary"
+              className={resume ? undefined : "workspace-primary"}
+              variant={resume ? "outline" : "default"}
               data-tour="document-create"
               disabled={busy}
               onClick={() => setDialog("new")}

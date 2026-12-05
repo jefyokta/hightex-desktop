@@ -368,6 +368,8 @@
     "import_from_cloud": "Impor dari Cloud",
     "no_documents": "Buat dokumen pertamamu atau masukkan file .hightex yang sudah ada ke ruang kerjamu.",
     "new_document": "Dokumen baru",
+    "continue_writing": "Lanjutkan menulis",
+    "continue_document": "Lanjutkan menulis: {title}",
     "edit_document": "Ubah detail dokumen",
     "edit_description": "Atur judul, kategori, dan kata kunci dokumen dalam satu tempat.",
     "create_description": "Beri judul dokumen dan pilih template penulisannya.",

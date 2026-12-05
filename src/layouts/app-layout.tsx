@@ -18,6 +18,7 @@ import { Manager } from "@/editor/manager";
 import { useOnline } from "@/hooks/use-online";
 import { useWorkspaces } from "@/hooks/use-workspaces";
 import { t } from "@/utils/lang";
+import { recentDocuments } from "@/utils/document-list";
 import "@/css/workspace.css";
 import { SubmissionOverviewProvider, useSubmissionOverview } from "@/context/submission-overview-context";
 
@@ -48,16 +49,7 @@ const WorkspaceLayout = () => {
       const request = ++revision;
       const docs = await HighTexDB.getMainDocuments();
       if (!alive || request !== revision) return;
-      setRecent(
-        docs
-          .filter((doc) => doc.updatedAt)
-          .sort(
-            (a, b) =>
-              new Date(b.updatedAt!).getTime() -
-              new Date(a.updatedAt!).getTime(),
-          )
-          .slice(0, 5),
-      );
+      setRecent(recentDocuments(docs).slice(0, 5));
     };
     const refresh = () => {
       void fillRecent().catch(console.error);
