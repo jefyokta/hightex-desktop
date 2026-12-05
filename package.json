@@ -20,6 +20,7 @@
         "preview": "vite preview",
         "test": "bun test ./tests",
         "test:integration:updater": "bun test ./tests/integration/real-updater-simulation.integration.ts",
+        "test:integration:editor-finding-transport": "env -u ELECTRON_RUN_AS_NODE electron tests/integration/editor-finding-transport.cjs",
         "prettier": "bunx prettier . --write"
     },
     "dependencies": {

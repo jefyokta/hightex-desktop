@@ -552,14 +552,17 @@ contextBridge.exposeInMainWorld("editor", {
   ) {
     ipcRenderer.send(`editor:flush:result:${request}`, error, snapshot);
   },
-  open(documentId: string, file?: string) {
-    return ipcRenderer.invoke("editor:open", documentId, file);
+  open(documentId: string, file?: string, targetRoute?: string) {
+    return ipcRenderer.invoke("editor:open", documentId, file, targetRoute);
   },
   sourceFile(documentId, storedPath) {
     return ipcRenderer.invoke("editor:source-file", documentId, storedPath);
   },
   openProfile() {
     return ipcRenderer.invoke("editor:open-profile");
+  },
+  openWorkspaceSection(section: "cloud" | "submissions") {
+    return ipcRenderer.invoke("editor:open-workspace-section", section);
   },
   has(documentId) {
     return ipcRenderer.invoke("editor:has", documentId);

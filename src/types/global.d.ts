@@ -355,8 +355,9 @@ declare global {
       error?: string,
       snapshot?: EditorArchiveSnapshot,
     ): void;
-    open(documentId: string, file?: string): Promise<void>;
+    open(documentId: string, file?: string, targetRoute?: string): Promise<void>;
     openProfile(): Promise<void>;
+    openWorkspaceSection(section: "cloud" | "submissions"): Promise<void>;
     has(documentId: string): Promise<boolean>;
     flush(documentId: string): Promise<void>;
     save(buffer: Uint8Array, fileName: string, mode?: DocumentSaveMode): Promise<DocumentSaveResult>;
