@@ -27,6 +27,21 @@ export const CLOUD_ERROR_CODES = [
 export type KnownCloudErrorCode = (typeof CLOUD_ERROR_CODES)[number];
 export type CloudErrorCode = KnownCloudErrorCode | `http_${number}`;
 
+/** Retain only a UUID diagnostic reference across IPC. */
+export function getCloudErrorId(error: unknown): string | undefined {
+  const uuid = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
+  let message = error;
+  if (error && typeof error === "object") {
+    const value = error as { errorId?: unknown; error_id?: unknown; message?: unknown };
+    const id = value.errorId ?? value.error_id;
+    if (typeof id === "string" && uuid.test(id)) return id;
+    message = value.message;
+  }
+  if (typeof message !== "string") return;
+  const id = /\[error_id=([a-f\d-]{36})\]/i.exec(message)?.[1];
+  return id && uuid.test(id) ? id : undefined;
+}
+
 export function getCloudErrorCode(error: unknown): CloudErrorCode | undefined {
   const known = (value: unknown): value is CloudErrorCode =>
     typeof value === "string" &&

@@ -1872,6 +1872,7 @@
   },
   "cloud": {
     "error_title": "Cloud transfer failed",
+    "error_reference": "Error reference: {id}",
     "errors": {
       "not_authenticated": "Your session is unavailable. Sign in again.",
       "session_changed": "The account, server, or session changed. Reload before continuing.",
