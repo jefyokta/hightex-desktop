@@ -1,62 +1,113 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { useEffect, useRef, useState } from "react";
-import type { CreateRevision, GuidanceList, GuidanceRevision, GuidanceTarget, RevisionAction, RevisionAnchor, UpdateRevision } from "../../shared/guidance-contract";
+import type { GuidanceList, GuidanceRevision, GuidanceTarget, RevisionAction, RevisionAnchor } from "../../shared/guidance-contract";
+import {
+  RevisionDraftStore, emptyRevisionDraft, rememberRevisionWrite, restoreRevisionWrite,
+  revisionWriteApplied, acknowledgeRevisionWrite, type RevisionDraft, type RevisionWrite,
+} from "@/review/revision-draft";
 import { t } from "@/utils/lang";
+export type { RevisionWrite } from "@/review/revision-draft";
 
-export type RevisionWrite = { kind: "create"; input: CreateRevision } | { kind: "update"; input: UpdateRevision };
+type Journal = { key: string; store: RevisionDraftStore; draft: RevisionDraft };
 
-/** One target owns reads and pending writes; retries retain their request identity. */
+/** One authenticated target owns draft storage, reads and explicit write retries. */
 export function useGuidanceRevisions(target?: GuidanceTarget, onAccessDenied?: (code: SubmissionErrorCode) => void) {
   const key = JSON.stringify([target?.sessionId, target?.documentId, target?.submissionId]);
   const [scope, setScope] = useState(key);
   const [state, setState] = useState<GuidanceList>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [pending, setPending] = useState<RevisionWrite>();
+  const [draft, setDraft] = useState<RevisionDraft>(emptyRevisionDraft);
+  const [draftError, setDraftError] = useState(false);
+  const [retryable, setRetryable] = useState(false);
   const [confirmed, setConfirmed] = useState<RevisionWrite>();
   const generation = useRef(0);
   const activeTarget = useRef(key);
   activeTarget.current = key;
+  const journal = useRef<Journal>();
   const operation = useRef<{ key: string; generation: number }>();
   const isCurrent = (request: number) => request === generation.current && key === activeTarget.current;
 
-  const confirm = (write: RevisionWrite) => {
-    setConfirmed(write);
-    setPending(undefined);
-  };
-
-  const accept = (result: SubmissionResult<GuidanceList>, request: number) => {
-    if (!isCurrent(request)) return false;
-    if (result.ok) {
-      setState(result.data);
-      setError("");
+  const save = (next: RevisionDraft) => {
+    const current = journal.current;
+    if (!current || current.key !== key) return false;
+    current.draft = next;
+    setDraft(next);
+    try {
+      current.store.save(next);
+      setDraftError(false);
       return true;
+    } catch {
+      setDraftError(true);
+      return false;
     }
-    setError(result.error.code === "state_changed" ? t("mentoring.changed") : t(`submission_review.errors.${result.error.code}`));
-    if (["forbidden", "not_authenticated", "session_changed"].includes(result.error.code)) {
+  };
+  const confirm = (write: RevisionWrite) => {
+    if (journal.current?.key === key) save(acknowledgeRevisionWrite(journal.current.draft, write));
+    setConfirmed(write);
+    setRetryable(false);
+  };
+  const failure = (code: SubmissionErrorCode) => {
+    setError(code === "state_changed" ? t("mentoring.changed") : t(`submission_review.errors.${code}`));
+    if (["forbidden", "not_authenticated", "session_changed", "not_found"].includes(code)) {
       setState(undefined);
-      onAccessDenied?.(result.error.code);
+      onAccessDenied?.(code);
     }
-    return false;
   };
 
   const load = async (request: number) => {
     if (!target) return false;
+    // Context supplies the stable account/server identity before any local draft is read.
+    if (journal.current?.key !== key) {
+      const context = await useIPC("hightex").hightex.submission.context();
+      if (!isCurrent(request)) return false;
+      if (!context.ok) { failure(context.error.code);return false; }
+      if (context.data.sessionId !== target.sessionId) { failure("session_changed");return false; }
+      try {
+        const store = new RevisionDraftStore(context.data, target, localStorage);
+        const restored = store.read();
+        journal.current = { key, store, draft: restored };
+        setDraft(restored);
+        setDraftError(false);
+      } catch {
+        setDraftError(true);
+        return false;
+      }
+    } else save(journal.current.draft);
     const result = await useIPC("hightex").hightex.submission.revisions.list(target);
-    if (result.ok && isCurrent(request) && scope === key && pending) {
-      const confirmed = pending.kind === "create"
-        ? result.data.items.some(item => item.id === pending.input.id)
-        : result.data.items.some(item => item.events.some(event => event.requestId === pending.input.requestId));
-      if (confirmed) confirm(pending);
+    if (!isCurrent(request)) return false;
+    if (!result.ok) { failure(result.error.code);setRetryable(false);return false; }
+    const data = result.data;
+    setState(data);
+    setError("");
+    const pending = restoreRevisionWrite(journal.current!.draft, target);
+    setRetryable(false);
+    if (pending) {
+      if (revisionWriteApplied(pending, data)) confirm(pending);
+      else {
+        const revision = pending.kind === "update" ? data.items.find(item => item.id === pending.input.revisionId) : undefined;
+        const canManage = data.canManage && (pending.kind === "create" || revision?.reviewerId === data.session.accountId);
+        const canProgress = data.canProgress && revision?.reviewerId === data.recipientId;
+        const allowed = pending.kind === "create" ? canManage
+          : pending.input.action === "reply" ? canManage || canProgress
+            : ["ready", "in_progress"].includes(pending.input.action) ? canProgress : canManage;
+        if (!allowed || (pending.kind === "update" && revision?.version !== pending.input.version)) {
+          save({ ...journal.current!.draft, pending: undefined });
+          setError(t("mentoring.changed"));
+        } else setRetryable(true);
+      }
     }
-    return accept(result, request);
+    return true;
   };
 
   useEffect(() => {
     const request = ++generation.current;
+    journal.current = undefined;
     setScope(key);
     setState(undefined);
-    setPending(undefined);
+    setDraft(emptyRevisionDraft());
+    setDraftError(false);
+    setRetryable(false);
     setConfirmed(undefined);
     setError("");
     setBusy(Boolean(target));
@@ -65,7 +116,7 @@ export function useGuidanceRevisions(target?: GuidanceTarget, onAccessDenied?: (
     return () => { generation.current++; };
   }, [target?.sessionId, target?.documentId, target?.submissionId]);
 
-  const run = async (write?: RevisionWrite) => {
+  const run = async (write?: RevisionWrite, retry = false) => {
     if (!target || (operation.current?.key === key && operation.current.generation === generation.current)) return false;
     const currentOperation = { key, generation: generation.current };
     operation.current = currentOperation;
@@ -74,15 +125,34 @@ export function useGuidanceRevisions(target?: GuidanceTarget, onAccessDenied?: (
     setError("");
     try {
       if (!write) return await load(request);
-      setPending(write);
+      const current = journal.current;
+      if (!state || !current || current.key !== key || (current.draft.pending && !retry) || (retry && !retryable)) return false;
+      // Persist identity before crossing IPC. A failed local save sends nothing.
+      const previous = current.draft;
+      if (!save(rememberRevisionWrite(previous, write))) {
+        current.draft = previous;
+        setDraft(previous);
+        return false;
+      }
+      setRetryable(false);
       const result = write.kind === "create"
         ? await useIPC("hightex").hightex.submission.revisions.create(write.input)
         : await useIPC("hightex").hightex.submission.revisions.update(write.input);
-      const success = accept(result, request);
-      const rejected = !result.ok && (["state_changed", "forbidden", "not_authenticated", "session_changed", "not_found"].includes(result.error.code) || result.error.status === 422);
-      if (success) confirm(write);
-      else if (isCurrent(request) && rejected) setPending(undefined);
-      return success;
+      if (!isCurrent(request)) return false;
+      if (result.ok) {
+        setState(result.data);
+        if (revisionWriteApplied(write, result.data)) { confirm(write);return true; }
+        setError(t("submission_review.errors.outcome_unknown"));
+      } else {
+        failure(result.error.code);
+        const rejected = ["state_changed", "forbidden", "not_authenticated", "session_changed", "not_found"].includes(result.error.code) || result.error.status === 422;
+        if (rejected) {
+          save({ ...current.draft, pending: undefined });
+          // A conflict requires a fresh read before another action.
+          setState(undefined);
+        }
+      }
+      return false;
     } catch {
       if (isCurrent(request)) setError(t("mentoring.failed"));
       return false;
@@ -92,8 +162,12 @@ export function useGuidanceRevisions(target?: GuidanceTarget, onAccessDenied?: (
     }
   };
 
+  const edit = (patch: Partial<Pick<RevisionDraft, "instruction" | "selected" | "replies">>) => {
+    const current = journal.current;
+    if (current?.key === key) save({ ...current.draft, ...patch });
+  };
   const create = (instruction: string, anchor: RevisionAnchor) => target && run({
-    kind: "create", input: { ...target, id: crypto.randomUUID(), instruction: instruction.trim(), anchor },
+    kind: "create", input: { ...target, id: crypto.randomUUID(), instruction: instruction.trim(), anchor: structuredClone(anchor) },
   });
   const update = (revision: GuidanceRevision, action: RevisionAction, message?: string) => target && run({
     kind: "update", input: { ...target, revisionId: revision.id, requestId: crypto.randomUUID(), version: revision.version, action, message: message?.trim() },
@@ -103,8 +177,18 @@ export function useGuidanceRevisions(target?: GuidanceTarget, onAccessDenied?: (
     state: visible ? state : undefined,
     busy: visible ? busy : Boolean(target),
     error: visible ? error : "",
-    pending: visible && Boolean(pending),
+    draft: visible ? draft : emptyRevisionDraft(),
+    draftError: visible && draftError,
+    pending: visible && Boolean(draft.pending),
+    retryable: visible && retryable,
     confirmed: visible ? confirmed : undefined,
-    create, update, refresh: () => run(), retry: () => visible ? run(pending) : undefined,
+    edit,
+    setReply: (id: string, value: string) => {
+      if (journal.current?.key === key) edit({ replies: { ...journal.current.draft.replies, [id]: value } });
+    },
+    create, update, refresh: () => run(), retry: () => {
+      const pending = target && journal.current?.key === key ? restoreRevisionWrite(journal.current.draft, target) : undefined;
+      return visible && pending ? run(pending, true) : undefined;
+    },
   };
 }

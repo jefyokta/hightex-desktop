@@ -15,6 +15,7 @@
     "heading": "Judul / lampiran"
   },
   "mentoring": {
+    "draft_failed": "Draft lokal belum dapat dibaca atau disimpan. Biarkan panel ini terbuka dan coba muat ulang revisi; pengiriman menunggu draft tersimpan.",
     "compare_description": "Lihat perubahan isi, format, referensi, dan aset tanpa mengubah kedua versi.",
     "title": "Bimbingan",
     "description": "Pengajuan mahasiswa, revisi, dan riwayat bimbingan.",

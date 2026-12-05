@@ -23,6 +23,7 @@
         "test:integration:editor-finding-cancellation": "env -u ELECTRON_RUN_AS_NODE HIGHTEX_FINDING_CANCELLATION=1 electron tests/integration/editor-pagination.cjs",
         "test:integration:editor-finding-transport": "env -u ELECTRON_RUN_AS_NODE electron tests/integration/editor-finding-transport.cjs",
         "test:integration:document-versions": "bun tests/integration/document-versions-ui.integration.ts",
+        "test:integration:revision-drafts": "bun tests/integration/revision-drafts-ui.integration.ts",
         "prettier": "bunx prettier . --write"
     },
     "dependencies": {

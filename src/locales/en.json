@@ -15,6 +15,7 @@
     "heading": "Heading / appendix"
   },
   "mentoring": {
+    "draft_failed": "The local draft could not be read or saved. Keep this panel open and refresh revisions; sending waits until the draft is saved.",
     "compare_description": "Read changes in content, formatting, references and assets without modifying either version.",
     "title": "Supervision",
     "description": "Student submissions, revisions and supervision history.",
