@@ -3,6 +3,7 @@ import { IPCMain } from "@main/utilities/ipc-main";
 import { BrowserWindow } from "electron";
 import { WorkspaceRuntime } from "../workspaces/runtime";
 import type { Application } from "../main/application";
+import { isWorkspaceSection } from "../../shared/application-navigation";
 
 export class EditorHandler {
   static register(application: Application) {
@@ -30,10 +31,10 @@ export class EditorHandler {
       state.document.filePath ??= storedPath;
       return state.document.filePath;
     });
-    IPCMain.handle("editor:open", async (_, docId: string, file?: string) => {
+    IPCMain.handle("editor:open", async (_, docId: string, file?: string, targetRoute?: string) => {
       if (WorkspaceRuntime.switching)
         throw Error("Workspace switch is in progress");
-      await EditorWindow.open(docId, file);
+      await EditorWindow.open(docId, file, targetRoute);
     });
     IPCMain.handle("editor:has", (_, docId: string) => {
       return Boolean(EditorWindow.get(docId));
@@ -46,6 +47,12 @@ export class EditorHandler {
       if (!window || !EditorWindow.getFromWindow(window))
         throw Error("Open the Profile page from an editor window.");
       await application.openProfile();
+    });
+    IPCMain.handle("editor:open-workspace-section", async (event, section: unknown) => {
+      const window = BrowserWindow.fromWebContents(event.sender);
+      if (!window || !EditorWindow.getFromWindow(window)) throw Error("Open workspace sections from an editor window.");
+      if (!isWorkspaceSection(section)) throw Error("Invalid workspace section");
+      await application.openWorkspaceSection(section);
     });
 
     IPCMain.handle("editor:ready", async (event, buffer: Uint8Array, source?: Uint8Array) => {

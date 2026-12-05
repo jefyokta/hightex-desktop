@@ -29,6 +29,7 @@ import { WindowHandler } from "@main/handlers/window-handler";
 import { DeepLinkService } from "@main/service/deep-link-service";
 import { ApplicationRuntime } from "./application-runtime";
 import { WorkspaceRuntime } from "../workspaces/runtime";
+import { workspaceSectionRoutes, type WorkspaceSection, type ApplicationRoute } from "../../shared/application-navigation";
 import { registerWorkspaceHandlers } from "../workspaces/handlers";
 import { EditorWindow } from "../windows/editor-window";
 import { UpdaterFacade } from "../updater/facade";
@@ -322,10 +323,18 @@ export class Application {
   }
 
   public async openProfile() {
+    await this.openMainRoute("/profile");
+  }
+
+  public async openWorkspaceSection(section: WorkspaceSection) {
+    await this.openMainRoute(workspaceSectionRoutes[section]);
+  }
+
+  private async openMainRoute(route: ApplicationRoute) {
     if (!this.win || this.win.isDestroyed()) {
-      await this.createWindow({}, "/profile");
+      await this.createWindow({}, route);
     } else {
-      this.win.webContents.send("application:navigate", "/profile");
+      this.win.webContents.send("application:navigate", route);
     }
 
     if (!this.win || this.win.isDestroyed()) return;

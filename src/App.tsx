@@ -50,29 +50,19 @@ import { Review } from "./pages/review";
 import { SubmissionPrint } from "./pages/submission-print";
 import { WorkspaceMigrationPage } from "./pages/workspace-migration";
 import { Workspaces } from "./pages/workspaces";
-import { isEditorDocumentPath } from "./workspaces/editor-navigation";
+import { isEditorDocumentPath, editorTargetRoute } from "./workspaces/editor-navigation";
+import { MainWindowNavigation } from "./components/application-navigation";
 const config = plugins.config.get("@csl");
 config.locales.add("id-ID", xml);
-
-function MainWindowNavigation() {
-  const navigate = useNavigate();
-
-  useEffect(
-    () =>
-      useIPC("application").application?.onNavigate((route) => {
-        if (route === "/profile") navigate(route);
-      }),
-    [navigate],
-  );
-
-  return null;
-}
 
 
 
 function EditorWindowRoutes({ documentId }: { documentId: string }) {
   const location = useLocation();
   const navigate = useNavigate();
+  useEffect(() => useIPC("application").application?.onNavigate(route => {
+    try { navigate(editorTargetRoute(documentId, route)); } catch { /* Another route cannot leave this document window. */ }
+  }), [documentId, navigate]);
   const lastEditorLocation = useRef({
     ...location,
     pathname: `/document/${encodeURIComponent(documentId)}`,

@@ -8,7 +8,7 @@ import { ConfigService } from "../service/config-service";
 import { LoggerService } from "../service/logger-service";
 import en from "../../src/locales/en.json";
 import id from "../../src/locales/id.json";
-import { isEditorDocumentPath } from "../../src/workspaces/editor-navigation";
+import { isEditorDocumentPath, editorTargetRoute } from "../../src/workspaces/editor-navigation";
 import { parseHighTexV2 } from "@hightex/importer";
 import { DocumentFileService } from "../service/document-file-service";
 export class EditorWindow {
@@ -18,10 +18,13 @@ export class EditorWindow {
   static async open(
     documentId: string,
     filePath?: string,
+    targetRoute?: string,
   ): Promise<BrowserWindow> {
+    const route = targetRoute === undefined ? `document/${documentId}` : editorTargetRoute(documentId, targetRoute);
     const existing = this.get(documentId);
 
     if (existing) {
+      if (targetRoute !== undefined) existing.webContents.send("application:navigate", route);
       if (existing.isMinimized()) existing.restore();
       existing.show();
       existing.focus();
@@ -165,7 +168,7 @@ export class EditorWindow {
     });
 
     await window.loadURL(
-      Application.instance.resolveRendererUrl(`document/${documentId}`),
+      Application.instance.resolveRendererUrl(route),
     );
     if (Application.isDev) window.webContents.openDevTools();
 
