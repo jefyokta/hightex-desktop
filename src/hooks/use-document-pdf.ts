@@ -23,6 +23,7 @@ export function useDocumentPDF(editor: Editor | Document | string | null) {
   );
   const busy = phase !== "idle";
   const [error, setError] = useState("");
+  const [failure, setFailure] = useState<unknown>();
   const [section, setSection] = useState("");
   const [sections, setSections] = useState<{completed: number; total: number}>();
   const [warnings, setWarnings] = useState(0);
@@ -58,6 +59,7 @@ export function useDocumentPDF(editor: Editor | Document | string | null) {
   useEffect(() => {
     setPhase("idle");
     setError("");
+    setFailure(undefined);
     setSection("");
     setSections(undefined);
     setWarnings(0);
@@ -85,6 +87,7 @@ export function useDocumentPDF(editor: Editor | Document | string | null) {
     request.current = active;
     setPhase("capture");
     setError("");
+    setFailure(undefined);
     setSection("");
     setSections(undefined);
     setWarnings(0);
@@ -151,13 +154,14 @@ export function useDocumentPDF(editor: Editor | Document | string | null) {
     } catch (error) {
       if (request.current === active && !active.controller.signal.aborted) {
         setError(error instanceof Error ? error.message : String(error));
+        setFailure(error);
         setDiagnostics((items) =>
           items.some((item) => item.level === "fatal")
             ? items
             : [...items, paginationDiagnostic(error)],
         );
-        const report = paginationReport(error, "Ekspor PDF experimental");
-        if (report) throw report; // The application's ErrorSlave owns notification/report actions.
+        // The request status surface emits one actionable notification after the
+        // blocking dialog closes, retaining this original cause for ShouldReport.
       }
     } finally {
       active.unsubscribe?.();
@@ -181,6 +185,7 @@ export function useDocumentPDF(editor: Editor | Document | string | null) {
   const clear = () => {
     if (request.current) return;
     setError("");
+    setFailure(undefined);
     setOutcome(undefined);
     setSavedFile(undefined);
     setWarnings(0);
@@ -197,7 +202,7 @@ export function useDocumentPDF(editor: Editor | Document | string | null) {
   };
   return {
     available: Boolean(editor),
-    phase, busy, error, section, sections, warnings, diagnostics, progress, elapsedMs, outcome,
+    phase, busy, error, failure, section, sections, warnings, diagnostics, progress, elapsedMs, outcome,
     savedFile, exportButton, prepare, dismiss, clear, openFile,
     retry: () => prepare(lastRequest.current.action, lastRequest.current.options),
   };

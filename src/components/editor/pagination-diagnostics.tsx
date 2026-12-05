@@ -37,25 +37,7 @@ export function PaginationDiagnostics({
                     {issue.source.nodeId ??
                       `PM ${issue.source.from}..${issue.source.to}`}
                   </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    data-pagination-open-source
-                    onClick={() =>
-                      void navigate({
-                        pluginId: "pagination",
-                        code: issue.code,
-                        severity: issue.level === "fatal" ? "error" : "warning",
-                        message: issue.message,
-                        chapterId: issue.source!.chapterId,
-                        nodeId: issue.source!.nodeId,
-                        source: issue.source,
-                      })
-                    }
-                  >
-                    {t("editor.pagination.open_source")}
-                  </Button>
+                  <PaginationSourceAction issue={issue} navigate={navigate} />
                 </div>
               )}
             </li>
@@ -64,4 +46,12 @@ export function PaginationDiagnostics({
       </CollapsibleContent>
     </Collapsible>
   );
+}
+
+export function PaginationSourceAction({ issue, navigate }: { issue: PaginationDiagnostic; navigate: ReturnType<typeof useScannerNavigation> }) {
+  if (!issue.source) return null;
+  return <Button type="button" size="sm" variant="outline" data-pagination-open-source onClick={() => void navigate({
+    pluginId: "pagination", code: issue.code, severity: issue.level === "fatal" ? "error" : "warning",
+    message: issue.message, chapterId: issue.source!.chapterId, nodeId: issue.source!.nodeId, source: issue.source,
+  })}>{t("editor.pagination.open_source")}</Button>;
 }

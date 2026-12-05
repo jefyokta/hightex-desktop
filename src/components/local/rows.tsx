@@ -235,7 +235,7 @@ export const Row = ({
           </div>
         )}
       </article>
-      <div className="px-4 sm:px-5"><PDFRequestStatus request={pdfRequest} /></div>
+      <PDFRequestStatus request={pdfRequest} />
       <Dialog open={branchesOpen} onOpenChange={setBranchesOpen}>
         <DialogContent>
           <DialogHeader>

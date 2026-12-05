@@ -18,10 +18,8 @@ import {
   Underline,
   Undo2,
   Search,
-  Loader2,
   Settings,
   GitBranch,
-  X,
 } from "lucide-react";
 
 import React, { type PropsWithChildren, useState } from "react";
@@ -39,6 +37,7 @@ import { DocumentSaveActions } from "./document-save-actions";
 import { ChapterNavigation } from "./chapter-navigation";
 import { BranchManagerDialog } from "./branch-manager-dialog";
 import { useDocumentPDFRequest } from "@/context/document-pdf-context";
+import { PaginationStatus } from "./pagination-status";
 
 export const NavBar: React.FC = () => {
   const { editor } = useCurrentEditor();
@@ -80,6 +79,7 @@ export const NavBar: React.FC = () => {
     return (
       <div className="sticky top-0 z-50 mx-auto flex w-fit items-center rounded-xl bg-white/80 p-1 backdrop-blur dark:bg-neutral-900/70">
         <ChapterNavigation />
+        <PaginationStatus editor={editor} />
         <DocumentPDFToolbarButton />
         {chapter && <DocumentSaveActions editor={editor} chapter={chapter} />}
         <Button
@@ -307,6 +307,7 @@ export const NavBar: React.FC = () => {
                     );
                   }}
                 />
+                <PaginationStatus editor={editor} />
                 <DocumentPDFToolbarButton />
               </ButtonGroup>
               <ButtonGroup>
@@ -347,23 +348,16 @@ export const NavBar: React.FC = () => {
 
 function DocumentPDFToolbarButton() {
   const request = useDocumentPDFRequest();
-  return <><Button
+  return <Button
+    ref={request?.exportButton}
     tour="editor-pdf"
-    title={t(request?.busy ? "editor.inline.exporting_pdf" : "common.export")}
-    icon={request?.busy ? Loader2 : DownloadCloudIcon}
+    data-editor-pdf-export
+    title={t("common.export")}
+    icon={DownloadCloudIcon}
     disabled={!request?.available || request.busy}
-    spinnable={Boolean(request?.busy)}
+    spinnable={false}
     onClick={() => void request?.prepare("export")}
-  />
-    {request?.busy && <Button
-      tour="editor-pdf-cancel"
-      title={t("common.cancel")}
-      icon={X}
-      spinnable={false}
-      disabled={request.phase === "cancel"}
-      onClick={request.dismiss}
-    />}
-  </>;
+  />;
 }
 
 const ButtonGroup: React.FC<PropsWithChildren & { className?: string }> = ({

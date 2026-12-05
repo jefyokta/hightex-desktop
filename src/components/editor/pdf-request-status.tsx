@@ -1,15 +1,69 @@
 import type { Editor } from "@tiptap/core";
-import { AlertCircle, Check, CheckCircle2, ChevronDown, ExternalLink, FileDown, Loader2, RotateCcw, SquareTerminal, X } from "lucide-react";
+import { AlertCircle, Check, CheckCircle2, ExternalLink, FileDown, Loader2, RotateCcw, SquareTerminal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { DocumentPDFRequest } from "@/hooks/use-document-pdf";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { cn } from "@/lib/utils";
 import { t } from "@/utils/lang";
-import { PaginationDiagnostics } from "./pagination-diagnostics";
+import { PaginationDiagnostics, PaginationSourceAction } from "./pagination-diagnostics";
+import { useEffect, useId, useRef, useState } from "react";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { DocumentPresentationError } from "@/exception/document-presentation-error";
+import { ShouldReport } from "@/exception/should-report";
+import { paginationReport } from "@/editor/pagination/report-error";
+import { truncate } from "@/utils/truncate";
+import { ShouldNotified } from "@/exception/interfaces/should-notified";
+import { useScannerNavigation } from "@/hooks/use-scanner-navigation";
+import "@/css/document-notifications.css";
+import { toast } from "sonner";
 
-/** One non-modal status surface for workspace and editor exports. */
+/** One modal for the active request; completed results use existing notifications. */
 export function PDFRequestStatus({ request, editor }: { request: DocumentPDFRequest; editor?: Editor }) {
+  useAppLanguage();
+  const navigate = useScannerNavigation(editor);
+  const [details, setDetails] = useState(false);
+  const notified = useRef("");
+  const toastId = `document-pdf-${useId()}`;
+  useEffect(() => () => { toast.dismiss(toastId); }, [toastId]);
+  useEffect(() => {
+    if (request.busy) { notified.current = "";setDetails(false);return; }
+    const signature = request.error || (request.warnings || request.diagnostics.length ? JSON.stringify(request.diagnostics) : "");
+    if (!signature) {
+      if (notified.current) toast.dismiss(toastId);
+      notified.current = "";setDetails(false);return;
+    }
+    if (notified.current === signature) return;
+    notified.current = signature;
+    const sourceIssue = request.diagnostics.find(issue => issue.source);
+    const action = <>
+      {sourceIssue && <PaginationSourceAction issue={sourceIssue} navigate={navigate} />}
+      {request.failure instanceof ShouldNotified && request.failure.action}
+      {request.error && !sourceIssue && <Button size="sm" variant="outline" onClick={() => { toast.dismiss(toastId);void request.retry(); }}>{t("editor.pagination.pdf_retry")}</Button>}
+      <Button size="sm" variant="outline" data-document-error-details onClick={() => {
+        if (notified.current !== signature) return;
+        toast.dismiss(toastId);setDetails(true);
+      }}>{t("editor.pagination.pdf_error_details")}</Button>
+    </>;
+    const report = request.error && paginationReport(request.failure ?? new Error(request.error), "Ekspor PDF");
+    const notice = report
+      ? new ShouldReport(report.description, report.cause, action)
+      : new DocumentPresentationError(request.error ? truncate(request.error, 100)
+        : t("editor.pagination.pdf_missing_references", { count: request.warnings || request.diagnostics.length }), action, request.failure);
+    notice.setId(toastId);
+    window.dispatchEvent(new ErrorEvent("error", { error: notice }));
+  }, [request.busy, request.error, request.failure, request.warnings, request.diagnostics]);
+  return <Dialog open={request.busy || details} onOpenChange={open => { if (!open && !request.busy) setDetails(false); }}>
+    <DialogContent data-document-compile-modal showCloseButton={!request.busy} className="sm:max-w-md max-h-[85vh] overflow-y-auto"
+      onEscapeKeyDown={event => { if (request.busy) event.preventDefault(); }}
+      onPointerDownOutside={event => { if (request.busy) event.preventDefault(); }}>
+      <DialogTitle className="sr-only">{t(request.busy ? "editor.pagination.pdf_in_progress" : "editor.pagination.pdf_error_details")}</DialogTitle>
+      <DialogDescription className="sr-only">{t("editor.pagination.pdf_modal_description")}</DialogDescription>
+      <PDFRequestCard request={{ ...request, clear: () => { request.clear();setDetails(false); } }} editor={editor} />
+    </DialogContent>
+  </Dialog>;
+}
+
+function PDFRequestCard({ request, editor }: { request: DocumentPDFRequest; editor?: Editor }) {
   useAppLanguage();
   const { phase, busy, error, section, sections, warnings, diagnostics, progress, elapsedMs, outcome, savedFile } = request;
   if (!busy && !outcome && !error && !warnings && !diagnostics.length) return null;
@@ -136,17 +190,7 @@ export function PDFRequestStatus({ request, editor }: { request: DocumentPDFRequ
       )}
 
       {error && (
-        <Collapsible className="border-t text-xs">
-          <CollapsibleTrigger asChild>
-            <Button type="button" variant="ghost" size="sm" className="group h-auto w-full justify-between whitespace-normal px-3 py-2 text-left text-xs">
-              {t("editor.pagination.pdf_error_details")}
-              <ChevronDown className="size-3.5 transition-transform group-data-[state=open]:rotate-180" />
-            </Button>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <p data-editor-pdf-error-details className="max-h-48 overflow-auto whitespace-pre-wrap break-words border-t px-3 py-3 leading-relaxed text-muted-foreground">{error}</p>
-          </CollapsibleContent>
-        </Collapsible>
+        <p data-editor-pdf-error-details className="max-h-48 overflow-auto whitespace-pre-wrap break-words border-t px-3 py-3 text-xs leading-relaxed text-muted-foreground">{error}</p>
       )}
       {(warnings > 0 && !error || visibleDiagnostics.length > 0) && (
         <div className="space-y-2 border-t px-3 py-3">

@@ -1,0 +1,14 @@
+[data-sonner-toast]:has([data-document-error-actions]) {
+  flex-wrap: wrap;
+}
+[data-sonner-toast]:has([data-document-error-actions]) [data-content] {
+  flex: 1;
+  min-width: 0;
+}
+[data-sonner-toast] [data-document-error-actions] {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}

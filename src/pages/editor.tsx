@@ -48,7 +48,6 @@ import { DocumentProfileNotice } from "@/components/editor/document-profile-noti
 import { documentFiles } from "@/editor/document/files/source";
 import { refreshCloudAcademic } from "@/cloud/academic-data";
 import { EditorPagination } from "@/editor/pagination";
-import { PaginationStatus } from "@/components/editor/pagination-status";
 import { SectionCompositionEditor } from "@/components/editor/section-composition-editor";
 import { hasChapterComposition } from "@/document-engine/adapters/editor-composition";
 import { DocumentMetadataObserver } from "@/editor/document/metadata-observer";
@@ -437,7 +436,6 @@ const EditorComponent = ({ chapter, requestedFinding }: { chapter: Chapter; requ
         ) : (
           <LoadingDocument />
         ))}
-      {ready && <PaginationStatus editor={editor} />}
       <div
         id="page"
         ref={pageRef}
