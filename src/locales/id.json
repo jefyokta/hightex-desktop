@@ -1872,6 +1872,7 @@
   },
   "cloud": {
     "error_title": "Transfer cloud gagal",
+    "error_reference": "Referensi kesalahan: {id}",
     "errors": {
       "not_authenticated": "Sesi login sudah tidak tersedia. Silakan login kembali.",
       "session_changed": "Akun, server, atau sesi berubah. Muat ulang sebelum melanjutkan.",

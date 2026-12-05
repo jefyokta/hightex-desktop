@@ -168,6 +168,38 @@ class Harness {
   }
 }
 
+test("sync HTTP failures retain only a validated diagnostic reference for commits, pull and push", async () => {
+  const id = "409bfb8e-3850-4cf3-a269-216d5755f655";
+  for (const operation of ["commits", "pull", "push"] as const) {
+    const h = new Harness();
+    h.override = async endpoint => endpoint.includes(operation)
+      ? h.response({ error_id: id, message: "PRIVATE SQL token=secret" }, 500, { "X-HighTex-Error-ID": id })
+      : h.response({ commits: [] });
+    const action = operation === "commits" ? h.client.list(h.context().sessionId)
+      : operation === "pull" ? h.client.pull({ sessionId: h.context().sessionId, serverDocumentId: "server-doc" })
+      : h.client.push(await h.input());
+    const error = await action.then(() => { throw Error("Expected HTTP failure"); }, error => error);
+    expect(error).toBeInstanceOf(CloudError);
+    expect(error.code).toBe("http_500");
+    expect(error.errorId).toBe(id);
+    expect(error.message).not.toContain("PRIVATE");
+    expect(error.message).not.toContain("secret");
+    expect(h.bindings).toEqual({});
+  }
+});
+
+test("sync HTTP failure references support JSON fallback and servers without diagnostic IDs", async () => {
+  for (const id of ["409bfb8e-3850-4cf3-a269-216d5755f655", undefined, "PRIVATE token=secret"]) {
+    const h = new Harness();
+    h.override = async () => h.response({ error_id: id, message: "PRIVATE SQL token=secret" }, 503);
+    const error = await h.client.list(h.context().sessionId).catch(error => error);
+    expect(error.code).toBe("http_503");
+    expect(error.errorId).toBe(id?.startsWith("409b") ? id : undefined);
+    expect(error.message).not.toContain("PRIVATE");
+    expect(error.message).not.toContain("secret");
+  }
+});
+
 test("refreshing commits neither sets nor clears the local base", async () => {
   const h = new Harness();
   h.remote = bytes("A");

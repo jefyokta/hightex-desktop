@@ -1,5 +1,5 @@
 import { CloudError } from "../exception/cloud-error";
-import type { CloudErrorCode } from "../../sharable-types/cloud-error";
+import { getCloudErrorId, type CloudErrorCode } from "../../sharable-types/cloud-error";
 import { randomUUID } from "node:crypto";
 import { contentFingerprint } from "../../src/utils/htx/content-fingerprint";
 
@@ -39,6 +39,11 @@ const validId = (value: unknown): value is string =>
   typeof value === "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(value);
 const fail = (code: CloudErrorCode): never => {
   throw new CloudError(code);
+};
+const failResponse = (response: Response): never => {
+  const errorId = getCloudErrorId({ errorId: response.headers.get("X-HighTex-Error-ID") })
+    ?? getCloudErrorId(response.data);
+  throw new CloudError(`http_${response.status}`, { errorId });
 };
 const object = (value: unknown): Record<string, unknown> => {
   if (!value || typeof value !== "object" || Array.isArray(value))
@@ -134,7 +139,7 @@ export class CloudSyncClient {
     });
     this.require(sessionId);
     if (response.status === 404) return { commits: [] };
-    if (!response.ok) return fail(`http_${response.status}`);
+    if (!response.ok) return failResponse(response);
     const commits = object(response.data).commits;
     if (!Array.isArray(commits)) return fail("invalid_response");
     for (const value of commits) {
@@ -167,7 +172,7 @@ export class CloudSyncClient {
     this.require(input.sessionId);
     if (response.status === 204) return { status: "empty" };
     if (response.status === 404) return { status: "not_found" };
-    if (!response.ok) return fail(`http_${response.status}`);
+    if (!response.ok) return failResponse(response);
     const sha256 = response.headers.get("X-HighTex-SHA256")?.toLowerCase();
     const serverDocumentId = response.headers.get("X-Document-ID");
     if (
@@ -361,7 +366,7 @@ export class CloudSyncClient {
         validHash(result.sha256)
       )
         return { status: "conflict", sha256: result.sha256 };
-      if (!response.ok) return fail(`http_${response.status}`);
+      if (!response.ok) return failResponse(response);
       if (result.sha256 !== sha256 || typeof result.changed !== "boolean")
         return fail("invalid_response");
       // The API does not return the server ID on first push; confirm the commit.
