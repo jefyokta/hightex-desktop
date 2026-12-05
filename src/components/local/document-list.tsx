@@ -38,6 +38,7 @@ import { RecoveryDialog } from "./recovery-dialog";
 
 interface Props {
   primaryAction?: ReactNode;
+  onCompareSubmission?: (document: HighTexDocument) => void;
   documents: HighTexDocument[];
   categories: Category[];
   onSave: (id: string, metadata: DocumentMetadata, original?: HighTexDocument) => Promise<void>;
@@ -50,6 +51,7 @@ interface Props {
 
 export const DocumentList = ({
   primaryAction,
+  onCompareSubmission,
   documents,
   categories,
   onSave,
@@ -416,6 +418,7 @@ export const DocumentList = ({
               onEdit={() => setDialog(doc)}
               onDelete={onDelete}
               onExport={onExport}
+              onCompareSubmission={onCompareSubmission ? () => onCompareSubmission(doc) : undefined}
             />
           ))}
         </div>

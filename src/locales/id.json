@@ -15,6 +15,9 @@
     "heading": "Judul / lampiran"
   },
   "mentoring": {
+    "changes_since_submission": "Lihat perubahan sejak pengajuan",
+    "choose_submission_recipient": "Pilih pembimbing untuk membandingkan dengan pengajuan terakhir kepadanya.",
+    "local_document": "Dokumen lokal",
     "work_revisions": "Kerjakan revisi",
     "review_revisions": "Tinjau revisi",
     "draft_failed": "Draft lokal belum dapat dibaca atau disimpan. Biarkan panel ini terbuka dan coba muat ulang revisi; pengiriman menunggu draft tersimpan.",

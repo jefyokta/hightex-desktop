@@ -23,10 +23,12 @@ import { liveQuery } from "dexie";
 import { previewDocumentDraft } from "@/editor/document-drafts";
 import { Link } from "react-router-dom";
 import { useSubmissionOverview } from "@/context/submission-overview-context";
+import { LocalSubmissionComparison } from "@/components/submission/local-submission-comparison";
 
 export const Dashboard = () => {
   useAppLanguage();
   const overview = useSubmissionOverview();
+  const [compareDocument, setCompareDocument] = useState<string>();
   const revisionWork = !overview?.loading && overview?.result?.audience === "student" ? overview.result.studentRevisionWork : undefined;
   const [documents, setDocuments] = useState<HighTexDocument[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -252,6 +254,7 @@ export const Dashboard = () => {
         </div>
       )}
       <DocumentList
+        onCompareSubmission={overview?.result?.audience === "student" ? document => setCompareDocument(document.id) : undefined}
         primaryAction={revisionWork ? <Button asChild className="workspace-primary">
           <Link data-document-next-work to={`/dashboard/submissions/${encodeURIComponent(revisionWork.documentId)}/${encodeURIComponent(revisionWork.submissionId)}?panel=revisions`}>
             {t("mentoring.work_revisions")}
@@ -266,6 +269,7 @@ export const Dashboard = () => {
         onImport={importFromFile}
         onExport={exportDocument}
       />
+      {compareDocument && <LocalSubmissionComparison key={compareDocument} documentId={compareDocument} open onOpenChange={open => { if (!open) setCompareDocument(undefined); }} />}
     </>
   );
 };

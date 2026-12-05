@@ -15,6 +15,9 @@
     "heading": "Heading / appendix"
   },
   "mentoring": {
+    "changes_since_submission": "Changes since submission",
+    "choose_submission_recipient": "Choose an advisor to compare with the latest submission to them.",
+    "local_document": "Local document",
     "work_revisions": "Work on revisions",
     "review_revisions": "Review revisions",
     "draft_failed": "The local draft could not be read or saved. Keep this panel open and refresh revisions; sending waits until the draft is saved.",

@@ -5,6 +5,7 @@ import {
   Download,
   FileText,
   GitBranch,
+  GitCompareArrows,
   Loader2,
   MoreHorizontal,
   Pencil,
@@ -44,6 +45,7 @@ export const Row = ({
   onEdit,
   onDelete,
   onExport,
+  onCompareSubmission,
 }: {
   doc: HighTexDocument;
   branches: HighTexDocument[];
@@ -55,6 +57,7 @@ export const Row = ({
   onEdit: () => void;
   onDelete: (id: string) => Promise<void>;
   onExport: (id: string) => Promise<boolean>;
+  onCompareSubmission?: () => void;
 }) => {
   const language = useAppLanguage();
   const [actionBusy, setBusy] = useState(false);
@@ -197,6 +200,9 @@ export const Row = ({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
+                {onCompareSubmission && <DropdownMenuItem onSelect={onCompareSubmission}>
+                  <GitCompareArrows />{t("mentoring.changes_since_submission")}
+                </DropdownMenuItem>}
                 <DropdownMenuItem onSelect={onEdit}>
                   <Pencil />
                   {t("dashboard.edit_document")}
