@@ -16,6 +16,7 @@ import {
 } from "@/scanner/navigation";
 import { toast } from "sonner";
 import { t } from "@/utils/lang";
+import { paginationReport } from "@/editor/pagination/report-error";
 
 /** Follow a navigation target through initial layout; user input takes control immediately. */
 export function useChapterTarget(
@@ -24,6 +25,7 @@ export function useChapterTarget(
   target: string | undefined,
   ready: boolean,
   contentRef: RefObject<HTMLElement>,
+  requestKey?: string,
 ) {
   const interrupted = useRef(false);
   const focused = useRef(false);
@@ -38,7 +40,7 @@ export function useChapterTarget(
   useLayoutEffect(() => {
     interrupted.current = false;
     focused.current = false;
-  }, [chapterId, target]);
+  }, [chapterId, target, requestKey]);
 
   useLayoutEffect(() => {
     const content = contentRef.current;
@@ -54,6 +56,8 @@ export function useChapterTarget(
       return () => cancelAnimationFrame(frame);
     }
     let frame: number | undefined;
+    let pendingFocus = false;
+    const navigation = new AbortController();
     const cancelFrame = () => {
       if (frame !== undefined) cancelAnimationFrame(frame);
       frame = undefined;
@@ -65,13 +69,21 @@ export function useChapterTarget(
         if (focused.current) return;
         focused.current = true;
         const diagnostic = decodeScannerDiagnostic(target);
-        if (diagnostic?.chapterId === chapterId)
-          void focusEditorDiagnostic(editor, diagnostic).then(found => {
-            if (!found)
+        if (diagnostic?.chapterId === chapterId) {
+          pendingFocus = true;
+          void focusEditorDiagnostic(editor, diagnostic, navigation.signal).then(found => {
+            if (!navigation.signal.aborted && !found)
               toast.info(t(diagnostic.source
                 ? "editor.pagination.source_stale"
                 : "editor.inline.scanner_stale"));
+          }).catch(error => {
+            if (navigation.signal.aborted) return;
+            const report = paginationReport(error, `Navigating ${chapterId} diagnostic ${diagnostic.pluginId}/${diagnostic.code}`);
+            if (report) throw report;
+          }).finally(() => {
+            pendingFocus = false;
           });
+        }
       } else if (target.startsWith(SCANNER_PARAGRAPH_PREFIX)) {
         if (focused.current) return;
         focused.current = true;
@@ -91,6 +103,7 @@ export function useChapterTarget(
     };
     const stop = () => {
       interrupted.current = true;
+      navigation.abort();
       cancelFrame();
       observer.disconnect();
     };
@@ -102,10 +115,12 @@ export function useChapterTarget(
       document.addEventListener(event, stop, { capture: true, passive: true });
     schedule();
     return () => {
+      navigation.abort();
+      if (pendingFocus && !interrupted.current) focused.current = false;
       cancelFrame();
       observer.disconnect();
       content.removeEventListener("load", schedule, true);
       for (const event of intents) document.removeEventListener(event, stop, true);
     };
-  }, [editor, chapterId, target, ready, pending, contentRef]);
+  }, [editor, chapterId, target, ready, pending, contentRef, requestKey]);
 }
