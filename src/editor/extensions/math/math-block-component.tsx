@@ -75,7 +75,6 @@ export const MathBlockComponent = ({
   }, [editor, node.attrs.id]);
   return (
     <NodeViewWrapper
-      className="my-4"
       contentEditable={false}
       id={node.attrs.id}
       data-latex={latex}

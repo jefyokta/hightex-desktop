@@ -1,5 +1,7 @@
 import type { Ref } from "react";
 
+/** Vertical spacing belongs to the node-view root measured by pagination. */
+export const mathBlockFlowClass = "my-4";
 export const mathBlockControlClass = "rounded-md p-2 inline-block";
 
 /** The visible equation and number are identical in live and snapshot views. */

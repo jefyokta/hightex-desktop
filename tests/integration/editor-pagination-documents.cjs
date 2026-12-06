@@ -195,7 +195,9 @@ exports.prepare = ({ artifacts }) => {
                 await execute(`
                 const state=localPaginationKey.getState(editor.state);
                 const bounds=localGeometry();
-                return {pages:state.layout.pages,layoutError:!!state.layout.error,lines:bounds.lines,overflowRects:bounds.overflow.length,overflow:bounds.overflow,images:localImages,baselineErrors:localBaselineErrors,newErrors:errors.length-localBaselineErrors,marginFailures:localMarginFailures,sourceUnchanged:JSON.stringify(editor.getJSON())===localBaseline,visibleTextUnchanged:editor.view.dom.textContent.replaceAll(String.fromCharCode(8288),'')===localText,savedUnchanged:JSON.stringify((await db.chapters.get(${JSON.stringify(key)})).content)===localSaved};
+                const mathFlowRoots=Array.from(editor.view.dom.querySelectorAll('.react-renderer.node-blockMath'));
+                const mathFlowViolations=mathFlowRoots.filter(root=>!root.classList.contains('my-4')||root.querySelector('[data-node-view-wrapper]')?.classList.contains('my-4')).length;
+                return {pages:state.layout.pages,layoutError:!!state.layout.error,lines:bounds.lines,overflowRects:bounds.overflow.length,overflow:bounds.overflow,mathFlowRoots:mathFlowRoots.length,mathFlowViolations,images:localImages,baselineErrors:localBaselineErrors,newErrors:errors.length-localBaselineErrors,marginFailures:localMarginFailures,sourceUnchanged:JSON.stringify(editor.getJSON())===localBaseline,visibleTextUnchanged:editor.view.dom.textContent.replaceAll(String.fromCharCode(8288),'')===localText,savedUnchanged:JSON.stringify((await db.chapters.get(${JSON.stringify(key)})).content)===localSaved};
               `),
               );
               assert(
@@ -205,6 +207,11 @@ exports.prepare = ({ artifacts }) => {
                 "Pagination changed source, rendered text or saved content",
               );
               assert(!record.layoutError, "Layout failed");
+              assert.equal(
+                record.mathFlowViolations,
+                0,
+                "Block-math spacing must belong to the node view root measured by pagination",
+              );
               if (
                 record.overflowRects &&
                 process.env.HIGHTEX_PAGINATION_DOCUMENT_DEBUG

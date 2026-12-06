@@ -2,6 +2,7 @@ import { InputRule, Node, nodePasteRule } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import katex from "katex";
 import { MathBlockComponent } from "./math-block-component";
+import { mathBlockFlowClass } from "./math-block-layout";
 
 const MathBlockRegex = /^\$\$\s*([\w\S]+?)\s*\$\$\s*$/;
 const MathBlockPasteRegex = /^\$\$\s*([\s\S]+?)\s*\$\$$/g;
@@ -44,7 +45,9 @@ export const MathBlock = Node.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(MathBlockComponent);
+    return ReactNodeViewRenderer(MathBlockComponent, {
+      className: mathBlockFlowClass,
+    });
   },
 
   addInputRules() {
