@@ -162,7 +162,7 @@ export const Validity = () => {
 
                 <div>
                   <div>
-                    Pekanbaru, 9 September 2026
+                    Pekanbaru, {formatDate(doc.config.validityDate)}
                     <br />
                     Mengesahkan
                   </div>
