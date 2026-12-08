@@ -279,7 +279,7 @@ export const NavBar: React.FC = () => {
                   title={t("editor.inline.toolbar_image")}
                   icon={Image}
                   active={state?.isImage}
-                  onClick={() => editor.chain().focus().addFigureImage("")}
+                  onClick={() => editor.chain().focus().addFigureImage("").run()}
                 />
               </ButtonGroup>
 
