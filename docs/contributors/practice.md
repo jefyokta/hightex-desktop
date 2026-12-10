@@ -108,6 +108,12 @@ Use a class when related operations own state or a lifecycle, following the
 surrounding ecosystem. Keep small stateless conversions and formatters as pure
 functions; SOLID does not require wrapping every helper in a class.
 
+Use `CategoryFormat` from `src/document-engine/category` when consuming HXC
+archives, presentation, templates, or citations. The template binding belongs
+to the render host, which calls `dispose()` when finished with it. Package
+definition types live in `src/types/category`. Package identity, catalog,
+and preview IPC types live in `sharable-types`.
+
 ## Verify behavior before submitting
 
 Keep runtime validation at the boundary that owns the input. Validate untrusted

@@ -20,8 +20,12 @@
   ],
   "extraResources": [
     {
-      "from": "resources/category-backup.json",
+      "from": ".installer-categories.local/category-backup.json",
       "to": "category-backup.json"
+    },
+    {
+      "from": ".installer-categories.local/category-formats",
+      "to": "category-formats"
     }
   ],
 

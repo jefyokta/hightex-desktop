@@ -1,13 +1,29 @@
 # HighTex Files
 
-HighTex uses four file formats for storing, editing, exchanging, and archiving documents.
+HighTex uses document, chapter, snapshot, and category package formats.
+
+## `.hxc`
+
+A HighTex category package supplies academic format rules, sheet templates,
+layout settings, and citation resources. A `.hightex` file refers to its
+category by ID. Desktop stores any exact format revision pin in the local
+workspace. [HXC category package guide](./hxc/index.md).
 
 ## `.hightex`
 
-The main portable HighTex document format is a **v2 ZIP archive**, containing a
-manifest, document configuration, chapters and assets. The editor stores its
-working draft in IndexedDB; the archive is the source when reopening a file-backed
-document.
+The portable HighTex document format is a ZIP archive containing a manifest,
+document configuration, chapters and assets. The editor keeps its working draft in
+IndexedDB and reads the archive when reopening a file-backed document.
+
+Desktop reads **v2** and **v3** archives. Both record the category ID in
+`document.category`. Version 3 also records the last applied HXC release in
+`document.categoryFormat`, with `resourceVersion` and the SHA-256 `digest`.
+The HXC package comes from the installer or the category catalog.
+
+With the catalog's latest-release policy enabled, Desktop verifies and applies
+the required release before opening a working document. Files record that
+revision on the next Save. Older files and categories served by the legacy
+directory can still use v2.
 
 Opening a `.hightex` routes its document ID and path to `EditorWindow`. An already
 open editor is focused without replacing its draft or changing its active file.

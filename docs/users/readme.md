@@ -1,3 +1,3 @@
-# docs for hightex desktop user
+# HighTex Desktop user guides
 
-#
+- [Format dokumen dan pembaruan kategori (Bahasa Indonesia)](./id/format-naskah.md)

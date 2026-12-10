@@ -154,6 +154,8 @@ implementation before relying on a note for a new change.
 - [Experimental editor page view](./editor-pagination.md) — layout rules,
   document isolation, limitations and verification.
 - [HighTex file formats](./files.md) — portable document and snapshot formats.
+- [HXC category packages](./hxc/index.md) — schema, working example, Desktop
+  behavior, and the Admin release workflow.
 - [Cloud document sync policies](./cloud-document-sync-policies.md) — content
   fingerprints and cloud version behavior.
 - [Committee profile migration](./committee-profile-migration.md) — committee

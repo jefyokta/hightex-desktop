@@ -8,6 +8,8 @@ import {
   startElectronDev,
 } from "./tooling/start-electron-dev";
 
+const source = path.resolve(__dirname, "src");
+
 // https://vitejs.dev/config/
 export default defineConfig({
   base: "/",
@@ -34,6 +36,8 @@ export default defineConfig({
     },
     react(),
 
+    // The sandboxed renderer uses the preload bridge and browser dependencies.
+    // The Electron renderer plugin's Node shims override PostCSS's browser mappings.
     electron({
       main: {
         onstart: startElectronDev,
@@ -48,6 +52,7 @@ export default defineConfig({
           resolve: {
             alias: {
               "@main": path.resolve(__dirname, "./electron"),
+              "@": source,
             },
           },
         },
@@ -58,21 +63,13 @@ export default defineConfig({
         // Preload scripts may contain Web assets, so use the `build.rollupOptions.input` instead `build.lib.entry`.
         input: path.join(__dirname, "electron/preload/index.ts"),
       },
-      // Ployfill the Electron and Node.js API for Renderer process.
-      // If you want use Node.js in Renderer process, the `nodeIntegration` needs to be enabled in the Main process.
-      // See 👉 https://github.com/electron-vite/vite-plugin-electron-renderer
-      renderer:
-        process.env.NODE_ENV === "test"
-          ? // https://github.com/electron-vite/vite-plugin-electron-renderer/issues/78#issuecomment-2053600808
-            undefined
-          : {},
     }),
     tailwindcss(),
   ],
   resolve: {
     alias: {
       dexie: path.resolve(__dirname, "node_modules/dexie"),
-      "@": path.resolve(__dirname, "./src"),
+      "@": source,
     },
   },
 });
