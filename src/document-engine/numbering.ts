@@ -3,6 +3,7 @@ import { sectionGroup } from "@/utils/section-options";
 import { Counter } from "tjsn-parser";
 import type { DocumentSectionSlot, PageSection } from "@/types/document-engine";
 import { pageTargets } from "./page-content";
+import { AppendixPageLabels } from "./appendix-page-labels";
 
 /** Document offsets and labels never change a section's internal page breaks. */
 export function numberDocument(sections: readonly DocumentSectionSlot[]) {
@@ -28,9 +29,13 @@ export function numberDocument(sections: readonly DocumentSectionSlot[]) {
     const format =
       definition.options?.pageNumber?.format ??
       (sectionGroup(definition) === "introduction" ? "roman-lower" : "decimal");
+    const configured = definition.kind === "editor" && definition.appendixPages
+      ? new AppendixPageLabels(definition.appendixPages, arabic - 1, format)
+      : undefined;
     for (let index = 0; index < pages; index++) {
       const page = rendered?.pages[index];
       let label = "";
+      let footer: string | undefined;
       switch (definition.numbering) {
         case "roman":
           label = formatPageNumber(roman++, format);
@@ -39,6 +44,12 @@ export function numberDocument(sections: readonly DocumentSectionSlot[]) {
           label = formatPageNumber(arabic++, format);
           break;
         case "appendix":
+          if (configured) {
+            const result = configured.next(page ? pageTargets(page).filter((node) => node.matches("h1[id]")).map((node) => node.id) : []);
+            label = result.label;
+            footer = result.footer;
+            break;
+          }
           if (
             page &&
             pageTargets(page).some((node) => node.matches("h1[id]"))
@@ -52,13 +63,15 @@ export function numberDocument(sections: readonly DocumentSectionSlot[]) {
           if (definition.id === "cover") roman++;
           break;
       }
-      section.labels.push(label);
+      if (definition.options?.pageNumber?.visible === false) footer = "";
+      section.labels.push(footer ?? label);
       const documentPage = physical++;
       if (!page) continue;
       page.element.dataset.documentSection = definition.id;
       page.element.dataset.documentGroup = sectionGroup(definition);
       page.element.dataset.documentPage = String(documentPage);
       page.element.dataset.pageLabel = label;
+      if (footer !== undefined) page.element.dataset.pageFooter = footer;
       for (const node of pageTargets(page)) {
         if (!targets.has(node.id)) targets.set(node.id, label);
       }

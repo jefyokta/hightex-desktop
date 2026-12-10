@@ -130,7 +130,7 @@ async function serviceFixture(
     "../windows/editor-window": {
       EditorWindow: { flush: options.flush ?? (async () => {}) },
     },
-  });
+  }, { URLSearchParams });
   return {
     service: new PDFService(),
     PDFService,

@@ -72,10 +72,12 @@ export const PrintableProvider = ({
 
   const pageMode: PrintablePageMode = id ? "full" : chapterId ? "single" : null;
   const inFrame = typeof window !== "undefined" && window.parent !== window;
+  const search = new URLSearchParams(window.location.search);
+  const printRequest = search.get("printRequest");
   const freezeSource =
     refreshAcademic &&
     !inFrame &&
-    new URLSearchParams(window.location.search).has("printRequest");
+    Boolean(printRequest);
 
   useEffect(() => {
     let mounted = true;

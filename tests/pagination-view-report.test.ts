@@ -25,6 +25,7 @@ const { PaginationView } = loadSource<{ PaginationView: FailureView }>(
     "../document/layout-cache": {},
     "./report-error": { paginationReport },
     "./diagnostic": { paginationDiagnostic },
+    "@/utils/section-options": {},
   },
 );
 

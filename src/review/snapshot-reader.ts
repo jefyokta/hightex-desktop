@@ -11,6 +11,8 @@ import { readProfileEntries } from "@/utils/htx/profile";
 import { Symbols } from "@/utils/symbol";
 import { migrateDocumentCommittee } from "@/utils/document-committee";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
+import { parseHighTex } from "@hightex/importer";
+import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
 
 export type SnapshotSource =
   | { kind: "local"; filename: string }
@@ -142,18 +144,28 @@ export const readSnapshot = async (
   if (!entries["manifest.json"]) throw new SnapshotReadError("invalid_archive");
   const manifest = object(json("manifest.json"));
   const web = manifest.format === "hightex" && manifest.schema_version === 1;
-  const desktop =
-    !web && (manifest.schema_version === 2 || manifest.version === 2);
+  if (web && source.kind === "local")
+    throw new SnapshotReadError("unsupported_format");
+  const version = manifest.schema_version ?? manifest.version;
+  const desktop = !web && (version === 2 || version === 3);
   if (
     (!web && !desktop) ||
     (desktop &&
       manifest.schema_version !== undefined &&
-      manifest.schema_version !== 2) ||
-    (desktop && manifest.version !== undefined && manifest.version !== 2)
+      manifest.schema_version !== version) ||
+    (desktop && manifest.version !== undefined && manifest.version !== version)
   )
     throw new SnapshotReadError("unsupported_format");
   if (desktop && manifest.format !== undefined && manifest.format !== "json")
     throw new SnapshotReadError("unsupported_format");
+  let categoryFormat: DocumentCategoryFormatIdentity | undefined;
+  if (desktop && version === 3) {
+    try {
+      categoryFormat = DocumentCategoryFormat.archiveIdentity(parseHighTex(bytes).manifest);
+    } catch {
+      throw new SnapshotReadError("invalid_content");
+    }
+  }
   const metadata =
     manifest.document === undefined && desktop ? {} : object(manifest.document);
   const title = object(metadata.title ?? {});
@@ -299,6 +311,7 @@ export const readSnapshot = async (
       typeof category === "string" || typeof category === "number"
         ? String(category)
         : "",
+    ...(categoryFormat && { categoryFormat }),
     keywords: {
       indonesian: keywordList(desktop ? keywords.id : keywords.indonesian),
       english: keywordList(desktop ? keywords.en : keywords.english),

@@ -12,7 +12,8 @@ export async function editorDocumentNumbers(
   try {
     const engine = await rendering.render(signal);
     const sections = engine.sections;
-    const current = sections.find((section) => section.id === input.active.id);
+    const sectionId = rendering.sectionId(input.active.id);
+    const current = sections.find((section) => section.id === sectionId);
     // A category change can exclude the chapter still being edited. Keep its
     // source/history available without assigning it a page in the exported document.
     if (!current) return { labels: [], excluded: true };

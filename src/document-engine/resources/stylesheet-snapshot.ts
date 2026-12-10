@@ -1,7 +1,7 @@
 import { sha256Text } from "@/utils/sha256";
-import { EditorPDFStateError } from "@/exception/editor-pdf-state-error";
-import { t } from "@/utils/lang";
+import { EditorPDFPresentationChanged } from "@/exception/editor-pdf-state-error";
 import type { DocumentAssetResolver, DocumentPresentation } from "./contracts";
+import { CategoryFormat } from "../category";
 
 /** Captured stylesheet revisions and serialization, owned by one resource lifecycle. */
 export class StylesheetSnapshot implements DocumentPresentation {
@@ -19,6 +19,7 @@ export class StylesheetSnapshot implements DocumentPresentation {
   constructor(
     private readonly assets: DocumentAssetResolver,
     private readonly signal: AbortSignal,
+    private readonly categoryDigest: () => string | undefined,
   ) {}
 
   private async css(text: string, base: string) {
@@ -61,9 +62,7 @@ export class StylesheetSnapshot implements DocumentPresentation {
           await this.css(rule.cssText, sheet.href ?? document.baseURI),
         );
     if (this.revision(sheet) !== revision)
-      throw new EditorPDFStateError(
-        t("editor.pagination.pdf_presentation_changed"),
-      );
+      throw new EditorPDFPresentationChanged();
     const css = parts.join("\n");
     return sheet.media.mediaText
       ? `@media ${sheet.media.mediaText}{${css}}`
@@ -89,12 +88,18 @@ export class StylesheetSnapshot implements DocumentPresentation {
     );
   }
 
+  private localSheets() {
+    const digest = this.categoryDigest();
+    return Array.from(document.styleSheets).filter((sheet) => {
+      const category = (sheet.ownerNode as Element | null)?.getAttribute(CategoryFormat.styleAttribute);
+      return !category || category === digest;
+    });
+  }
+
   assertCurrent() {
     this.signal.throwIfAborted();
-    if (!this.stylesCurrent(Array.from(document.styleSheets)))
-      throw new EditorPDFStateError(
-        t("editor.pagination.pdf_presentation_changed"),
-      );
+    if (!this.stylesCurrent(this.localSheets()))
+      throw new EditorPDFPresentationChanged();
   }
 
   async styles(): Promise<string> {
@@ -118,7 +123,7 @@ export class StylesheetSnapshot implements DocumentPresentation {
 
   private async captureStyles(): Promise<string> {
     this.signal.throwIfAborted();
-    const sheets = Array.from(document.styleSheets);
+    const sheets = this.localSheets();
     if (this.stylesCurrent(sheets)) return this.serialized!;
     this.sheets = sheets;
     this.serialized = undefined;
@@ -136,7 +141,14 @@ export class StylesheetSnapshot implements DocumentPresentation {
   }
 
   async layoutFingerprint(): Promise<string> {
-    await this.styles();
+    try {
+      await this.styles();
+    } catch (error) {
+      if (!(error instanceof EditorPDFPresentationChanged)) throw error;
+      // A view can replace its stylesheet while a new chapter is mounting.
+      // Read the new revision once before treating the layout as unusable.
+      await this.styles();
+    }
     const appearance = document.documentElement.className;
     if (
       this.fingerprint?.appearance === appearance &&

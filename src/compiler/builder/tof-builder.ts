@@ -1,35 +1,20 @@
+import type { CategoryTemplates } from "@/document-engine/category";
+
 export class TOFBuilder {
-  create() {
-    const figures = this.createFigures();
-    const tables = this.createTables();
+  create(category?: CategoryTemplates) {
+    const figures = this.createIndex("figures", "tof", "DAFTAR GAMBAR", "imageFigure", category);
+    const tables = this.createIndex("tables", "tot", "DAFTAR TABEL", "figureTable", category);
     return { figures, tables };
   }
 
-  private createFigures() {
+  private createIndex(generator: "figures" | "tables", id: string, title: string, type: string, category?: CategoryTemplates) {
     const captions = Array.from(
-      document.querySelectorAll("figcaption[data-type='imageFigure']"),
+      document.querySelectorAll(`figcaption[data-type="${type}"]`),
     );
-    const wrapper = this.createWrapper("tof", "DAFTAR GAMBAR");
-
-    for (const caption of captions) {
-      const row = this.createRow(caption);
-      wrapper.appendChild(row);
-    }
-
-    return wrapper;
-  }
-
-  private createTables() {
-    const captions = Array.from(
-      document.querySelectorAll("figcaption[data-type='figureTable']"),
-    );
-    const wrapper = this.createWrapper("tot", "DAFTAR TABEL");
-
-    for (const caption of captions) {
-      const row = this.createRow(caption);
-      wrapper.appendChild(row);
-    }
-
+    const rows = captions.map((caption) => this.createRow(caption));
+    if (category) return category.index(generator, rows);
+    const wrapper = this.createWrapper(id, title);
+    wrapper.append(...rows);
     return wrapper;
   }
 
@@ -106,7 +91,7 @@ export class TOFBuilder {
       if (pagedCaption) {
         const pagedPage = pagedCaption.closest<HTMLElement>(".pagedjs_page");
         pageEl.textContent = (
-          pagedPage?.querySelector(".hasContent")?.textContent ?? ""
+          pagedPage?.dataset.hxcPageLabel ?? pagedPage?.querySelector(".hasContent")?.textContent ?? ""
         ).trim();
       }
     });

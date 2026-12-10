@@ -10,6 +10,8 @@ import { ExportTimeout } from "@main/exception/export-timeout";
 import { EditorWindow } from "../windows/editor-window";
 
 type Progress = (message: string, value?: number) => void;
+type PrintPayload = ExportPayload | CategoryDraftPrintPayload;
+type PrintViewOptions = { categoryPreview?: CategoryPackageArchive; portableAssets?: boolean };
 
 export class PDFService {
   static DEFAULT_EXPORT_TIME_OUT = 120000;
@@ -74,10 +76,10 @@ export class PDFService {
       event.senderFrame?.processId === win.webContents.mainFrame.processId &&
       event.senderFrame?.routingId === win.webContents.mainFrame.routingId;
     let dispose = () => {};
-    const promise = new Promise<ExportPayload>((resolve, reject) => {
+    const promise = new Promise<PrintPayload>((resolve, reject) => {
       const onPayload = (
         event: Electron.IpcMainEvent,
-        payload: ExportPayload,
+        payload: PrintPayload,
       ) => {
         if (!belongs(event)) return;
         dispose();
@@ -103,12 +105,21 @@ export class PDFService {
   private async withPrintView<T>(
     docId: string,
     progress: Progress | undefined,
-    render: (win: BrowserWindow, payload: ExportPayload) => Promise<T>,
+    render: (win: BrowserWindow, payload: PrintPayload) => Promise<T>,
+    { categoryPreview, portableAssets }: PrintViewOptions = {},
   ): Promise<T> {
     const timeout = this.timeout;
     await EditorWindow.flush(docId, timeout);
     const request = randomUUID();
     const win = this.createWindow();
+    if (categoryPreview) {
+      win.webContents.ipc.handle("hightex:category-format:preview", (event, token, category) => {
+        if (event.senderFrame !== win.webContents.mainFrame || token !== request ||
+            category !== String(categoryPreview.identity.categoryId))
+          throw Error("HXC preview does not match this document");
+        return categoryPreview;
+      });
+    }
     let detachLogger: () => void = () => {};
     let dispose: () => void = () => {};
     let cleanupGuard: () => void = () => {};
@@ -145,7 +156,10 @@ export class PDFService {
       });
       const work = async () => {
         progress?.("Loading print view...", 20);
-        const route = `document/${encodeURIComponent(docId)}/print${this.waterMark ? "/true" : ""}?printRequest=${request}`;
+        const query = new URLSearchParams({ printRequest: request });
+        if (categoryPreview) query.set("hxcPreview", "1");
+        if (portableAssets) query.set("portableAssets", "1");
+        const route = `document/${encodeURIComponent(docId)}/print${this.waterMark ? "/true" : ""}?${query}`;
         const [payload] = await Promise.all([
           waiting.promise,
           win
@@ -218,7 +232,7 @@ export class PDFService {
       }))()
     `,
         true,
-      ),
+      ), { portableAssets: true },
     );
   }
 
@@ -226,9 +240,19 @@ export class PDFService {
     return this.generate(docId);
   }
 
-  async generate(docId: string, progress?: Progress) {
-    return this.withPrintView(docId, progress, (win, payload) =>
-      this.createPdf(win, payload, docId, progress),
+  async generate(docId: string, progress?: Progress, categoryPreview?: CategoryPackageArchive) {
+    return this.withPrintView(docId, progress, async (win, payload) => {
+      if (!categoryPreview) {
+        if (!payload || "kind" in payload) throw Error("Invalid document print payload");
+        return this.createPdf(win, payload, docId, progress);
+      }
+      if (!payload || !("kind" in payload) || payload.kind !== "category-draft" || payload.snapshot?.documentId !== docId)
+        throw Error("HXC preview did not return the requested document snapshot");
+      const { EditorPDFExperimentalService } = await import("./editor-pdf-experimental-service");
+      progress?.("Generating PDF...", 70);
+      return new EditorPDFExperimentalService().generate(payload.snapshot, AbortSignal.timeout(this.timeout));
+    },
+      { categoryPreview },
     );
   }
 

@@ -3,8 +3,7 @@ import type { DocumentResourceContext } from "@/document-engine/resources/contra
 import { editorPDFIdentity } from "../../../shared/editor-pdf-contract";
 import { editorPDFPresentation } from "./presentation";
 import { abortable } from "@/utils/abortable";
-import { EditorPDFStateError } from "@/exception/editor-pdf-state-error";
-import { t } from "@/utils/lang";
+import { EditorPDFPresentationChanged } from "@/exception/editor-pdf-state-error";
 
 type SnapshotMetadata = Omit<
   EditorPDFSnapshot,
@@ -41,8 +40,6 @@ export async function serializePDFSnapshot(
   snapshot.fingerprint = await sha256Text(editorPDFIdentity(snapshot));
   resources.assertCurrent();
   if (document.documentElement.className !== appearance)
-    throw new EditorPDFStateError(
-      t("editor.pagination.pdf_presentation_changed"),
-    );
+    throw new EditorPDFPresentationChanged();
   return snapshot;
 }

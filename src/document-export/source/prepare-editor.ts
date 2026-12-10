@@ -15,6 +15,7 @@ import { paginationSection } from "../../editor/pagination/section-context";
 import { mergeSectionOptions } from "@/utils/section-options";
 import { EditorPDFStateError } from "@/exception/editor-pdf-state-error";
 import type { DocumentExportInput } from "../document-render";
+import { DocumentCategoryFormat } from "../../editor/storage/document-category-format";
 
 /** Flush and validate the edited revision; compile every section from the stored snapshot. */
 export async function prepareEditorExport(
@@ -39,9 +40,10 @@ export async function prepareEditorExport(
     signal,
     version,
   );
-  const frozenCategory = structuredClone(
-    await Document.resolveCategory(data.category),
-  );
+  if (!version)
+    await DocumentCategoryFormat.assertExportRevision(data, chapter.document.categoryFormat?.identity.digest, signal);
+  const format = await DocumentCategoryFormat.readCustom(data, chapter.document.categoryFormat);
+  const frozenCategory = structuredClone(format?.category ?? await Document.resolveCategory(data.category, data));
   signal.throwIfAborted();
   const next = !editor.isDestroyed && paginationKey.getState(editor.state);
   if (
@@ -71,7 +73,7 @@ export async function prepareEditorExport(
         { image: issue.image },
       ),
     );
-  const documentContext = Document.fromSnapshot(data, frozenCategory, version);
+  const documentContext = Document.fromSnapshot(data, frozenCategory, version, format);
   const key = chapter.getId().slice(chapter.getDocumentId().length + 1);
   const stored = model.chapters.find((item) => item.id === key);
   const content = chapter.sourceContent(stored?.content);
@@ -110,12 +112,13 @@ export async function prepareEditorExport(
     sectionOptions: structuredClone(options.sections),
     data,
     category: frozenCategory,
+    format,
     baseGeometry: paginationGeometry({
       ...options,
       section: undefined,
       sections: undefined,
     }),
-    resources: new DocumentResources(signal),
+    resources: new DocumentResources(signal, format?.presentation?.digest),
     appearance,
     sourceHash,
   };

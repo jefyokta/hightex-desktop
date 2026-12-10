@@ -3,8 +3,6 @@ import { Engine } from "../engine";
 
 export class TOABuilder {
   async create(engine: Engine): Promise<HTMLElement> {
-    const wrapper = this.createWrapper("toa", "DAFTAR SINGKATAN");
-
     const doc =
       engine.parser.mode === "single"
         ? engine.parser.chapter.document
@@ -15,7 +13,10 @@ export class TOABuilder {
     }
 
     const aliases = await HighTexDB.getInstance().getAliases(doc.id);
+    const rows = aliases.map((alias) => this.createAliasList(alias));
+    if (engine.config.category) return engine.config.category.index("abbreviations", rows);
 
+    const wrapper = this.createWrapper("toa", "DAFTAR SINGKATAN");
     const aliasesParent = document.createElement("div");
     aliasesParent.classList.add("toa-list");
 
@@ -25,9 +26,7 @@ export class TOABuilder {
       gridTemplateColumns: "6.5cm 0.5cm 7cm",
     });
 
-    for (const alias of aliases) {
-      aliasesParent.appendChild(this.createAliasList(alias));
-    }
+    aliasesParent.append(...rows);
 
     wrapper.appendChild(aliasesParent);
 

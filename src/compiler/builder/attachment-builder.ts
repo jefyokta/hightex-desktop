@@ -17,20 +17,31 @@ export class AttachmentBuilder {
     const parser = createLegacyDocumentParser();
 
     const content = await chapter.getContent();
-    const wrapper = this.createWrapper();
-    parser.render(content as any, wrapper);
-    const h1 = document.createElement("div");
-    h1.style.display = "none";
-    h1.textContent = "LAMPIRAN";
-    h1.style.breakBefore = "never";
-    h1.style.height = "0";
-    h1.id = "attachment";
-    wrapper.insertBefore(h1, wrapper.firstChild);
+    const stage = this.createWrapper();
+    parser.render(content as any, stage);
+    const category = engine.config.category;
+    let wrapper = stage;
+    if (category) {
+      const { root } = category.render(category.format.print.appendix, { content: Array.from(stage.childNodes) });
+      wrapper = root;
+    } else {
+      const h1 = document.createElement("div");
+      h1.style.display = "none";
+      h1.textContent = "LAMPIRAN";
+      h1.style.breakBefore = "never";
+      h1.style.height = "0";
+      h1.id = "attachment";
+      wrapper.insertBefore(h1, wrapper.firstChild);
+    }
     const { headings, images, tables } = await chapter.graph.sync();
 
-    wrapper.querySelectorAll("h1").forEach(async (h) => {
+    const startsOnHeading = content[0]?.type === "heading" && content[0]?.attrs?.level === 1;
+    const perAppendix = category?.format.print.appendix.pages?.sequence === "per-appendix";
+    wrapper.querySelectorAll("h1").forEach((h, index) => {
       const graph = headings.find((h1) => h.id == h1.id);
       if (!graph) return;
+      if (perAppendix && (index > 0 || !startsOnHeading))
+        h.style.setProperty("break-before", "always", "important");
       h.setAttribute(
         "data-numbering",
         Counter.getAlpha(Number(graph.numbering)),
@@ -71,9 +82,8 @@ export class AttachmentBuilder {
     }
     if (engine.parser.mode == "full") {
       const doc = engine.parser.document;
-      return doc.chapters.find(
-        (c) => c.getChapter().toLowerCase() == "attachment",
-      );
+      const id = engine.config.category?.format.print.appendix.content ?? "attachment";
+      return doc.chapters.find((chapter) => chapter.getChapter() === id);
     }
 
     return undefined;

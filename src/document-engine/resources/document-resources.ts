@@ -8,8 +8,12 @@ import { waitForContentFonts } from "./fonts";
 export class DocumentResources implements DocumentResourceContext {
   private readonly resources = new Map<string, Promise<string>>();
   private readonly presentation: StylesheetSnapshot;
-  constructor(private readonly signal: AbortSignal) {
-    this.presentation = new StylesheetSnapshot(this, signal);
+  constructor(private readonly signal: AbortSignal, private categoryDigest?: string) {
+    this.presentation = new StylesheetSnapshot(this, signal, () => this.categoryDigest);
+  }
+
+  setCategory(digest?: string) {
+    this.categoryDigest = digest;
   }
 
   styles() {

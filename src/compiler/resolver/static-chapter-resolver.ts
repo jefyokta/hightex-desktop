@@ -4,6 +4,7 @@ import { ForewordBuilder } from "../builder/foreword-builder";
 import { PresentationBuilder } from "../builder/presentation-builder";
 import { Engine } from "../engine";
 import { Resolver } from "./resolver";
+import { renderStaticChapter } from "../builder/static-chapter-builder";
 
 export class StaticChapterResolver implements Resolver {
   private builders = [
@@ -16,8 +17,11 @@ export class StaticChapterResolver implements Resolver {
     if (engine.config.parser.mode == "single") {
       return;
     }
-    for (const builder of this.builders) {
-      await builder.build(engine.config.parser.document);
+    const doc = engine.config.parser.document;
+    if (engine.config.categorySlots) {
+      for (const [id, slot] of engine.config.categorySlots) await renderStaticChapter(doc, id, slot);
+    } else {
+      for (const builder of this.builders) await builder.build(doc);
     }
   }
 }

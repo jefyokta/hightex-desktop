@@ -8,6 +8,8 @@ import { HighTexDB } from "@/editor/storage/hightex-db";
 import { readSnapshot, type SnapshotSource } from "@/review/snapshot-reader";
 import { resolveDocumentProfile } from "@/utils/document-profile";
 import { createSnapshotPreviewStore } from "@/review/snapshot-preview-store";
+import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
+import { CategoryDesktopUpdateRequired, CategoryPackageUnavailable } from "@/exception/category-package-error";
 
 export const SubmissionPrint = () => {
   const { id } = useParams();
@@ -21,7 +23,8 @@ export const SubmissionPrint = () => {
       if (pdf && request) {
         useIPC("snapshotPrint").snapshotPrint.error(
           request,
-          error instanceof Error ? error.message : "preview_failed",
+          error instanceof CategoryPackageUnavailable ? error.description :
+            error instanceof Error ? error.message : "preview_failed",
         );
         return;
       }
@@ -29,9 +32,10 @@ export const SubmissionPrint = () => {
         {
           type: "snapshot:preview:error",
           request,
+          ...(error instanceof CategoryDesktopUpdateRequired && { minDesktopVersion: error.minDesktopVersion }),
           code:
-            error instanceof Error &&
-            error.message === "snapshot_category_missing"
+            error instanceof CategoryPackageUnavailable ||
+            (error instanceof Error && error.message === "snapshot_category_missing")
               ? "snapshot_category_missing"
               : "preview_failed",
         },
@@ -58,9 +62,18 @@ export const SubmissionPrint = () => {
         if (!active) return;
         if (snapshot.document.id !== id)
           throw new Error("Snapshot document mismatch");
+        const formatAPI = useIPC("hightex").hightex;
+        const categoryFormat = await DocumentCategoryFormat.prepare(
+          snapshot.document,
+          () => snapshot.chapters.filter(({ content }) => content.length).map(({ id }) =>
+            ({ id: "abstract", en: "abstract-en" })[id] ?? id,
+          ),
+          Boolean(snapshot.document.categoryFormat),
+        );
         const store = await createSnapshotPreviewStore(
           snapshot,
           payload.categories,
+          categoryFormat,
         );
         if (!active) {
           await store.db.delete();
@@ -72,7 +85,14 @@ export const SubmissionPrint = () => {
         if (!pdf)
           window.hightex = {
             categories: async () => [store.category],
+            categoryPackage: formatAPI?.categoryPackage,
           } as Window["hightex"];
+        if (!pdf && categoryFormat && categoryFormat.digest !== snapshot.document.categoryFormat?.digest)
+          window.parent.postMessage({
+            type: "snapshot:preview:format",
+            request,
+            version: categoryFormat.resourceVersion,
+          }, target);
         if (!pdf)
           window.ipcRenderer = {
             send: (channel: string, error: unknown) => {

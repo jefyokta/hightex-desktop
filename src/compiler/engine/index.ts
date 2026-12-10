@@ -36,6 +36,9 @@ export type EngineConfig = {
     renderTo?: HTMLElement;
   };
   profile?: DocumentProfile;
+  category?: import("@/document-engine/category").CategoryTemplates;
+  categorySlots?: ReadonlyMap<string, HTMLElement>;
+  categoryFrontNodes?: ReadonlyMap<string, HTMLElement>;
   waterMark?: boolean;
   reviewing?: boolean;
 };
@@ -229,11 +232,19 @@ export class Engine {
         .preview(fragment, undefined, renderTo)
         .then(async (c) => {
           this.assertActive();
-          new PageNumberResolver().resolve();
+          new PageNumberResolver().resolve(this.config.category?.format.print.appendix.pages);
           this.root.remove();
           if (this.parser.mode == "full") {
             TOFBuilder.assignPageNumbers();
             await TocBuilder.assignPageNumbers();
+          }
+          // The hidden copy of a printed ID can win Chromium's fragment lookup.
+          const format = this.config.category?.format;
+          if (format?.usesCslCitations || format?.print.frontMatterOrder) {
+            const printedIds = new Set(Array.from(renderTo.querySelectorAll("[id]"), (node) => node.id));
+            const selector = format.print.frontMatterOrder ? "[id]" : "[data-hxc-reference-entry][id]";
+            for (const node of content.querySelectorAll(selector))
+              if (printedIds.has(node.id)) node.removeAttribute("id");
           }
           return c;
         });

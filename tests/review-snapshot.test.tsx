@@ -210,7 +210,7 @@ describe("isolated snapshot reader and renderer", () => {
     expect(snapshot.variable("cv")).toBe("");
   });
 
-  test("reads web v1 snapshots even when the submission version is 2 and keywords are an empty array", async () => {
+  test("reads Web V1 from a submission but rejects the same bytes as a local file", async () => {
     const file = zipSync({
       "manifest.json": encode({
         format: "hightex",
@@ -237,6 +237,9 @@ describe("isolated snapshot reader and renderer", () => {
       ]),
       "data/reference.json": encode({ web: "Web bibliography" }),
     });
+    await expect(
+      readSnapshot(file, { kind: "local", filename: "web-v1.hightex" }),
+    ).rejects.toThrow("unsupported_format");
     const snapshot = await readSnapshot(file, source(file));
     expect(snapshot.document.title).toBe("Web title");
     expect(snapshot.document.profile?.name).toBe("Web student");

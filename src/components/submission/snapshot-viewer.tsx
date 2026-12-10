@@ -47,6 +47,7 @@ export const SubmissionSnapshotViewer = ({
   const [layoutIndicator, setLayoutIndicator] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
+  const [formatVersion, setFormatVersion] = useState<string>();
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const profile = resolveDocumentProfile(snapshot.document);
@@ -114,7 +115,8 @@ export const SubmissionSnapshotViewer = ({
           }
         });
       if (event.data.type === "snapshot:preview:error") {
-        setError(
+        const minimum = event.data.minDesktopVersion;
+        setError(typeof minimum === "string" ? t("category_page.desktop_update_required", { version: minimum }) :
           t(
             event.data.code === "snapshot_category_missing"
               ? "submission_review.errors.snapshot_category_missing"
@@ -123,6 +125,8 @@ export const SubmissionSnapshotViewer = ({
         );
         setLoading(false);
       }
+      if (event.data.type === "snapshot:preview:format" && typeof event.data.version === "string")
+        setFormatVersion(event.data.version);
     };
     window.addEventListener("message", listener);
     const timer = setTimeout(() => {
@@ -151,6 +155,7 @@ export const SubmissionSnapshotViewer = ({
 
   const reload = () => {
     setError(undefined);
+    setFormatVersion(undefined);
     setLoading(true);
     setFrameKey(crypto.randomUUID());
   };
@@ -213,6 +218,9 @@ export const SubmissionSnapshotViewer = ({
                 })
               : t("submission_review.local_label")}
           </p>
+          {formatVersion && !error && <p className="text-xs text-muted-foreground">
+            {t("submission_review.preview_format_version", { version: formatVersion })}
+          </p>}
         </div>
         <Badge variant="secondary">
           <LockKeyhole className="size-3" />

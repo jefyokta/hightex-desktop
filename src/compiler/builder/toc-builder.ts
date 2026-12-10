@@ -54,34 +54,36 @@ export class TocBuilder {
     return div;
   }
 
-  static create(engine: Engine) {
+  static create(engine: Engine, orderedFront?: (self: Element) => Element[]) {
     const headings = Array.from(
       engine.root.querySelectorAll(".content h1, .content h2, .content h3"),
     );
 
-    const wrapper = this.createWrapper("toc");
-    const heads = Array.from(
+    const category = engine.config.category;
+    const placeholder = document.createComment("");
+    const wrapper = category?.index("contents", [placeholder]) ?? this.createWrapper("toc");
+    const heads = orderedFront ? orderedFront(wrapper.querySelector("#toc")!) : Array.from(
       document.querySelectorAll(".introduction h1"),
     ).filter((h) => {
       return h.id && h.id !== "tof" && h.id != "tot" && h.id !== "toa";
     });
-    const selfHeading = wrapper.querySelector("#toc")!;
-    heads.push(
-      selfHeading,
-      document.getElementById("tot")!,
-      document.getElementById("tof")!,
-      document.getElementById("toa")!,
-    );
+    if (!orderedFront) {
+      const indexAnchors = category?.format.print.indexes.map(({ anchor }) => anchor)
+        ?? ["toc", "tot", "tof", "toa"];
+      for (const anchor of indexAnchors) {
+        const heading = anchor === "toc" ? wrapper.querySelector("#toc") : document.getElementById(anchor);
+        if (heading) heads.push(heading);
+      }
+    }
     heads.push(
       ...headings,
       document.getElementById("biblio")!,
       document.querySelector("#attachment")!,
     );
 
-    for (const heading of heads) {
-      const item = TocBuilder.createItem(heading);
-      wrapper.appendChild(item);
-    }
+    const items = heads.map((heading) => TocBuilder.createItem(heading));
+    if (category) placeholder.replaceWith(...items);
+    else wrapper.append(...items);
 
     // Share one number column per level. Digits occupy 1ch and periods 0.5ch
     // in the document's Times font; leave half an em before every title.
@@ -122,7 +124,7 @@ export class TocBuilder {
         const pagedPage = pagedHeading.closest<HTMLElement>(".pagedjs_page");
 
         pageEl.textContent = (
-          pagedPage?.querySelector(".hasContent")?.textContent ?? ""
+          pagedPage?.dataset.hxcPageLabel ?? pagedPage?.querySelector(".hasContent")?.textContent ?? ""
         ).trim();
       }
     });

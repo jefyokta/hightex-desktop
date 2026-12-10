@@ -17,6 +17,7 @@ const date = (value: unknown) => {
 export const createSnapshotPreviewStore = async (
   snapshot: SnapshotReadModel,
   categories: Category[],
+  categoryFormat = snapshot.document.categoryFormat,
 ) => {
   const entries = unzipSync(snapshot.originalFile());
   const json = (path: string): unknown =>
@@ -54,6 +55,7 @@ export const createSnapshotPreviewStore = async (
     const document: HighTexDocument = {
       ...structuredClone(snapshot.document),
       category: String(category.id),
+      ...(categoryFormat && { categoryFormat }),
     };
     for (const key of ["statementDate", "consentDate", "validityDate"] as const)
       document.config[key] = date(document.config[key]);

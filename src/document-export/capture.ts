@@ -7,6 +7,7 @@ import { DocumentRenderSession } from "./document-render";
 import { prepareEditorExport } from "./source/prepare-editor";
 import { prepareDocumentExport } from "./source/prepare-document";
 import { captureDocumentContexts } from "./snapshot/capture-contexts";
+import type { CategoryFormat } from "@/document-engine/category";
 
 export interface DocumentPDFOptions extends DocumentEngineOptions {
   watermark?: boolean;
@@ -18,11 +19,12 @@ export async function captureDocumentPDF(
   signal: AbortSignal,
   hooks?: (engine: DocumentEngine) => void,
   options: DocumentPDFOptions = {},
+  preview?: CategoryFormat,
 ): Promise<EditorPDFSnapshot> {
   const configuration = structuredClone(options);
   const input =
     typeof editor === "string" || editor instanceof Document
-      ? await prepareDocumentExport(editor, signal)
+      ? await prepareDocumentExport(editor, signal, { preview })
       : await prepareEditorExport(editor, signal);
   const rendering = new DocumentRenderSession(input);
   try {

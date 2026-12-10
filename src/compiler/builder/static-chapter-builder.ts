@@ -10,30 +10,18 @@ export abstract class StaticChapterBuilder {
   }
 
   async build(doc: Document) {
-    if (doc.category?.min) return;
-    const chap = doc.chapters.find(
-      (c) => c.getId() === c.getDocumentId().concat(`.${this.chapterId}`),
-    );
-    if (!chap) {
-      return;
-    }
-    const content = await chap.getContent();
-
-    const firstChild = content[0];
-
-    const hasHeading =
-      firstChild?.type === "heading" && firstChild.attrs?.level === 1;
-
-    if (hasHeading) {
-      content.shift();
-    }
-
-    const parent = document.querySelector(this.selector);
-    if (!parent) {
-      return;
-    }
-    const parser = createLegacyDocumentParser();
-
-    parser.render(content as any, parent as HTMLElement);
+    const parent = document.querySelector<HTMLElement>(this.selector);
+    if (parent) await renderStaticChapter(doc, this.chapterId, parent);
   }
+}
+
+export async function renderStaticChapter(doc: Document, chapterId: string, parent: HTMLElement) {
+  if (doc.category?.min) return;
+  const chapter = doc.chapters.find((item) => item.getId() === `${doc.id}.${chapterId}`);
+  if (!chapter) return;
+  const content = await chapter.getContent();
+  const heading = content[0];
+  const body = heading?.type === "heading" && heading.attrs?.level === 1 ? content.slice(1) : content;
+  const parser = createLegacyDocumentParser();
+  parser.render(body as Parameters<typeof parser.render>[0], parent);
 }

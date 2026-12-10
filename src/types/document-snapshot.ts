@@ -1,4 +1,4 @@
-import type { ImportedHighTexV2 } from "@hightex/importer";
+import type { ImportedHighTex } from "@hightex/importer";
 
 /** Stored records captured together, before serialization or rendering. */
 export interface DocumentSnapshot {
@@ -17,10 +17,11 @@ export interface DocumentAsset {
 
 /** Rendering needs document content, without an archive/importer envelope. */
 export type DocumentRenderModel = Pick<
-  ImportedHighTexV2,
+  ImportedHighTex,
   "document" | "config" | "references" | "variables" | "aliases" | "profile"
 > & {
   chapters: { id: string; content: HighTexChapter["content"] }[];
   images: Record<string, DocumentAsset>;
   profilePicture?: DocumentAsset;
+  cslCitations?: CslCitationPresentation;
 };

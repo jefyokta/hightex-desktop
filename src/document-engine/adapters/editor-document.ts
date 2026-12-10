@@ -24,11 +24,12 @@ export function createEditorDocumentEngine(
   resources: DocumentAssetResolver & DocumentPresentation,
   options?: DocumentEngineOptions,
   cache?: SectionLayoutCache,
+  categoryDigest?: string,
 ) {
   const templates = new TemplateSectionRenderer(geometry, resources);
   const engine = new DocumentEngine(
     {
-      editor: new EditorSectionRenderer(geometry, model, resources, cache),
+      editor: new EditorSectionRenderer(geometry, model, resources, cache, categoryDigest),
       template: templates,
     },
     options,

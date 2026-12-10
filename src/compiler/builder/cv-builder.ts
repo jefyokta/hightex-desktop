@@ -7,6 +7,19 @@ export class CVPageBuilder {
     const profile = engine.config.profile;
     if (!profile) throw new Error("Document profile is not loaded");
     const profilePicture = profile.picture;
+    const image = profilePicture ? this.picture(profilePicture) : undefined;
+    const category = engine.config.category;
+    if (category) {
+      const template = category.format.print.afterPagination[0];
+      const content = document.createElement("template");
+      content.innerHTML = sanitizeCvHtml(profile.cv);
+      const { root } = category.render(template, {
+        profileCv: Array.from(content.content.childNodes),
+        profilePicture: image ? [image] : [],
+      });
+      engine.config.paged?.renderTo?.append(root);
+      return root;
+    }
 
     const page = document.createElement("div");
 
@@ -47,25 +60,7 @@ export class CVPageBuilder {
       marginBottom: "5pt",
     } satisfies Partial<CSSStyleDeclaration>);
 
-    if (profilePicture) {
-      const url = URL.createObjectURL(profilePicture);
-
-      ImageQueue.objectUrls.push(url);
-
-      const image = document.createElement("img");
-
-      image.src = url;
-      image.alt = "Profile";
-
-      Object.assign(image.style, {
-        width: "100%",
-        height: "100%",
-        objectFit: "cover",
-        display: "block",
-      } satisfies Partial<CSSStyleDeclaration>);
-
-      imageWrapper.appendChild(image);
-    }
+    if (image) imageWrapper.appendChild(image);
 
     page.appendChild(imageWrapper);
 
@@ -77,5 +72,20 @@ export class CVPageBuilder {
       engine.config.paged.renderTo.appendChild(page);
     }
     return page;
+  }
+
+  private static picture(picture: Blob) {
+    const url = URL.createObjectURL(picture);
+    ImageQueue.objectUrls.push(url);
+    const image = document.createElement("img");
+    image.src = url;
+    image.alt = "Profile";
+    Object.assign(image.style, {
+      width: "100%",
+      height: "100%",
+      objectFit: "cover",
+      display: "block",
+    } satisfies Partial<CSSStyleDeclaration>);
+    return image;
   }
 }

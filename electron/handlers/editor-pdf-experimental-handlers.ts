@@ -1,5 +1,4 @@
 import { IPCMain } from "../utilities/ipc-main";
-import { EditorPDFExperimentalService } from "../service/editor-pdf-experimental-service";
 import { ShouldReport } from "../exception/should-report";
 import { Handled } from "../exception/interface/handled";
 
@@ -27,6 +26,8 @@ export class EditorPDFExperimentalHandlers {
           const closed = () => task.abort();
           event.sender.once("destroyed", closed);
           try {
+            const { EditorPDFExperimentalService } = await import("../service/editor-pdf-experimental-service");
+            task.signal.throwIfAborted();
             const service = new EditorPDFExperimentalService(
               undefined,
               (progress) => {

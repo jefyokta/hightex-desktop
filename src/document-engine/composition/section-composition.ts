@@ -42,10 +42,9 @@ export class SectionComposition {
     );
     if (
       bodies.length !== 1 ||
-      bodies[0].parentElement !== this.element ||
       bodies[0].childNodes.length
     )
-      throw Error("Section composition requires one empty direct body slot");
+      throw Error("Section composition requires one empty body slot");
     this.body = bodies[0];
     this.body.dataset.sectionCompositionBody = "";
     this.element.dataset.sectionComposition = "";
@@ -76,12 +75,17 @@ export class SectionComposition {
         blocks.set(slot, element);
       }
     };
-    Array.from(this.element.children).forEach((child, index) => {
-      if (child === this.body) return;
-      if (!(child instanceof HTMLElement))
-        throw Error("Unsupported generated composition element");
-      addBlock(child, `template-${index}`);
-    });
+    const collect = (parent: HTMLElement, path: string) => {
+      Array.from(parent.children).forEach((child, index) => {
+        if (child === this.body) return;
+        if (!(child instanceof HTMLElement))
+          throw Error("Unsupported generated composition element");
+        const slot = `${path}-${index}`;
+        if (child.contains(this.body)) collect(child, slot);
+        else addBlock(child, slot);
+      });
+    };
+    collect(this.element, "template");
     this.blocks = blocks;
     SectionComposition.mounted.set(this.element, this);
   }

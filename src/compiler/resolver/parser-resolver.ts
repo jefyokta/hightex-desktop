@@ -30,9 +30,14 @@ export class ParserResolver implements Resolver {
 
       const appended: string[] = [];
       const fullContent: any[] = [];
-      for (const chapter of doc.chapters.filter((c) =>
-        c.query.isNormalChapter(),
-      )) {
+      const chapters = engine.config.category
+        ? engine.config.category.format.print.chapters.map((id) => {
+          const chapter = doc.chapters.find((entry) => entry.getChapter() === id);
+          if (!chapter) throw Error(`Print chapter ${id} is unavailable`);
+          return chapter;
+        })
+        : doc.chapters.filter((chapter) => chapter.query.isNormalChapter());
+      for (const chapter of chapters) {
         if (appended.includes(chapter.getId())) {
           continue;
         }

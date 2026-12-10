@@ -36,6 +36,7 @@ export class EditorSectionRenderer implements SectionRenderer<EditorSection> {
     private readonly model: DocumentRenderModel,
     private readonly resources: DocumentPresentation,
     cache?: SectionLayoutCache,
+    private readonly categoryDigest?: string,
   ) {
     this.compiler = new ChapterLayoutCompiler(cache);
     this.images = new ChapterImageResources(model.images);
@@ -79,6 +80,7 @@ export class EditorSectionRenderer implements SectionRenderer<EditorSection> {
         model: this.model,
         geometry,
         className: definition.className,
+        categoryDigest: this.categoryDigest,
         counter: definition.counter,
         composition: definition.composition,
         images: this.images,

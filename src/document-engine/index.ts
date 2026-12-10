@@ -148,8 +148,11 @@ export class DocumentEngine {
       contentPages = 0;
     const outline: SectionOutline[] = [];
     for (const slot of this.slots) {
-      if (slot.definition.kind === "template" && slot.definition.index)
+      if (slot.definition.kind === "template" && slot.definition.index) {
+        if (slot.definition.indexTemplate)
+          index.collect([slot.definition.indexTemplate.heading]);
         continue;
+      }
       slot.rendered = await renderSection(
         slot.definition,
         this.renderers,
@@ -221,7 +224,7 @@ export class DocumentEngine {
           await abortable(
             Promise.resolve(
               this.decoratePage(page, {
-                label: page.element.dataset.pageLabel ?? "",
+                label: page.element.dataset.pageFooter ?? page.element.dataset.pageLabel ?? "",
                 section: definition,
                 signal: run.signal,
               }),

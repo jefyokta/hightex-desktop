@@ -2,10 +2,11 @@ import { Engine } from "@/compiler/engine";
 import { useEffect, useRef } from "react";
 import { usePrintable } from "@/hooks/use-printable";
 import { reportPrintError } from "@/utils/print-request";
-import { useParams } from "react-router-dom";
+import { useOutletContext, useParams } from "react-router-dom";
 import { StaticPages } from "@/compiler/static-pages";
 import { CVPageBuilder } from "@/compiler/builder/cv-builder";
 import { t } from "@/utils/lang";
+import type { CategoryTemplates } from "@/document-engine/category";
 
 export const FullDocument = () => {
   const sourceRef = useRef<HTMLDivElement | null>(null);
@@ -14,6 +15,7 @@ export const FullDocument = () => {
 
   const { document, profile, ready } = usePrintable();
   const { waterMark = false } = useParams();
+  const category = useOutletContext<CategoryTemplates | undefined>();
   useEffect(() => {
     if (
       !ready ||
@@ -27,6 +29,13 @@ export const FullDocument = () => {
       return;
     }
     let active = true;
+    let front: ReturnType<CategoryTemplates["front"]> | undefined;
+    try {
+      front = category?.front(sourceRef.current, parserRef.current);
+    } catch (error) {
+      reportPrintError(document.id, error);
+      return;
+    }
     const engine = Engine.getInstance()
       .mount(parserRef.current)
       .withConfig({
@@ -39,6 +48,9 @@ export const FullDocument = () => {
           content: sourceRef.current,
         },
         profile,
+        category,
+        categorySlots: front?.slots,
+        categoryFrontNodes: front?.nodes,
         waterMark: Boolean(waterMark),
       })
       .interactable()
@@ -61,8 +73,9 @@ export const FullDocument = () => {
     return () => {
       active = false;
       engine.destroy();
+      front?.dispose();
     };
-  }, [document, profile, ready]);
+  }, [document, profile, ready, category, waterMark]);
 
   if (!document) {
     return null;
@@ -76,7 +89,7 @@ export const FullDocument = () => {
     <>
       <div ref={sourceRef} style={{ display: "none" }}>
         {profile?.incomplete && <p>{t("document_profile.print_missing")}</p>}
-        <FrontPages />
+        {!category && <FrontPages />}
 
         <div className="content" ref={parserRef}></div>
       </div>

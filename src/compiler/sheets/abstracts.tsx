@@ -1,24 +1,8 @@
 import { ParsedItalic } from "@/utils/parse-italic";
 import { usePrintable } from "@/hooks/use-printable";
-import { formatDate } from "@/utils/date";
+import { formatDate, getOrdinalSuffix } from "@/utils/date";
 import { format } from "date-fns";
 import React from "react";
-
-const getOrdinalSuffix = (dayStr: string) => {
-  const day = parseInt(dayStr, 10);
-  if (isNaN(day)) return "";
-  if (day > 3 && day < 21) return "th";
-  switch (day % 10) {
-    case 1:
-      return "st";
-    case 2:
-      return "nd";
-    case 3:
-      return "rd";
-    default:
-      return "th";
-  }
-};
 
 export const AbstractIndonesian = () => {
   const { document, profile } = usePrintable();

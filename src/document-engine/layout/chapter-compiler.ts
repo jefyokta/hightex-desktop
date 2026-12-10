@@ -25,6 +25,7 @@ import { SectionViewport } from "../projection/section-viewport";
 import type { PageLayout } from "@/editor/pagination/flow/page-planner";
 import type { SectionLayoutCache } from "./layout-cache";
 import { PaginationLayoutError } from "@/exception/pagination-layout-error";
+import { CategoryFormat } from "../category";
 
 interface ChapterLayoutInput {
   sectionId: string;
@@ -32,6 +33,7 @@ interface ChapterLayoutInput {
   model: DocumentRenderModel;
   geometry: PaginationGeometry;
   className: string;
+  categoryDigest?: string;
   counter?: number;
   composition?: SectionCompositionDefinition;
   images: Pick<ChapterImageResources, "data">;
@@ -82,7 +84,7 @@ export class ChapterLayoutCompiler {
     const [sourceHash, optionsHash] = await abortable(
       Promise.all([
         hash(source.toJSON()),
-        hash([geometry, input.className, input.counter, input.composition]),
+        hash([geometry, input.className, input.counter, input.composition, input.categoryDigest]),
       ]),
       signal,
     );
@@ -142,6 +144,7 @@ export class ChapterLayoutCompiler {
     if (!retained) {
       paper.className = `page ${input.className}`;
       paper.dataset.paginationSurface = "";
+      if (input.categoryDigest) paper.setAttribute(CategoryFormat.paperAttribute, input.categoryDigest);
       paper.style.cssText =
         "position:absolute;left:-100000px;top:0;margin:0;transform:none;zoom:1";
       paper.style.setProperty("--start-counter", String(input.counter ?? 0));
