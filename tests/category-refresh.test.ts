@@ -3,10 +3,9 @@ import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import path from "node:path";
-// import installerBackup from "../resources/category-backup.json";
 import { parseCategoryDirectory } from "../src/utils/category-directory";
 
-function fixture() {
+function fixture(packaged = true) {
   const first: Category = {
     id: 1,
     name: "Original",
@@ -26,7 +25,6 @@ function fixture() {
   let failed = false,
     calls = 0;
   let backup: unknown = { data: [] };
-  let packaged = false;
   const backupReads: string[] = [];
   const storage = {
     get: () => cached,
@@ -105,9 +103,6 @@ function fixture() {
     },
     backup: (value: unknown) => {
       backup = value;
-    },
-    packaged: () => {
-      packaged = true;
     },
     backupReads,
     calls: () => calls,
@@ -250,15 +245,12 @@ test("a missing ID can be fetched online, and an unknown ID is never replaced wi
   expect(await offline.service.get("404")).toBeUndefined();
   expect((await offline.service.getAll())[0].id).toBe(1);
 });
-test("backup lookup uses the project resource in development and installer resource when packaged", async () => {
-  const development = fixture();
+test("the directory backup comes from installer resources", async () => {
+  const development = fixture(false);
   development.cache({ data: [] });
   await development.service.getAll();
-  expect(development.backupReads[0]).toBe(
-    "/fixture-app/resources/category-backup.json",
-  );
+  expect(development.backupReads).toEqual([]);
   const packaged = fixture();
-  packaged.packaged();
   packaged.cache({ data: [] });
   await packaged.service.getAll();
   expect(packaged.backupReads[0]).toBe(
@@ -273,4 +265,13 @@ test("a missing or damaged backup does not discard a still-valid offline cache",
     expect((await f.service.getAll())[0].name).toBe("Original");
     expect(f.calls()).toBe(0);
   }
+});
+
+test("a fresh offline install can recover the directory from the installer snapshot", async () => {
+  const f = fixture();
+  f.cache({ data: [] });
+  f.backup({ data: [f.first] });
+  f.offline();
+  expect(await f.service.getAll()).toEqual([f.first]);
+  expect(f.calls()).toBe(0);
 });

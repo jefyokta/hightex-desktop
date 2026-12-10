@@ -121,12 +121,9 @@ export class CategoryService extends HasStorage<string> {
   }
 
   private static async getBackup(): Promise<Category[]> {
-    const filePath = app.isPackaged
-      ? path.join(process.resourcesPath, "category-backup.json")
-      : path.join(app.getAppPath(), "resources", "category-backup.json");
-
-    const raw = await readFile(filePath, "utf8");
-
-    return this.normilize(raw);
+    if (!app.isPackaged) return [];
+    const filePath = path.join(process.resourcesPath, "category-backup.json");
+    const raw = await readFile(filePath, "utf8").catch(() => undefined);
+    return this.validCachedCategories(raw);
   }
 }

@@ -12,6 +12,8 @@ import { LoggerService } from "../service/logger-service";
 import { DocumentProfileService } from "../service/document-profile-service";
 import { PDFService } from "../service/pdf-service";
 import { CategoryService } from "../service/category-service";
+import { CategoryFormatService } from "../service/category-format-service";
+import { CategoryDesktopUpdateRequired } from "../../src/exception/category-package-error";
 import { IPCMain } from "@main/utilities/ipc-main";
 import { ShouldSilent } from "@main/exception/should-silent";
 import { ExportTimeout } from "@main/exception/export-timeout";
@@ -231,6 +233,7 @@ export class HighTexHandler {
         await ServerService.request("/me").catch(() => null);
         send("Checking categories update", 50);
         await CategoryService.refresh();
+        void CategoryFormatService.instanceCatalog.check().catch(() => {});
         send("Loading documents", 65);
         await ServerService.request("/document").catch(() => null);
 
@@ -250,12 +253,48 @@ export class HighTexHandler {
       return await CategoryService.getAll();
     });
 
-    IPCMain.handle("hightex:categories:refresh", async () => {
-      const categories = await CategoryService.refresh();
-      for (const window of BrowserWindow.getAllWindows()) {
-        window.webContents.send("hightex:categories:changed");
+    IPCMain.handle("hightex:category-format:baseline", (_, id: number) =>
+      CategoryFormatService.readBundled(id),
+    );
+    const categoryProgress = (sender: Electron.WebContents) => (progress: CategoryPackageProgress) => {
+      if (!sender.isDestroyed()) sender.send("hightex:category-package:progress", progress);
+    };
+    IPCMain.handle("hightex:category-package", async (event, digest: string, identity: CategoryPackageIdentity) => {
+      try {
+        return await CategoryFormatService.read(digest, identity, categoryProgress(event.sender));
+      } catch (error) {
+        if (error instanceof CategoryDesktopUpdateRequired) return { minDesktopVersion: error.minDesktopVersion };
+        throw error;
       }
-      return categories;
+    });
+
+    const notifyCategoriesChanged = () => {
+      for (const window of BrowserWindow.getAllWindows())
+        window.webContents.send("hightex:categories:changed");
+    };
+    IPCMain.handle("hightex:category-format:list", async () => {
+      const categories = await CategoryService.getAll();
+      return CategoryFormatService.list(categories);
+    });
+    IPCMain.handle("hightex:category-format:update", async (event, categoryId: number, digest: string) => {
+      await CategoryFormatService.apply(categoryId, digest, categoryProgress(event.sender));
+      notifyCategoriesChanged();
+    });
+    IPCMain.handle("hightex:category-format:latest", async (event, categoryId: number, previous?: CategoryPackageIdentity) => {
+      if (!Number.isSafeInteger(categoryId) || categoryId < 1) throw Error("Invalid category ID");
+      return CategoryFormatService.latest(categoryId, previous, categoryProgress(event.sender));
+    });
+    IPCMain.handle("hightex:category-format:pending", (_event, categoryId: number, previous?: CategoryPackageIdentity) =>
+      CategoryFormatService.instanceCatalog.pending(categoryId, previous),
+    );
+    IPCMain.handle("hightex:categories:refresh", async () => {
+      const [directory, formats] = await Promise.allSettled([
+        CategoryService.refresh(),
+        CategoryFormatService.instanceCatalog.check(),
+      ]);
+      if (directory.status === "fulfilled" || formats.status === "fulfilled")
+        notifyCategoriesChanged();
+      return { directory: directory.status === "fulfilled", formats: formats.status === "fulfilled" };
     });
 
     IPCMain.handle("hightex:onboarding:status", () => firstInstalled());

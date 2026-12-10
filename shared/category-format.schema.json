@@ -1,0 +1,805 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hightex.jefyokta.dev/schema/category-format.schema.json",
+  "title": "HighTex Category Format",
+  "description": "Defines the metadata, document structure, templates, and settings in a HighTex category package (.hxc).",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/manifest"
+    },
+    {
+      "$ref": "#/$defs/format"
+    },
+    {
+      "$ref": "#/$defs/settings"
+    },
+    {
+      "$ref": "#/$defs/presentation"
+    }
+  ],
+  "$defs": {
+    "presentationSection": {
+      "type": "object",
+      "properties": {
+        "marginsMm": {
+          "type": "object",
+          "properties": {
+            "top": {
+              "type": "number",
+              "minimum": 0
+            },
+            "right": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bottom": {
+              "type": "number",
+              "minimum": 0
+            },
+            "left": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "pageNumber": {
+          "type": "object",
+          "properties": {
+            "position": {
+              "enum": [
+                "top-left",
+                "top-center",
+                "top-right",
+                "bottom-left",
+                "bottom-center",
+                "bottom-right"
+              ]
+            },
+            "format": {
+              "enum": [
+                "decimal",
+                "roman-upper",
+                "roman-lower",
+                "alpha-upper",
+                "alpha-lower"
+              ]
+            },
+            "visible": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "repeatTableHeader": {
+          "type": "boolean"
+        },
+        "repeatTableCaption": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "presentation": {
+      "type": "object",
+      "properties": {
+        "paper": {
+          "const": "A4"
+        },
+        "defaults": {
+          "$ref": "#/$defs/presentationSection"
+        },
+        "groups": {
+          "type": "object",
+          "properties": {
+            "introduction": {
+              "$ref": "#/$defs/presentationSection"
+            },
+            "content": {
+              "$ref": "#/$defs/presentationSection"
+            },
+            "appendix": {
+              "$ref": "#/$defs/presentationSection"
+            }
+          },
+          "additionalProperties": false
+        },
+        "sections": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/presentationSection"
+          }
+        },
+        "documentStyles": {
+          "description": "Stylesheets for document content in the editor and shared PDF renderer.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.css$"
+          },
+          "uniqueItems": true
+        },
+        "templateStyles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.css$"
+          },
+          "uniqueItems": true
+        },
+        "fonts": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              "file": {
+                "type": "string",
+                "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.(?:woff2?|ttf|otf)$"
+              },
+              "weight": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 900,
+                "multipleOf": 100
+              },
+              "style": {
+                "enum": [
+                  "normal",
+                  "italic"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "file",
+              "weight",
+              "style"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "font": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "sizePt": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 24
+            },
+            "lineHeight": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 3
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "paper"
+      ],
+      "additionalProperties": false
+    },
+    "manifest": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": "hightex-category"
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "categoryId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "resourceVersion": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?$"
+        },
+        "minDesktopVersion": {
+          "type": "string",
+          "description": "The minimum HighTex Desktop version required to open the package.",
+          "maxLength": 64,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        },
+        "entrypoint": {
+          "const": "format.json"
+        },
+        "assets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "format",
+        "schemaVersion",
+        "categoryId",
+        "resourceVersion",
+        "entrypoint",
+        "assets"
+      ],
+      "additionalProperties": false
+    },
+    "format": {
+      "type": "object",
+      "description": "Definisi format.json, termasuk informasi kategori dan sumber daya yang digunakan editor serta ekspor.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Nama format kategori yang ditampilkan kepada pengguna.",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "description": "Ringkasan kegunaan format untuk membantu pengelola memilih revisi atau paket awal.",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "\\S",
+          "examples": ["Format tugas akhir Program Studi Sistem Informasi."]
+        },
+        "variant": {
+          "description": "Varian dokumen HighTex. thesis adalah Tugas Akhir, proposal adalah Proposal, dan intern adalah Kerja Praktik.",
+          "enum": [
+            "thesis",
+            "proposal",
+            "intern"
+          ]
+        },
+        "academicScope": {
+          "type": "object",
+          "description": "Kampus dan program studi yang menggunakan format ini. Isi untuk format khusus kampus atau prodi.",
+          "properties": {
+            "slug": {
+              "type": "string",
+              "description": "Singkatan kampus dan prodi dalam huruf kecil, angka, dan tanda hubung. Slug dipakai sebagai identitas akademik yang mudah dibaca.",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "examples": ["si-uin-suska"]
+            },
+            "institution": {
+              "type": "string",
+              "description": "Nama kampus atau perguruan tinggi yang ditampilkan kepada pengelola.",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "\\S",
+              "examples": ["UIN Sultan Syarif Kasim Riau"]
+            },
+            "studyProgram": {
+              "type": "string",
+              "description": "Nama program studi yang menggunakan format.",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "\\S",
+              "examples": ["Sistem Informasi"]
+            }
+          },
+          "required": ["slug", "institution", "studyProgram"],
+          "additionalProperties": false
+        },
+        "minimumDocument": {
+          "type": "boolean",
+          "description": "Menggunakan struktur minimum dokumen ketika aturan kategori memerlukannya."
+        },
+        "settings": {
+          "type": "string",
+          "description": "Path JSON di dalam arsip yang mendefinisikan binding dan nilai kategori.",
+          "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.json$"
+        },
+        "presentation": {
+          "type": "string",
+          "description": "Path JSON opsional untuk kertas, margin, font, dan gaya lembar.",
+          "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.json$"
+        },
+        "navigation": {
+          "type": "array",
+          "description": "Daftar bagian yang tampil di navigasi editor beserta judul dan jenis editornya.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]*$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "editor": {
+                "enum": [
+                  "front-matter",
+                  "chapter",
+                  "appendix",
+                  "abbreviations",
+                  "cv"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "editor"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "print": {
+          "description": "Komposisi keluaran cetak, termasuk templat, indeks, urutan bagian, dan lampiran.",
+          "type": "object",
+          "properties": {
+            "styles": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.css$"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "front": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]*$"
+                  },
+                  "template": {
+                    "type": "string",
+                    "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.html$"
+                  },
+                  "content": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]*$"
+                  },
+                  "when": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]*$"
+                      },
+                      "equals": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "field",
+                      "equals"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "cases": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "when": {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]*$"
+                            },
+                            "equals": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "equals"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "template": {
+                          "type": "string",
+                          "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.html$"
+                        }
+                      },
+                      "required": [
+                        "when",
+                        "template"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "template"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "indexes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "generator": {
+                    "enum": [
+                      "contents",
+                      "tables",
+                      "figures",
+                      "abbreviations"
+                    ]
+                  },
+                  "anchor": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]*$"
+                  },
+                  "template": {
+                    "type": "string",
+                    "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.html$"
+                  }
+                },
+                "required": [
+                  "generator",
+                  "anchor",
+                  "template"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "chapters": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{0,3}$"
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "bibliography": {
+              "type": "object",
+              "properties": {
+                "anchor": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]*$"
+                },
+                "template": {
+                  "type": "string",
+                  "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.html$"
+                }
+              },
+              "required": [
+                "anchor",
+                "template"
+              ],
+              "additionalProperties": false
+            },
+            "appendix": {
+              "type": "object",
+              "properties": {
+                "content": {
+                  "const": "attachment"
+                },
+                "anchor": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]*$"
+                },
+                "template": {
+                  "type": "string",
+                  "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.html$"
+                },
+                "pages": {
+                  "type": "object",
+                  "properties": {
+                    "sequence": {
+                      "enum": [
+                        "per-appendix",
+                        "continue-body"
+                      ]
+                    },
+                    "boundary": {
+                      "const": "heading-1"
+                    },
+                    "label": {
+                      "const": "{appendix} - {page}"
+                    },
+                    "numberOnOpeningPage": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "sequence",
+                    "numberOnOpeningPage"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "content",
+                "anchor",
+                "template"
+              ],
+              "additionalProperties": false
+            },
+            "afterPagination": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "generator": {
+                    "enum": [
+                      "cv"
+                    ]
+                  },
+                  "template": {
+                    "type": "string",
+                    "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.html$"
+                  },
+                  "cases": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "when": {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]*$"
+                            },
+                            "equals": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "equals"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "template": {
+                          "type": "string",
+                          "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.html$"
+                        }
+                      },
+                      "required": [
+                        "when",
+                        "template"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "generator",
+                  "template"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "frontMatterOrder": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]*$"
+              }
+            }
+          },
+          "required": [
+            "styles",
+            "front",
+            "indexes",
+            "chapters",
+            "bibliography",
+            "appendix",
+            "afterPagination"
+          ],
+          "additionalProperties": false
+        },
+        "citation": {
+          "description": "Mode sitasi serta file CSL dan locale yang dibawa oleh arsip.",
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "const": "legacy-author-date"
+                },
+                "style": {
+                  "type": "string",
+                  "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.csl$"
+                },
+                "locales": {
+                  "type": "object",
+                  "properties": {
+                    "inline": {
+                      "type": "string",
+                      "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.xml$"
+                    },
+                    "bibliography": {
+                      "type": "string",
+                      "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.xml$"
+                    }
+                  },
+                  "required": [
+                    "inline",
+                    "bibliography"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "style",
+                "locales"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "enum": ["numeric-csl", "author-date-csl"],
+                  "description": "Gunakan Citeproc untuk sitasi dan daftar pustaka. author-date-csl mendukung sitasi parentetik dan naratif."
+                },
+                "style": {
+                  "type": "string",
+                  "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.csl$"
+                },
+                "locale": {
+                  "type": "string",
+                  "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.xml$"
+                },
+                "fallbackLocale": {
+                  "type": "string",
+                  "pattern": "^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.xml$"
+                }
+              },
+              "required": [
+                "mode",
+                "style",
+                "locale",
+                "fallbackLocale"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "variant",
+        "minimumDocument",
+        "settings",
+        "navigation",
+        "print",
+        "citation"
+      ],
+      "additionalProperties": false
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "fields": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "values": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-zA-Z][a-zA-Z0-9-]*$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              { "type": "string" },
+              { "type": "boolean" },
+              { "type": "array", "items": { "type": "string" } }
+            ]
+          }
+        }
+      },
+      "required": [
+        "fields"
+      ],
+      "additionalProperties": false
+    },
+    "field": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "text",
+            "text-list",
+            "boolean",
+            "date",
+            "person"
+          ]
+        },
+        "from": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]*(?:\\.[A-Za-z][A-Za-z0-9_-]*)*$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "format": {
+          "enum": [
+            "name-period",
+            "present",
+            "date-id",
+            "year",
+            "month-day-en",
+            "ordinal-en"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "empty": {
+          "enum": [
+            "missing",
+            "keep"
+          ]
+        },
+        "default": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "from"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

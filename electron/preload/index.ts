@@ -252,15 +252,33 @@ contextBridge.exposeInMainWorld("hightex", {
     return () => ipcRenderer.removeListener("hightex:pdf:progress", handler);
   },
   refreshCategories: () => ipcRenderer.invoke("hightex:categories:refresh"),
+  categoryFormats: () => ipcRenderer.invoke("hightex:category-format:list"),
+  updateCategoryFormat: (categoryId: number, digest: string) =>
+    ipcRenderer.invoke("hightex:category-format:update", categoryId, digest),
+  latestCategoryFormat: (categoryId: number, previous?: CategoryPackageIdentity) =>
+    ipcRenderer.invoke("hightex:category-format:latest", categoryId, previous),
+  pendingCategoryFormat: (categoryId: number, previous?: CategoryPackageIdentity) =>
+    ipcRenderer.invoke("hightex:category-format:pending", categoryId, previous),
   onCategoriesChanged(callback: () => void) {
     const listener = () => callback();
     ipcRenderer.on("hightex:categories:changed", listener);
     return () =>
       ipcRenderer.removeListener("hightex:categories:changed", listener);
   },
+  onCategoryPackageProgress(callback: (progress: CategoryPackageProgress) => void) {
+    const listener = (_event: Electron.IpcRendererEvent, progress: CategoryPackageProgress) => callback(progress);
+    ipcRenderer.on("hightex:category-package:progress", listener);
+    return () => ipcRenderer.removeListener("hightex:category-package:progress", listener);
+  },
   categories: async () => {
     return await ipcRenderer.invoke("hightex:categories");
   },
+  baselineCategoryFormat: (categoryId: number) =>
+    ipcRenderer.invoke("hightex:category-format:baseline", categoryId),
+  previewCategoryFormat: (request: string, category: string) =>
+    ipcRenderer.invoke("hightex:category-format:preview", request, category),
+  categoryPackage: (digest: string, identity: CategoryPackageIdentity) =>
+    ipcRenderer.invoke("hightex:category-package", digest, identity),
   serverUrl: (path?: string) => ipcRenderer.invoke("hightex:server-url", path),
   category: async (id: string) => {
     return ipcRenderer.invoke("hightex:category", id);
