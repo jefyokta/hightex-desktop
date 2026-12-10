@@ -119,7 +119,7 @@ window.session={onChange:listener=>{sessions.add(listener);return()=>sessions.de
 window.workspaces={state:async()=>({activeId:'cloud',profiles:[{id:'cloud',type:'cloud'}]}),onChange:listener=>{workspaces.add(listener);return()=>workspaces.delete(listener)}};
 window.profile={get:async()=>({...emptyAuthorProfile(),name:'Student',isCloud:false}),picture:async()=>false};
 window.editor={has:()=>window.fixtureIPC('has'),open:async()=>{}};
-window.hightex={categories:async()=>[{id:1,name:'Thesis',variant:'thesis',chapters:[{chapter:'1',title:'Introduction'}]}],onCategoriesChanged:()=>()=>{},
+window.hightex={categoryFormats:async()=> (await window.hightex.categories()).map(category=>({category})), categories:async()=>[{id:1,name:'Thesis',variant:'thesis',chapters:[{chapter:'1',title:'Introduction'}]}],onCategoriesChanged:()=>()=>{},
  cloud:{context:()=>window.fixtureIPC('cloud-context'),binding:(sessionId,documentId)=>window.fixtureIPC('binding',{sessionId,documentId})},
  submission:{context:()=>window.fixtureIPC('context'),list:()=>window.fixtureIPC('list'),history:input=>window.fixtureIPC('history',input),file:async input=>{const response=await window.fixtureIPC('file',input);return response.ok?{ok:true,data:{...response.data,file:new Uint8Array(response.data.file)}}:response}}};
 function Controls(){const overview=useSubmissionOverview();refreshOverview=overview.refresh;return null}

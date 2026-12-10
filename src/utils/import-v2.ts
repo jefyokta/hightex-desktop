@@ -1,5 +1,5 @@
 import { useIPC } from "@/hooks/use-ipc";
-import type { ImportedHighTexV2 } from "@hightex/importer";
+import type { ImportedHighTex } from "@hightex/importer";
 import { HighTexDB } from "@/editor/storage/hightex-db";
 import { HighTexImportError } from "@/exception/hightex-import";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
@@ -17,13 +17,14 @@ import {
 } from "./document-profile";
 import { t } from "./lang";
 import { preserveCloudAcademic } from "./cloud-academic";
+import { CategoryPackageUnavailable } from "@/exception/category-package-error";
 
 export type ImportMode = "overwrite" | "copy";
 
 /** Desktop persistence adapter; archive parsing belongs to @hightex/importer. */
 export class HighTexImporter {
   private constructor(
-    readonly model: ImportedHighTexV2,
+    readonly model: ImportedHighTex,
     readonly filePath: string,
     private readonly hash: string,
     private readonly before: DraftState,
@@ -69,6 +70,7 @@ export class HighTexImporter {
         documentId,
         categories,
         `local_${documentId}_${this.hash.slice(0, 16)}_`,
+        { previousDocument: before.document },
       );
       prepared.state.document.authorProfileMode = "workspace";
       prepared.state.document.profile = resolveAuthorProfile(
@@ -98,7 +100,7 @@ export class HighTexImporter {
       }
       return prepared.state.document;
     } catch (error) {
-      if (error instanceof ShouldNotified) throw error;
+      if (error instanceof ShouldNotified || error instanceof CategoryPackageUnavailable) throw error;
       throw new HighTexImportError(
         error instanceof Error ? error.message : String(error),
       );
