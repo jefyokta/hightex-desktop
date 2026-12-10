@@ -17,7 +17,7 @@ export function SettingSwitch({
 }: Props) {
   const id = useId();
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-between gap-4">
       <div className="space-y-0.5">
         <Label htmlFor={id}>{label}</Label>
         {description && (

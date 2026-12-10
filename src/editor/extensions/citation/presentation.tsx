@@ -10,14 +10,14 @@ export const CitationPresentation = forwardRef<
     text: string;
     status: CitationStatus;
   }
->(({ text, status, ...attributes }, ref) => (
+>(({ text, status, children = text, ...attributes }, ref) => (
   <cite
     ref={ref}
     {...attributes}
     data-citation-status={status}
     className={citationClassName}
   >
-    {text}
+    {children}
   </cite>
 ));
 

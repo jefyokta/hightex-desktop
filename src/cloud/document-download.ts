@@ -89,12 +89,13 @@ export async function downloadCloudDocument(
   await interaction.ensureCurrent();
   if (result.status !== "downloaded") return { status: "unavailable" };
 
+  const before = await captureDraft(db, localDocumentId);
   const prepared = await prepareCloudDraft(
     result.file,
     localDocumentId,
     categories,
+    before.document,
   );
-  const before = await captureDraft(db, localDocumentId);
   if (await useIPC("editor").editor.has(localDocumentId))
     throw new CloudError("editor_open");
   if (before.document) {

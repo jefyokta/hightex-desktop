@@ -1,4 +1,4 @@
-import { parseHighTexV2 } from "@hightex/importer";
+import { parseHighTex } from "@hightex/importer";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
 
 import { sha256Bytes as hashBytes } from "../sha256";
@@ -28,7 +28,7 @@ export async function contentFingerprint(
         | "images"
       >,
 ): Promise<string> {
-  const model = input instanceof Uint8Array ? parseHighTexV2(input) : input;
+  const model = input instanceof Uint8Array ? parseHighTex(input) : input;
   const encoder = new TextEncoder();
   const entries: Record<string, unknown> = {
     // Manifest IDs may differ between local and cloud copies of the same content.

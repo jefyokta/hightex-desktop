@@ -7,6 +7,7 @@ import { t } from "@/utils/lang";
 import { writeProfileEntries } from "./profile";
 import { contentFingerprint } from "./content-fingerprint";
 import { readDocumentSnapshot } from "@/editor/storage/document-snapshot";
+import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
 
 /**
  * export to ht | htx | hightex file
@@ -28,6 +29,8 @@ export class Exporter {
   async export(
     options: { showDialog?: boolean } = {},
   ): Promise<{ canceled: boolean; filePath?: string }> {
+    if (this.options.ext === "hightex")
+      await DocumentCategoryFormat.prepareForArchiveExport(this.documentId, this.db);
     const { buffer } = await this.buildExport();
 
     const document = await this.db.documents.get(this.documentId);
@@ -79,8 +82,13 @@ export class Exporter {
     // A new writer prevents deleted chapters/images surviving a second export.
     this.scheme = new Schema();
     this.scheme.writter.setContentFormat(this.options.format);
+    const identity = DocumentCategoryFormat.pinnedIdentity(document);
     this.scheme.writter.putManifest(
-      this.scheme.createManifest(document, this.options.format),
+      this.scheme.createManifest(
+        document,
+        this.options.format,
+        this.options.ext === "hightex" && identity?.archiveSchemaVersion === 3 ? identity : undefined,
+      ),
     );
     this.scheme.writter.putConfig(document.config);
     this.scheme.writter.putReference(snapshot.cites);

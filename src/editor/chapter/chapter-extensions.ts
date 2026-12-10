@@ -106,7 +106,7 @@ export class ChapterExtensions {
         : []),
       ListItem,
       Paragraph,
-      Cite,
+      Cite.configure({ chapter: this.chapter instanceof Chapter ? this.chapter : undefined }),
       Image,
       ImageFigure,
       FigureCaption,

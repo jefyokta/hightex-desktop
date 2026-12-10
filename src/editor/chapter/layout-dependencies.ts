@@ -5,6 +5,7 @@ import type { chapterRenderContext } from "./render-context";
 import { chapterVariables } from "./variables";
 import { isReferenceKind } from "../extensions/ref/label";
 import { archiveSha256 } from "@/utils/htx/import-model";
+import { CategoryFormat } from "@/document-engine/category";
 
 /** Only resolved values read by this chapter can invalidate its cached layout. */
 export async function chapterLayoutResources(
@@ -25,11 +26,13 @@ export async function chapterLayoutResources(
         node.attrs.name,
         variables.get(node.attrs.name),
       ]);
-    if (node.type.name === "cite")
-      for (const key of String(node.attrs.cite ?? "")
-        .split("|")
-        .filter(Boolean))
+    if (node.type.name === "cite") {
+      const keys = CategoryFormat.citationKeys(node.attrs.cite);
+      const resolved = node.attrs.manual ? undefined : CategoryFormat.resolvedCitation(model.cslCitations, keys, node.attrs.citeA === true);
+      if (resolved) values.push(["citation", resolved]);
+      else for (const key of keys)
         values.push(["citation", key, model.references[key]]);
+    }
     if (node.type.name === "refComponent") {
       const kind = node.attrs.ref || "imageFigure",
         key = node.attrs.link;

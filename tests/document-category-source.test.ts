@@ -55,6 +55,11 @@ test("a warmed/frozen PDF context resolves its category from the captured docume
       "../../editor/document/snapshot-model": {
         documentSnapshotModel: (context: unknown) => context,
       },
+      "../../editor/storage/document-category-format": {
+        DocumentCategoryFormat: { readCustom: async () => undefined },
+      },
+      "@/hooks/use-ipc": { useIPC: () => ({}) },
+      "../../editor/storage/hightex-db": {},
     },
     { document: { documentElement: { className: "light" } } },
   );

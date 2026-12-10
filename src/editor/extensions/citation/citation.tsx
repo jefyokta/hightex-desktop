@@ -3,7 +3,7 @@ import { ReferencePicker } from "@/components/citation/reference-picker";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { Plus, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import {
   Popover,
@@ -17,17 +17,27 @@ import { citationFallback, resolveCitation } from "./resolve";
 import { CiteUtils } from "bibtex.js";
 import { t } from "@/utils/lang";
 import { CitationPresentation, type CitationStatus } from "./presentation";
+import { CategoryFormat } from "@/document-engine/category";
+
+const subscribeWithoutNumbering = () => () => {};
+const noNumbering = () => undefined;
 
 type CitationItemProps = {
   cite: CiteRecord;
   onRemove?: () => void;
+  selected?: boolean;
 };
 
-const CitationItem = ({ cite, onRemove }: CitationItemProps) => {
+const CitationItem = ({ cite, onRemove, selected }: CitationItemProps) => {
   const utils = new CiteUtils(cite.bib).setId(cite.key);
 
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5">
+    <div
+      data-citation-key={cite.key}
+      data-citation-selected={selected || undefined}
+      tabIndex={selected ? -1 : undefined}
+      className="flex items-center gap-3 px-3 py-2.5"
+    >
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium text-neutral-900 dark:text-neutral-100">
           {utils.toCite()}
@@ -58,6 +68,7 @@ const CitationItem = ({ cite, onRemove }: CitationItemProps) => {
 };
 
 export const Citation: React.FC<NodeViewProps> = ({
+  editor,
   node,
   updateAttributes,
 }) => {
@@ -74,11 +85,28 @@ export const Citation: React.FC<NodeViewProps> = ({
   }>();
 
   const [search, setSearch] = useState("");
+  const [selectedReference, setSelectedReference] = useState<string>();
+  const referencesList = useRef<HTMLDivElement>(null);
+  const source = editor.storage.cite?.csl;
+  const presentation = useSyncExternalStore(source?.subscribe ?? subscribeWithoutNumbering, source?.get ?? noNumbering);
+  const numeric = source?.mode === "numeric-csl";
 
   const citeIds = useMemo(
     () => node.attrs.cite?.split("|").filter(Boolean) ?? [],
     [node.attrs.cite],
   );
+  const resolved = !node.attrs.manual && presentation && presentation !== "error"
+    ? CategoryFormat.resolvedCitation(presentation, citeIds, node.attrs.citeA === true) : undefined;
+
+  useEffect(() => {
+    if (!open || !selectedReference || !loaded) return;
+    const frame = requestAnimationFrame(() => {
+      const card = referencesList.current?.querySelector<HTMLElement>("[data-citation-selected]");
+      card?.focus({ preventScroll: true });
+      card?.scrollIntoView({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, selectedReference, loaded]);
 
   useEffect(() => {
     let mounted = true;
@@ -103,6 +131,9 @@ export const Citation: React.FC<NodeViewProps> = ({
   }, [citeIds, node.attrs.manual, repository]);
 
   const citation: { status: CitationStatus; text: string } = (() => {
+    if (resolved) return { status: resolved.missing.length ? "error" : "ready", text: resolved.tokens.map(({ text }) => text).join("") };
+    if (source && !node.attrs.manual && presentation === undefined) return { status: "loading", text: t("common.loading") };
+    if (source && !node.attrs.manual && presentation === "error") return { status: "error", text: citationFallback(node.attrs.cite) };
     if (!node.attrs.manual && loaded?.ids !== citeIds)
       return { status: "loading", text: t("common.loading") };
     try {
@@ -145,6 +176,7 @@ export const Citation: React.FC<NodeViewProps> = ({
           if (!value) {
             setMode("view");
             setSearch("");
+            setSelectedReference(undefined);
           }
         }}
       >
@@ -153,7 +185,17 @@ export const Citation: React.FC<NodeViewProps> = ({
             data-cite={node.attrs.id}
             status={citation.status}
             text={citation.text}
-          />
+          >
+            {resolved?.tokens.map((token, index) => token.reference ? (
+              <a key={index} href={`#${token.anchor}`} onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setSelectedReference(token.reference);
+                setMode("view");
+                setOpen(true);
+              }}>{token.text}</a>
+            ) : token.text)}
+          </CitationPresentation>
         </PopoverTrigger>
 
         <PopoverContent
@@ -221,11 +263,12 @@ export const Citation: React.FC<NodeViewProps> = ({
 
               <div className="p-3">
                 {cites.length > 0 ? (
-                  <div className="divide-y rounded-lg border border-neutral-200 dark:divide-neutral-700 dark:border-neutral-700">
+                  <div ref={referencesList} className="divide-y rounded-lg border border-neutral-200 dark:divide-neutral-700 dark:border-neutral-700">
                     {cites.map((cite) => (
                       <CitationItem
                         key={cite.key}
                         cite={cite}
+                        selected={selectedReference === cite.key}
                         onRemove={() => removeCitation(cite.key)}
                       />
                     ))}
@@ -255,7 +298,7 @@ export const Citation: React.FC<NodeViewProps> = ({
                 </button>
               </div>
 
-              <div className="border-t px-3 py-3">
+              {!numeric && <div className="border-t px-3 py-3">
                 <div className="mb-2 px-1 text-xs font-medium text-neutral-500">
                   {t("editor.inline.citation_format")}
                 </div>
@@ -278,7 +321,7 @@ export const Citation: React.FC<NodeViewProps> = ({
                     </TabsTrigger>
                   </TabsList>
                 </Tabs>
-              </div>
+              </div>}
             </>
           )}
         </PopoverContent>

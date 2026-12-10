@@ -1,7 +1,7 @@
 import { getCloudErrorCode } from "../../sharable-types/cloud-error";
 import { contentFingerprint } from "../../src/utils/htx/content-fingerprint";
 import { randomUUID } from "node:crypto";
-import { parseHighTexV2 } from "@hightex/importer";
+import { parseHighTex } from "@hightex/importer";
 import type { CloudSyncClient } from "../clients/cloud-sync-client";
 import type { SubmissionClient } from "../clients/submission-client";
 import { submissionDocumentProblems } from "../../shared/submission-document";
@@ -24,7 +24,7 @@ const validateArtifact = (input: CloudPushInput) => {
   )
     return fail("invalid_document");
   try {
-    const model = parseHighTexV2(input.file);
+    const model = parseHighTex(input.file);
     if (
       model.document.id !== input.document.id ||
       String(model.document.category) !== input.document.category ||

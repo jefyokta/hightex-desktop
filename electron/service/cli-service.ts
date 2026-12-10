@@ -2,10 +2,12 @@ import { app, BrowserWindow, ipcMain } from "electron";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { writeFileSync } from "node:fs";
+import { readFile, stat } from "node:fs/promises";
 import { PDFService } from "./pdf-service";
 import type { IpcMainEvent } from "electron";
 import { StrippedArg } from "@main/utilities/stripped-arg";
 import { Snapshot } from "@main/database/models/snapshot";
+import { CategoryFormat } from "../../src/document-engine/category";
 
 type CliDocument = {
   id: string;
@@ -101,10 +103,18 @@ export class CLIService {
     }
 
     const pdf = new PDFService();
+    const formatPath = this.strippedArgs.find(({ key }) => key === "category-format")?.value;
+    let categoryPreview;
+    if (formatPath !== undefined) {
+      if (!formatPath || (await stat(formatPath)).size > 8 * 1024 * 1024)
+        throw Error("Provide a valid .hxc file with --category-format=<path>");
+      const bytes = new Uint8Array(await readFile(formatPath));
+      categoryPreview = { identity: await CategoryFormat.identify(bytes), bytes };
+    }
 
     const buffer = await pdf.generate(id, (message, percent) => {
       console.log(`${percent}% ${message}`);
-    });
+    }, categoryPreview);
 
     const saveTo =
       this.requestArgument(1, "out") ?? this.requestArgument(1, "output");

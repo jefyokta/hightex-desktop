@@ -52,7 +52,7 @@ declare global {
   interface RawCategory extends Category {
     chapters: string;
   }
-  interface Category {
+  interface Category extends CategoryFormatMetadata {
     name: string;
     chapters: {
       chapter: string;
@@ -61,6 +61,8 @@ declare global {
     id: number;
     variant: CategoryVariant;
     min?: boolean;
+    created_at?: string | null;
+    updated_at?: string | null;
   }
   interface Mentor extends User {
     role: "primary" | "secondary";
@@ -72,6 +74,7 @@ declare global {
   interface HighTexConfig {
     consentDate?: Date;
     validityDate?: Date;
+    categoryFields?: Record<string, Record<string, string>>;
     statementDate?: Date;
     // intern only
     intern?: {
@@ -91,6 +94,10 @@ declare global {
       nip?: string;
     };
   }
+  interface DocumentCategoryFormatIdentity extends CategoryPackageIdentity {
+    /** The portable archive records this revision when the document is saved. */
+    readonly archiveSchemaVersion?: 3;
+  }
   interface HighTexDocument {
     id: string;
     /** Null for a main document; child documents are local branches. */
@@ -99,6 +106,7 @@ declare global {
     /** Versioned document revision (or legacy archive hash) at creation/merge. */
     parentRevision?: string;
     category: string;
+    categoryFormat?: DocumentCategoryFormatIdentity;
     title: string;
     altTitle: string;
     keywords: Keywords;

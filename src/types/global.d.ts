@@ -149,7 +149,7 @@ declare global {
     };
     file: FileApi;
     editor: EditorAPI;
-    hightex: {
+    hightex: HighTexCategoryAPI & {
       lecturers: LecturerDirectoryAPI;
       submission: {
         revisions: import("../../shared/guidance-contract").GuidanceAPI;
@@ -188,14 +188,10 @@ declare global {
           requestId?: string;
         }) => void,
       ): () => void;
-      categories(): Promise<Category[]>;
-      refreshCategories(): Promise<Category[]>;
-      onCategoriesChanged(callback: () => void): () => void;
       serverUrl(path?: string): Promise<string>;
       profile(): Promise<DocumentProfile>;
       onOpenFile(cb: (file: string) => void): () => void;
       readFile(filePath: string): Promise<NonSharedBuffer>;
-      category(id: string): Promise<Category | undefined>;
       version(): Promise<string>;
       onboarding: {
         status(): Promise<OnboardingStatus>;

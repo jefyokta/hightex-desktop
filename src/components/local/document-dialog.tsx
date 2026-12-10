@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { t } from "@/utils/lang";
 import { ParsedItalic } from "@/utils/parse-italic";
+import { CategoryPackageUnavailable } from "@/exception/category-package-error";
 
 export type DocumentMetadata = Pick<
   HighTexDocument,
@@ -24,11 +25,13 @@ export type DocumentMetadata = Pick<
 export const DocumentDialog = ({
   document,
   categories,
+  formats,
   onClose,
   onSave,
 }: {
   document?: HighTexDocument;
   categories: Category[];
+  formats?: CategoryFormatListItem[];
   onClose: () => void;
   onSave: (
     metadata: DocumentMetadata,
@@ -36,10 +39,11 @@ export const DocumentDialog = ({
   ) => Promise<void>;
 }) => {
   const prefix = useId();
+  const choices = formats?.map((item) => item.category) ?? categories;
   const [title, setTitle] = useState(document?.title ?? "");
   const [altTitle, setAltTitle] = useState(document?.altTitle ?? "");
   const [category, setCategory] = useState(
-    String(document?.category ?? categories[0]?.id ?? ""),
+    String(document?.category ?? choices[0]?.id ?? ""),
   );
   const [keywordsId, setKeywordsId] = useState(
     document?.keywords?.indonesian ?? [],
@@ -74,12 +78,15 @@ export const DocumentDialog = ({
   const [error, setError] = useState("");
   const saving = useRef(false);
   const [discardRequested, setDiscardRequested] = useState(false);
+  const selectedFormat = formats?.find((item) => String(item.category.id) === category);
+  const description = selectedFormat?.category.description;
+  const version = selectedFormat?.current?.identity.resourceVersion;
   const changed =
     JSON.stringify([title, altTitle, category, keywordsId, keywordsEn]) !==
     JSON.stringify([
       document?.title ?? "",
       document?.altTitle ?? "",
-      String(document?.category ?? categories[0]?.id ?? ""),
+      String(document?.category ?? choices[0]?.id ?? ""),
       document?.keywords?.indonesian ?? [],
       document?.keywords?.english ?? [],
     ]);
@@ -131,8 +138,8 @@ export const DocumentDialog = ({
                 document,
               );
               onClose();
-            } catch {
-              setError(t("dashboard.save_failed"));
+            } catch (error) {
+              setError(error instanceof CategoryPackageUnavailable ? error.description : t("dashboard.save_failed"));
             } finally {
               saving.current = false;
               setBusy(false);
@@ -163,6 +170,7 @@ export const DocumentDialog = ({
                 id={`${prefix}-category`}
                 value={category}
                 onChange={(event) => setCategory(event.target.value)}
+                aria-describedby={version || description ? `${prefix}-format-details` : undefined}
                 required
                 wrapperClassName="w-full"
               >
@@ -172,18 +180,26 @@ export const DocumentDialog = ({
                   </option>
                 )}
                 {category &&
-                  !categories.some((item) => String(item.id) === category) && (
+                  !choices.some((item) => String(item.id) === category) && (
                     <option value={category}>
                       {t("dashboard.unavailable_category")}
                     </option>
                   )}
-                {categories.map((item) => (
+                {choices.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.name} · {t(`common.${item.variant}`)}
+                    {[item.name, t(`common.${item.variant}`), item.academicScope?.studyProgram, item.academicScope?.institution]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </option>
                 ))}
               </NativeSelect>
-              {!categories.length && (
+              {(version || description) && (
+                <div id={`${prefix}-format-details`} className="space-y-1 text-xs text-muted-foreground">
+                  {description && <p className="break-words">{description}</p>}
+                  {version && <p>{t("dashboard.format_version", { version })}</p>}
+                </div>
+              )}
+              {!choices.length && (
                 <p className="text-xs text-destructive">
                   {t("dashboard.no_categories")}
                 </p>
@@ -266,7 +282,7 @@ export const DocumentDialog = ({
                 busy ||
                 !title.trim() ||
                 !category ||
-                (!document && !categories.length)
+                (!document && !choices.length)
               }
             >
               {busy && <Loader2 className="size-4 animate-spin" />}

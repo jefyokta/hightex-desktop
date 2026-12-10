@@ -1,11 +1,10 @@
-import { applyPageGeometry, paginationGeometry } from "./options";
+import { applyPageGeometry, type PaginationGeometry } from "./options";
 import {
   paginationFurniture,
   paginationPageNumber,
 } from "./presentation/decorations";
 import { formatPageNumber } from "@/utils/page-number";
 import type { PaginationState } from "./state";
-import { paginationSection } from "./section-context";
 
 /** Own page chrome and its styles; source content belongs to ProseMirror. */
 export class PaginationSurface {
@@ -25,9 +24,8 @@ export class PaginationSurface {
       PaginationState,
       "enabled" | "layout" | "options" | "numbering"
     >,
+    geometry: PaginationGeometry,
   ) {
-    const section = paginationSection(this.editor.closest(".page"));
-    const geometry = paginationGeometry(state.options, section);
     const active = state.enabled && !state.layout.error;
     this.page ??= this.editor.closest<HTMLElement>(".page");
     this.page?.toggleAttribute("data-paginated-editor", active);
@@ -73,7 +71,7 @@ export class PaginationSurface {
                 );
           sheet.style.top = `${top}px`;
           this.sheets.append(sheet);
-          if (label)
+          if (label && geometry.pageNumberVisible !== false)
             this.sheets.append(
               paginationPageNumber(
                 label,

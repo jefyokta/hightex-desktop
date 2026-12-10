@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { BrowserWindow } = require("electron");
 const { execFileSync } = require("node:child_process");
+const { categoryFixture } = require("../helpers/category-archive.cjs");
 
 exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
   const report = {};
@@ -14,6 +15,123 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
   let main;
   console.log("Category updates artifacts:", artifacts);
   try {
+    if (process.env.HIGHTEX_CATEGORY_MANDATORY_ONLY) {
+      const archive = Buffer.from(categoryFixture());
+      const { createHash } = require("node:crypto");
+      const { strFromU8, strToU8, unzipSync, zipSync } = require("fflate");
+      const digest = createHash("sha256").update(archive).digest("hex");
+      const files = unzipSync(archive);
+      const manifest = JSON.parse(strFromU8(files["manifest.json"]));
+      const format = JSON.parse(strFromU8(files["format.json"]));
+      format.presentation = "presentation.json";
+      files["format.json"] = strToU8(JSON.stringify(format));
+      files["presentation.json"] = strToU8(JSON.stringify({ paper: "A4", documentStyles: ["document.css"] }));
+      files["document.css"] = strToU8("p { color: rgb(18, 52, 86); }");
+      manifest.assets.push("presentation.json", "document.css");
+      files["manifest.json"] = strToU8(JSON.stringify({ ...manifest, resourceVersion: "1.1.0" }));
+      const updated = Buffer.from(zipSync(files));
+      const updatedDigest = createHash("sha256").update(updated).digest("hex");
+      await execute(`
+        await waitSaved();
+        window.editor.sourceFile=async()=>undefined;
+        window.application={isDev:false};
+        const identity={categoryId:1,resourceVersion:'1.0.0',digest:${JSON.stringify(digest)}};
+        const bytes=Uint8Array.from(atob(${JSON.stringify(archive.toString("base64"))}),code=>code.charCodeAt(0));
+        const listeners=new Set();
+        window.categoryRevision={identity,bytes};
+        window.categoryPackages=new Map([[identity.digest,bytes]]);
+        window.hightex.categoryPackage=async (digest,identity)=>({identity,bytes:window.categoryPackages.get(digest)});
+        window.hightex.onCategoryPackageProgress=callback=>{listeners.add(callback);return()=>listeners.delete(callback)};
+        window.hightex.latestCategoryFormat=async()=>{
+          if(window.categoryRetryReady) return {status:'ready',identity:window.categoryRevision.identity};
+          listeners.forEach(callback=>callback({identity,percent:42}));
+          await new Promise(resolve=>{window.failCategoryTransfer=resolve});
+          return {status:'blocked',identity,reason:'download'};
+        };
+        window.originalCategoryDocument=JSON.stringify(await db.documents.get('fixture'));
+        window.originalCategoryChapters=JSON.stringify(await db.chapters.toArray());
+        window.categoryListeners=new Set();
+        window.hightex.onCategoriesChanged=callback=>{categoryListeners.add(callback);return()=>categoryListeners.delete(callback)};
+        window.hightex.pendingCategoryFormat=async(_category,previous)=>window.categoryRevision.identity.digest!==previous?.digest
+          ?window.categoryRevision.identity:undefined;
+        window.mountApplication('/document/fixture/1');
+      `);
+      await until(`document.querySelector('progress')?.value===42`);
+      await execute(`await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
+      fs.writeFileSync(path.join(artifacts, "required-download.png"), (await win.webContents.capturePage()).toPNG());
+      await execute(`failCategoryTransfer()`);
+      await until(`document.querySelector('[role=alert]')?.textContent.includes('1.0.0')`);
+      assert.equal(await execute(`return originalCategoryDocument===JSON.stringify(await db.documents.get('fixture')) &&
+        originalCategoryChapters===JSON.stringify(await db.chapters.toArray())`), true);
+      await execute(`await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
+      fs.writeFileSync(path.join(artifacts, "required-retry.png"), (await win.webContents.capturePage()).toPNG());
+      await execute(`
+        window.categoryRetryReady=true;
+        document.querySelector('[role=alert]').parentElement.querySelector('button').click();
+      `);
+      await until(`applicationEditor?.isEditable&&applicationChapter()==='fixture.1'`);
+      assert.equal(await execute(`return (await db.documents.get('fixture')).categoryFormat?.digest`), digest);
+      await execute(`
+        const identity={categoryId:1,resourceVersion:'1.1.0',digest:${JSON.stringify(updatedDigest)}};
+        const bytes=Uint8Array.from(atob(${JSON.stringify(updated.toString("base64"))}),code=>code.charCodeAt(0));
+        window.categoryRevision={identity,bytes};
+        window.categoryPackages.set(identity.digest,bytes);
+        for(const callback of categoryListeners)callback();
+      `);
+      await until(`[...document.querySelectorAll('button')].some(button=>button.textContent==='Save draft and update')`);
+      await execute(`
+        applicationEditor.commands.insertContent('CATEGORYUPDATEBUFFER ');
+        [...document.querySelectorAll('button')].find(button=>button.textContent==='Save draft and update').click();
+      `);
+      await until(`applicationEditor?.isEditable &&
+        (await db.documents.get('fixture')).categoryFormat?.digest===${JSON.stringify(updatedDigest)}`);
+      assert.match(await execute(`return JSON.stringify((await db.chapters.get('fixture.1')).content)`), /CATEGORYUPDATEBUFFER/);
+      await until(`getComputedStyle(applicationEditor.view.dom.querySelector('p')).color==='rgb(18, 52, 86)'`);
+      const colors = await execute(`
+        const { captureDocumentPDF } = await import('/src/document-export/capture.ts');
+        const snapshot = await captureDocumentPDF(applicationEditor, AbortSignal.timeout(30000));
+        const frame = document.createElement('iframe');
+        frame.style.cssText = 'position:absolute;left:-2000px;width:1000px;height:1000px';
+        try {
+          await new Promise(resolve => {
+            frame.onload = resolve;
+            frame.srcdoc = snapshot.html;
+            document.body.append(frame);
+          });
+          const chapter = frame.contentDocument.querySelector('[data-hxc-paper] .tiptap p');
+          return {
+            editor: getComputedStyle(applicationEditor.view.dom.querySelector('p')).color,
+            pdf: frame.contentWindow.getComputedStyle(chapter).color,
+          };
+        } finally {
+          frame.remove();
+        }
+      `);
+      assert.deepEqual(colors, { editor: "rgb(18, 52, 86)", pdf: "rgb(18, 52, 86)" });
+      report.documentStyle = colors;
+      await execute(`
+        window.desktopUpdateChecks=0;
+        window.updater={onStatus:()=>()=>{},check:async()=>{window.desktopUpdateChecks++}};
+        window.hightex.latestCategoryFormat=async()=>({
+          status:'blocked', identity:window.categoryRevision.identity,
+          reason:'desktop-version', minDesktopVersion:'99.0.0'
+        });
+        window.mountApplication('/document/fixture/2');
+      `);
+      await until(`[...document.querySelectorAll('[role=alert]')].some(alert=>alert.textContent.includes('HighTex Desktop 99.0.0'))`);
+      await execute(`
+        const alert=[...document.querySelectorAll('[role=alert]')].find(alert=>alert.textContent.includes('HighTex Desktop 99.0.0'));
+        alert.parentElement.querySelector('button').click();
+      `);
+      await until(`window.desktopUpdateChecks===1`);
+      assert.equal(await execute(`return !!applicationEditor?.isEditable`), false);
+      assert.match(await execute(`return JSON.stringify((await db.chapters.get('fixture.1')).content)`), /CATEGORYUPDATEBUFFER/);
+      assert.deepEqual(await execute(`return errors`), []);
+      report.complete = true;
+      save();
+      console.log("PASS mandatory category update, progress and retry:", artifacts);
+      return;
+    }
     await execute(`
       await waitSaved();window.editor.sourceFile=async()=>undefined;window.application={isDev:false};
       window.fixtureCategories=[
@@ -121,7 +239,7 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
         window.errors=[];addEventListener('error',event=>errors.push(event.message));addEventListener('unhandledrejection',event=>errors.push(String(event.reason)));
         const config={language:'en',theme:'light',editor:{pagination:true}};
         window.config={ready:async()=>config,get:()=>config,onChange:()=>()=>{}};
-        window.hightex={categories:async()=>${JSON.stringify(categories)}};
+        window.hightex={categoryFormats:async()=> (await window.hightex.categories()).map(category=>({category})), categories:async()=>${JSON.stringify(categories)}};
         const {mountCategoryDashboard}=await import('/tests/helpers/category-dashboard.tsx');mountCategoryDashboard();
       `);
       await wait(`document.querySelector('[data-tour="document-actions"]')`);

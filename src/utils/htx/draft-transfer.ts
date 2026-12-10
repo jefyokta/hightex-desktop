@@ -1,5 +1,5 @@
 import { CloudError } from "@/exception/cloud-error";
-import type { ImportedHighTexV2 } from "@hightex/importer";
+import type { ImportedHighTex } from "@hightex/importer";
 import { aliasKey } from "../alias-key";
 import type { JSONContent } from "@tiptap/core";
 import { HighTexDB } from "@/editor/storage/hightex-db";
@@ -9,6 +9,7 @@ import { toWebPBlob } from "@/utils/images-to-webp";
 import Dexie from "dexie";
 import { migrateDocumentCommittee } from "@/utils/document-committee";
 import { ReferenceRepository } from "@/editor/storage/reference-repository";
+import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
 
 export interface DraftState {
   document?: HighTexDocument;
@@ -94,15 +95,31 @@ const chapterName = (id: string) =>
 
 /** Validate everything before opening a write transaction. Never warms an editor. */
 export const prepareDraftImport = async (
-  model: ImportedHighTexV2,
+  model: ImportedHighTex,
   id: string,
   categories: Category[],
   prefix: string,
+  options: { previousDocument?: HighTexDocument; deferCategoryResolution?: boolean } = {},
 ): Promise<PreparedDraft> => {
-  const category = categories.find(
-    (category) => String(category.id) === model.document.category,
-  );
-  if (!category) throw new CloudError("unknown_category");
+  const categoryId = model.document.category;
+  if (!categoryId) throw new CloudError("unknown_category");
+  const archived = DocumentCategoryFormat.archiveIdentity(model.manifest);
+  const previous = options.previousDocument && DocumentCategoryFormat.pinnedIdentity(options.previousDocument, categoryId);
+  const recorded = archived ?? previous;
+  const categoryFormat = options.deferCategoryResolution
+    ? recorded
+    : await DocumentCategoryFormat.prepare(
+      { category: categoryId, categoryFormat: recorded },
+      () => model.chapters
+        .filter(({ id, content }) => content.length > 0 && !id.includes("."))
+        .map(({ id }) => chapterName(id)),
+      Boolean(archived),
+    );
+  if (!options.deferCategoryResolution && !archived && previous &&
+    previous.digest === categoryFormat?.digest)
+      await DocumentCategoryFormat.readPinned({ category: categoryId, categoryFormat });
+  if (!categoryFormat && !categories.some(({ id }) => String(id) === categoryId))
+    throw new CloudError("unknown_category");
   const images: ImageRecord[] = [];
   const imageKeys = new Map<string, string>();
   const blobs = new Map<Blob, string>();
@@ -204,7 +221,8 @@ export const prepareDraftImport = async (
       parentId: null,
       branchName: undefined,
       parentRevision: undefined,
-      category: String(category.id),
+      category: categoryId,
+      ...(categoryFormat && { categoryFormat }),
       config,
       updatedAt: new Date(),
     }),
@@ -273,6 +291,10 @@ export const installDraft = async (
     prepared.state.document.parentId = before.document.parentId ?? null;
     prepared.state.document.branchName = before.document.branchName;
     prepared.state.document.parentRevision = before.document.parentRevision;
+    prepared.state.document.categoryFormat ??= DocumentCategoryFormat.pinnedIdentity(
+      before.document,
+      prepared.state.document.category,
+    );
   }
   const expected = await draftRevision(before);
   await db.transaction("rw", draftTables(db), async () => {

@@ -46,7 +46,7 @@ export class DocumentMetadataObserver {
     const current = () => !this.stopped && revision === this.revision;
     void (async () => {
       const [category, profile] = await Promise.all([
-        Document.resolveCategory(data.category),
+        Document.resolveCategory(data.category, data),
         getWorkspaceAuthorProfile(),
       ]);
       if (!current()) return;

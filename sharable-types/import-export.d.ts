@@ -1,4 +1,4 @@
-export {};
+import type { ManifestV3 } from "@hightex/importer";
 
 declare global {
   type HighTexFileExt =
@@ -15,6 +15,7 @@ declare global {
     ext: HighTexFileExt;
   }
   type ContentFormat = "ht" | "json";
+  type HighTexManifestV3 = ManifestV3;
   interface HighTexManifestV2 {
     format: ContentFormat;
     profile?: Profile;

@@ -29,7 +29,7 @@ export class SchemaWritter {
     this.entries[`${this.chapterPath}/${id}.${this.contentFormat}`] =
       this.contentResolver(content);
   }
-  putManifest(manifest: HighTexManifestV2) {
+  putManifest(manifest: HighTexManifestV2 | HighTexManifestV3) {
     this.entries["manifest.json"] = this.jsonToU8(manifest);
   }
 

@@ -1,50 +1,59 @@
+import { CircleAlert, Loader2 } from "lucide-react";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { t } from "@/utils/lang";
+import { CategoryPackageTransfer } from "@/components/category/package-progress";
+import { CategoryDesktopUpdateButton } from "@/components/category/desktop-update-button";
+import { Button } from "@/components/ui/button";
+import { CategoryDesktopUpdateRequired, type CategoryPackageUnavailable } from "@/exception/category-package-error";
 
-export const LoadingDocument = () => {
+export function LoadingDocument({
+  sectionTitle,
+  packageProgress,
+  packageError,
+  onRetry,
+}: {
+  sectionTitle?: string;
+  packageProgress?: CategoryPackageProgress;
+  packageError?: CategoryPackageUnavailable;
+  onRetry?: () => void;
+}) {
   useAppLanguage();
   return (
-    <div
-      className="
-        page
-        bg-white dark:bg-neutral-900!
-        rounded-xl
-        border border-neutral-200 dark:border-neutral-800
-        shadow-[0_10px_40px_rgba(0,0,0,0.06)]
-        dark:shadow-[0_10px_40px_rgba(0,0,0,0.35)]
-        overflow-hidden
-        transition-colors duration-300
-      "
-    >
-      <div className="py-14">
-        <div className="animate-pulse">
-          <div className="h-8 w-64 rounded-xl bg-neutral-100 dark:bg-neutral-800 mb-10" />
-
-          <div className="space-y-4">
-            <div className="h-3 rounded-full bg-neutral-100 dark:bg-neutral-800 w-full" />
-            <div className="h-3 rounded-full bg-neutral-100 dark:bg-neutral-800 w-[95%]" />
-            <div className="h-3 rounded-full bg-neutral-100 dark:bg-neutral-800 w-[90%]" />
+    <div className="min-h-[29.7cm] w-[21cm] max-w-[calc(100vw-2.5rem)] rounded-md border border-border bg-card px-6 shadow-sm">
+      <div className="mx-auto flex max-w-sm flex-col items-center gap-3 pt-[min(24vh,12rem)] text-center">
+        {packageError ? (
+          <div className="w-full max-w-xs space-y-3 rounded-xl border bg-card p-4 text-left shadow-sm">
+            <div role="alert" className="space-y-2">
+              <p className="flex items-center gap-2 text-sm font-semibold">
+                <CircleAlert aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                {t("category_page.open_failed")}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {packageError.description}
+              </p>
+            </div>
+            {packageError instanceof CategoryDesktopUpdateRequired
+              ? <CategoryDesktopUpdateButton />
+              : <Button size="sm" onClick={onRetry}>{t("dashboard.retry")}</Button>}
           </div>
-
-          <div className="space-y-4 mt-10">
-            <div className="h-3 rounded-full bg-neutral-100 dark:bg-neutral-800 w-full" />
-            <div className="h-3 rounded-full bg-neutral-100 dark:bg-neutral-800 w-[92%]" />
-            <div className="h-3 rounded-full bg-neutral-100 dark:bg-neutral-800 w-[85%]" />
-            <div className="h-3 rounded-full bg-neutral-100 dark:bg-neutral-800 w-[88%]" />
+        ) : packageProgress ? (
+          <div className="w-full max-w-xs rounded-xl border bg-card p-4 shadow-sm">
+            <CategoryPackageTransfer progress={packageProgress} />
           </div>
-
-          <div className="space-y-4 mt-10">
-            <div className="h-3 rounded-full bg-neutral-100 dark:bg-neutral-800 w-full" />
-            <div className="h-3 rounded-full bg-neutral-100 dark:bg-neutral-800 w-[96%]" />
-            <div className="h-3 rounded-full bg-neutral-100 dark:bg-neutral-800 w-[82%]" />
-          </div>
-        </div>
-
-        <div className="mt-12 flex items-center gap-2 text-xs text-neutral-400 dark:text-neutral-500">
-          <div className="w-2 h-2 rounded-full bg-neutral-300 dark:bg-neutral-700 animate-pulse" />
-          {t("editor.inline.loading_document")}
-        </div>
+        ) : (
+          <>
+            <span className="grid size-10 place-items-center rounded-full bg-muted text-foreground">
+              <Loader2 aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+            </span>
+            <p role="status" className="text-sm font-medium">
+              {t(sectionTitle ? "editor.inline.loading_section" : "editor.inline.loading_document")}
+            </p>
+          </>
+        )}
+        {sectionTitle && (
+          <p className="max-w-full wrap-anywhere text-sm text-muted-foreground">{sectionTitle}</p>
+        )}
       </div>
     </div>
   );
-};
+}

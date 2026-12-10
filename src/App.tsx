@@ -21,6 +21,7 @@ import { PrintLayout } from "./layouts/print-layout";
 
 import { Splash } from "./pages/splash";
 import { Dashboard } from "./pages/local";
+import { Categories } from "./pages/categories";
 import { DashboardHome } from "./pages/dashboard-home";
 import { RemoteDocuments } from "./pages/remote";
 import { Citation } from "./pages/citation";
@@ -157,6 +158,7 @@ function MainApplication() {
 
               <Route path="/dashboard/present" element={<Present />} />
               <Route path="/dashboard/projects/local" element={<Dashboard />} />
+              <Route path="/dashboard/categories" element={<Categories />} />
               <Route path="/dashboard/citation" element={<Citation />} />
               <Route path="/dashboard/splitter" element={<Splitter />} />
               <Route path="/dashboard/snapshots" element={<Snapshot />} />

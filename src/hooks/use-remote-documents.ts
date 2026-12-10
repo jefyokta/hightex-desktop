@@ -2,6 +2,8 @@ import { useIPC } from "@/hooks/use-ipc";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CloudError } from "@/exception/cloud-error";
+import { CategoryPackageUnavailable } from "@/exception/category-package-error";
+import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import {
   downloadCloudDocument,
   type CloudDownloadTarget,
@@ -80,7 +82,11 @@ export function useRemoteDocuments(online: boolean) {
         await action();
       } catch (cause) {
         if (alive.current)
-          setNotice({ message: CloudError.from(cause).description });
+          setNotice({
+            message: cause instanceof CategoryPackageUnavailable || cause instanceof ShouldNotified
+              ? cause.description
+              : CloudError.from(cause).description,
+          });
       } finally {
         operation.current = false;
         if (alive.current) setTask(null);

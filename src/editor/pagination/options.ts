@@ -38,6 +38,7 @@ export interface PaginationGeometry {
   pageNumbers: ReturnType<typeof pageNumberOptions>;
   pageNumber?: NonNullable<SectionOptions["pageNumber"]>["position"];
   pageNumberFormat?: NonNullable<SectionOptions["pageNumber"]>["format"];
+  pageNumberVisible?: boolean;
 }
 export function paginationGeometry(
   options: PaginationOptions = {},
@@ -67,7 +68,9 @@ export function paginationGeometry(
     throw RangeError(
       "Pagination margins must leave at least 20 mm of content width and height",
     );
-  for (const value of [options.repeatTableHeader, options.repeatTableCaption])
+  const repeatTableHeader = section.repeatTableHeader ?? options.repeatTableHeader ?? true;
+  const repeatTableCaption = section.repeatTableCaption ?? options.repeatTableCaption ?? true;
+  for (const value of [repeatTableHeader, repeatTableCaption])
     if (value !== undefined && typeof value !== "boolean")
       throw TypeError("Table repetition options must be booleans");
   const pixels = {
@@ -84,8 +87,9 @@ export function paginationGeometry(
     contentHeight: mmToPx(297) - pixels.top - pixels.bottom,
     contentWidth: mmToPx(210) - pixels.left - pixels.right,
     stride: mmToPx(297) + 24,
-    repeatTableHeader: options.repeatTableHeader ?? true,
-    repeatTableCaption: options.repeatTableCaption ?? true,
+    repeatTableHeader,
+    repeatTableCaption,
+    pageNumberVisible: section.pageNumber?.visible,
     pageNumbers: pageNumberOptions(options.pageNumbers),
     pageNumber:
       section.pageNumber?.position === undefined
@@ -146,6 +150,7 @@ export function sectionGeometry(
       pageNumber: {
         position: options.pageNumber?.position ?? base.pageNumber,
         format: options.pageNumber?.format ?? base.pageNumberFormat,
+        visible: options.pageNumber?.visible ?? base.pageNumberVisible,
       },
     },
   });

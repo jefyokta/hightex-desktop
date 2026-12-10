@@ -1,20 +1,62 @@
 import { bibToObject, CiteUtils } from "bibtex.js";
 //@ts-ignore
-import Cite from "citation-js";
+import Cite, { plugins } from "citation-js";
 import { citationBibtex } from "./citation-serialization";
-export function formatBibliography(entries: readonly string[]): string {
+export type CitationFormat = { template: string; inline?: string; bibliography?: string };
+
+export function documentCitationFormat(style: string, inline: string, bibliography: string) {
+  const registry = plugins.config.get("@csl");
+  const template = registry.templates.get("apa") === style ? "apa" : `hxc-${crypto.randomUUID()}`;
+  if (template !== "apa") registry.templates.add(template, style);
+  const restore: (() => void)[] = [];
+  const locale = (xml: string) => {
+    const element = new DOMParser().parseFromString(xml, "application/xml").documentElement;
+    const key = element.getAttribute("xml:lang");
+    if (element.localName !== "locale" || !key) throw Error("Invalid HXC citation locale");
+    const previous = registry.locales.get(key);
+    if (previous !== xml) {
+      registry.locales.add(key, xml);
+      restore.push(() => {
+        if (registry.locales.get(key) !== xml) return;
+        if (previous) registry.locales.add(key, previous);
+        else registry.locales.delete(key);
+      });
+    }
+    return key;
+  };
+  const dispose = () => {
+    while (restore.length) restore.pop()?.();
+    if (template !== "apa") registry.templates.delete(template);
+  };
+  try {
+    const inText = locale(inline);
+    const entries = locale(bibliography);
+    return { template, inline: inText, bibliography: entries === "en-US" ? undefined : entries, dispose };
+  } catch (error) {
+    dispose();
+    throw error;
+  }
+}
+
+export function formatBibliography(entries: readonly string[], format?: CitationFormat): string {
   if (!entries.length) return "";
   return new Cite(entries.join("\n")).format("bibliography", {
     format: "html",
-    template: "apa",
+    template: format?.template ?? "apa",
+    ...(format?.bibliography ? { lang: format.bibliography } : {}),
   });
 }
 
-export function formatCitationBibliography(citation: CiteUtils): string {
+export const categoryLegacyCitationRenderer: CategoryLegacyCitationRenderer = {
+  open: documentCitationFormat,
+  bibliography: formatBibliography,
+};
+
+export function formatCitationBibliography(citation: CiteUtils, format?: CitationFormat): string {
   return new Cite(citation.getCite()).format("bibliography", {
     format: "text",
-    template: "apa",
-    lang: "id-ID",
+    template: format?.template ?? "apa",
+    lang: format?.inline ?? "id-ID",
   });
 }
 export const formatManual = (text: string, year: string, citeA?: boolean) => {
@@ -164,7 +206,7 @@ export const parseBibtexInput = (content: string) => {
   }
 };
 
-export const formatInTextCitation = (cites: CiteRecord[], citeA = false) => {
+export const formatInTextCitation = (cites: CiteRecord[], citeA = false, format?: CitationFormat) => {
   if (!cites.length) {
     return {
       biblios: ["(unknown citation)"],
@@ -179,7 +221,7 @@ export const formatInTextCitation = (cites: CiteRecord[], citeA = false) => {
     const utils = new CiteUtils(cite.bib).setId(cite.key);
     inTexts.push(citeA ? utils.toCiteA() : utils.toCite().slice(1, -1));
 
-    biblios.push(formatCitationBibliography(utils));
+    biblios.push(formatCitationBibliography(utils, format));
   }
 
   return {

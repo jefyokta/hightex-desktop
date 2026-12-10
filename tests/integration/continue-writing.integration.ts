@@ -40,7 +40,7 @@ const step = (value: string) => {
   report.steps.push(value);
   save();
 };
-const entry = `import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {Toaster} from 'sonner';import '/src/App.css';
+const entry = `import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {Toaster} from 'sonner';import {MemoryRouter} from 'react-router-dom';import '/src/App.css';
 import {Dashboard} from '/src/pages/local.tsx';import {MultiSelectProvider} from '/src/context/multi-select-context.tsx';
 import {ConfigContext} from '/src/context/config-context.tsx';import {setCurrentLanguage} from '/src/utils/lang.ts';import {HighTexDB} from '/src/editor/storage/hightex-db.ts';
 const db=HighTexDB.getInstance();await db.open();
@@ -49,13 +49,13 @@ await db.documents.bulkPut([doc('Older document','2026-12-01'),{...doc('Newest d
  {...doc('Branch','2026-12-05'),parentId:'Older document'},
  {...doc('Recovery','2026-12-06'),recovery:{sourceDocumentId:'Older document',sourceTitle:'Older document',createdAt:1,revision:'v1'}}]);
 let categoriesFailed=false,refreshCategories,resolveOpen,openFails=false;const actions=[];
-window.hightex={categories:async()=>{if(categoriesFailed)throw Error('fixture offline');return[{id:1,name:'Thesis',variant:'thesis',chapters:[]}]},onCategoriesChanged:callback=>{refreshCategories=callback;return()=>{refreshCategories=undefined}}};
+window.hightex={categoryFormats:async()=> (await window.hightex.categories()).map(category=>({category})), categories:async()=>{if(categoriesFailed)throw Error('fixture offline');return[{id:1,name:'Thesis',variant:'thesis',chapters:[]}]},onCategoriesChanged:callback=>{refreshCategories=callback;return()=>{refreshCategories=undefined}}};
 window.editor={open:async(id,file)=>{actions.push({id,file});if(openFails)throw Error('fixture open failure');await new Promise(resolve=>resolveOpen=resolve)}};
 const before=JSON.stringify(await db.documents.toArray());let setLanguage;
 window.__continue={actions,resolve:()=>resolveOpen?.(),unchanged:async()=>JSON.stringify(await db.documents.toArray())===before,
  failOpen:()=>{openFails=true},offline:()=>{categoriesFailed=true;refreshCategories?.()},language:value=>setLanguage(value),remove:async id=>db.documents.delete(id)};
 function Fixture(){const[language,changeLanguage]=useState('id');setLanguage=changeLanguage;setCurrentLanguage(language);
-return <ConfigContext.Provider value={{config:{language},saveConfig:async()=>{},resetConfig:async()=>{}}}><MultiSelectProvider><div className="workspace p-4"><Dashboard/></div><Toaster/></MultiSelectProvider></ConfigContext.Provider>}
+return <ConfigContext.Provider value={{config:{language},saveConfig:async()=>{},resetConfig:async()=>{}}}><MemoryRouter><MultiSelectProvider><div className="workspace p-4"><Dashboard/></div><Toaster/></MultiSelectProvider></MemoryRouter></ConfigContext.Provider>}
 createRoot(document.getElementById('root')).render(<React.StrictMode><Fixture/></React.StrictMode>);`;
 let browser: { close(): Promise<void> } | undefined,
   dev: Awaited<ReturnType<typeof createServer>> | undefined;
@@ -137,8 +137,16 @@ try {
   await wait(
     `document.querySelector('[data-document-resume]')?.dataset.documentResume==='Newest document'`,
   );
+  assert.equal(
+    await fixture(`document.querySelector('[data-document-resume-title]').textContent`),
+    "Newest document",
+  );
+  await page.screenshot({ path: path.join(artifacts, "continue-desktop.png") });
   await page.click("[data-document-resume]");
-  await wait(`document.querySelector('[data-document-resume]').disabled`);
+  await wait(
+    `document.querySelector('[data-document-resume][aria-busy="true"]')?.disabled &&
+     document.querySelector('[data-document-resume]').textContent==='Membuka dokumen…'`,
+  );
   await fixture(`document.querySelector('[data-document-resume]').click()`);
   assert.deepEqual(await fixture("window.__continue.actions"), [
     { id: "Newest document", file: "/fixture/newest.hightex" },

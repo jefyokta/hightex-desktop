@@ -12,7 +12,7 @@ import {
   isEditorDocumentPath,
   editorTargetRoute,
 } from "../../src/workspaces/editor-navigation";
-import { parseHighTexV2 } from "@hightex/importer";
+import { parseHighTex } from "@hightex/importer";
 import { DocumentFileService } from "../service/document-file-service";
 export class EditorWindow {
   private static windows = new Map<string, EditorWindowState>();
@@ -341,7 +341,7 @@ export class EditorWindow {
   static async reloadSource(state: EditorWindowState): Promise<void> {
     const filePath = state.document.filePath;
     if (!filePath) return;
-    const model = parseHighTexV2(await fs.promises.readFile(filePath));
+    const model = parseHighTex(await fs.promises.readFile(filePath));
     if (model.document.id !== state.document.id)
       throw Error(this.messages().open_file.source_identity_changed);
     // Close-save must finish its flush and unlock before replacing the renderer.
@@ -369,7 +369,7 @@ export class EditorWindow {
     });
     if (result.canceled || !result.filePaths[0]) return;
     const filePath = result.filePaths[0];
-    const model = parseHighTexV2(await fs.promises.readFile(filePath));
+    const model = parseHighTex(await fs.promises.readFile(filePath));
     if (model.document.id !== state.document.id)
       throw Error(this.messages().open_file.source_identity_changed);
     state.document.filePath = filePath;

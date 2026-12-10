@@ -1,5 +1,5 @@
 import { CloudError } from "@/exception/cloud-error";
-import { parseHighTexV2, HighTexImportError } from "@hightex/importer";
+import { parseHighTex, HighTexImportError } from "@hightex/importer";
 import { prepareDraftImport } from "@/utils/htx/draft-transfer";
 import { supportedNodes, supportedMarks } from "@/utils/htx/content-policy";
 import { contentFingerprint } from "@/utils/htx/content-fingerprint";
@@ -11,15 +11,16 @@ export {
 } from "@/utils/htx/draft-transfer";
 export type { DraftState, PreparedDraft } from "@/utils/htx/draft-transfer";
 
-/** Parse through the shared v2 library; cloud state/persistence remains in the app. */
+/** Parse through the shared importer; cloud state and persistence stay in the app. */
 export async function prepareCloudDraft(
   file: Uint8Array,
   id: string,
   categories: Category[],
+  previousDocument?: HighTexDocument,
 ) {
   let model;
   try {
-    model = parseHighTexV2(file, {
+    model = parseHighTex(file, {
       allowedNodes: [...supportedNodes],
       allowedMarks: [...supportedMarks],
     });
@@ -41,5 +42,6 @@ export async function prepareCloudDraft(
     id,
     categories,
     `cloud_${id}_${hash.slice(0, 16)}_`,
+    { previousDocument },
   );
 }

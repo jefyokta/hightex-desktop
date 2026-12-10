@@ -1,5 +1,6 @@
 import { CiteUtils } from "bibtex.js";
 import { HighTexDB } from "./hightex-db";
+import { DocumentCategoryFormat } from "./document-category-format";
 
 export class Storage {
   private db = HighTexDB.getInstance();
@@ -56,11 +57,13 @@ export class Storage {
   }
 
   async setDocument(document: HighTexDocument) {
-    const existing = await this.db.documents.get(document.id);
-
-    return this.db.documents.put({
-      ...existing,
-      ...document,
+    return this.db.transaction("rw", this.db.documents, async () => {
+      const existing = await this.db.documents.get(document.id);
+      return this.db.documents.put({
+        ...existing,
+        ...document,
+        categoryFormat: existing && DocumentCategoryFormat.pinnedIdentity(existing, document.category),
+      });
     });
   }
 

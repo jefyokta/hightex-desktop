@@ -28,6 +28,7 @@ import {
 import { missingImage } from "../extensions/image/fallback";
 import { presentCitation } from "../extensions/citation/presentation";
 import type { SectionSourceLocator } from "../../../shared/section-layout";
+import { CategoryFormat } from "@/document-engine/category";
 
 /**
  * Read-only rendering shared with branch comparison. Inputs are an immutable
@@ -156,6 +157,20 @@ export function resolveChapterContent(
         .split("|")
         .filter(Boolean);
       const manual = element.getAttribute("manual") === "true";
+      const narrative = element.hasAttribute("citea");
+      const resolved = !manual && CategoryFormat.resolvedCitation(model.cslCitations, keys, narrative);
+      if (resolved) {
+        resolved.missing.forEach((key) => report("citation", key, element));
+        presentCitation(element, "", resolved.missing.length ? "error" : "ready");
+        element.append(...resolved.tokens.map((token) => {
+          if (!token.anchor) return element.ownerDocument.createTextNode(token.text);
+          const link = element.ownerDocument.createElement("a");
+          link.href = `#${token.anchor}`;
+          link.textContent = token.text;
+          return link;
+        }));
+        return;
+      }
       try {
         const text = resolveCitation(
           {
@@ -163,7 +178,7 @@ export function resolveChapterContent(
             manual,
             text: element.getAttribute("text") ?? "",
             year: element.getAttribute("year") ?? "",
-            citeA: element.hasAttribute("citea"),
+            citeA: narrative,
           },
           keys
             .filter((key) => model.references[key])

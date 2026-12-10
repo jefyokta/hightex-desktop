@@ -11,7 +11,9 @@ import { liveQuery } from "dexie";
 import type { Chapter } from "@/editor/chapter/chapter";
 import { Storage } from "@/editor/storage";
 import { Document as DocumentContext } from "@/editor/document";
+import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
 import { SectionComposition } from "@/document-engine/composition/section-composition";
+import { hxcAppendixComposition, hxcChapterComposition } from "@/document-engine/adapters/hxc-front-matter";
 import {
   chapterCompositionDefinition,
   hasChapterComposition,
@@ -43,14 +45,15 @@ export function SectionCompositionEditor({
   const host = useRef<HTMLDivElement>(null),
     body = useRef<HTMLDivElement>(null);
   const [definition, setDefinition] = useState<SectionCompositionDefinition>();
+  const [pending, setPending] = useState(true);
   const [error, setError] = useState("");
   const [keywordAnchor, setKeywordAnchor] = useState<HTMLElement>();
   useEffect(() => {
     setDefinition(undefined);
     setError("");
+    setPending(true);
     if (!enabled || !editor) return;
     const key = chapter.getChapter();
-    if (!hasChapterComposition(key)) return;
     let alive = true,
       generation = 0;
     const refresh = async (input?: HighTexDocument) => {
@@ -60,16 +63,38 @@ export function SectionCompositionEditor({
           input ??
           (await Storage.instance.getDocument(chapter.getDocumentId()));
         if (!data) throw Error("Section source is unavailable");
-        const profile = await resolveWorkspaceDocumentProfile(data);
-        const category = await DocumentContext.resolveCategory(data.category);
+        const [profile, format] = await Promise.all([
+          resolveWorkspaceDocumentProfile(data),
+          DocumentCategoryFormat.readCustom(data, chapter.document.categoryFormat),
+        ]);
+        let next: SectionCompositionDefinition | undefined;
+        if (format) {
+          const presentation = format.templates({
+            document: { ...data, profile },
+            profile,
+            print: { inFrame: false },
+          }, document);
+          try {
+            await presentation.embedAssets("images");
+            for (const { root, slot } of presentation.frontSections(key)) {
+              if (slot) next = hxcChapterComposition(root, slot);
+              break;
+            }
+            next ??= hxcAppendixComposition(presentation, key);
+          } finally {
+            presentation.dispose();
+          }
+        } else if (hasChapterComposition(key)) {
+          const category = await DocumentContext.resolveCategory(data.category, data);
+          const source = editor.state.doc.firstChild;
+          next = chapterCompositionDefinition(
+            { ...data, profile },
+            category,
+            key,
+            source?.type.name === "heading" && source.attrs.level === 1,
+          );
+        }
         if (!alive || current !== generation || editor.isDestroyed) return;
-        const source = editor.state.doc.firstChild;
-        const next = chapterCompositionDefinition(
-          { ...data, profile },
-          category,
-          key,
-          source?.type.name === "heading" && source.attrs.level === 1,
-        );
         setDefinition((previous) =>
           sameSectionComposition(previous, next) ? previous : next,
         );
@@ -77,6 +102,8 @@ export function SectionCompositionEditor({
       } catch (cause) {
         if (alive && current === generation)
           setError(cause instanceof Error ? cause.message : String(cause));
+      } finally {
+        if (alive && current === generation) setPending(false);
       }
     };
     const subscription = liveQuery(() =>
@@ -145,13 +172,13 @@ export function SectionCompositionEditor({
       shell?.element.remove();
       setKeywordAnchor(undefined);
     };
-  }, [definition, enabled, editor, error]);
+  }, [definition, enabled, editor, error, pending]);
 
   return (
     <div
       ref={host}
       data-section-composition-pending={
-        enabled && !definition && !error ? "true" : undefined
+        enabled && pending && !error ? "true" : undefined
       }
       data-section-composition-error={error || undefined}
     >

@@ -20,6 +20,7 @@ import {
   preserveCloudAcademic,
 } from "@/utils/cloud-academic";
 import { migrateDocumentCommittee } from "@/utils/document-committee";
+import { DocumentCategoryFormat } from "./document-category-format";
 
 export class HighTexDB extends Dexie {
   documents!: Table<HighTexDocument, string>;
@@ -113,11 +114,13 @@ export class HighTexDB extends Dexie {
     const updated = await this.transaction("rw", this.documents, async () => {
       const current = await this.documents.get(document.id);
       const profile = current ? current.profile : document.profile;
+      const categoryFormat = current && DocumentCategoryFormat.pinnedIdentity(current, document.category);
       const next = migrateDocumentCommittee(
         preserveCloudAcademic(current, {
           ...document,
           // File location belongs to the save/reconnect owner, not an older settings draft.
           file: current ? current.file : document.file,
+          categoryFormat,
           // Author identity is always resolved from the active workspace.
           profile,
           authorProfileMode: "workspace",

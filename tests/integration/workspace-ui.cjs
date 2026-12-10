@@ -2,14 +2,38 @@
 // Uses an isolated profile, fixture documents and IPC stubs; no real accounts or files.
 const { app, BrowserWindow } = require("electron");
 const { createServer } = require("node:http");
-const { mkdtempSync, writeFileSync } = require("node:fs");
+const { mkdtempSync, readFileSync, writeFileSync } = require("node:fs");
+const { createHash } = require("node:crypto");
+const { strFromU8, strToU8, zipSync } = require("fflate");
 const path = require("node:path");
 const os = require("node:os");
 const assert = require("node:assert/strict");
 const { assertGuideVisuals } = require("./guide-visual-assertions.cjs");
+const { categoryFixtureFiles } = require("../helpers/category-archive.cjs");
 const profile = mkdtempSync(path.join(os.tmpdir(), "hightex-workspace-"));
 app.setPath("userData", profile);
 let vite, server, win;
+const pickerOnly = Boolean(process.env.HIGHTEX_CATEGORY_PICKER_ONLY);
+const pickerArchives = new Map();
+const pickerFormats = pickerOnly ? ["1.1.0", "1.2.0"].map((resourceVersion, index) => {
+  const files = categoryFixtureFiles();
+  const manifest = JSON.parse(strFromU8(files["manifest.json"]));
+  const format = JSON.parse(strFromU8(files["format.json"]));
+  const { categoryId } = manifest;
+  const name = index === 0 ? "Pedoman KP" : "Pedoman KP Revisi";
+  const variant = "intern";
+  const academicScope = {
+    slug: "si-uin-suska",
+    institution: "UIN Sultan Syarif Kasim Riau",
+    studyProgram: "Sistem Informasi",
+  };
+  files["manifest.json"] = strToU8(JSON.stringify({ ...manifest, resourceVersion }));
+  files["format.json"] = strToU8(JSON.stringify({ ...format, name, variant, academicScope }));
+  const archive = zipSync(files);
+  const digest = createHash("sha256").update(archive).digest("hex");
+  pickerArchives.set(digest, archive);
+  return { category: { id: categoryId, name, variant, academicScope }, current: { identity: { categoryId, resourceVersion, digest }, bundled: false } };
+}) : [];
 const html = `<!doctype html><html><body style="margin:0"><main id="root"></main><script type="module">
 import React from 'react';
 import {createRoot} from 'react-dom/client';
@@ -19,9 +43,11 @@ import {Dashboard} from '/src/pages/local.tsx';
 import {Citation} from '/src/pages/citation.tsx';
 import {Forms} from '/src/pages/forms.tsx';
 import {Settings} from '/src/pages/settings.tsx';
+import {Categories} from '/src/pages/categories.tsx';
 import {Lecturers} from '/src/pages/lecturers.tsx';
 import {RemoteDocuments} from '/src/pages/remote.tsx';
 import {ConfirmProvider} from '/src/context/confrim-context.tsx';
+import {ConfigContextProvider} from '/src/context/config-context.tsx';
 import {MultiSelectProvider} from '/src/context/multi-select-context.tsx';
 import {UserContext} from '/src/context/user-context.tsx';
 import {AuthModalProvider} from '/src/context/auth-modal-context.tsx';
@@ -43,7 +69,34 @@ window.opened=[];window.editor={open:async(id)=>{window.opened.push(id)},has:asy
 window.pdf=[];window.exports=[];window.cancelExport=false;
 window.ipcRenderer={invoke:async(channel,...args)=>{if(channel==='hightex:pdf'){window.pdf.push(args);return null}if(channel==='hightex:export'){window.exports.push(args[1]);return {canceled:window.cancelExport}}return []}};
 window.hightex={version:async()=>'1.3.0',categories:async()=>[{id:1,name:'Skripsi',variant:'thesis',chapters:[{chapter:'1',title:'Pendahuluan'}]},{id:2,name:'Proposal',variant:'proposal',chapters:[{chapter:'1',title:'Pendahuluan'}]}],onPdfProgress:()=>()=>{}};
-window.categoryUpdates=0;window.categoryUpdateFails=false;window.hightex.refreshCategories=async()=>{window.categoryUpdates++;if(window.categoryUpdateFails)throw Error('Offline');return window.hightex.categories()};
+window.categoryUpdates=0;window.categoryUpdateFails=false;window.categoryRelease='1.0.0';window.categoryAdvertised=false;
+window.hightex.refreshCategories=async()=>{window.categoryUpdates++;if(window.categoryUpdateFails)throw Error('Offline');window.categoryAdvertised=true;return{directory:true,formats:true}};
+window.hightex.categoryFormats=async()=>[
+ {category:{id:1,name:'Skripsi',variant:'thesis'},createdAt:'2024-01-12T00:00:00Z',directoryUpdatedAt:'2025-06-09T00:00:00Z',current:${Boolean(process.env.HIGHTEX_SETTINGS_ONLY)}?{identity:{categoryId:1,resourceVersion:window.categoryRelease,digest:'a'.repeat(64)},bundled:window.categoryRelease==='1.0.0',downloadedAt:window.categoryRelease==='1.0.0'?undefined:'2026-12-10T11:31:00Z',publishedAt:window.categoryRelease==='1.0.0'?undefined:'2026-12-09T11:31:00Z'}:undefined,update:window.categoryAdvertised&&window.categoryRelease==='1.0.0'?{categoryId:1,resourceVersion:'1.1.0',digest:'a'.repeat(64),publishedAt:'2026-12-09T11:31:00Z'}:undefined},
+ {category:{id:2,name:'Proposal',variant:'proposal'},current:${Boolean(process.env.HIGHTEX_SETTINGS_ONLY)}?{identity:{categoryId:2,resourceVersion:'1.0.0',digest:'b'.repeat(64)},bundled:true}:undefined},
+];
+if (${pickerOnly}) {
+ const pickerFormats=${JSON.stringify(pickerFormats)};
+ let selected=0;
+ const onCategoryChange=new Set();
+ window.hightex.categoryFormats=async()=>[pickerFormats[selected],{category:{id:2,name:'Proposal',variant:'proposal'}}];
+ window.hightex.categoryPackage=async (digest,identity)=>({identity,bytes:new Uint8Array(await(await fetch('/picker-hxc/'+digest)).arrayBuffer())});
+ window.hightex.onCategoriesChanged=callback=>{onCategoryChange.add(callback);return()=>onCategoryChange.delete(callback)};
+ window.useNextPickerFormat=()=>{selected=1;onCategoryChange.forEach(callback=>callback())};
+}
+const categoryProgressListeners=new Set();
+window.hightex.onCategoryPackageProgress=callback=>{categoryProgressListeners.add(callback);return()=>categoryProgressListeners.delete(callback)};
+window.hightex.updateCategoryFormat=async(id,digest)=>{
+ if(id!==1||digest!=='a'.repeat(64))throw Error('Unexpected format selection');
+ if (${Boolean(process.env.HIGHTEX_SETTINGS_ONLY)}) {
+   const identity={categoryId:id,resourceVersion:'1.1.0',digest};
+   categoryProgressListeners.forEach(callback=>callback({identity,percent:37}));
+   await new Promise(resolve=>{window.verifyCategoryUpload=resolve});
+   categoryProgressListeners.forEach(callback=>callback({identity,verifying:true}));
+   await new Promise(resolve=>{window.finishCategoryUpload=resolve});
+ }
+ window.categoryRelease='1.1.0';
+};
 window.installation={time:'2026-01-01T00:00:00.000Z',firstInstalled:false,installedVersion:'1.2.0',currentVersion:'1.2.0',previousVersion:'1.2.0',versionChanged:false,seenGuides:{...window.workspaceSeen}};
 window.formExports=0;window.hightex.forms={export:async()=>{window.formExports++;return null}};
 window.hightex.onboarding={status:async()=>structuredClone(window.installation),acknowledge:async guides=>{for(const guide of guides)window.installation.seenGuides[guide.id]=Math.max(window.installation.seenGuides[guide.id]??0,guide.revision);return structuredClone(window.installation)}};
@@ -54,8 +107,19 @@ await db.documents.bulkPut(titles.map((title,index)=>({id:'doc'+index,title,altT
 await db.cite.clear();await db.cite.put({key:'example',bib:'@book{example,title={Research methods},author={Jane Doe},year={2026}}'});
 const update=db.updateDocument.bind(db);window.failSave=false;db.updateDocument=async(...args)=>{if(window.failSave)throw Error('Fixture save failure');return update(...args)};
 function Probe(){window.navigate=useNavigate();return null}
-const root=createRoot(document.getElementById('root'));let mountId=0;window.mountWorkspace=()=>root.render(React.createElement(UserContext.Provider,{key:++mountId,value:{user:false,refresh:async()=>{}}},React.createElement(AuthModalProvider,null,React.createElement(TooltipProvider,null,React.createElement(MultiSelectProvider,null,React.createElement(ConfirmProvider,null,React.createElement(MemoryRouter,{initialEntries:['/dashboard']},React.createElement(Probe),React.createElement(Routes,null,React.createElement(Route,{element:React.createElement(AppLayout)},React.createElement(Route,{path:'/dashboard',element:React.createElement(Dashboard)}),React.createElement(Route,{path:'/dashboard/projects/local',element:React.createElement(Dashboard)}),React.createElement(Route,{path:'/dashboard/citation',element:React.createElement(Citation)}),React.createElement(Route,{path:'/dashboard/forms',element:React.createElement(Forms)}),React.createElement(Route,{path:'/dashboard/lecturers',element:React.createElement(Lecturers)}),React.createElement(Route,{path:'/settings',element:React.createElement(Settings)}),React.createElement(Route,{path:'/dashboard/projects/cloud',element:React.createElement(RemoteDocuments)})))),React.createElement(Toaster)))))));
-window.mountWorkspace();
+const root=createRoot(document.getElementById('root'));let mountId=0;window.mountWorkspace=()=>root.render(React.createElement(UserContext.Provider,{key:++mountId,value:{user:false,refresh:async()=>{}}},React.createElement(AuthModalProvider,null,React.createElement(TooltipProvider,null,React.createElement(MultiSelectProvider,null,React.createElement(ConfirmProvider,null,React.createElement(MemoryRouter,{initialEntries:['/dashboard']},React.createElement(Probe),React.createElement(Routes,null,React.createElement(Route,{element:React.createElement(AppLayout)},React.createElement(Route,{path:'/dashboard',element:React.createElement(Dashboard)}),React.createElement(Route,{path:'/dashboard/projects/local',element:React.createElement(Dashboard)}),React.createElement(Route,{path:'/dashboard/citation',element:React.createElement(Citation)}),React.createElement(Route,{path:'/dashboard/forms',element:React.createElement(Forms)}),React.createElement(Route,{path:'/dashboard/lecturers',element:React.createElement(Lecturers)}),React.createElement(Route,{path:'/settings',element:React.createElement(Settings)}),React.createElement(Route,{path:'/dashboard/categories',element:React.createElement(Categories)}),React.createElement(Route,{path:'/dashboard/projects/cloud',element:React.createElement(RemoteDocuments)})))),React.createElement(Toaster)))))));
+if (${Boolean(process.env.HIGHTEX_SETTINGS_ONLY)}) {
+ root.render(React.createElement(ConfigContextProvider,null,
+   React.createElement(MemoryRouter,{initialEntries:['/settings']},
+     React.createElement(Probe),
+       React.createElement('div',{id:'workspace-content',className:'h-dvh overflow-auto'},
+         React.createElement('div',{className:'mx-auto max-w-5xl space-y-6 p-5'},React.createElement(Routes,null,
+           React.createElement(Route,{path:'/settings',element:React.createElement(Settings)}),
+           React.createElement(Route,{path:'/dashboard/categories',element:React.createElement(Categories)})))))));
+} else if (${pickerOnly}) {
+ const {mountCategoryDashboard}=await import('/tests/helpers/category-dashboard.tsx');
+ mountCategoryDashboard();
+} else window.mountWorkspace();
 </script></body></html>`;
 const execute = (code) =>
   win.webContents
@@ -128,6 +192,10 @@ app
       if (req.url === "/") {
         res.setHeader("Content-Type", "text/html");
         res.end(await vite.transformIndexHtml("/", html));
+      } else if (pickerOnly && req.url?.startsWith("/picker-hxc/")) {
+        const archive = pickerArchives.get(req.url.slice("/picker-hxc/".length));
+        res.statusCode = archive ? 200 : 404;
+        res.end(archive);
       } else
         vite.middlewares(req, res, () => {
           res.statusCode = 404;
@@ -150,6 +218,90 @@ app
       if (event.level === "error") console.error(event.message);
     });
     await win.loadURL("http://127.0.0.1:" + server.address().port + "/");
+    if (pickerOnly) {
+      await until(`document.querySelectorAll('[data-document-id]').length===8`);
+      await clickText("Dokumen baru");
+      await until(`document.querySelector('[role=dialog] select')`);
+      const picker = `document.querySelector('[role=dialog] select').selectedOptions[0].textContent`;
+      assert.match(await execute(picker), /Pedoman KP · Kerja Praktek · Sistem Informasi/);
+      await setValue("[role=dialog] textarea", "Draf format terpilih");
+      await execute("window.useNextPickerFormat()");
+      assert.match(await execute(picker), /^Pedoman KP ·/);
+      await clickText("Buat & mulai menulis");
+      await closeDialog();
+      const saved = await execute(`db.documents.get(window.opened.at(-1)).then(doc=>doc.categoryFormat)`);
+      assert.deepEqual(saved, pickerFormats[0].current.identity);
+      await clickText("Dokumen baru");
+      await until(`document.querySelector('[role=dialog] select')`);
+      assert.match(await execute(picker), /^Pedoman KP Revisi ·/);
+      console.log("PASS: HXC picker uses package metadata and pins the revision selected when opened.");
+      return;
+    }
+    if (process.env.HIGHTEX_SETTINGS_ONLY) {
+      await until(`document.querySelector('#settings-categories a')`);
+      await execute("document.fonts.ready");
+      const activeSettingsLink = `document.querySelector('a[aria-current="location"]')?.hash`;
+      await execute(`document.querySelector('#settings-editor').scrollIntoView()`);
+      await until(`${activeSettingsLink}==='#settings-editor'`);
+      await execute(`document.querySelector('a[href$="#settings-categories"]').click()`);
+      await until(`${activeSettingsLink}==='#settings-categories'`);
+      await execute(`document.querySelector('#settings-categories a').click()`);
+      await until(`document.querySelector('[data-category-page] nav li')`);
+      assert.ok(await execute(`document.querySelector('[data-category-page]').textContent.includes('Bawaan · 1.0.0')`));
+      assert.ok(await execute(`document.querySelector('[data-category-page] time[datetime="2024-01-12T00:00:00.000Z"]')`));
+      await until(`document.querySelector('[data-category-page]').textContent.includes('4 dokumen di workspace ini')`);
+      const firstDoc = "Analisis kebutuhan sistem informasi akademik";
+      assert.ok(await execute(`document.querySelector('[data-category-page]').textContent.includes(${JSON.stringify(firstDoc)})`));
+      assert.equal(await execute(`document.querySelector('[data-category-page]').textContent.includes('Perancangan pengalaman pengguna perpustakaan digital')`), false);
+      await clickText(firstDoc);
+      assert.deepEqual(await execute("window.opened"), ["doc0"]);
+      await execute(`document.querySelector('[data-category-page] nav a[href$="category=2"]').click()`);
+      await until(`document.querySelector('[data-category-page]').textContent.includes('Perancangan pengalaman pengguna perpustakaan digital')`);
+      await execute(`document.querySelector('[data-category-page] nav a[href$="category=1"]').click()`);
+      await until(`document.querySelector('[data-category-page]').textContent.includes(${JSON.stringify(firstDoc)})`);
+      await execute("window.categoryUpdateFails=true");
+      await clickText("Periksa pembaruan");
+      await until(`document.querySelector('[data-category-page] [role=alert]')`);
+      await execute("window.categoryUpdateFails=false");
+      await clickText("Periksa pembaruan");
+      await until(`document.querySelector('[aria-label="Perbarui Skripsi ke 1.1.0"]')`);
+      await screenshot("categories");
+      await execute(`document.querySelector('[aria-label="Perbarui Skripsi ke 1.1.0"]').click()`);
+      await until(`document.querySelector('[data-category-page] progress')?.value===37`);
+      await screenshot("categories-download");
+      await execute("window.verifyCategoryUpload()");
+      await until(`document.querySelector('[data-category-page]').textContent.includes('Memeriksa paket format 1.1.0…')`);
+      await execute("window.finishCategoryUpload()");
+      await until(`document.querySelector('[data-category-page]').textContent.includes('Terpasang · 1.1.0')`);
+      assert.ok(await execute(`document.querySelector('[data-category-page] time[datetime="2026-12-10T11:31:00.000Z"]')`));
+      await execute(`db.documents.update('doc1', { category: '1' })`);
+      await until(`document.querySelector('[data-category-page]').textContent.includes('5 dokumen di workspace ini')`);
+      win.setContentSize(710, 570);
+      await until(`document.querySelector('[data-category-page] select').getBoundingClientRect().height > 0`);
+      await setValue("[data-category-page] select", "2");
+      await until(`document.querySelector('[data-category-page] h2').textContent === 'Proposal'`);
+      assert.ok(await execute(`document.querySelector('[data-category-page]').textContent.includes('3 dokumen di workspace ini')`));
+      await screenshot("categories-narrow");
+      win.setContentSize(1360, 940);
+      await execute(`window.navigate('/settings')`);
+      await until(`document.querySelector('[data-zotero-guide-trigger]')`);
+      assert.equal(await execute(`!!document.querySelector('img[src="/enabling-zotero-apis.png"]')`), false);
+      win.setContentSize(710, 570);
+      const settingsPicker = 'nav select';
+      await until(`document.querySelector('${settingsPicker}').getBoundingClientRect().height>0`);
+      await setValue(settingsPicker, "settings-zotero");
+      await until(`document.querySelector('${settingsPicker}').value==='settings-zotero'`);
+      assert.ok(await execute(`document.querySelector('#settings-zotero').getBoundingClientRect().top>=document.querySelector('${settingsPicker}').getBoundingClientRect().bottom`));
+      await execute(`document.querySelector('[data-zotero-guide-trigger]').click()`);
+      await until(`document.querySelector('[data-zotero-guide] img')?.naturalWidth > 0`);
+      assert.ok(await execute(`(()=>{const rect=document.querySelector('[data-zotero-guide]').getBoundingClientRect();return rect.top>=0&&rect.bottom<=innerHeight&&rect.left>=12&&rect.right<=innerWidth-12})()`));
+      await screenshot("settings-zotero-guide");
+      win.webContents.sendInputEvent({ type: "keyDown", keyCode: "Escape" });
+      await until(`!document.querySelector('[data-zotero-guide]')`);
+      assert.ok(await execute(`document.activeElement===document.querySelector('[data-zotero-guide-trigger]')`));
+      console.log("PASS: category page, matching documents and timestamps, offline and install states, and responsive Zotero guide. Screenshots: " + profile);
+      return;
+    }
     await until(`document.querySelectorAll('[data-document-id]').length===8`);
     await execute("document.fonts.ready");
     await screenshot("workspace-desktop");
@@ -523,7 +675,7 @@ app
 
     await execute(`window.navigate('/settings')`);
     await until(
-      `document.querySelector('[data-tour="category-settings"] button')`,
+      `document.querySelector('#settings-categories a')`,
     );
     assert.ok(
       await execute(`document.body.textContent.includes('Jepi Okta Mipa')`),
@@ -574,18 +726,18 @@ app
     );
     await until(`!document.querySelector('[data-license-dialog]')`);
     assert.equal(await execute("window.categoryUpdates"), 0);
-    await execute(
-      `window.categoryUpdateFails=true;document.querySelector('[data-tour="category-settings"] button').click()`,
-    );
+    await execute(`document.querySelector('#settings-categories a').click()`);
+    await until(`document.querySelector('[data-category-page] button')`);
+    await execute("window.categoryUpdateFails=true");
+    await clickText("Periksa pembaruan");
     await until(
-      `document.querySelector('[data-tour="category-settings"] [role=alert]')`,
+      `document.querySelector('[data-category-page] [role=alert]')`,
     );
     assert.equal(await execute("window.categoryUpdates"), 1);
-    await execute(
-      `window.categoryUpdateFails=false;document.querySelector('[data-tour="category-settings"] button').click()`,
-    );
+    await execute("window.categoryUpdateFails=false");
+    await clickText("Periksa pembaruan");
     await until(
-      `document.querySelector('[data-tour="category-settings"] [role=status]')`,
+      `document.querySelector('[data-category-page] [role=status]')`,
     );
     assert.equal(await execute("window.categoryUpdates"), 2);
     await execute(`window.navigate('/dashboard')`);

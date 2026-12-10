@@ -2,6 +2,7 @@ import { useIPC } from "@/hooks/use-ipc";
 import { Table } from "dexie";
 import type { JSONContent } from "@tiptap/core";
 import { HighTexDB } from "../storage/hightex-db";
+import { DocumentCategoryFormat } from "../storage/document-category-format";
 import { Chapter } from "../chapter";
 import { ChapterGraph } from "../chapter/chapter-graph";
 import { DocumentNotFound } from "../../exception/document-not-found";
@@ -13,6 +14,7 @@ import {
   getWorkspaceAuthorProfile,
   resolveAuthorProfile,
 } from "@/utils/document-profile";
+import type { CategoryFormat } from "@/document-engine/category";
 
 export class Document {
   static current?: Chapter;
@@ -25,6 +27,7 @@ export class Document {
   public category?: Category;
 
   private doc?: HighTexDocument;
+  public categoryFormat?: CategoryFormat;
 
   public scheme?: Category["chapters"];
   public chapters: Chapter[] = [];
@@ -55,11 +58,13 @@ export class Document {
     data: HighTexDocument,
     category: Category,
     version?: string,
+    format?: CategoryFormat,
   ) {
     const snapshot = new Document(data.id, version);
     snapshot.doc = structuredClone(data);
     snapshot.category = structuredClone(category);
     snapshot.scheme = snapshot.category.chapters;
+    snapshot.categoryFormat = format;
     snapshot.chapters = snapshot.buildChaptersFromScheme();
     snapshot.ready = true;
     return snapshot;
@@ -104,12 +109,16 @@ export class Document {
     activate = true,
     workspaceIdentity = true,
     forEditing = false,
+    previewCategory,
   }: {
     activate?: boolean;
     workspaceIdentity?: boolean;
     forEditing?: boolean;
+    previewCategory?: (category: string) => Promise<CategoryFormat>;
   } = {}) {
     try {
+      if (forEditing && !this.version && !previewCategory)
+        await DocumentCategoryFormat.prepareStored(this.id, HighTexDB.getInstance());
       this.doc = await this.get();
       if (workspaceIdentity) {
         this.doc.profile = resolveAuthorProfile(
@@ -118,7 +127,11 @@ export class Document {
         );
         this.doc.authorProfileMode = "workspace";
       }
-      this.scheme = await this.loadSchemeFromExternal();
+      this.categoryFormat = await (previewCategory
+        ? previewCategory(this.doc.category)
+        : DocumentCategoryFormat.read(this.doc));
+      this.category = this.categoryFormat?.category ?? await Document.resolveDirectoryCategory(this.doc.category);
+      this.scheme = this.category.chapters;
       this.chapters = this.buildChaptersFromScheme();
       const chapterIds = this.chapters
         .filter((chapter) => !chapter.frozen)
@@ -196,6 +209,11 @@ export class Document {
     return this.doc;
   }
 
+  getCustomCategoryFormat() {
+    const format = this.categoryFormat;
+    if (format && !format.archive.legacyLayout) return format;
+  }
+
   /** Refresh metadata and scheme without replacing live chapters or editing state. */
   async refreshMetadata(
     data: HighTexDocument,
@@ -203,6 +221,12 @@ export class Document {
     current: () => boolean,
   ) {
     const snapshot = Document.fromSnapshot(data, category, this.version);
+    const pin = DocumentCategoryFormat.pinnedIdentity(data);
+    const previous = this.doc && DocumentCategoryFormat.pinnedIdentity(this.doc);
+    snapshot.categoryFormat = data.category === this.doc?.category && pin?.digest === previous?.digest
+      ? this.categoryFormat
+      : await DocumentCategoryFormat.read(data);
+    snapshot.chapters = snapshot.buildChaptersFromScheme();
     const existing = new Map(
       this.chapters.map((chapter) => [chapter.getId(), chapter]),
     );
@@ -230,6 +254,7 @@ export class Document {
     await this.identities.include(added.map((chapter) => chapter.getId()));
     if (!current()) return false;
     this.doc = snapshot.doc;
+    this.categoryFormat = snapshot.categoryFormat;
     // Keep category identity stable when only title/configuration changed.
     if (JSON.stringify(this.category) !== JSON.stringify(category))
       this.category = snapshot.category;
@@ -253,13 +278,18 @@ export class Document {
     Manager.app.dispatch("document:updated", { document: this.doc });
   }
 
-  private async loadSchemeFromExternal() {
-    this.category = await Document.resolveCategory(this.getDocument().category);
-    return this.category.chapters;
+  /** Resolve the format used by the document, including offline installations. */
+  static async resolveCategory(
+    categoryId: string,
+    document?: Pick<HighTexDocument, "category" | "categoryFormat">,
+  ) {
+    const format = await (document
+      ? DocumentCategoryFormat.read(document)
+      : DocumentCategoryFormat.readBundled(categoryId));
+    return format?.category ?? Document.resolveDirectoryCategory(categoryId);
   }
 
-  /** Resolve the same category for editing and read-only stored-document export. */
-  static async resolveCategory(categoryId: string) {
+  private static async resolveDirectoryCategory(categoryId: string) {
     const categories = await useIPC("hightex").hightex.categories();
     if (categories.length == 0) {
       throw new CategoryEmpty();
@@ -276,9 +306,18 @@ export class Document {
 
   private buildChaptersFromScheme(): Chapter[] {
     if (!this.scheme) return [];
+    if (this.categoryFormat) {
+      return this.categoryFormat.navigation.map((section) => new Chapter({
+        chapter: section.id,
+        documentId: this.id,
+        document: this,
+        version: this.version,
+        isolated: true,
+        frozen: section.editor === "abbreviations" || section.editor === "cv",
+      }).setTitle(section.title));
+    }
 
     const chapters: Chapter[] = this.getDefaultChapter();
-
     for (const c of this.scheme) {
       chapters.push(
         new Chapter({
@@ -384,7 +423,12 @@ export class Document {
   }
   async save() {
     if (!this.doc) throw new Error("Document not loaded");
-
-    await this.table.put(this.doc);
+    const document = this.doc;
+    const db = HighTexDB.getInstance();
+    await db.transaction("rw", this.table, async () => {
+      const stored = await this.table.get(this.id);
+      const categoryFormat = stored && DocumentCategoryFormat.pinnedIdentity(stored, document.category);
+      await this.table.put({ ...document, categoryFormat });
+    });
   }
 }

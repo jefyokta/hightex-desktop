@@ -42,13 +42,13 @@ export class DocumentFileSource {
   async initialized(documentId: string, bytes: Uint8Array) {
     const source = this.awaitingNormalization.get(documentId);
     if (!source) return;
-    await this.saved(documentId, bytes);
+    await this.saved(documentId, bytes, undefined, source);
     return source;
   }
 
   /** Track the exact content saved, even if editing continued during the write. */
-  async saved(documentId: string, bytes: Uint8Array, savedAt?: number) {
-    await fileBaselines.record(documentId, bytes, savedAt);
+  async saved(documentId: string, bytes: Uint8Array, savedAt?: number, sourceBytes?: Uint8Array) {
+    await fileBaselines.record(documentId, bytes, savedAt, sourceBytes);
     this.awaitingNormalization.delete(documentId);
     this.unavailable.delete(documentId);
   }
@@ -150,7 +150,7 @@ export class DocumentFileSource {
       const expected =
         baseline?.draftRevision ?? (await documentFileRevision(bytes));
       if ((await documentFileRevision(archive.buffer)) !== expected)
-        recovery = await this.recover(stored, archive.buffer);
+        recovery = await this.recover(archive.document, archive.buffer);
     }
 
     const document = await importer.import();
@@ -161,7 +161,7 @@ export class DocumentFileSource {
         documentId,
         normalized.buffer,
       );
-    await this.saved(documentId, normalized.buffer);
+    await this.saved(documentId, normalized.buffer, undefined, bytes);
     this.awaitingNormalization.set(documentId, bytes);
     Manager.app.dispatch("document:updated", { document });
   }

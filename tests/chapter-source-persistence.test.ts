@@ -28,7 +28,13 @@ function fixture() {
     },
     "./chapter-query": { ChapterQuery },
     "../manager": { Manager: { app: { dispatch() {} } } },
-    "../document": { Document: class {} },
+    "../document": {
+      Document: class {
+        getCustomCategoryFormat() {
+          return undefined;
+        }
+      },
+    },
     "@/hooks/use-chapter": { useChapterStore: {} },
     "@/components/editor/decorator/abstract": {},
     react: {},

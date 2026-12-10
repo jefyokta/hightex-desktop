@@ -24,6 +24,9 @@ import { previewDocumentDraft } from "@/editor/document-drafts";
 import { Link } from "react-router-dom";
 import { useSubmissionOverview } from "@/context/submission-overview-context";
 import { LocalSubmissionComparison } from "@/components/submission/local-submission-comparison";
+import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
+import { CategoryPackageUnavailable } from "@/exception/category-package-error";
+import { ShouldNotified } from "@/exception/interfaces/should-notified";
 
 export const Dashboard = () => {
   useAppLanguage();
@@ -35,6 +38,7 @@ export const Dashboard = () => {
       : undefined;
   const [documents, setDocuments] = useState<HighTexDocument[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [formats, setFormats] = useState<CategoryFormatListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [categoryError, setCategoryError] = useState(false);
@@ -42,19 +46,22 @@ export const Dashboard = () => {
   const revision = useRef(0);
   const db = HighTexDB.getInstance();
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (background = false) => {
     const request = ++revision.current;
-    setLoading(true);
+    if (!background) setLoading(true);
     setError(false);
-    const [docs, types] = await Promise.allSettled([
+    const api = useIPC("hightex").hightex;
+    const [docs, types, choices] = await Promise.allSettled([
       db.documents.toArray(),
-      useIPC("hightex").hightex.categories(),
+      api.categories(),
+      api.categoryFormats(),
     ]);
     if (!alive.current || request !== revision.current) return;
     if (docs.status === "fulfilled") setDocuments(docs.value);
     else setError(true);
-    setCategoryError(types.status === "rejected");
+    setCategoryError(types.status === "rejected" || choices.status === "rejected");
     if (types.status === "fulfilled") setCategories(types.value);
+    if (choices.status === "fulfilled") setFormats(choices.value);
     setLoading(false);
   }, [db]);
 
@@ -62,7 +69,7 @@ export const Dashboard = () => {
     alive.current = true;
     void load();
     const offCategories = useIPC("hightex").hightex.onCategoriesChanged?.(
-      () => void load(),
+      () => void load(true),
     );
     // Imports and recovery copies are committed by another editor window.
     const documents = liveQuery(() => db.documents.toArray()).subscribe({
@@ -79,15 +86,18 @@ export const Dashboard = () => {
     };
   }, [load]);
 
-  const createDocument = async (metadata: DocumentMetadata) => {
-    const category = categories.find(
-      (item) => String(item.id) === metadata.category,
+  const createDocument = async (metadata: DocumentMetadata, selection: CategoryFormatListItem) => {
+    const categoryFormat = await DocumentCategoryFormat.prepare(
+      { category: metadata.category, categoryFormat: selection.current?.identity },
+      () => [],
     );
-    if (!category) throw Error("Unavailable category");
-    const [profile, picture] = await Promise.all([
+    const [profile, picture, format] = await Promise.all([
       useIPC("profile").profile.get(),
       useIPC("profile").profile.picture(),
+      categoryFormat && DocumentCategoryFormat.readPinned({ category: metadata.category, categoryFormat }),
     ]);
+    if (categoryFormat && !format) throw Error("Selected category format is unavailable");
+    const variant = format?.category.variant ?? selection.category.variant;
     const doc: HighTexDocument = {
       ...metadata,
       id: crypto.randomUUID(),
@@ -95,7 +105,7 @@ export const Dashboard = () => {
       updatedAt: new Date(),
       profile: {
         ...normalizeAuthorProfile(profile)!,
-        ...(category.variant === "intern"
+        ...(variant === "intern"
           ? {
               advisorName: "",
               advisorNip: "",
@@ -113,6 +123,7 @@ export const Dashboard = () => {
         statementDate: new Date(),
       },
       authorProfileMode: "workspace",
+      ...(categoryFormat && { categoryFormat }),
     };
     await db.documents.put(doc);
     Manager.app.dispatch("document:updated", { document: doc });
@@ -196,6 +207,10 @@ export const Dashboard = () => {
       toast.success(t("common.export_success"), { id: toastId });
       return true;
     } catch (error) {
+      if (error instanceof CategoryPackageUnavailable || error instanceof ShouldNotified) {
+        toast.error(t("dashboard.action_failed"), { id: toastId, description: error.description });
+        return false;
+      }
       toast.dismiss(toastId);
       throw error;
     }
@@ -284,6 +299,7 @@ export const Dashboard = () => {
         }
         documents={documents}
         categories={categories}
+        formats={formats}
         onSave={saveDocument}
         onDelete={deleteDocument}
         onDeleteMany={deleteMany}

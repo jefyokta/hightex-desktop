@@ -6,6 +6,7 @@ import { Manager } from "@/editor/manager";
 import { useParams } from "@/hooks/use-params";
 import { useChapterStore } from "@/hooks/use-chapter";
 import { editorChapterPath } from "@/workspaces/editor-navigation";
+import { CategoryEditorNavigation } from "@/editor/document/category-navigation";
 
 export function useChapterNavigation() {
   const { chapter: activeChapter } = useChapterStore();
@@ -17,7 +18,7 @@ export function useChapterNavigation() {
   // Disable navigation while a different document/chapter is still loading.
   const chapter =
     match && activeChapter?.getId() === chapterId ? activeChapter : null;
-  const chapters = chapter?.document.chapters ?? [];
+  const chapters = chapter ? CategoryEditorNavigation.chapters(chapter.document) : [];
   const index = chapters.findIndex((item) => item.getId() === chapterId);
   const first = chapters[0];
   const previous = index > 0 ? chapters[index - 1] : undefined;

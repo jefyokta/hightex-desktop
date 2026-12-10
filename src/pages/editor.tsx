@@ -49,8 +49,12 @@ import { CommentSlave } from "@/slaves/comment-slave";
 import { uniqId } from "@/utils/uniq-id";
 import { ZoomUI } from "@/components/editor/zoom-ui";
 import { LoadingDocument } from "@/components/editor/loading-document";
+import { CategoryDesktopUpdateButton } from "@/components/category/desktop-update-button";
+import { CategoryDesktopVersion } from "@/document-engine/category/desktop-version";
+import { CategoryPackageUnavailable } from "@/exception/category-package-error";
 import { DocumentProfileNotice } from "@/components/editor/document-profile-notice";
 import { documentFiles } from "@/editor/document/files/source";
+import { flushDocumentChanges } from "@/editor/document/files/archive";
 import { refreshCloudAcademic } from "@/cloud/academic-data";
 import { EditorPagination } from "@/editor/pagination";
 import { SectionCompositionEditor } from "@/components/editor/section-composition-editor";
@@ -61,6 +65,8 @@ import { chapterReadingPosition } from "@/editor/chapter/reading-position";
 import { useChapterResume } from "@/hooks/use-chapter-resume";
 import { editorChapterPath } from "@/workspaces/editor-navigation";
 import { decodeScannerDiagnostic } from "@/scanner/navigation";
+import { CategoryEditorNavigation } from "@/editor/document/category-navigation";
+import { chapterLabel } from "@/editor/chapter/outline";
 
 export const Editor: React.FC = () => {
   const { id, chapter, version } = useParams<EditorParams>();
@@ -95,11 +101,30 @@ const DocumentEditor: React.FC = () => {
   routeLocation.current = location;
   const [loadedChapter, setLoadedChapter] = useState<Chapter | null>(null);
   const [loadError, setLoadError] = useState("");
+  const [formatUnavailable, setFormatUnavailable] = useState<CategoryPackageUnavailable>();
+  const [packageProgress, setPackageProgress] = useState<CategoryPackageProgress>();
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [pendingFormat, setPendingFormat] = useState<CategoryCatalogRevision>();
+  const minimumDesktopVersion = pendingFormat?.minDesktopVersion;
+  const requiresDesktopUpdate = minimumDesktopVersion && !CategoryDesktopVersion.supports(minimumDesktopVersion);
+  const [applyingFormat, setApplyingFormat] = useState(false);
+  const { editor } = useCurrentEditor();
   const [, refreshMetadata] = useState(0);
   const chapterId = `${id}.${chapter ?? "1"}${version ? `.${version}` : ""}`;
+  // Opening an HXC sheet can reuse the document already open in this window.
+  const sheet = loadedChapter &&
+    loadedChapter.getDocumentId() === id &&
+    (loadedChapter.getVersion() ?? undefined) === version &&
+    loadedChapter.document.categoryFormat
+      ? CategoryEditorNavigation.chapters(loadedChapter.document).find(
+          (item) => item.getId() === chapterId && CategoryEditorNavigation.sheetId(item),
+        )
+      : undefined;
   const currentChapter =
-    loadedChapter?.getId() === chapterId ? loadedChapter : null;
+    sheet ?? (loadedChapter?.getId() === chapterId ? loadedChapter : null);
+  const observedDocument = currentChapter?.document;
+  const observedFormat = observedDocument?.categoryFormat?.identity;
+  const observedCategory = observedDocument?.category?.id;
   const requestedFinding = useMemo(() => {
     const query = new URLSearchParams(location.search),
       value = query.get("diagnostic");
@@ -111,12 +136,19 @@ const DocumentEditor: React.FC = () => {
 
   const [editorKey, setEditorKey] = useState(uniqId());
 
+  useLayoutEffect(() => {
+    if (!sheet) return;
+    if (Document.current?.getId() !== sheet.getId()) Document.setCurrentChapter(sheet);
+    if (sheet !== loadedChapter) setLoadedChapter(sheet);
+  }, [loadedChapter, sheet]);
+
   useEffect(() => {
-    if (!currentChapter) return;
+    if (!observedDocument) return;
     const observer = new DocumentMetadataObserver(
-      currentChapter.document,
+      observedDocument,
       () => {
-        Chapter.setInstance(currentChapter);
+        const current = Document.current;
+        if (current?.document === observedDocument) Chapter.setInstance(current);
         refreshMetadata((revision) => revision + 1);
         setLoadError("");
       },
@@ -124,7 +156,7 @@ const DocumentEditor: React.FC = () => {
         setLoadError(error instanceof Error ? error.message : String(error));
         const report = paginationReport(
           error,
-          `Refreshing document metadata ${currentChapter.getDocumentId()}`,
+          `Refreshing document metadata ${observedDocument.id}`,
         );
         if (report) throw report;
         toast.error(t("open_file.open_failed"), {
@@ -133,7 +165,44 @@ const DocumentEditor: React.FC = () => {
       },
     );
     return () => observer.stop();
-  }, [currentChapter]);
+  }, [observedDocument]);
+
+  useEffect(() => {
+    setPendingFormat(undefined);
+    if (!observedCategory || version) return;
+    const api = useIPC("hightex").hightex;
+    let current = true;
+    const check = () => {
+      void api.pendingCategoryFormat?.(observedCategory, observedFormat).then((pending) => {
+        if (current) setPendingFormat(pending);
+      }).catch(console.error);
+    };
+    const unsubscribe = api.onCategoriesChanged?.(check);
+    check();
+    return () => {
+      current = false;
+      unsubscribe?.();
+    };
+  }, [observedCategory, observedFormat, version]);
+
+  const applyFormat = async () => {
+    if (!id || applyingFormat || editor?.view.composing) return;
+    setApplyingFormat(true);
+    const editable = Boolean(editor?.isEditable);
+    try {
+      const pending = flushDocumentChanges(id, editor, currentChapter);
+      if (editable) editor?.setEditable(false, false);
+      await pending;
+      setPendingFormat(undefined);
+      setLoadedChapter(null);
+      setLoadAttempt((attempt) => attempt + 1);
+    } catch {
+      if (editable && !editor?.isDestroyed) editor?.setEditable(true, false);
+      toast.error(t("category_page.flush_failed"));
+    } finally {
+      setApplyingFormat(false);
+    }
+  };
 
   useEffect(() => {
     const off = Manager.app.on(
@@ -173,7 +242,11 @@ const DocumentEditor: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (sheet) return;
     let alive = true;
+    const offProgress = useIPC("hightex").hightex.onCategoryPackageProgress?.((progress) => {
+      if (alive) setPackageProgress(progress);
+    });
     const resume = routeLocation.current.state?.chapterResume;
     const automaticResume =
       !version && resume?.documentId === id && resume?.chapter === chapter;
@@ -181,6 +254,8 @@ const DocumentEditor: React.FC = () => {
     const init = async () => {
       setLoadedChapter(null);
       setLoadError("");
+      setFormatUnavailable(undefined);
+      setPackageProgress(undefined);
       if (id && !version) await documentFiles.load(id);
       if (!alive) return;
       if (id && !version) await refreshCloudAcademic(id);
@@ -192,7 +267,7 @@ const DocumentEditor: React.FC = () => {
         forEditing: !version,
       });
       if (!alive) return;
-      const currentChapter = doc.chapters.find(
+      const currentChapter = CategoryEditorNavigation.chapters(doc).find(
         (c) => c.getChapter() == (chapter ?? 1),
       );
       if (!currentChapter && automaticResume) {
@@ -231,6 +306,10 @@ const DocumentEditor: React.FC = () => {
 
     init().catch((e) => {
       if (!alive) return;
+      if (e instanceof CategoryPackageUnavailable) {
+        setFormatUnavailable(e);
+        return;
+      }
       setLoadError(
         e instanceof ShouldNotified
           ? e.description
@@ -238,12 +317,16 @@ const DocumentEditor: React.FC = () => {
             ? e.message
             : String(e),
       );
+    }).finally(() => {
+      if (alive) setPackageProgress(undefined);
+      offProgress?.();
     });
 
     return () => {
       alive = false;
+      offProgress?.();
     };
-  }, [id, version, chapter, loadAttempt, navigate]);
+  }, [id, version, chapter, loadAttempt, navigate, sheet]);
 
   const [showFind, setShowFind] = useState(false);
   const [showReplace, setShowReplace] = useState(false);
@@ -296,6 +379,20 @@ const DocumentEditor: React.FC = () => {
           className="flex flex-col items-center py-3 space-y-2 px-5"
         >
           {currentChapter && id && <DocumentProfileNotice documentId={id} />}
+          {currentChapter && pendingFormat && (
+            <div className="flex w-full max-w-[21cm] flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
+              <p role="status" className="text-sm">
+                {requiresDesktopUpdate
+                  ? t("category_page.desktop_update_required", { version: minimumDesktopVersion })
+                  : t("category_page.update_ready", { version: pendingFormat.resourceVersion })}
+              </p>
+              {requiresDesktopUpdate ? <CategoryDesktopUpdateButton /> : (
+                <Button size="sm" variant="outline" disabled={applyingFormat} onClick={() => void applyFormat()}>
+                  {t("category_page.apply_and_reopen")}
+                </Button>
+              )}
+            </div>
+          )}
           <ContextMenuPopup />
           <FindReplaceBar
             visible={showFind}
@@ -318,7 +415,10 @@ const DocumentEditor: React.FC = () => {
           >
             {currentChapter ? (
               currentChapter.frozen ? (
-                <FrozenChapter key={chapterId} />
+                <FrozenChapter
+                  key={sheet ? `${id}.${version ?? ""}.sheets` : chapterId}
+                  chapter={currentChapter}
+                />
               ) : (
                 <EditorComponent
                   key={`${chapterId}:${editorKey}`}
@@ -339,7 +439,11 @@ const DocumentEditor: React.FC = () => {
                 </Button>
               </Alert>
             ) : (
-              <LoadingDocument />
+              <LoadingDocument
+                packageError={formatUnavailable}
+                packageProgress={packageProgress}
+                onRetry={() => setLoadAttempt((attempt) => attempt + 1)}
+              />
             )}
           </div>
         </div>
@@ -360,7 +464,14 @@ const EditorComponent = ({
   const navigationTargets = useRef(params);
   navigationTargets.current = params;
   const { config } = useConfig();
-  const composite = hasChapterComposition(chapter.getChapter());
+  const key = chapter.getChapter();
+  const format = chapter.document.getCustomCategoryFormat();
+  const presentation = format?.presentation;
+  useLayoutEffect(() => format?.mountStyle(document), [format]);
+  const composite = format
+    ? format.print.front.some((section) => section.content === key) ||
+      (presentation !== undefined && format.print.appendix.content === key)
+    : hasChapterComposition(key);
   const [ready, setReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   useChapterResume(chapter, ready && !loadFailed);
@@ -495,13 +606,14 @@ const EditorComponent = ({
             </AlertDescription>
           </Alert>
         ) : (
-          <LoadingDocument />
+          <LoadingDocument sectionTitle={chapterLabel(chapter)} />
         ))}
       <div
         id="page"
         ref={pageRef}
         hidden={!ready}
         aria-busy={!ready}
+        data-hxc-paper={presentation?.digest}
         data-table-resize-guides={config?.editor?.tableResizeGuides ?? true}
         style={
           { "--start-counter": chapter.getNumber() } as React.CSSProperties

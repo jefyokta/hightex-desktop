@@ -17,6 +17,7 @@ import type { RecoveryDocument } from "./contracts";
 import { readDocumentSnapshot } from "../../storage/document-snapshot";
 import { documentRenderModel } from "../render-model";
 import { getWorkspaceAuthorProfile } from "@/utils/document-profile";
+import { DocumentCategoryFormat } from "../../storage/document-category-format";
 
 export class DocumentRecoveries {
   async list(sourceDocumentId?: string): Promise<RecoveryDocument[]> {
@@ -46,6 +47,7 @@ export class DocumentRecoveries {
     const timestamp = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}.${pad(date.getMinutes())}.${pad(date.getSeconds())}`;
     const name = `${t("open_file.recovery_branch")} · ${timestamp}`;
     const prepared = await prepareDocumentBranch(source, name, bytes);
+    const format = DocumentCategoryFormat.pinnedIdentity(prepared.state.document);
     prepared.state.document.recovery = {
       sourceDocumentId: source.id,
       sourceTitle: source.title,
@@ -62,6 +64,7 @@ export class DocumentRecoveries {
       for (const candidate of candidates) {
         if (
           candidate.recovery.revision !== revision ||
+          DocumentCategoryFormat.pinnedIdentity(candidate)?.digest !== format?.digest ||
           !candidate.recovery.preservedRevision
         )
           continue;

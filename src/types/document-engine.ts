@@ -41,11 +41,13 @@ export interface EditorSection extends SectionBase {
   nodes: JSONContent[];
   counter?: number;
   composition?: SectionCompositionDefinition;
+  appendixPages?: AppendixPagePolicy;
 }
 export interface TemplateSection extends SectionBase {
   kind: "template";
   html: string;
   index?: "toc" | "tot" | "tof";
+  indexTemplate?: { html: string; heading: SectionOutline };
   issues?: readonly ChapterRenderIssue[];
 }
 export type DocumentSection = EditorSection | TemplateSection;

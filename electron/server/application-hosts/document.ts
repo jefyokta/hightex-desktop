@@ -2,7 +2,7 @@ import { app } from "electron";
 import { randomUUID } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { DEFAULT_IMPORT_LIMITS, parseHighTexV2 } from "@hightex/importer";
+import { DEFAULT_IMPORT_LIMITS, parseHighTex } from "@hightex/importer";
 import { Application } from "@main/main/application";
 import { LoggerService } from "@main/service/logger-service";
 import { Router } from "./contract";
@@ -87,7 +87,7 @@ export class DocumentRouter extends Router {
     }
 
     try {
-      parseHighTexV2(bytes);
+      parseHighTex(bytes);
     } catch (error) {
       LoggerService.write(error, "document:validate");
       return new Response(

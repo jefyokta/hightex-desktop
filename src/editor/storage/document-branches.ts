@@ -8,6 +8,7 @@ import { archiveSha256, readImportModel } from "@/utils/htx/import-model";
 import { contentFingerprint } from "@/utils/htx/content-fingerprint";
 import { getWorkspaceAuthorProfile } from "@/utils/document-profile";
 import { writeProfileEntries } from "@/utils/htx/profile";
+import { DocumentCategoryFormat } from "./document-category-format";
 import { zipSync } from "fflate";
 import {
   captureDraft,
@@ -159,10 +160,10 @@ export async function createDocumentBranch(
       description: t("editor.branches.name_exists_description"),
     });
 
-  const { buffer } = await new Exporter(sourceDocumentId).buildExport();
+  const { buffer, document } = await new Exporter(sourceDocumentId).buildExport();
   const parentRevision = await documentBranchRevision(buffer);
   const prepared = await prepareDocumentBranch(
-    source,
+    document,
     name,
     buffer,
     parentRevision,
@@ -190,6 +191,7 @@ export async function prepareDocumentBranch(
     id,
     categories,
     `branch_${id}_`,
+    { previousDocument: source, deferCategoryResolution: true },
   );
   prepared.state.document.parentId = source.parentId || source.id;
   prepared.state.document.branchName = name;
@@ -214,6 +216,12 @@ export async function mergeDocumentBranch(branchId: string) {
     throw new ShouldNotified({
       message: t("editor.branches.source_missing"),
       description: t("editor.branches.source_missing_description"),
+    });
+  }
+  if (DocumentCategoryFormat.pinnedIdentity(main)?.digest !== DocumentCategoryFormat.pinnedIdentity(branch)?.digest) {
+    throw new ShouldNotified({
+      message: t("editor.branches.merge_conflict"),
+      description: t("editor.branches.merge_conflict_description"),
     });
   }
   if (
@@ -247,6 +255,7 @@ export async function mergeDocumentBranch(branchId: string) {
     main.id,
     categories,
     `merge_${main.id}_${crypto.randomUUID()}_`,
+    { previousDocument: main },
   );
   prepared.state.document.parentId = null;
   prepared.state.document.branchName = undefined;

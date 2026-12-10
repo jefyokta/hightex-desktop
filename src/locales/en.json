@@ -245,6 +245,10 @@
     "export": {
       "export": "Export",
       "description": "Configure how exports are saved",
+      "save_dialog": {
+        "label": "Ask where to save",
+        "description": "Choose a location each time you export."
+      },
       "timeout": "Export timeout",
       "timeout_description": "Export timeout in milliseconds. Default: 120000 ms (120 seconds).",
       "default_folder": {
@@ -269,8 +273,10 @@
         "description": "The port used by Zotero's local API. The default value is 23119."
       },
       "how_to_enable": {
+        "open": "Setup guide",
+        "image_alt": "The local access checkbox in Zotero Advanced settings",
         "label": "How to enable Zotero HTTP access",
-        "description": "Open Zotero preferences, go to Advanced > General, and enable \"Enable HTTP access\". Restart Zotero to apply the setting."
+        "description": "In Zotero Settings, open Advanced and turn on \"Allow other applications on this computer to communicate with Zotero\"."
       }
     },
     "profile": {
@@ -350,11 +356,24 @@
     },
     "categories": {
       "title": "Document categories",
-      "description": "Fetch categories and chapter structures from the server. The cache stays available offline. Open editors keep their current structure until reopened.",
-      "update": "Update categories",
-      "updating": "Updating categories…",
-      "success": "Categories updated and cached for offline use. Reopen the editor to use the latest chapter structure.",
-      "failed": "Could not update categories. The previous cache is still available; check your connection and try again."
+      "description": "See which format new documents will use. Downloaded revisions are available offline. Existing documents keep their saved revisions.",
+      "check": "Check for updates",
+      "checking": "Checking…",
+      "checked": "The category list and available versions are up to date.",
+      "failed": "Could not check for updates. The local list is still available.",
+      "directory_failed": "Format versions were checked. The category list could not be refreshed.",
+      "formats_failed": "The category list was refreshed. Format versions could not be checked.",
+      "load_failed": "Could not load local category formats.",
+      "empty": "No categories are available.",
+      "bundled": "Built-in · {version}",
+      "current": "Installed · {version}",
+      "directory": "Directory format",
+      "available": "{version} available",
+      "install": "Update",
+      "install_named": "Update {name} to {version}",
+      "installing": "Updating…",
+      "installed": "The new format for {name} is ready for new documents.",
+      "install_failed": "Could not install the format for {name}. Check for updates and try again."
     }
   },
   "common": {
@@ -395,6 +414,31 @@
     "preparing_pdf": "Preparing PDF export...",
     "close": "Close"
   },
+  "category_page": {
+    "downloading": "Downloading format {version}…",
+    "verifying": "Verifying format {version}…",
+    "open_failed": "Document format unavailable",
+    "open_failed_description": "This document requires format {version}. Check your connection and try again.",
+    "format_older": "This document requires format {version} or later. Check for category updates and try again.",
+    "desktop_update_required": "This format requires HighTex Desktop {version} or later. Update the app to continue.",
+    "format_conflict": "Format {version} could not be applied to this document. Your draft is safe. Contact your category administrator.",
+    "export_update_required": "Reopen this document to apply format {version}, then export it again.",
+    "update_ready": "Format {version} is available for this document.",
+    "apply_and_reopen": "Save draft and update",
+    "flush_failed": "The draft could not be saved. Try updating again.",
+    "description": "See which documents use each format in this workspace and check for updates.",
+    "open": "Open categories",
+    "created_at": "Category created",
+    "directory_updated_at": "Category details updated",
+    "format_updated_at": "Latest HXC release",
+    "downloaded_at": "Package saved on this device",
+    "date_unavailable": "Date unavailable",
+    "included": "Included with the app",
+    "documents": "Documents using this category",
+    "document_count": "{count} in this workspace",
+    "no_documents": "No documents use this category yet.",
+    "documents_failed": "Local documents could not be loaded."
+  },
   "dashboard": {
     "loading": "Loading HighTex...",
     "your_documents": "Your documents",
@@ -407,6 +451,7 @@
     "new_document": "New document",
     "continue_writing": "Continue writing",
     "continue_document": "Continue writing: {title}",
+    "opening_document": "Opening document…",
     "edit_document": "Edit document details",
     "edit_description": "Update the document title, category and keywords in one place.",
     "create_description": "Give your document a title and choose its writing template.",
@@ -414,6 +459,7 @@
     "title_placeholder": "What are you writing about?",
     "category": "Document category",
     "choose_category": "Choose a category",
+    "format_version": "Format version {version}",
     "unavailable_category": "Category unavailable",
     "no_categories": "No categories are available. Close this dialog and reload to try again.",
     "alt_title": "English title",
@@ -920,6 +966,7 @@
       "open_folder": "Open folder",
       "equation_copied": "Equation copied!",
       "loading_document": "Loading document...",
+      "loading_section": "Preparing page…",
       "previous": "Previous",
       "next": "Next",
       "close": "Close",
@@ -1203,17 +1250,22 @@
       "remove_quote": "Remove quote"
     },
     "chapter_navigation": {
-      "open": "Go to chapter",
-      "description": "Jump to a chapter or heading in your document.",
-      "search": "Search chapters or headings…",
-      "empty": "No chapters or headings found.",
+      "open": "Go to document section",
+      "description": "Open a sheet, chapter, or heading.",
+      "search": "Search sheets, chapters, or headings…",
+      "empty": "No document sections found.",
       "browse": "Navigate",
       "select": "Open",
       "current": "Current",
-      "label": "Chapter navigation",
-      "previous": "Previous chapter",
-      "next": "Next chapter",
+      "label": "Document navigation",
+      "previous": "Previous section",
+      "next": "Next section",
       "position": "{current} of {total}"
+    },
+    "category_sheet": {
+      "manage_abbreviations": "Manage abbreviations",
+      "hidden": "This sheet is excluded by the current document settings.",
+      "unavailable": "This sheet is unavailable in the current document format."
     },
     "findReplace": {
       "find": "Find...",
@@ -1697,6 +1749,7 @@
     "open_settings": "Open Profile in main window"
   },
   "submission_review": {
+    "preview_format_version": "Preview uses category format {version}.",
     "title": "Submissions",
     "description": "Read the submitted version of a document.",
     "full_document": "Full document",
@@ -1724,7 +1777,7 @@
     "open_snapshot": "Read snapshot",
     "errors": {
       "preview_failed": "Unable to render the document preview. Try refreshing.",
-      "snapshot_category_missing": "The package category is unavailable. Preview cannot select its document template.",
+      "snapshot_category_missing": "The document format is unavailable. Update the category and reload the preview.",
       "not_authenticated": "Your session is no longer valid. Sign in again.",
       "session_changed": "The account or server changed. Open the submission again from the list.",
       "forbidden": "You do not have access to this submission. Check your account access and email verification.",

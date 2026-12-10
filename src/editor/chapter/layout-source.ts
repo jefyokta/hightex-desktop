@@ -14,8 +14,11 @@ import type { LayoutInvalidationReason } from "@/document-engine/layout/layout-s
 import { chapterRenderContext } from "./render-context";
 import { documentSourceTargets } from "@/document-engine/projection/source-map";
 import { chapterLayoutResources } from "./layout-dependencies";
+import { DocumentCategoryFormat } from "../storage/document-category-format";
+import { resolveDocumentProfile } from "@/utils/document-profile";
 
 type ResolvedSource = {
+  data: HighTexDocument;
   model: DocumentRenderModel;
   images: ChapterImageResources;
 };
@@ -34,6 +37,7 @@ export class EditorLayoutSource {
   private images?: ChapterImageResources;
   private resources?: DocumentResources;
   private presentation?: Promise<string>;
+  private categoryDigest?: string;
   private buffer?: ModelNode;
   private graphs = new WeakMap<
     DocumentRenderModel["chapters"][number],
@@ -97,6 +101,13 @@ export class EditorLayoutSource {
     const chapter = this.chapter;
     if (!chapter || !this.resources)
       throw Error("Chapter layout source is not ready");
+    const known = chapter.document.categoryFormat;
+    const digest = known?.presentation?.digest;
+    if (this.categoryDigest !== digest) {
+      this.categoryDigest = digest;
+      this.resources.setCategory(digest);
+      this.presentation = undefined;
+    }
     if (!this.model) {
       const revision = new AbortController();
       this.revision = revision;
@@ -106,20 +117,22 @@ export class EditorLayoutSource {
           chapter.getDocumentId(),
           revision.signal,
         );
-        const category = await Document.resolveCategory(
-          snapshot.document.category,
+        const format = await DocumentCategoryFormat.readCustom(snapshot.document, known);
+        const category = format?.category ?? await Document.resolveCategory(
+          snapshot.document.category, snapshot.document,
         );
         const model = documentSnapshotModel(
           Document.fromSnapshot(
             snapshot.document,
             category,
             chapter.getVersion() ?? undefined,
+            format,
           ),
           await documentRenderModel(snapshot),
         );
         revision.signal.throwIfAborted();
         const images = (this.images = new ChapterImageResources(model.images));
-        return { model, images };
+        return { data: snapshot.document, model, images };
       })();
     }
     this.presentation ??= this.resources.layoutFingerprint();
@@ -127,7 +140,7 @@ export class EditorLayoutSource {
       Promise.all([this.model, this.presentation]),
       signal,
     );
-    const model = {
+    const model: DocumentRenderModel = {
       ...source.model,
       chapters: source.model.chapters.map((item) =>
         item.id === chapter.getChapter()
@@ -135,6 +148,13 @@ export class EditorLayoutSource {
           : item,
       ),
     };
+    const format = chapter.document.categoryFormat;
+    if (format?.usesCslCitations)
+      model.cslCitations = format.documentCitations(model, {
+        document: source.data,
+        profile: resolveDocumentProfile(source.data),
+        print: { inFrame: false },
+      });
     const context = chapterRenderContext(model, this.graphs);
     const sourceTargets = documentSourceTargets(
       model.chapters.map((item) => ({
@@ -170,6 +190,7 @@ export class EditorLayoutSource {
     this.model = undefined;
     this.presentation = undefined;
     this.resources = undefined;
+    this.categoryDigest = undefined;
     this.graphs = new WeakMap();
     this.observer = undefined;
     this.chapter = undefined;

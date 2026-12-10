@@ -9,6 +9,7 @@ import {
   Folder,
   LogIn,
   LogOut,
+  Layers,
   MoreHorizontal,
   Quote,
   Settings,
@@ -127,6 +128,11 @@ export const Sidebar = ({ recent = [], onNavigate, onGuide }: Props) => {
             "/dashboard/projects/local",
             <Folder size={17} />,
             t("workspace.documents"),
+          )}
+          {item(
+            "/dashboard/categories",
+            <Layers size={17} />,
+            t("settings.categories.title"),
           )}
           {item(
             "/dashboard/citation",

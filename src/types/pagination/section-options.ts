@@ -11,8 +11,11 @@ export type PageMargins = Record<"top" | "right" | "bottom" | "left", number>;
 
 export interface SectionOptions {
   margins?: Partial<PageMargins>;
+  repeatTableHeader?: boolean;
+  repeatTableCaption?: boolean;
   pageNumber?: {
     position?: PageNumberPosition;
     format?: PageNumberFormat;
+    visible?: boolean;
   };
 }

@@ -31,6 +31,7 @@ export interface FileBaseline {
   draftRevision: string;
   savedAt?: number;
   presentationRevision?: string;
+  categoryFormatDigest?: string;
 }
 
 export type RecoveryDocument = HighTexDocument & {

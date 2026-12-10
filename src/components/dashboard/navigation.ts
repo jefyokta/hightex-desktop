@@ -2,6 +2,7 @@ import type { LocaleKey } from "@/utils/lang";
 
 export const workspacePages: Array<{ path: string; label: LocaleKey }> = [
   { path: "/dashboard/projects/local", label: "workspace.documents" },
+  { path: "/dashboard/categories", label: "settings.categories.title" },
   { path: "/dashboard/citation", label: "workspace.citations" },
   { path: "/dashboard/lecturers", label: "lecturers.title" },
   { path: "/dashboard/projects/cloud", label: "workspace.cloud_documents" },

@@ -14,7 +14,8 @@ import {
   X,
   CheckSquare2,
   History,
-  ArrowUpRight,
+  ArrowRight,
+  FileText,
 } from "lucide-react";
 import {
   useId,
@@ -39,12 +40,14 @@ import {
   type DocumentSort,
 } from "@/utils/document-list";
 import { RecoveryDialog } from "./recovery-dialog";
+import { ParsedItalic } from "@/utils/parse-italic";
 
 interface Props {
   primaryAction?: ReactNode;
   onCompareSubmission?: (document: HighTexDocument) => void;
   documents: HighTexDocument[];
   categories: Category[];
+  formats: CategoryFormatListItem[];
   onSave: (
     id: string,
     metadata: DocumentMetadata,
@@ -54,14 +57,19 @@ interface Props {
   onDeleteMany: (ids: string[]) => Promise<string[]>;
   onExport: (id: string) => Promise<boolean>;
   onImport: (event: ChangeEvent<HTMLInputElement>) => Promise<void>;
-  onCreate: (metadata: DocumentMetadata) => Promise<void>;
+  onCreate: (metadata: DocumentMetadata, selection: CategoryFormatListItem) => Promise<void>;
 }
+
+type DocumentDialogState =
+  | { kind: "new"; formats: CategoryFormatListItem[] }
+  | { kind: "edit"; document: HighTexDocument };
 
 export const DocumentList = ({
   primaryAction,
   onCompareSubmission,
   documents,
   categories,
+  formats,
   onSave,
   onDelete,
   onDeleteMany,
@@ -75,8 +83,9 @@ export const DocumentList = ({
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState<DocumentSort>("updated");
   const [selectMode, setSelectMode] = useState(false);
-  const [dialog, setDialog] = useState<"new" | HighTexDocument | null>(null);
+  const [dialog, setDialog] = useState<DocumentDialogState | null>(null);
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const pending = useRef(false);
   const importRef = useRef<HTMLInputElement>(null);
@@ -88,6 +97,8 @@ export const DocumentList = ({
     [documents],
   );
   const resume = useMemo(() => recentDocuments(documents)[0], [documents]);
+  const showNextWork = !selectMode && !query.trim() && category === "all";
+  const resumeTitle = resume?.title?.trim() || t("common.untitled_document");
   const recoveries = documents.filter((document) => document.recovery).length;
   const visible = useMemo(
     () => filterDocuments(listedDocuments, query, category, sort),
@@ -117,6 +128,18 @@ export const DocumentList = ({
       pending.current = false;
       setBusy(false);
     }
+  };
+
+  const openRecent = () => {
+    if (!resume) return;
+    void run(async () => {
+      setOpening(true);
+      try {
+        await useIPC("editor").editor.open(resume.id, resume.file);
+      } finally {
+        setOpening(false);
+      }
+    });
   };
 
   useEffect(() => {
@@ -228,39 +251,7 @@ export const DocumentList = ({
         description={t("dashboard.documents_subtitle")}
         actions={
           <>
-            {!selectMode &&
-              !query.trim() &&
-              category === "all" &&
-              (primaryAction ??
-                (resume && (
-                  <Button
-                    data-document-resume={resume.id}
-                    className="workspace-primary h-auto max-w-full min-w-0 justify-start py-2"
-                    title={resume.title}
-                    aria-label={t("dashboard.continue_document", {
-                      title: resume.title,
-                    })}
-                    disabled={busy}
-                    onClick={() =>
-                      void run(() =>
-                        useIPC("editor").editor.open(resume.id, resume.file),
-                      )
-                    }
-                  >
-                    <ArrowUpRight className="shrink-0" />
-                    <span className="min-w-0 max-w-56 text-left">
-                      <span className="block">
-                        {t("dashboard.continue_writing")}
-                      </span>
-                      <span
-                        data-document-resume-title
-                        className="block truncate text-xs font-normal opacity-80"
-                      >
-                        {resume.title || t("common.untitled_document")}
-                      </span>
-                    </span>
-                  </Button>
-                )))}
+            {showNextWork && primaryAction}
             {recoveries > 0 && (
               <Button variant="outline" onClick={() => setRecoveryOpen(true)}>
                 <History />
@@ -280,11 +271,11 @@ export const DocumentList = ({
               {t("dashboard.import_from_file")}
             </Button>
             <Button
-              className={resume ? undefined : "workspace-primary"}
-              variant={resume ? "outline" : "default"}
+              className={showNextWork && primaryAction ? undefined : "workspace-primary"}
+              variant={showNextWork && primaryAction ? "outline" : "default"}
               data-tour="document-create"
               disabled={busy}
-              onClick={() => setDialog("new")}
+              onClick={() => setDialog({ kind: "new", formats })}
             >
               <FilePlus2 />
               {t("dashboard.new_document")}
@@ -292,6 +283,39 @@ export const DocumentList = ({
           </>
         }
       />
+      {showNextWork && !primaryAction && resume && (
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="workspace-brand-icon grid size-9 shrink-0 place-items-center rounded-lg" aria-hidden="true">
+              <FileText className="size-4" />
+            </span>
+            <p
+              data-document-resume-title
+              title={resumeTitle}
+              className="min-w-0 truncate text-sm font-medium"
+            >
+              <ParsedItalic text={resumeTitle} />
+            </p>
+          </div>
+          <Button
+            type="button"
+            data-document-resume={resume.id}
+            aria-label={opening ? t("dashboard.opening_document") : t("dashboard.continue_document", { title: resumeTitle })}
+            aria-busy={opening}
+            disabled={busy}
+            variant="outline"
+            className="w-full gap-2 sm:w-auto sm:min-w-44"
+            onClick={openRecent}
+          >
+            {opening ? t("dashboard.opening_document") : t("dashboard.continue_writing")}
+            {opening ? (
+              <Loader2 aria-hidden="true" className="motion-safe:animate-spin" />
+            ) : (
+              <ArrowRight aria-hidden="true" />
+            )}
+          </Button>
+        </div>
+      )}
       <RecoveryDialog open={recoveryOpen} onOpenChange={setRecoveryOpen} />
       <input
         ref={importRef}
@@ -406,7 +430,7 @@ export const DocumentList = ({
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <Button
               className="workspace-primary"
-              onClick={() => setDialog("new")}
+              onClick={() => setDialog({ kind: "new", formats })}
             >
               <FilePlus2 />
               {t("dashboard.new_document")}
@@ -454,7 +478,7 @@ export const DocumentList = ({
               selectMode={selectMode}
               disabled={busy}
               onSelect={() => toggleSelect(doc.id)}
-              onEdit={() => setDialog(doc)}
+              onEdit={() => setDialog({ kind: "edit", document: doc })}
               onDelete={onDelete}
               onExport={onExport}
               onCompareSubmission={
@@ -470,20 +494,22 @@ export const DocumentList = ({
       </p>
       {dialog && (
         <DocumentDialog
-          key={dialog === "new" ? "new" : dialog.id}
+          key={dialog.kind === "new" ? "new" : dialog.document.id}
           document={
-            dialog === "new"
+            dialog.kind === "new"
               ? undefined
-              : (documents.find((document) => document.id === dialog.id) ??
-                dialog)
+              : (documents.find((document) => document.id === dialog.document.id) ??
+                dialog.document)
           }
           categories={categories}
+          formats={dialog.kind === "new" ? dialog.formats : undefined}
           onClose={() => setDialog(null)}
-          onSave={(metadata, original) =>
-            dialog === "new"
-              ? onCreate(metadata)
-              : onSave(dialog.id, metadata, original)
-          }
+          onSave={async (metadata, original) => {
+            if (dialog.kind === "edit") return onSave(dialog.document.id, metadata, original);
+            const selection = dialog.formats.find(({ category }) => String(category.id) === metadata.category);
+            if (!selection) throw Error("Unavailable category");
+            return onCreate(metadata, selection);
+          }}
         />
       )}
     </div>

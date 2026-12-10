@@ -22,6 +22,7 @@ import { EditorLayoutSource } from "../chapter/layout-source";
 import { documentLayoutCache } from "../document/layout-cache";
 import { paginationReport } from "./report-error";
 import { paginationDiagnostic } from "./diagnostic";
+import { mergeSectionOptions } from "@/utils/section-options";
 
 /** Schedule canonical chapter compilation; the live DOM only consumes published effects. */
 export class PaginationView {
@@ -74,17 +75,12 @@ export class PaginationView {
     if (sourceChanged) this.compiler.session.invalidate("source");
     else if (optionsChanged) this.compiler.session.invalidate("options");
 
-    if (
-      contextChanged ||
-      sourceChanged ||
-      optionsChanged ||
-      before?.enabled !== state.enabled
-    )
-      this.schedule();
+    if (!before?.enabled) this.scheduleLayout(0);
+    else if (contextChanged || sourceChanged || optionsChanged) this.schedule();
   }
 
   private present(state: PaginationState) {
-    this.surface.update(state);
+    this.surface.update(state, this.geometry(state.options, getEditorChapter(this.editor)));
     SectionComposition.forEditor(this.view.dom)?.apply(
       {
         breaks: state.layout.breaks,
@@ -92,6 +88,20 @@ export class PaginationView {
       },
       state.layoutComposition ?? null,
     );
+  }
+
+  private geometry(options: PaginationOptions, chapter?: Chapter) {
+    const group = paginationSection(this.view.dom.closest(".page"));
+    const format = chapter?.document.getCustomCategoryFormat();
+    if (!format?.presentation || !chapter) return paginationGeometry(options, group);
+    const key = chapter.getChapter();
+    const id = group === "appendix"
+      ? "attachment"
+      : format.print.front.find((section) => section.content === key)?.id ?? key;
+    const section = format.sectionOptions(
+      group, id, mergeSectionOptions(options.sections?.[group], options.section),
+    );
+    return paginationGeometry({ ...options, sections: undefined, section }, group);
   }
 
   private deactivate(wasEnabled: boolean) {
@@ -110,20 +120,24 @@ export class PaginationView {
     );
   }
 
-  private schedule = () => {
+  private schedule = () => this.scheduleLayout(120);
+
+  private scheduleLayout(delay: number) {
     if (this.destroyed || !paginationKey.getState(this.view.state)?.enabled)
       return;
     this.markPending();
     this.task?.abort();
     this.cancelScheduled();
-    this.timer = setTimeout(() => {
+    const enqueueFrame = () => {
       this.timer = undefined;
       this.frame = requestAnimationFrame(() => {
         this.frame = undefined;
         void this.compileLayout();
       });
-    }, 120);
-  };
+    };
+    if (delay === 0) enqueueFrame();
+    else this.timer = setTimeout(enqueueFrame, delay);
+  }
 
   private cancelScheduled() {
     clearTimeout(this.timer);
@@ -216,10 +230,8 @@ export class PaginationView {
         ...input,
         source,
         sectionId: chapter.getId(),
-        geometry: paginationGeometry(
-          options,
-          paginationSection(this.view.dom.closest(".page")),
-        ),
+        geometry: this.geometry(options, chapter),
+        categoryDigest: chapter.document.getCustomCategoryFormat()?.presentation?.digest,
         className: chapter.getHtmlClass(),
         counter: chapter.getNumber(),
         composition: SectionComposition.forEditor(this.view.dom)?.definition,

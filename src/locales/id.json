@@ -245,6 +245,10 @@
     "export": {
       "export": "Ekspor",
       "description": "Atur cara file ekspor disimpan",
+      "save_dialog": {
+        "label": "Tanyakan lokasi penyimpanan",
+        "description": "Pilih lokasi setiap kali mengekspor."
+      },
       "timeout": "Batas waktu ekspor",
       "timeout_description": "Batas waktu ekspor dalam milidetik. Default: 120000 ms (120 detik).",
       "default_folder": {
@@ -269,8 +273,10 @@
         "description": "Port yang dipakai API lokal Zotero. Defaultnya 23119."
       },
       "how_to_enable": {
+        "open": "Panduan pengaturan",
+        "image_alt": "Kotak akses lokal di pengaturan Advanced Zotero",
         "label": "Cara mengaktifkan akses HTTP Zotero",
-        "description": "Buka preferensi Zotero, masuk ke Advanced > General, lalu aktifkan \"Enable HTTP access\". Restart Zotero biar pengaturannya kepakai."
+        "description": "Di pengaturan Zotero, buka Advanced lalu centang \"Allow other applications on this computer to communicate with Zotero\"."
       }
     },
     "profile": {
@@ -350,11 +356,24 @@
     },
     "categories": {
       "title": "Kategori dokumen",
-      "description": "Ambil pembaruan kategori dan susunan bab dari server. Cache tetap bisa dipakai offline. Editor yang sudah terbuka memakai susunan lamanya sampai dibuka ulang.",
-      "update": "Perbarui kategori",
-      "updating": "Memperbarui kategori…",
-      "success": "Kategori diperbarui dan disimpan untuk penggunaan offline. Buka ulang editor untuk memakai susunan bab terbaru.",
-      "failed": "Kategori gagal diperbarui. Cache sebelumnya tetap tersedia; periksa koneksi lalu coba lagi."
+      "description": "Lihat format yang dipakai dokumen baru. Revisi yang diunduh tersedia offline. Dokumen lama tetap memakai revisi tersimpan.",
+      "check": "Periksa pembaruan",
+      "checking": "Memeriksa…",
+      "checked": "Daftar kategori dan versi yang tersedia sudah diperbarui.",
+      "failed": "Pembaruan gagal diperiksa. Daftar lokal masih tersedia.",
+      "directory_failed": "Versi format sudah diperiksa. Daftar kategori gagal diperbarui.",
+      "formats_failed": "Daftar kategori sudah diperbarui. Versi format gagal diperiksa.",
+      "load_failed": "Format kategori lokal gagal dimuat.",
+      "empty": "Belum ada kategori yang tersedia.",
+      "bundled": "Bawaan · {version}",
+      "current": "Terpasang · {version}",
+      "directory": "Format direktori",
+      "available": "{version} tersedia",
+      "install": "Perbarui",
+      "install_named": "Perbarui {name} ke {version}",
+      "installing": "Memperbarui…",
+      "installed": "Format baru {name} siap dipakai oleh dokumen baru.",
+      "install_failed": "Format {name} gagal dipasang. Periksa pembaruan lalu coba lagi."
     }
   },
   "common": {
@@ -395,6 +414,31 @@
     "preparing_pdf": "Menyiapkan ekspor PDF...",
     "close": "Tutup"
   },
+  "category_page": {
+    "downloading": "Mengunduh format {version}…",
+    "verifying": "Memeriksa paket format {version}…",
+    "open_failed": "Format dokumen belum tersedia",
+    "open_failed_description": "Dokumen ini membutuhkan format {version}. Periksa koneksi lalu coba lagi.",
+    "format_older": "Dokumen ini membutuhkan format {version} atau yang lebih baru. Periksa pembaruan kategori lalu coba lagi.",
+    "desktop_update_required": "Format ini memerlukan HighTex Desktop {version} atau lebih baru. Perbarui aplikasi untuk melanjutkan.",
+    "format_conflict": "Format {version} belum bisa diterapkan ke dokumen ini. Draf tetap tersimpan. Hubungi pengelola kategori.",
+    "export_update_required": "Buka ulang dokumen untuk menerapkan format {version}, lalu coba ekspor lagi.",
+    "update_ready": "Format {version} tersedia untuk dokumen ini.",
+    "apply_and_reopen": "Simpan draf dan perbarui",
+    "flush_failed": "Draf belum bisa disimpan. Coba perbarui lagi.",
+    "description": "Lihat format dan dokumen di workspace ini, lalu periksa pembaruan kategori.",
+    "open": "Buka kategori",
+    "created_at": "Kategori dibuat",
+    "directory_updated_at": "Data kategori diperbarui",
+    "format_updated_at": "Rilis HXC terbaru",
+    "downloaded_at": "Paket disimpan di perangkat",
+    "date_unavailable": "Belum tercatat",
+    "included": "Disertakan dengan aplikasi",
+    "documents": "Dokumen yang memakai kategori ini",
+    "document_count": "{count} dokumen di workspace ini",
+    "no_documents": "Belum ada dokumen yang memakai kategori ini.",
+    "documents_failed": "Daftar dokumen lokal belum bisa dimuat."
+  },
   "dashboard": {
     "loading": "Memuat HighTex...",
     "your_documents": "Dokumenmu",
@@ -407,6 +451,7 @@
     "new_document": "Dokumen baru",
     "continue_writing": "Lanjutkan menulis",
     "continue_document": "Lanjutkan menulis: {title}",
+    "opening_document": "Membuka dokumen…",
     "edit_document": "Ubah detail dokumen",
     "edit_description": "Atur judul, kategori, dan kata kunci dokumen dalam satu tempat.",
     "create_description": "Beri judul dokumen dan pilih template penulisannya.",
@@ -414,6 +459,7 @@
     "title_placeholder": "Apa yang ingin kamu tulis?",
     "category": "Kategori dokumen",
     "choose_category": "Pilih kategori",
+    "format_version": "Versi format {version}",
     "unavailable_category": "Kategori tidak tersedia",
     "no_categories": "Kategori belum tersedia. Tutup dialog ini dan muat ulang untuk mencoba lagi.",
     "alt_title": "Judul bahasa Inggris",
@@ -920,6 +966,7 @@
       "open_folder": "Buka folder",
       "equation_copied": "Rumus berhasil disalin!",
       "loading_document": "Memuat dokumen...",
+      "loading_section": "Menyiapkan halaman…",
       "previous": "Sebelumnya",
       "next": "Berikutnya",
       "close": "Tutup",
@@ -1203,17 +1250,22 @@
       "remove_quote": "Hapus kutipan"
     },
     "chapter_navigation": {
-      "open": "Buka bab",
-      "description": "Pindah bab atau langsung ke subbab dokumen.",
-      "search": "Cari bab atau subbab…",
-      "empty": "Bab atau subbab tidak ditemukan.",
+      "open": "Buka bagian dokumen",
+      "description": "Buka lembar, bab, atau subbab dokumen.",
+      "search": "Cari lembar, bab, atau subbab…",
+      "empty": "Bagian dokumen tidak ditemukan.",
       "browse": "Navigasi",
       "select": "Buka",
       "current": "Aktif",
-      "label": "Navigasi bab",
-      "previous": "Bab sebelumnya",
-      "next": "Bab berikutnya",
+      "label": "Navigasi dokumen",
+      "previous": "Bagian sebelumnya",
+      "next": "Bagian berikutnya",
       "position": "{current} dari {total}"
+    },
+    "category_sheet": {
+      "manage_abbreviations": "Kelola singkatan",
+      "hidden": "Lembar ini tidak disertakan dengan pengaturan dokumen saat ini.",
+      "unavailable": "Lembar ini tidak tersedia untuk format dokumen saat ini."
     },
     "findReplace": {
       "find": "Cari...",
@@ -1705,6 +1757,7 @@
     "read_only": "Hanya baca",
     "download": "Unduh .hightex",
     "snapshot_label": "Submission #{id} · file terverifikasi",
+    "preview_format_version": "Pratinjau memakai format kategori {version}.",
     "local_label": "Pratinjau file lokal · bukan submission server",
     "missing_profile": "Sebagian data penulis tidak tersimpan pada snapshot ini. Field yang belum tersedia tetap kosong.",
     "unsupported_content": "Sebagian format atau konten belum didukung viewer ini. Unduh paket asli untuk memeriksanya.",
@@ -1724,7 +1777,7 @@
     "open_snapshot": "Baca snapshot",
     "errors": {
       "preview_failed": "Preview dokumen gagal dimuat. Coba muat ulang.",
-      "snapshot_category_missing": "Kategori dokumen dalam paket tidak tersedia. Preview tidak dapat memilih template yang sesuai.",
+      "snapshot_category_missing": "Format kategori dokumen belum tersedia. Perbarui kategori lalu muat ulang pratinjau.",
       "not_authenticated": "Sesimu sudah tidak berlaku. Silakan masuk kembali.",
       "session_changed": "Akun atau server telah berubah. Buka kembali submission dari daftar.",
       "forbidden": "Kamu tidak memiliki akses ke submission ini. Periksa hak akses akun dan verifikasi email.",

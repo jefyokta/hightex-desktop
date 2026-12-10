@@ -38,6 +38,7 @@ import { ChapterNavigation } from "./chapter-navigation";
 import { BranchManagerDialog } from "./branch-manager-dialog";
 import { useDocumentPDFRequest } from "@/context/document-pdf-context";
 import { PaginationStatus } from "./pagination-status";
+import { CategoryEditorNavigation } from "@/editor/document/category-navigation";
 
 export const NavBar: React.FC = () => {
   const { editor } = useCurrentEditor();
@@ -79,6 +80,16 @@ export const NavBar: React.FC = () => {
     return (
       <div className="sticky top-0 z-50 mx-auto flex w-fit items-center rounded-xl bg-white/80 p-1 backdrop-blur dark:bg-neutral-900/70">
         <ChapterNavigation />
+        {chapter && !chapter.getVersion() && CategoryEditorNavigation.sheetId(chapter) && (
+          <Button
+            title={t("editor.expandable.setting.title")}
+            icon={Settings}
+            onClick={() => {
+              setContent("setting");
+              setOpen(true);
+            }}
+          />
+        )}
         <PaginationStatus editor={editor} />
         <DocumentPDFToolbarButton />
         {chapter && <DocumentSaveActions editor={editor} chapter={chapter} />}

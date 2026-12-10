@@ -10,8 +10,12 @@ type Abbrevation = Omit<Alias, "documentId">;
 
 export const AbbrevationList = ({
   onReady,
+  documentId = Document.instance?.id,
+  embedded = false,
 }: {
   onReady?: (ready: boolean) => void;
+  documentId?: string;
+  embedded?: boolean;
 }) => {
   const [abbrevations, setAbbrevations] = useState<Abbrevation[]>([]);
   const [key, setKey] = useState("");
@@ -20,11 +24,9 @@ export const AbbrevationList = ({
   useEffect(() => {
     let alive = true;
     const loadAbbrevations = async () => {
-      if (!Document.instance) {
+      if (!documentId) {
         return;
       }
-
-      const documentId = Document.instance.id;
 
       const aliases = await HighTexDB.getInstance().getAliases(documentId);
       if (!alive) return;
@@ -42,17 +44,15 @@ export const AbbrevationList = ({
     return () => {
       alive = false;
     };
-  }, [onReady]);
+  }, [documentId, onReady]);
 
   const addAbbrevation = async () => {
     const normalizedKey = key.trim();
     const normalizedValue = value.trim();
 
-    if (!normalizedKey || !normalizedValue || !Document.instance) {
+    if (!normalizedKey || !normalizedValue || !documentId) {
       return;
     }
-
-    const documentId = Document.instance.id;
 
     await HighTexDB.getInstance().aliases.put({
       documentId,
@@ -75,11 +75,9 @@ export const AbbrevationList = ({
   };
 
   const removeAbbrevation = async (item: Abbrevation) => {
-    if (!Document.instance) {
+    if (!documentId) {
       return;
     }
-
-    const documentId = Document.instance.id;
 
     await HighTexDB.getInstance().aliases.delete(`${documentId}.${item.key}`);
     Manager.app.dispatch("alias:deleted", { key: item.key });
@@ -98,18 +96,13 @@ export const AbbrevationList = ({
     void addAbbrevation();
   };
 
-  return (
-    <Paper>
-      <h1 className="text-[14pt] font-bold text-center mb-[10pt] mt-[10pt]">
-        DAFTAR SINGKATAN
-      </h1>
-
-      <div className="relative mt-6">
+  const content = (
+    <>
+      <div className={embedded ? "relative pr-10" : "relative mt-6"}>
         <div
-          className="grid"
+          className="grid wrap-anywhere"
           style={{
-            gridTemplateColumns: abbreviationColumns,
-            width: "14cm !important",
+            gridTemplateColumns: embedded ? "minmax(4rem, 1fr) 1rem minmax(0, 2fr)" : abbreviationColumns,
           }}
         >
           {abbrevations.map((item) => (
@@ -122,7 +115,7 @@ export const AbbrevationList = ({
         </div>
       </div>
 
-      <div className="mt-6 flex items-center gap-2">
+      <div className="mt-6 flex flex-wrap items-center gap-2">
         <input
           value={key}
           onChange={(event) => setKey(event.target.value)}
@@ -138,9 +131,18 @@ export const AbbrevationList = ({
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Application Programming Interface"
-          className="flex-1 rounded-md border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring"
+          className="min-w-0 flex-1 rounded-md border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring"
         />
       </div>
+    </>
+  );
+
+  return embedded ? content : (
+    <Paper>
+      <h1 className="text-[14pt] font-bold text-center mb-[10pt] mt-[10pt]">
+        DAFTAR SINGKATAN
+      </h1>
+      {content}
     </Paper>
   );
 };

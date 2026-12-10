@@ -2,6 +2,7 @@ import { useIPC } from "@/hooks/use-ipc";
 import { CloudError } from "@/exception/cloud-error";
 import { HighTexDB } from "@/editor/storage/hightex-db";
 import { Exporter } from "@/utils/htx/exporter";
+import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
 
 const sameScope = (
   source: CloudAcademicSource | undefined,
@@ -17,7 +18,8 @@ export const exportCloudArtifact = async (
   session: CloudSession,
   serverDocumentId: string | null,
 ) => {
-  const document = await HighTexDB.getInstance().documents.get(id);
+  const db = HighTexDB.getInstance();
+  const document = await db.documents.get(id);
   if (
     !document ||
     !sameScope(document.cloudAcademic, session) ||
@@ -35,6 +37,7 @@ export const exportCloudArtifact = async (
     session.sessionId
   )
     throw new CloudError("session_changed");
+  await DocumentCategoryFormat.prepareForArchiveExport(id, db);
   return { ...(await new Exporter(id).exportForPush(academic)), academic };
 };
 

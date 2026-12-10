@@ -12,6 +12,11 @@ export class ChapterQuery {
     foreword: "KATA PENGANTAR",
     presentation: "LEMBAR PERSEMBAHAN",
   };
+
+  private get categorySection() {
+    return this.chapter.document.getCustomCategoryFormat()
+      ?.navigation.find(({ id }) => id === this.chapter.getChapter());
+  }
   async isCreated() {
     return await HighTexDB.getInstance().chapters.get(this.chapter.getId());
   }
@@ -28,10 +33,12 @@ export class ChapterQuery {
   }
 
   isStaticChapter() {
-    return this.chapter.getChapter() in this.staticChapterMap;
+    const section = this.categorySection;
+    return section ? section.editor === "front-matter" : this.chapter.getChapter() in this.staticChapterMap;
   }
   isAttachmentChapter() {
-    return this.chapter.getChapter() == "attachment";
+    const section = this.categorySection;
+    return section ? section.editor === "appendix" : this.chapter.getChapter() === "attachment";
   }
 
   async getDocument() {
@@ -57,6 +64,8 @@ export class ChapterQuery {
   async getChapterTitle() {
     const chapter = this.chapter.getChapter();
     if (this.chapter.frozen) return this.chapter.title;
+    const section = this.categorySection;
+    if (section) return section.title;
     if (this.isAttachmentChapter()) {
       return "Lampiran".toUpperCase();
     }
@@ -66,14 +75,9 @@ export class ChapterQuery {
     }
 
     const doc = await this.getDocument();
-
     if (!doc) return;
-
-    const categories = await useIPC("hightex").hightex.categories();
-
-    const category = categories.find((c) => {
-      return c.id == Number(doc.category);
-    });
+    const category = this.chapter.document.category ??
+      (await useIPC("hightex").hightex.categories()).find((item) => String(item.id) === doc.category);
 
     if (!category) return;
 
