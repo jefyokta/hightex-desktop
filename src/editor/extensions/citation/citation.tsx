@@ -187,13 +187,20 @@ export const Citation: React.FC<NodeViewProps> = ({
             text={citation.text}
           >
             {resolved?.tokens.map((token, index) => token.reference ? (
-              <a key={index} href={`#${token.anchor}`} onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                setSelectedReference(token.reference);
-                setMode("view");
-                setOpen(true);
-              }}>{token.text}</a>
+              <button
+                key={index}
+                type="button"
+                aria-haspopup="dialog"
+                className="inline border-0 bg-transparent p-0 text-inherit [font:inherit] [letter-spacing:inherit]"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setSelectedReference(token.reference);
+                  setMode("view");
+                  setOpen(true);
+                }}
+              >
+                {token.text}
+              </button>
             ) : token.text)}
           </CitationPresentation>
         </PopoverTrigger>
