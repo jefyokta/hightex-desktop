@@ -59,6 +59,7 @@ hightex-files/
 !/README.id.md
 !/CREDITS.md
 !/CONTRIBUTING.md
+!CHANGELOG.md
 docs/contributors/development.md
 
 docs/releases
