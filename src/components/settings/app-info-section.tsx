@@ -61,8 +61,9 @@ export function AppInfoSection() {
           <Label>{t("settings.about.license")}</Label>
           <Button
             data-license-open
-            variant="outline"
+            variant="secondary"
             size="sm"
+            className="rounded-full"
             onClick={() => setLicenseOpen(true)}
           >
             GPL-3.0-only
@@ -86,14 +87,15 @@ export function AppInfoSection() {
               data-license-text
               tabIndex={0}
               aria-label={t("settings.about.license")}
-              className="has-scrollbar min-h-0 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border bg-muted/30 p-4 text-xs leading-relaxed"
+              className="has-scrollbar min-h-0 overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-foreground/4 p-4 text-xs leading-relaxed"
             >
               {copyrightNotice + "\n" + licenseText}
             </pre>
             <DialogFooter className="m-0 shrink-0 border-0 bg-transparent p-0">
               <Button
                 data-license-source
-                variant="outline"
+                variant="secondary"
+                className="rounded-full"
                 onClick={() =>
                   executeInteractively(() =>
                     useIPC("file").file.openExternal(

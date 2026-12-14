@@ -4,7 +4,12 @@ const path = require("node:path");
 
 exports.run = async ({ execute, until, win, artifacts }) => {
   await execute(
-    'await waitSaved();document.getElementById("root").style.cssText="height:100vh;display:flex;flex-direction:column";await window.config.set({editor:{pagination:true}});window.mountApplication()',
+    `await waitSaved();
+    window.application={isDev:false};
+    window.editor.sourceFile=async()=>undefined;
+    document.getElementById("root").style.cssText="height:100vh;display:flex;flex-direction:column";
+    await window.config.set({editor:{pagination:true}});
+    window.mountApplication()`,
   );
   await until(
     'window.applicationEditor&&!applicationEditor.isDestroyed&&document.querySelector("[data-chapter-picker-trigger]")&&!document.querySelector("[data-chapter-picker-trigger]").disabled',
@@ -120,8 +125,8 @@ exports.run = async ({ execute, until, win, artifacts }) => {
   await execute(
     'document.getElementById("main-scroll").scrollTo({top:0,behavior:"instant"})',
   );
-  await execute('document.querySelector("[data-editor-pdf-options]").click()');
-  await until('document.querySelector("[data-editor-pdf-options-panel]")');
+  await execute('document.querySelector("[data-tour=editor-settings-trigger]").click()');
+  await until('document.querySelector("[data-slot=dialog-content]")');
   assert.equal(
     await execute(
       'return !!document.querySelector("[data-pagination-disable]")',
@@ -130,11 +135,33 @@ exports.run = async ({ execute, until, win, artifacts }) => {
   );
   await win.webContents.sendInputEvent({ type: "keyDown", keyCode: "ESCAPE" });
   await win.webContents.sendInputEvent({ type: "keyUp", keyCode: "ESCAPE" });
-  await until('!document.querySelector("[data-editor-pdf-options-panel]")');
+  await until('!document.querySelector("[data-slot=dialog-content]")');
   fs.writeFileSync(
     path.join(artifacts, "pagination-controls.png"),
     await win.webContents.capturePage().then((image) => image.toPNG()),
   );
+  const [width, height] = win.getSize();
+  const sourceBeforeResize = await execute("return JSON.stringify(applicationEditor.getJSON())");
+  win.setSize(760, height);
+  await until('document.querySelector(".writing-scroll.end:not([hidden])")');
+  await execute('document.querySelector(".writing-scroll.end").click()');
+  await until('document.querySelector(".writing-scrollport").scrollLeft > 0');
+  assert.ok(await execute(`
+    return ["editor-save", "editor-settings-trigger"].every(name => {
+      const box=document.querySelector('[data-tour="'+name+'"]').getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth;
+    });
+  `));
+  await until('!document.querySelector(".writing-scroll.start").hidden');
+  assert.equal(
+    await execute("return JSON.stringify(applicationEditor.getJSON())"),
+    sourceBeforeResize,
+  );
+  fs.writeFileSync(
+    path.join(artifacts, "compact-toolbar.png"),
+    await win.webContents.capturePage().then(image => image.toPNG()),
+  );
+  win.setSize(width, height);
   assert.equal(tree.active, true);
   assert.equal(tree.focused, true);
   assert.equal(tree.nested, true);

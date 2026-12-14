@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDownToLine,
-  ChevronsRight,
+  X,
   History,
   LoaderCircle,
 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { CloudCommit } from "@/cloud/documents";
 import { t } from "@/utils/lang";
@@ -16,6 +17,8 @@ interface Props {
   busy: boolean;
   pullingSha: string | null;
   canRestore: boolean;
+  trigger: React.RefObject<HTMLButtonElement | null>;
+  wide: boolean;
   open: boolean;
   onOpenChange(open: boolean): void;
   onDownload(sha: string): void;
@@ -23,21 +26,20 @@ interface Props {
 }
 
 export function useCloudHistoryPanel() {
-  const [open, setOpen] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(min-width: 1280px)").matches,
-  );
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [media] = useState(() => window.matchMedia("(min-width: 1100px)"));
+  const [wide, setWide] = useState(media.matches);
+  const [open, setOpen] = useState(media.matches);
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 1280px)");
     const resize = () => {
+      setWide(media.matches);
       if (!media.matches) setOpen(false);
     };
     media.addEventListener("change", resize);
     return () => media.removeEventListener("change", resize);
-  }, []);
+  }, [media]);
 
-  return { open, setOpen };
+  return { open, setOpen, wide, trigger };
 }
 
 export function CloudVersionHistory({
@@ -46,6 +48,8 @@ export function CloudVersionHistory({
   busy,
   pullingSha,
   canRestore,
+  wide,
+  trigger,
   open: historyOpen,
   onOpenChange: setHistoryOpen,
   onDownload,
@@ -63,98 +67,48 @@ export function CloudVersionHistory({
     />
   );
 
+  if (!wide) {
+    return (
+      <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
+        <DialogContent
+          className="max-h-[85vh] grid-rows-[auto_minmax(0,1fr)] sm:max-w-lg"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            trigger.current?.focus();
+          }}
+        >
+          <DialogHeader className="pr-8">
+            <DialogTitle>{t("remote.version_history")}</DialogTitle>
+            <DialogDescription>{t("remote.download_old_version")}</DialogDescription>
+          </DialogHeader>
+          <div className="overflow-y-auto overscroll-contain px-1">{historyList}</div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+  if (!historyOpen) return null;
   return (
-    <>
-      <aside
-        aria-label={t("remote.version_history")}
-        className={`relative hidden shrink-0 self-stretch overflow-x-clip border-l transition-[width] duration-200 xl:block ${
-          historyOpen ? "w-80" : "w-14"
-        }`}
-      >
-        {historyOpen ? (
-          <div className="sticky top-4 max-h-[calc(100vh-2rem)] w-80 overflow-y-auto px-5">
-            <HistoryHeader
-              count={archives.length}
-              onClose={() => setHistoryOpen(false)}
-            />
-            {historyList}
-          </div>
-        ) : (
-          <div className="sticky top-4 flex flex-col items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setHistoryOpen(true)}
-              aria-label={t("remote.open_version_history")}
-              title={t("remote.version_history")}
-              className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-neutral-50 hover:text-foreground dark:hover:bg-neutral-900"
-            >
-              <History className="size-4" />
-            </button>
-            {archives.length > 0 && (
-              <span className="rounded-full bg-muted px-1.5 text-[11px] leading-5 text-muted-foreground">
-                {archives.length}
-              </span>
-            )}
-          </div>
-        )}
-      </aside>
-
-      {historyOpen && (
-        <div className="xl:hidden">
-          <div
-            className="fixed inset-0 z-30 bg-black/30"
-            onClick={() => setHistoryOpen(false)}
-            aria-hidden
-          />
-          <aside
-            aria-label={t("remote.version_history")}
-            className="fixed inset-y-0 right-0 z-40 w-full max-w-sm overflow-y-auto border-l bg-background p-5 shadow-2xl"
-          >
-            <HistoryHeader
-              count={archives.length}
-              onClose={() => setHistoryOpen(false)}
-            />
-            {historyList}
-          </aside>
-        </div>
-      )}
-    </>
-  );
-}
-
-function HistoryHeader({
-  count,
-  onClose,
-}: {
-  count: number;
-  onClose: () => void;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <h2 className="flex items-center gap-2 font-semibold">
-          <History className="size-4 text-muted-foreground" />
+    <aside aria-label={t("remote.version_history")} className="workspace-list-box motion-safe:animate-in motion-safe:fade-in">
+      <div className="flex items-center justify-between gap-2 px-2">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <History className="size-4" />
           {t("remote.version_history")}
-          {count > 0 && (
-            <span className="rounded-full bg-muted px-1.5 text-[11px] font-normal leading-5 text-muted-foreground">
-              {count}
-            </span>
-          )}
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {t("remote.download_old_version")}
-        </p>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          onClick={() => {
+            setHistoryOpen(false);
+            trigger.current?.focus();
+          }}
+          aria-label={t("remote.close_history")}
+        >
+          <X />
+        </Button>
       </div>
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label={t("remote.close_history")}
-        title={t("common.close")}
-        className="-m-1 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-      >
-        <ChevronsRight className="size-4" />
-      </button>
-    </div>
+      <p className="px-2 text-xs text-muted-foreground">{t("remote.download_old_version")}</p>
+      {historyList}
+    </aside>
   );
 }
 
@@ -177,7 +131,7 @@ function HistoryList({
 }) {
   if (!archives.length) {
     return (
-      <div className="mt-8 px-2 text-center">
+      <div className="px-2 py-5 text-center">
         <p className="text-sm font-medium">
           {t("remote.no_previous_versions")}
         </p>
@@ -189,11 +143,11 @@ function HistoryList({
   }
 
   return (
-    <ol className="mt-4 divide-y">
+    <ol className="mt-2 space-y-2">
       {archives.map((commit) => (
-        <li key={commit.sha256} className="flex items-center gap-3 py-3">
+        <li key={commit.sha256} className="space-y-2 px-3 py-3">
           <div className="min-w-0 flex-1">
-            <p className="line-clamp-2 wrap-break-word text-sm font-medium">
+            <p className="wrap-break-word text-sm font-medium">
               {commit.message || (
                 <span className="font-normal text-muted-foreground">
                   {t("remote.no_note")}
@@ -204,31 +158,33 @@ function HistoryList({
               {formatDate(commit.created_at)}
             </p>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="shrink-0"
-            onClick={() => commit.sha256 && onPull(commit.sha256)}
-            disabled={!online || busy || !commit.sha256}
-            aria-label={t("remote.download_version", {
-              date: formatDate(commit.created_at),
-            })}
-          >
-            {pullingSha === commit.sha256 ? (
-              <LoaderCircle className="size-4 animate-spin" />
-            ) : (
-              <ArrowDownToLine className="size-4" />
-            )}
-            {t("remote.copy")}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={!online || busy || !canRestore || !commit.sha256}
-            onClick={() => commit.sha256 && onRestore(commit.sha256)}
-          >
-            {t("remote.restore")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              onClick={() => commit.sha256 && onPull(commit.sha256)}
+              disabled={!online || busy || !commit.sha256}
+              aria-label={t("remote.download_version", {
+                date: formatDate(commit.created_at),
+              })}
+            >
+              {pullingSha === commit.sha256 ? (
+                <LoaderCircle className="size-4 animate-spin" />
+              ) : (
+                <ArrowDownToLine className="size-4" />
+              )}
+              {t("remote.copy")}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={!online || busy || !canRestore || !commit.sha256}
+              onClick={() => commit.sha256 && onRestore(commit.sha256)}
+            >
+              {t("remote.restore")}
+            </Button>
+          </div>
         </li>
       ))}
     </ol>

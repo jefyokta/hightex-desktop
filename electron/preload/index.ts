@@ -118,6 +118,7 @@ ipcRenderer.on("application:navigate", (_event, route: string) => {
 
 contextBridge.exposeInMainWorld("application", {
   isDev: process.argv.includes("--hightex-dev"),
+  restart: () => ipcRenderer.invoke("application:restart"),
   inspectElement: (x: number, y: number) =>
     ipcRenderer.send("editor:inspect-element", x, y),
   setProfileDraftBusy: (busy: boolean) =>
@@ -184,14 +185,28 @@ contextBridge.exposeInMainWorld("hightex", {
     acknowledgeProfileSetup: () =>
       ipcRenderer.invoke("hightex:onboarding:profile-acknowledge"),
   },
+  inbox: {
+    page: (query) => ipcRenderer.invoke("inbox:page", query),
+    read: (id) => ipcRenderer.invoke("inbox:read", id),
+    readAll: (through) => ipcRenderer.invoke("inbox:read-all", through),
+    onChange(callback) {
+      const listener = () => callback();
+      ipcRenderer.on("inbox:changed", listener);
+      return () => ipcRenderer.removeListener("inbox:changed", listener);
+    },
+  } satisfies InboxAPI,
   submission: {
     revisions: {
       list: (input) => ipcRenderer.invoke("hightex:guidance:list", input),
       create: (input) => ipcRenderer.invoke("hightex:guidance:create", input),
       update: (input) => ipcRenderer.invoke("hightex:guidance:update", input),
     },
-    pdf: (input: SnapshotPDFInput) =>
-      ipcRenderer.invoke("hightex:snapshot:pdf", input),
+    preview: (request: string, input: SnapshotPDFInput) =>
+      ipcRenderer.invoke("hightex:snapshot:preview", request, input),
+    releasePreview: (request: string) =>
+      ipcRenderer.invoke("hightex:snapshot:release", request),
+    pdf: (request: string) =>
+      ipcRenderer.invoke("hightex:snapshot:pdf", request),
     advisor: {
       directory: () => ipcRenderer.invoke("hightex:advisor:directory"),
       history: (input) => ipcRenderer.invoke("hightex:advisor:history", input),
@@ -257,6 +272,13 @@ contextBridge.exposeInMainWorld("hightex", {
     ipcRenderer.invoke("hightex:category-format:update", categoryId, digest),
   latestCategoryFormat: (categoryId: number, previous?: CategoryPackageIdentity) =>
     ipcRenderer.invoke("hightex:category-format:latest", categoryId, previous),
+  holdCategoryFormat: (pin?: CategoryPackageIdentity) =>
+    ipcRenderer.invoke("hightex:category-format:hold", pin),
+  onCategoryFormatChanged(callback: () => void) {
+    const listener = () => callback();
+    ipcRenderer.on("hightex:category-format:changed", listener);
+    return () => ipcRenderer.removeListener("hightex:category-format:changed", listener);
+  },
   pendingCategoryFormat: (categoryId: number, previous?: CategoryPackageIdentity) =>
     ipcRenderer.invoke("hightex:category-format:pending", categoryId, previous),
   onCategoriesChanged(callback: () => void) {
@@ -346,8 +368,8 @@ contextBridge.exposeInMainWorld("snapshotPrint", {
   init: (request: string) => ipcRenderer.invoke(`snapshot:pdf:init:${request}`),
   result: (request: string, payload: SnapshotPDFPayload) =>
     ipcRenderer.send("snapshot:pdf:result", request, payload),
-  error: (request: string, code: string) =>
-    ipcRenderer.send("snapshot:pdf:error", request, code),
+  error: (request: string, failure: SnapshotPreviewFailure) =>
+    ipcRenderer.send("snapshot:pdf:error", request, failure),
 } satisfies SnapshotPrintAPI);
 contextBridge.exposeInMainWorld("session", {
   signIn: (email: string, password: string) =>
@@ -587,7 +609,7 @@ contextBridge.exposeInMainWorld("editor", {
   openProfile() {
     return ipcRenderer.invoke("editor:open-profile");
   },
-  openWorkspaceSection(section: "cloud" | "submissions") {
+  openWorkspaceSection(section: "cloud" | "submissions" | "categories") {
     return ipcRenderer.invoke("editor:open-workspace-section", section);
   },
   has(documentId) {

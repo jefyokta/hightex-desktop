@@ -1,3 +1,4 @@
+import { archiveChapterId } from "@/utils/htx/content-policy";
 import Dexie from "dexie";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { strFromU8, unzipSync } from "fflate";
@@ -12,8 +13,7 @@ const date = (value: unknown) => {
   return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 };
 
-// The existing print components run inside a dedicated iframe. Their database
-// is a private in-memory instance; the parent editor and browser IndexedDB stay untouched.
+// Only the dedicated capture renderer owns this private, in-memory store.
 export const createSnapshotPreviewStore = async (
   snapshot: SnapshotReadModel,
   categories: Category[],
@@ -26,12 +26,13 @@ export const createSnapshotPreviewStore = async (
     schema_version?: number;
     document?: { category?: { name?: string } };
   };
-  const category = categories.find((category) =>
+  const matches = categories.filter((category) =>
     manifest.schema_version === 1
       ? category.name === manifest.document?.category?.name
       : String(category.id) === snapshot.document.category,
   );
-  if (!category) throw new Error("snapshot_category_missing");
+  if (matches.length !== 1) throw new Error("snapshot_category_missing");
+  const [category] = matches;
 
   const originalIndexedDB = Dexie.dependencies.indexedDB;
   const originalRange = Dexie.dependencies.IDBKeyRange;
@@ -79,8 +80,7 @@ export const createSnapshotPreviewStore = async (
       });
     await db.documents.put(document);
     for (const chapter of snapshot.chapters) {
-      const name =
-        { id: "abstract", en: "abstract-en" }[chapter.id] ?? chapter.id;
+      const name = archiveChapterId(chapter.id);
       await db.chapters.put({
         id: `${document.id}.${name}`,
         content: content(chapter.content),

@@ -1,34 +1,31 @@
 import { useId, type ReactNode } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { LucideIcon } from "lucide-react";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function SettingsSection({
   title,
   children,
-  disabled,
-  tour,
+  icon: Icon,
 }: {
   title: string;
   children: ReactNode;
-  disabled?: boolean;
-  tour?: string;
+  icon: LucideIcon;
 }) {
   return (
-    <Card data-tour={tour} className="bg-muted/10">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-sm">{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {disabled === undefined ? (
-          children
-        ) : (
-          <fieldset disabled={disabled} className="min-w-0 space-y-4">
-            {children}
-          </fieldset>
-        )}
-      </CardContent>
-    </Card>
+    <Disclosure
+      triggerClassName="px-2 py-2.5 hover:bg-muted hover:text-foreground data-[state=open]:bg-muted"
+      contentClassName="space-y-3 pt-3 pb-4"
+      label={
+        <span className="flex items-center gap-2.5">
+          <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          {title}
+        </span>
+      }
+    >
+      {children}
+    </Disclosure>
   );
 }
 
@@ -49,7 +46,7 @@ export function SettingsField({
       </Label>
       <Input
         id={id}
-        className="mt-1 bg-muted/30"
+        className="mt-1 bg-muted"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />

@@ -148,9 +148,9 @@ app
     );
     assert.equal(
       await execute(
-        "return document.querySelector('#forms-document').options.length",
+        "return document.querySelector('#forms-document').getAttribute('role')",
       ),
-      1,
+      "combobox",
     );
     assert.equal(
       await execute(
@@ -240,7 +240,7 @@ app
     );
     // Live updates make the first document selectable while keeping shared values.
     await until(
-      "!document.querySelector('#forms-document').disabled&&document.querySelector('#forms-document').options.length===2",
+      "document.querySelector('#forms-document:not(:disabled)')",
     );
     assert.equal(
       await execute("return document.querySelector('#forms-document').value"),
@@ -248,8 +248,10 @@ app
       "New documents are not selected automatically",
     );
     await execute(
-      "const select=document.querySelector('#forms-document');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'main');select.dispatchEvent(new Event('change',{bubbles:true}))",
+      "document.querySelector('#forms-document').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}))",
     );
+    await until("document.querySelectorAll('[role=option]').length===2");
+    await execute("document.querySelectorAll('[role=option]')[1].click()");
     await until("document.querySelector('[data-tour=forms-workspace]')");
     assert.equal(
       await execute(

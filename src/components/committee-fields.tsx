@@ -20,7 +20,7 @@ export function CommitteeFields({
   return (
     <Disclosure
       data-tour="profile-committee"
-      className="rounded-md border p-3"
+      className="rounded-xl bg-foreground/4 p-3"
       triggerClassName="cursor-pointer text-sm font-medium"
       label={t("document_profile.committee_title")}
     >

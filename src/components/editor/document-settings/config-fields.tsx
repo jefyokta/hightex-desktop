@@ -1,3 +1,4 @@
+import { BriefcaseBusiness, CalendarDays, Landmark } from "lucide-react";
 import { DatePickerInput } from "@/components/ui/date-picker";
 import { t } from "@/utils/lang";
 import { SettingsField, SettingsSection } from "./fields";
@@ -10,11 +11,10 @@ interface ConfigFieldsProps {
 export function FacultyOfficialFields({
   value,
   onChange,
-  disabled,
-}: ConfigFieldsProps & { disabled: boolean }) {
+}: ConfigFieldsProps) {
   return (
     <SettingsSection
-      disabled={disabled}
+      icon={Landmark}
       title={t("document_profile.faculty_officials")}
     >
       <OfficialFields
@@ -62,7 +62,7 @@ function OfficialFields({
 
 export function ThesisDateFields({ value, onChange }: ConfigFieldsProps) {
   return (
-    <SettingsSection title={t("editor.expandable.setting.thesis_dates")}>
+    <SettingsSection icon={CalendarDays} title={t("editor.expandable.setting.thesis_dates")}>
       <DatePickerInput
         label={t("editor.expandable.setting.consent_date")}
         date={value.consentDate}
@@ -91,6 +91,7 @@ export function InternshipFields({
 }) {
   return (
     <SettingsSection
+      icon={BriefcaseBusiness}
       title={t("editor.expandable.setting.intern_document_info")}
     >
       <SettingsField

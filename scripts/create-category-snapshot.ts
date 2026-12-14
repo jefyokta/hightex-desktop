@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { ServerUrl } from "../electron/url/server-url";
+import "dotenv/config";
+import { ServerEndpoint } from "../electron/url/server-endpoint";
 import { CategoryFormatCatalog } from "../electron/service/category-format-catalog";
 import { CategoryPackageStore } from "../electron/service/category-package-store";
 import { CategoryFormat } from "../src/document-engine/category";
@@ -8,7 +9,7 @@ import { parseCategoryDirectory } from "../src/utils/category-directory";
 
 export class InstallerCategorySnapshot {
   constructor(
-    private readonly server: ServerUrl,
+    private readonly server: ServerEndpoint,
     private readonly request: (url: URL, options: RequestInit) => Promise<Response> = fetch,
   ) {}
 
@@ -73,5 +74,6 @@ export class InstallerCategorySnapshot {
 if (import.meta.main) {
   const output = process.argv[2];
   if (!output) throw Error("Usage: bun scripts/create-category-snapshot.ts <output-directory>");
-  await new InstallerCategorySnapshot(ServerUrl.instance).write(resolve(output));
+  const base = ServerEndpoint.base(process.env.HIGHTEX_MODE !== "production", process.env.LOCAL_SERVER);
+  await new InstallerCategorySnapshot(new ServerEndpoint(base)).write(resolve(output));
 }

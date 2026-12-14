@@ -12,6 +12,7 @@ import Dexie from "dexie";
 import { indexedDB, IDBKeyRange } from "fake-indexeddb";
 import { zipSync, unzipSync, strFromU8 } from "fflate";
 import { HighTexDB } from "../src/editor/storage/hightex-db";
+import { Manager } from "../src/editor/manager";
 import { Exporter } from "../src/utils/htx/exporter";
 import { HighTexImporter } from "../src/utils/import-v2";
 import { DocumentFileSource } from "../src/editor/document/files/source";
@@ -103,6 +104,7 @@ test("document title variables read saved metadata instead of values cached befo
     title: "New title",
     altTitle: "New English title",
   });
+
   expect(await db.getVar("title", "metadata-vars")).toBe("New title");
   expect(await db.getVar("altTitle", "metadata-vars")).toBe(
     "New English title",
@@ -217,6 +219,42 @@ describe("file-backed opening", () => {
       [id, "/source.hightex"],
       [id, "/source.hightex"],
     ]);
+  });
+
+  test("document settings updates notify file observers after the write transaction commits", async () => {
+    const original = makeDocument("settings-date");
+    await db.documents.put(original);
+
+    let observed!: Promise<HighTexDocument | undefined>;
+    const unsubscribe = Manager.app.on("document:updated", ({ document }) => {
+      if (document.id !== original.id) return;
+      observed = db.transaction(
+        "r",
+        [
+          db.documents,
+          db.chapters,
+          db.cite,
+          db.aliases,
+          db.documentVariables,
+          db.images,
+        ],
+        () => db.documents.get(original.id),
+      );
+    });
+    try {
+      const statementDate = new Date("2026-12-14T00:00:00.000Z");
+      await db.updateDocumentDraft(
+        {
+          ...original,
+          config: { ...original.config, statementDate },
+        },
+        original,
+      );
+
+      expect((await observed)?.config.statementDate).toEqual(statementDate);
+    } finally {
+      unsubscribe();
+    }
   });
 
   test("disk wins while a different autosave is recoverable with its assets", async () => {

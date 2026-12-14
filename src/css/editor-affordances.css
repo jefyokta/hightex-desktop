@@ -12,7 +12,7 @@
   .tiptap[contenteditable="true"]
   figure[data-type="imageFigure"]:is(:hover, :focus-within)
   .editor-image-figure-content {
-  outline: 1px solid #2563eb;
+  outline: 1px solid var(--ring);
 }
 
 .page .tiptap[contenteditable="true"] h1:hover::after {
@@ -103,6 +103,16 @@
   right: 0;
   width: 100%;
   z-index: 100;
+}
+
+@media screen {
+  .dark [data-editor-canvas] cite[data-citation-status] {
+    color: inherit;
+  }
+
+  .dark [data-editor-canvas] cite[data-citation-status]:hover {
+    background: var(--accent);
+  }
 }
 
 /* Find & Replace – Search Highlights */

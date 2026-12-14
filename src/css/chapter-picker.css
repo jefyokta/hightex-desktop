@@ -4,7 +4,7 @@
   padding: 0;
   gap: 0;
   overflow: hidden;
-  box-shadow: 0 24px 80px #0002;
+  box-shadow: none;
 }
 .chapter-picker-header {
   display: flex;
@@ -17,16 +17,16 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
-  background: var(--muted);
-  color: var(--muted-foreground);
+  border-radius: 7px;
+  background: var(--workspace-brand);
+  color: var(--workspace-brand-ink);
 }
 .chapter-picker-header [data-slot="dialog-description"] {
   margin-top: 4px;
   font-size: 12px;
 }
 .chapter-picker-shortcut {
-  border: 1px solid var(--border);
+  background: var(--muted);
   border-radius: 5px;
   padding: 2px 5px;
   font-size: 10px;
@@ -73,7 +73,8 @@
   display: flex;
   align-items: center;
   gap: 20px;
-  border-top: 1px solid var(--border);
+  background: var(--workspace-soft);
+  flex-wrap: wrap;
   padding: 12px 20px;
   font-size: 11px;
   color: var(--muted-foreground);

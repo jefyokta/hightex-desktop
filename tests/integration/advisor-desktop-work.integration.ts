@@ -125,6 +125,7 @@ const bytes=zipSync({'manifest.json':strToU8(JSON.stringify({schema_version:2,fo
 const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
 window.workspaces={state:async()=>({activeId:'cloud',profiles:[{id:'cloud',type:'cloud'}]}),onChange:()=>()=>{}};
 window.hightex={categories:async()=>[{id:1,name:'Fixture',variant:'thesis',chapters:[]}],submission:{
+ preview:async()=>({snapshot:{}}),releasePreview:async()=>{},
  context:async()=>({ok:true,data:session}),advisor:{directory:()=>window.fixtureIPC('directory'),state:input=>window.fixtureIPC('state',input)},
  detail:input=>window.fixtureIPC('detail',input),file:async input=>{requests.push({kind:'file',...input});return{ok:true,data:{session,...input,sha256:sha,file:bytes}}},
  revisions:{list:async input=>{requests.push({kind:'revisions',...input});return{ok:true,data:{session,...input,recipientId:'24',canManage:true,canProgress:false,items:[{id:'revision-1',submissionId:input.submissionId,reviewerId:'24',instruction:'Ready instruction for '+input.submissionId,status:'ready',version:2,createdAt:null,events:[],anchor:{snapshotSha256:sha,chapterId:'1',path:[0],quote:'Fixture source'}}]}}},
@@ -281,8 +282,30 @@ try {
     path: path.join(artifacts, "advisor-revisions-phone-en.png"),
     fullPage: true,
   });
+  assert.equal(
+    await page.evaluate("document.documentElement.scrollWidth>innerWidth"),
+    false,
+  );
+  assert.equal(await page.$("[data-submission-review-dialog]"), null);
+  await page.click("[data-submission-review-open]");
+  await wait(
+    `document.querySelector('[data-submission-review-dialog]')?.textContent.includes('Review result')`,
+  );
+  await page.evaluate(
+    `Promise.all(document.getAnimations().filter(animation=>animation.effect.getTiming().iterations!==Infinity).map(animation=>animation.finished.catch(()=>{})))`,
+  );
+  await page.screenshot({
+    path: path.join(artifacts, "advisor-review-dialog-phone-en.png"),
+    fullPage: true,
+  });
+  assert.equal(
+    await page.evaluate("document.documentElement.scrollWidth>innerWidth"),
+    false,
+  );
+  await page.click("[data-submission-review-done]");
+  await wait(`document.querySelector('[data-submission-review-dialog]')===null`);
   step(
-    "Ready-work link enters actual Review, verifies/reads the submission archive and opens its real revision panel; preview iframe is a transport stub, no action submitted",
+    "Ready-work link enters actual Review, verifies/reads the submission archive and opens its real revision panel; preview iframe is a transport stub, review result stays in a phone-sized dialog, no action submitted",
   );
   await page.goto(origin);
   await wait(`document.querySelector('a[href*="panel=revisions"]')`);

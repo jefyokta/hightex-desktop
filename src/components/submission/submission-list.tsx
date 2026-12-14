@@ -1,6 +1,6 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { useAppLanguage } from "@/hooks/use-app-language";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { Page } from "@/components/dashboard/page";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { FolderOpen, LoaderCircle, RefreshCw } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
@@ -142,8 +142,10 @@ export const SubmissionListView = () => {
     );
 
   return (
-    <main className="mx-auto max-w-3xl space-y-5 pb-10">
-      <PageHeader
+    <main data-tour="submission-page" className="min-w-0 w-full">
+      <Page
+        tone="ink"
+        className="submission-page"
         title={t(
           result?.audience === "advisor"
             ? "mentoring.title"
@@ -155,7 +157,7 @@ export const SubmissionListView = () => {
             : "submission_review.description",
         )}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               ref={fileRef}
               type="file"
@@ -191,42 +193,46 @@ export const SubmissionListView = () => {
             )}
           </div>
         }
-      />
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-      {user &&
-        online &&
-        (result?.audience === "student" ||
-          user.roles.some((role) => role.name === "student")) && (
-          <StudentSubmission
-            key={`${user.id}:${online}`}
-            revision={revision}
-            fallbackHistory={
-              result?.audience === "student" ? result.items : undefined
-            }
-            onUpdated={refresh}
-          />
+      >
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
-      {!user ? (
-        <LoginGate />
-      ) : !online ? (
-        <Alert>
-          <AlertDescription>{t("submission_review.offline")}</AlertDescription>
-        </Alert>
-      ) : loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((key) => (
-            <div key={key} className="h-24 animate-pulse rounded-xl bg-muted" />
-          ))}
-        </div>
-      ) : (
-        result?.audience === "advisor" && (
-          <AdvisorSubmissions key={user.id} revision={revision} />
-        )
-      )}
+        {user &&
+          online &&
+          (result?.audience === "student" ||
+            user.roles.some((role) => role.name === "student")) && (
+            <StudentSubmission
+              key={`${user.id}:${online}`}
+              revision={revision}
+              fallbackHistory={
+                result?.audience === "student" ? result.items : undefined
+              }
+              onUpdated={refresh}
+            />
+          )}
+        {!user ? (
+          <LoginGate />
+        ) : !online ? (
+          <Alert variant="warning">
+            <AlertDescription>{t("submission_review.offline")}</AlertDescription>
+          </Alert>
+        ) : loading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((key) => (
+              <div
+                key={key}
+                className="h-24 motion-safe:animate-pulse rounded-xl bg-muted"
+              />
+            ))}
+          </div>
+        ) : (
+          result?.audience === "advisor" && (
+            <AdvisorSubmissions key={user.id} revision={revision} />
+          )
+        )}
+      </Page>
     </main>
   );
 };

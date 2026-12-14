@@ -6,6 +6,7 @@ import {
   type CleanProgressEvent,
 } from "@/utils/clean-unused-data";
 import { t } from "@/utils/lang";
+import { confirm } from "@/utils/confirm";
 import { useConfig } from "./use-config";
 import { useCitationCleanup } from "./use-citation-cleanup";
 
@@ -59,8 +60,30 @@ export function useSettingsMaintenance() {
     if (pending.current || citations.cleaning) return;
     pending.current = true;
     setTask(task);
-    const id = toast.loading(t("common.loading"));
+    const id = `settings-maintenance-${task}`;
     try {
+      const confirmation = {
+        cache: {
+          title: t("settings.data.clear_cache.confirm"),
+          desc: t("settings.data.clear_cache.warning"),
+          confirmText: t("settings.data.clear_cache.label"),
+          destructive: true,
+        },
+        config: {
+          title: t("settings.data.config.confirm"),
+          desc: t("settings.data.config.warning"),
+          confirmText: t("settings.data.reset_action"),
+          destructive: true,
+        },
+        documents: {
+          title: t("settings.data.clear_data.confirm"),
+          desc: t("settings.data.clear_data.warning"),
+          confirmText: t("settings.data.clear_data.action"),
+          destructive: true,
+        },
+      }[task];
+      if (!(await confirm(confirmation))) return;
+      toast.loading(t("common.loading"), { id });
       await action(id);
     } catch (error) {
       toast.error(
@@ -91,10 +114,6 @@ export function useSettingsMaintenance() {
 
   const clearDocuments = () =>
     run("documents", async (id) => {
-      if (!(await window.confirm(t("settings.data.clear_data.confirm")))) {
-        toast.dismiss(id);
-        return;
-      }
       toast.loading(t("settings.data.clear_data.deleting.start"), { id });
       const documents = await HighTexDB.getMainDocuments();
       const db = HighTexDB.getInstance();

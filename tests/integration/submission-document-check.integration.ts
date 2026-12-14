@@ -200,6 +200,10 @@ try {
     return page.waitForFunction(expression);
   };
   const choose = async (name: string) => {
+    if (!(await page.$("#submission-recipient"))) {
+      await page.click("[data-submission-setup-open]");
+      await page.waitForSelector("#submission-recipient");
+    }
     await page.click("#submission-recipient");
     await page.waitForSelector("[role=option]");
     await page.evaluate(
@@ -209,6 +213,8 @@ try {
           .click(),
       name,
     );
+    await page.click("[data-submission-setup-done]");
+    await wait(`document.querySelector('[data-submission-setup]')===null`);
   };
   const status = (value: string) =>
     wait(
@@ -216,9 +222,7 @@ try {
     );
   const click = () => page.click("[data-submission-check-action]");
   await page.goto(host.origin);
-  await wait(
-    `document.querySelector('#submission-recipient') && !document.querySelector('#submission-recipient').disabled`,
-  );
+  await wait(`document.querySelector('[data-submission-setup-open]')`);
   await choose("Advisor A");
   await status("idle");
   if (values.resources) {

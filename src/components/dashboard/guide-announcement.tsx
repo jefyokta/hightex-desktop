@@ -65,7 +65,7 @@ export function GuideAnnouncement({ guide }: { guide: GuideController }) {
           </DialogDescription>
         </div>
         {replay ? (
-          <div className="min-h-0 space-y-3 overflow-y-auto">
+          <div className="-mx-1 min-h-0 space-y-3 overflow-y-auto px-1">
             <label
               className="block text-xs font-medium"
               htmlFor="guide-library-feature"

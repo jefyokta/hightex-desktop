@@ -3,14 +3,24 @@
   color-scheme: light;
   background: var(--popover);
   color: var(--popover-foreground);
-  border: 1px solid color-mix(in oklab, var(--foreground) 22%, var(--border));
-  box-shadow:
-    0 24px 64px rgb(0 0 0 / 28%),
-    0 4px 12px rgb(0 0 0 / 16%);
+  border: 0;
+  border-radius: var(--workspace-radius);
+  box-shadow: none;
 }
 
 .dark .workspace.guide-surface {
   color-scheme: dark;
+}
+
+@media (max-height: 600px) {
+  .guide-surface[data-tour-panel] {
+    padding-block: 12px;
+  }
+  .guide-surface[data-tour-panel] h2,
+  .guide-surface[data-tour-panel] > :is(.guide-progress, button),
+  .guide-surface[data-tour-panel] > div:last-child {
+    margin-top: 8px;
+  }
 }
 
 .guide-scrim,
@@ -40,7 +50,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--primary);
+  background: var(--workspace-accent);
 }
 
 .guide-surface .guide-primary:hover {

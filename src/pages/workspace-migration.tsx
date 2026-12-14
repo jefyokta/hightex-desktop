@@ -168,7 +168,7 @@ export function WorkspaceMigrationPage({
       <section className="relative mx-auto grid w-full max-w-5xl flex-1 content-center gap-10 px-6 py-12 sm:px-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-16">
         <header className="max-w-sm self-start">
           <span className="splash-brand-rule mb-6 block" aria-hidden="true" />
-          <h1 className="text-[clamp(2rem,3.5vw,3.25rem)] font-semibold leading-[1.1] tracking-[-0.045em]">
+          <h1 className="text-[clamp(1.75rem,3vw,2.4rem)] font-semibold leading-[1.1] tracking-[-0.045em]">
             {t(
               complete
                 ? "workspace_profiles.migration_complete"
@@ -193,12 +193,16 @@ export function WorkspaceMigrationPage({
           {error && (
             <div
               role="alert"
-              className="mb-6 flex items-start gap-3 rounded-lg border border-destructive/20 px-4 py-3 text-sm"
+              className="mb-6 flex items-start gap-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm"
             >
               <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
               <div className="min-w-0">
                 <p className="font-medium">
-                  {t("workspace_profiles.migration_failed")}
+                  {t(
+                    plan
+                      ? "workspace_profiles.migration_failed"
+                      : "workspace_profiles.preparation_failed",
+                  )}
                 </p>
                 <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">
                   {error}
@@ -221,14 +225,14 @@ export function WorkspaceMigrationPage({
                     {summary.documents} {t("workspace_profiles.documents")}
                   </p>
                 </div>
-                <ul className="divide-y divide-border/70 border-y border-border/70">
+                <ul className="space-y-2">
                   {plan.profiles.map((profile) => {
                     const counts = plan.summary?.[profile.id];
                     const status = complete ? "complete" : progress[profile.id];
                     return (
                       <li
                         key={profile.id}
-                        className="flex items-center gap-3 py-3.5"
+                        className="flex items-center gap-3 rounded-xl bg-foreground/4 px-3 py-3"
                         data-migration-profile={profile.id}
                         data-status={status ?? "pending"}
                       >
@@ -262,7 +266,7 @@ export function WorkspaceMigrationPage({
                           </p>
                           {status && (
                             <p
-                              className={`flex items-center justify-end gap-1 text-[11px] ${status === "failed" ? "text-destructive" : status === "complete" ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}`}
+                              className={`flex items-center justify-end gap-1 text-[11px] ${status === "failed" ? "text-destructive" : status === "complete" ? "text-primary" : "text-muted-foreground"}`}
                             >
                               {status === "copying" ||
                               status === "verifying" ? (
@@ -299,11 +303,11 @@ export function WorkspaceMigrationPage({
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     {t("workspace_profiles.review_description")}
                   </p>
-                  <div className="mt-2 divide-y">
+                  <div className="mt-3 space-y-2">
                     {plan.conflicts.map((conflict) => (
                       <label
                         key={conflict.documentId}
-                        className="grid gap-2 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center"
+                        className="grid gap-2 rounded-xl bg-foreground/4 px-3 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center"
                       >
                         <span className="break-words">
                           {conflict.title || conflict.documentId}
@@ -383,7 +387,7 @@ export function WorkspaceMigrationPage({
                           : ""}
                       </p>
                       <Button
-                        className="h-11 gap-6 rounded-xl px-5"
+                        className="workspace-primary h-11 gap-6 rounded-full px-5"
                         disabled={busy || unresolved}
                         onClick={() => void startMigration()}
                         data-migration-start
@@ -413,7 +417,7 @@ export function WorkspaceMigrationPage({
                         aria-label={t("workspace_profiles.migrating")}
                         value={verified}
                         max={plan.profiles.length || 1}
-                        className="mt-4 block h-1 w-full overflow-hidden rounded-full accent-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary"
+                        className="mt-4 block h-1 w-full overflow-hidden rounded-full accent-primary [&::-webkit-progress-bar]:bg-foreground/10 [&::-webkit-progress-value]:bg-primary"
                       />
                     )}
                   </>

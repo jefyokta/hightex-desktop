@@ -7,6 +7,7 @@ export const workspacePages: Array<{ path: string; label: LocaleKey }> = [
   { path: "/dashboard/lecturers", label: "lecturers.title" },
   { path: "/dashboard/projects/cloud", label: "workspace.cloud_documents" },
   { path: "/dashboard/submissions", label: "workspace.submissions" },
+  { path: "/dashboard/notifications", label: "inbox.title" },
   { path: "/dashboard/snapshots", label: "workspace.snapshots" },
   { path: "/dashboard/splitter", label: "workspace.splitter" },
   { path: "/dashboard/present", label: "workspace.present" },

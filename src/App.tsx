@@ -40,6 +40,7 @@ import { Present } from "./pages/sharing";
 import { SharingLayout } from "./layouts/sharing-layout";
 import { SharingGuest } from "./pages/sharing-guest";
 import { SharingHost } from "./pages/sharing-host";
+import { NotificationHistory } from "./components/inbox/notification-history";
 import { Snapshot } from "./pages/snapshot";
 import { SnapshotViewer } from "./pages/snapshot-viewer";
 import { Splitter } from "./pages/splitter";
@@ -55,6 +56,7 @@ import {
   editorTargetRoute,
 } from "./workspaces/editor-navigation";
 import { MainWindowNavigation } from "./components/application-navigation";
+import { RouteErrorPage } from "./pages/route-error";
 const config = plugins.config.get("@csl");
 config.locales.add("id-ID", xml);
 
@@ -123,7 +125,7 @@ function MainApplication() {
   const [router] = useState(() =>
     createBrowserRouter(
       createRoutesFromElements(
-        <Route element={<MainWindowRoot />}>
+        <Route element={<MainWindowRoot />} errorElement={<RouteErrorPage />}>
           <Route
             path="/profiles/migration"
             element={<WorkspaceMigrationPage />}
@@ -161,6 +163,7 @@ function MainApplication() {
               <Route path="/dashboard/categories" element={<Categories />} />
               <Route path="/dashboard/citation" element={<Citation />} />
               <Route path="/dashboard/splitter" element={<Splitter />} />
+              <Route path="/dashboard/notifications" element={<NotificationHistory />} />
               <Route path="/dashboard/snapshots" element={<Snapshot />} />
               <Route path="/dashboard/forms" element={<Forms />} />
               <Route path="/dashboard/lecturers" element={<Lecturers />} />

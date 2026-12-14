@@ -1,3 +1,4 @@
+import { workspaceErrorMessage } from "@/workspaces/error-message";
 import { useIPC } from "@/hooks/use-ipc";
 import { useConfig } from "@/hooks/use-config";
 import { useAppLanguage } from "@/hooks/use-app-language";
@@ -17,15 +18,8 @@ import { useOnline } from "@/hooks/use-online";
 import { LANGUAGE_OPTIONS, t, type SupportedLanguage } from "@/utils/lang";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { NativeSelect } from "./ui/native-select";
+import { ListFilter } from "./dashboard/list-filter";
 import { WorkspaceAccount } from "./workspace-account";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "./ui/card";
 import {
   Dialog,
   DialogContent,
@@ -57,26 +51,7 @@ export function WorkspaceProfiles() {
     try {
       await action();
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : String(cause);
-      const workspaceError: Record<string, string> = {
-        "Workspace switch canceled; an editor remains open.": t(
-          "workspace_profiles.switch_canceled",
-        ),
-        "Close preview or export windows before switching workspaces.": t(
-          "workspace_profiles.switch_blocked",
-        ),
-        "Close other windows before deleting a workspace": t(
-          "workspace_profiles.delete_blocked",
-        ),
-        "Workspace switch canceled because a file or link was opened.": t(
-          "workspace_profiles.switch_interrupted",
-        ),
-      };
-      setError(
-        message === "Workspace name already exists"
-          ? t("workspace_profiles.name_taken")
-          : (workspaceError[message] ?? message),
-      );
+      setError(workspaceErrorMessage(cause));
     } finally {
       setBusy(false);
     }
@@ -151,24 +126,27 @@ export function WorkspaceProfiles() {
 
   return (
     <>
-      <Card data-workspace-profiles>
-        <CardHeader className="flex flex-row items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <CardTitle>{t("workspace_profiles.profiles_title")}</CardTitle>
-            <CardDescription>
+      <section className="min-w-0" data-workspace-profiles>
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 basis-64">
+            <h2 className="text-base font-semibold tracking-tight">
+              {t("workspace_profiles.profiles_title")}
+            </h2>
+            <p className="mt-1 max-w-prose text-[13px] leading-relaxed text-muted-foreground">
               {t("workspace_profiles.profiles_description")}
-            </CardDescription>
+            </p>
           </div>
           <Button
             data-tour="workspace-create"
-            size="sm"
+            className="workspace-primary"
+            disabled={busy}
             onClick={() => setCreateOpen(true)}
           >
             <Plus />
             {t("workspace_profiles.create")}
           </Button>
-        </CardHeader>
-        <CardContent className="space-y-3">
+        </header>
+        <div className="workspace-list-box mt-4 space-y-1" data-profile-list>
           {state.profiles.map((profile) => {
             const active = profile.id === state.activeId;
             const Icon =
@@ -178,19 +156,24 @@ export function WorkspaceProfiles() {
             return (
               <div
                 key={profile.id}
-                className={`flex flex-wrap items-center gap-3 rounded-xl border p-4 ${active ? "border-primary/40 bg-primary/4" : "bg-card"}`}
+                className={`workspace-list-row group flex flex-wrap items-center gap-3 rounded-lg p-3 transition-colors ${
+                  active
+                    ? "bg-background"
+                    : "hover:bg-accent"
+                }`}
                 data-workspace-profile={profile.id}
+                data-selected={active}
               >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                <span className="workspace-tile flex size-10 shrink-0 items-center justify-center rounded-lg">
                   <Icon className="size-5" />
                 </span>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-44">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-sm font-medium">
                       {profile.name}
                     </p>
                     {active && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--workspace-brand)] px-2 py-0.5 text-[11px] font-medium text-[var(--workspace-brand-ink)]">
                         <Check className="size-3" />
                         {t("workspace_profiles.active_badge")}
                       </span>
@@ -212,7 +195,7 @@ export function WorkspaceProfiles() {
                     </p>
                   )}
                 </div>
-                <div className="ml-auto flex items-center gap-2">
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
                   <Button
                     size="sm"
                     variant="ghost"
@@ -322,8 +305,8 @@ export function WorkspaceProfiles() {
           <p className="pt-2 text-xs leading-relaxed text-muted-foreground">
             {t("workspace_profiles.switch_hint")}
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="workspace sm:max-w-md">
@@ -351,42 +334,32 @@ export function WorkspaceProfiles() {
                 onChange={(event) => setName(event.target.value)}
               />
             </label>
-            <label className="block space-y-1.5 text-sm">
-              <span>{t("workspace_profiles.type")}</span>
-              <NativeSelect
+            <div className="space-y-1.5 text-sm">
+              <label htmlFor="workspace-type">{t("workspace_profiles.type")}</label>
+              <ListFilter<"local" | "cloud">
+                id="workspace-type"
+                label={t("workspace_profiles.type")}
                 value={type}
                 disabled={busy}
-                onChange={(event) =>
-                  setType(event.target.value as "local" | "cloud")
-                }
-              >
-                <option value="local">
-                  {t("workspace_profiles.local_type")}
-                </option>
-                <option value="cloud">
-                  {t("workspace_profiles.cloud_type")}
-                </option>
-              </NativeSelect>
-            </label>
+                onChange={setType}
+                options={[
+                  { value: "local", label: t("workspace_profiles.local_type") },
+                  { value: "cloud", label: t("workspace_profiles.cloud_type") },
+                ]}
+              />
+            </div>
             {state.profiles.length === 1 && (
-              <label className="block space-y-1.5 text-sm">
-                <span>{t("workspace_profiles.language")}</span>
-                <NativeSelect
+              <div className="space-y-1.5 text-sm">
+                <label htmlFor="workspace-language">{t("workspace_profiles.language")}</label>
+                <ListFilter<SupportedLanguage>
+                  id="workspace-language"
+                  label={t("workspace_profiles.language")}
                   value={language}
                   disabled={busy}
-                  onChange={(event) =>
-                    void saveConfig({
-                      language: event.target.value as SupportedLanguage,
-                    })
-                  }
-                >
-                  {LANGUAGE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
+                  onChange={(language) => void saveConfig({ language })}
+                  options={LANGUAGE_OPTIONS}
+                />
+              </div>
             )}
             <p className="text-xs leading-relaxed text-muted-foreground">
               {type === "cloud"

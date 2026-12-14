@@ -6,7 +6,6 @@ import { Document } from "@/editor/document";
 import {
   getWorkspaceAuthorProfile,
   resolveDocumentProfile,
-  resolveWorkspaceDocumentProfile,
 } from "@/utils/document-profile";
 import type { WorkspaceAuthorProfile } from "@/utils/author-profile";
 import { refreshCloudAcademic } from "@/cloud/academic-data";
@@ -93,7 +92,9 @@ export const PrintableProvider = ({
     const loadDocument = async () => {
       try {
         const api = await waitForPrintableApi();
-        if (refreshAcademic) await refreshCloudAcademic(id, api);
+        const academic = refreshAcademic
+          ? await refreshCloudAcademic(id, api)
+          : undefined;
         if (!mounted) return;
 
         let frozenProfile: WorkspaceAuthorProfile | undefined;
@@ -108,11 +109,21 @@ export const PrintableProvider = ({
           // This print window must never fall back to the mutable draft store.
           HighTexDB.getInstance = () => store;
         }
+        // Cloud-locked academic data is authoritative; a local draft keeps the
+        // workspace identity when its bridge is available.
+        let workspaceProfile: WorkspaceAuthorProfile | undefined;
+        if (refreshAcademic && !freezeSource && !academic?.locked)
+          workspaceProfile = await getWorkspaceAuthorProfile().catch(
+            () => undefined,
+          );
+
+        if (refreshAcademic && !freezeSource && (academic?.locked || !workspaceProfile))
+          HighTexDB.getInstance().bindDocumentIdentity();
 
         const nextDocument = new Document(id);
         await nextDocument.warm({
           activate: false,
-          workspaceIdentity: refreshAcademic && !freezeSource,
+          workspaceIdentity: Boolean(workspaceProfile),
         });
 
         if (!mounted) {
@@ -122,13 +133,10 @@ export const PrintableProvider = ({
         nextDocument.activate();
         setDocument(nextDocument);
         setProfile(
-          freezeSource
-            ? resolveDocumentProfile(nextDocument.getDocument(), frozenProfile)
-            : refreshAcademic
-              ? await resolveWorkspaceDocumentProfile(
-                  nextDocument.getDocument(),
-                )
-              : resolveDocumentProfile(nextDocument.getDocument()),
+          resolveDocumentProfile(
+            nextDocument.getDocument(),
+            freezeSource ? frozenProfile : workspaceProfile,
+          ),
         );
         setReady(true);
       } catch (error) {

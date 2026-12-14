@@ -55,7 +55,7 @@ export function DataSettings() {
         <DangerAction
           label={t("settings.data.clear_data.label")}
           description={t("settings.data.clear_data.description")}
-          action={t("settings.data.clear_action")}
+          action={t("settings.data.clear_data.action")}
           busy={maintenance.task === "documents"}
           disabled={maintenance.busy}
           onClick={() => void maintenance.clearDocuments()}

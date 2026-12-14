@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { Page } from "@/components/dashboard/page";
 import { LocalCVEditor } from "@/components/local-cv-editor";
 import { Button } from "@/components/ui/button";
 import { useWorkspaces } from "@/hooks/use-workspaces";
@@ -15,20 +15,19 @@ export function ProfileCV() {
   );
   const draft = useProfileDraft();
   return (
-    <>
-      <PageHeader
-        eyebrow={active?.name}
-        title={t("document_profile.cv_title")}
-        description={t("document_profile.cv_description")}
-        actions={
-          <Button asChild variant="outline">
-            <Link to="/profile">
-              <ArrowLeft className="size-4" />
-              {t("profile.back_to_profile")}
-            </Link>
-          </Button>
-        }
-      />
+    <Page
+      tone="ink"
+      title={t("document_profile.cv_title")}
+      description={t("document_profile.cv_description")}
+      actions={
+        <Button asChild variant="secondary">
+          <Link to="/profile">
+            <ArrowLeft className="size-4" />
+            {t("profile.back_to_profile")}
+          </Link>
+        </Button>
+      }
+    >
       {active?.type === "local" ? (
         <div data-tour="workspace-cv-editor">
           <LocalCVEditor
@@ -45,6 +44,6 @@ export function ProfileCV() {
         </div>
       ) : null}
       {draft.guard}
-    </>
+    </Page>
   );
 }

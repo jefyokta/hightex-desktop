@@ -20,7 +20,6 @@ const validatePresentation = ajv.compile<CategoryPresentationDefinition>({
 export class CategoryDefinition {
   private static readCslProfile(pkg: CategoryArchive, citation: CategoryCslCitationConfig): CslCitationProfile {
     const locale = pkg.text(citation.locale);
-    
     const fallbackLocale = pkg.text(citation.fallbackLocale);
     const language = /<locale\b[^>]*\bxml:lang=["']([a-zA-Z-]+)["']/.exec(locale)?.[1];
     if (!language)

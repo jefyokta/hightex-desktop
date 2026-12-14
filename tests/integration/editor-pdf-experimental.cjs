@@ -271,6 +271,7 @@ exports.prepare = ({ root, artifacts }) => {
   electron.app.on("browser-window-created", created);
   return {
     preload,
+    EditorPDFExperimentalService,
     connect(url) {
       base = url;
     },

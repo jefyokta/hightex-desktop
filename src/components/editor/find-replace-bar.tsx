@@ -108,6 +108,9 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
     setSearchTerm("");
     editor?.commands.clearSearch();
     onClose();
+    requestAnimationFrame(() => {
+      if (editor && !editor.isDestroyed) editor.commands.focus();
+    });
   }, [editor, onClose]);
 
   const handleSearchKeyDown = useCallback(
@@ -152,17 +155,12 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -12, scale: 0.97 }}
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          data-find-replace
+          role="search"
+          aria-label={t("editor.findReplace.find")}
           className="
-            fixed top-14 right-8 z-[9999]
-            flex flex-col gap-2
-            bg-white/95 dark:bg-neutral-900/95
-            backdrop-blur-xl
-            border border-neutral-200/80 dark:border-neutral-700/60
-            rounded-xl
-            shadow-[0_8px_32px_rgba(0,0,0,0.08)]
-            dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)]
-            p-3
-            min-w-[340px]
+            writing-context mx-auto mt-2 flex w-[min(100%,21cm)] flex-col gap-2
+            rounded-lg p-3
           "
         >
           {/* Search Row */}
@@ -176,6 +174,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={handleSearchKeyDown}
               placeholder={t("editor.findReplace.find")}
+              aria-label={t("editor.findReplace.find")}
               className="
                 flex-1 min-w-0
                 bg-transparent
@@ -192,7 +191,10 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
 
             {/* Match counter */}
             {searchTerm && (
-              <span className="text-[11px] text-neutral-500 dark:text-neutral-400 whitespace-nowrap tabular-nums px-1">
+              <span
+                className="text-[11px] text-neutral-500 dark:text-neutral-400 whitespace-nowrap tabular-nums px-1"
+                aria-live="polite"
+              >
                 {resultCount > 0
                   ? t("editor.findReplace.matchCount", {
                       current: String(currentIndex + 1),
@@ -265,6 +267,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                     onChange={(e) => setReplaceTerm(e.target.value)}
                     onKeyDown={handleReplaceKeyDown}
                     placeholder={t("editor.findReplace.replace")}
+                    aria-label={t("editor.findReplace.replace")}
                     className="
                       flex-1 min-w-0
                       bg-transparent

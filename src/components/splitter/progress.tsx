@@ -136,7 +136,7 @@ export const ProgressJob = ({
                     "border-primary bg-primary text-primary-foreground":
                       current === "running",
 
-                    "border-green-500 bg-green-500 text-white":
+                    "border-[var(--workspace-success)] bg-[var(--workspace-success)] text-background":
                       current === "success",
 
                     "border-destructive bg-destructive text-destructive-foreground":
@@ -185,7 +185,7 @@ export const ProgressJob = ({
 
                     "text-primary": current === "running",
 
-                    "text-green-600 dark:text-green-400": current === "success",
+                    "text-[var(--workspace-success)]": current === "success",
 
                     "text-destructive": current === "error",
                   },

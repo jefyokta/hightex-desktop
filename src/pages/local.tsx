@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/dashboard/empty-state";
 import { useIPC } from "@/hooks/use-ipc";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import {
@@ -7,7 +8,7 @@ import {
   useState,
   type ChangeEvent,
 } from "react";
-import { FileText, RefreshCw } from "lucide-react";
+import { FileWarning, RefreshCw } from "lucide-react";
 import { HighTexDB } from "@/editor/storage/hightex-db";
 import { Manager } from "@/editor/manager";
 import { HighTexImporter } from "@/utils/import-v2";
@@ -15,15 +16,15 @@ import { toast } from "sonner";
 import { Exporter } from "@/utils/htx/exporter";
 import { DocumentList } from "@/components/local/document-list";
 import type { DocumentMetadata } from "@/components/local/document-dialog";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { Page, PageNotice } from "@/components/dashboard/page";
 import { Button } from "@/components/ui/button";
 import { t } from "@/utils/lang";
 import { normalizeAuthorProfile } from "@/utils/document-profile";
 import { liveQuery } from "dexie";
-import { previewDocumentDraft } from "@/editor/document-drafts";
 import { Link } from "react-router-dom";
 import { useSubmissionOverview } from "@/context/submission-overview-context";
 import { LocalSubmissionComparison } from "@/components/submission/local-submission-comparison";
+import { DocumentCategoryChange } from "@/editor/storage/document-category-change";
 import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
 import { CategoryPackageUnavailable } from "@/exception/category-package-error";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
@@ -37,7 +38,7 @@ export const Dashboard = () => {
       ? overview.result.studentRevisionWork
       : undefined;
   const [documents, setDocuments] = useState<HighTexDocument[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<CategoryFormatSummary[]>([]);
   const [formats, setFormats] = useState<CategoryFormatListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -60,7 +61,8 @@ export const Dashboard = () => {
     if (docs.status === "fulfilled") setDocuments(docs.value);
     else setError(true);
     setCategoryError(types.status === "rejected" || choices.status === "rejected");
-    if (types.status === "fulfilled") setCategories(types.value);
+    if (choices.status === "fulfilled") setCategories(choices.value.map(({ category }) => category));
+    else if (types.status === "fulfilled") setCategories(types.value);
     if (choices.status === "fulfilled") setFormats(choices.value);
     setLoading(false);
   }, [db]);
@@ -156,15 +158,19 @@ export const Dashboard = () => {
     metadata: DocumentMetadata,
     original?: HighTexDocument,
   ) => {
-    await db.transaction("rw", db.documents, async () => {
+    if (original && metadata.category !== original.category) {
+      const selection = formats.find((item) => String(item.category.id) === metadata.category);
+      if (!selection) throw Error("Unavailable category");
+      await new DocumentCategoryChange(db).apply(original, selection, { ...original, ...metadata });
+    } else {
       const current = await db.documents.get(id);
       if (!current) throw Error("Document unavailable");
-      await db.updateDocument(
-        previewDocumentDraft(current, { ...current, ...metadata }, original, {
-          keywords: true,
-        }),
+      await db.updateDocumentDraft(
+        { ...current, ...metadata },
+        original,
+        { keywords: true },
       );
-    });
+    }
     toast.success(t("dashboard.saved"));
   };
   const deleteDocument = async (id: string) => {
@@ -218,68 +224,57 @@ export const Dashboard = () => {
 
   if (loading || error)
     return (
-      <div className="space-y-8">
-        <PageHeader
-          eyebrow={t("workspace.tagline")}
-          title={t("dashboard.your_documents")}
-          description={t("dashboard.documents_subtitle")}
-        />
+      <Page
+        tone="ink"
+        title={t("dashboard.your_documents")}
+        description={t("dashboard.documents_subtitle")}
+      >
         {loading ? (
-          <div
-            role="status"
-            aria-label={t("dashboard.loading")}
-            className="space-y-3 rounded-2xl border p-5"
-          >
-            {[0, 1, 2].map((index) => (
-              <div
-                key={index}
-                className="flex items-center gap-4 rounded-lg p-3 motion-safe:animate-pulse"
-              >
-                <div className="size-10 rounded-xl bg-muted" />
+          <div role="status" className="workspace-list-box">
+            <span className="sr-only">{t("dashboard.loading")}</span>
+            {[60, 42, 54].map((width) => (
+              <div key={width} aria-hidden="true" className="flex items-center gap-4 p-3 motion-safe:animate-pulse">
+                <div className="size-5 rounded bg-[var(--input)]" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-3 w-3/5 rounded bg-muted" />
-                  <div className="h-2 w-1/4 rounded bg-muted" />
+                  <div className="h-3 rounded bg-[var(--input)]" style={{ width: `${width}%` }} />
+                  <div className="h-2 w-1/4 rounded bg-[var(--input)]" />
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div
+          <EmptyState
             role="alert"
-            className="flex min-h-72 flex-col items-center justify-center rounded-2xl border p-8 text-center"
-          >
-            <FileText className="mb-4 size-7 text-muted-foreground" />
-            <h2 className="font-semibold">{t("dashboard.load_failed")}</h2>
-            <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-              {t("dashboard.load_failed_description")}
-            </p>
-            <Button
-              className="mt-5"
-              variant="outline"
-              onClick={() => void load()}
-            >
-              <RefreshCw />
-              {t("dashboard.retry")}
-            </Button>
-          </div>
+            icon={<FileWarning />}
+            title={t("dashboard.load_failed")}
+            description={t("dashboard.load_failed_description")}
+            action={
+              <Button variant="secondary" onClick={() => void load()}>
+                <RefreshCw />
+                {t("dashboard.retry")}
+              </Button>
+            }
+          />
         )}
-      </div>
+      </Page>
     );
 
   return (
     <>
-      {categoryError && (
-        <div
-          role="alert"
-          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs"
-        >
-          <p>{t("dashboard.categories_failed")}</p>
-          <Button variant="outline" size="sm" onClick={() => void load()}>
-            {t("dashboard.retry")}
-          </Button>
-        </div>
-      )}
       <DocumentList
+        notice={
+          categoryError ? (
+            <PageNotice
+              action={
+                <Button variant="secondary" onClick={() => void load()}>
+                  {t("dashboard.retry")}
+                </Button>
+              }
+            >
+              {t("dashboard.categories_failed")}
+            </PageNotice>
+          ) : undefined
+        }
         onCompareSubmission={
           overview?.result?.audience === "student"
             ? (document) => setCompareDocument(document.id)

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BookOpen, CornerDownLeft, FileText, ListTree } from "lucide-react";
 import type { Chapter } from "@/editor/chapter";
 import {
@@ -9,6 +9,7 @@ import {
 } from "@/editor/chapter/outline";
 import { useChapterOutline } from "@/hooks/use-chapter-outline";
 import { useChapterNavigation } from "@/hooks/use-editor-navigation";
+import { useCurrentEditor } from "@/hooks/use-editor";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { Button } from "@/components/ui/button";
 import {
@@ -132,6 +133,8 @@ function ChapterItems({
 export function ChapterPicker() {
   useAppLanguage();
   const [open, setOpen] = useState(false);
+  const { editor } = useCurrentEditor();
+  const picking = useRef(false);
   const { chapter, chapters, goTo, goToHeading } = useChapterNavigation();
 
   useEffect(() => {
@@ -163,11 +166,13 @@ export function ChapterPicker() {
   }, [chapter, open]);
 
   const pick: PickChapter = (target, heading) => {
+    picking.current = true;
     setOpen(false);
     // Allow the dialog focus scope to close before scrolling the document.
-    requestAnimationFrame(() =>
-      heading ? goToHeading(target, heading) : goTo(target),
-    );
+    requestAnimationFrame(() => {
+      picking.current = false;
+      heading ? goToHeading(target, heading) : goTo(target);
+    });
   };
 
   return (
@@ -178,6 +183,7 @@ export function ChapterPicker() {
         disabled={!chapter}
         onClick={() => setOpen(true)}
         data-chapter-picker-trigger
+        aria-label={t("editor.chapter_navigation.open")}
         aria-keyshortcuts="Meta+K Control+K"
         className="gap-2 text-muted-foreground"
         title={t("editor.chapter_navigation.open")}
@@ -197,6 +203,11 @@ export function ChapterPicker() {
           className="chapter-picker-dialog"
           showCloseButton={false}
           data-chapter-picker
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            if (picking.current) return;
+            if (editor && !editor.isDestroyed) editor.commands.focus();
+          }}
         >
           <div className="chapter-picker-header">
             <span className="chapter-picker-icon">

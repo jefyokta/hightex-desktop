@@ -80,7 +80,7 @@ export function GuidanceRevisions({
       {form.error && (
         <p
           role="alert"
-          className="rounded-lg bg-destructive/5 p-3 text-xs text-destructive"
+          className="rounded-xl bg-[var(--workspace-danger-soft)] p-3 text-xs text-destructive"
         >
           {form.error}
         </p>
@@ -97,7 +97,7 @@ export function GuidanceRevisions({
       {form.pending && (
         <div
           data-revision-pending
-          className="space-y-2 rounded-lg border p-3 text-xs"
+          className="space-y-2 rounded-xl bg-muted p-3 text-xs"
         >
           <p>{t("submission_review.errors.outcome_unknown")}</p>
           <Button
@@ -114,7 +114,7 @@ export function GuidanceRevisions({
       )}
       {snapshot && form.state?.canManage && (
         <form
-          className="space-y-3 rounded-xl border bg-muted/20 p-3"
+          className="space-y-3 rounded-xl bg-muted p-3"
           onSubmit={(event) => {
             event.preventDefault();
             void create();
@@ -232,7 +232,7 @@ function RevisionCard({
   return (
     <article
       data-revision-id={revision.id}
-      className="space-y-3 rounded-xl border bg-background p-4"
+      className="space-y-3 rounded-xl bg-muted p-4"
     >
       <Badge variant="secondary">{t(`mentoring.${revision.status}`)}</Badge>
       <p className="whitespace-pre-wrap text-sm leading-relaxed">
@@ -242,11 +242,11 @@ function RevisionCard({
         type="button"
         disabled={!onSource}
         onClick={onSource}
-        className="block w-full border-l-2 pl-3 text-left text-xs text-muted-foreground"
+        className="block w-full rounded-xl bg-muted px-3 py-2 text-left text-xs text-muted-foreground"
       >
         {revision.anchor.chapterId} · {revision.anchor.quote.slice(0, 180)}
       </button>
-      <ol className="space-y-2 border-t pt-3">
+      <ol className="space-y-2 pt-1">
         {revision.events
           .filter((event) => event.action !== "created")
           .map((event) => (

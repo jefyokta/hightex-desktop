@@ -9,6 +9,7 @@ import {
   readSnapshot,
   type SnapshotSource,
 } from "../src/review/snapshot-reader";
+import { createSnapshotPreviewStore } from "../src/review/snapshot-preview-store";
 import { SnapshotCache } from "../src/review/snapshot-cache";
 import { SnapshotContent } from "../src/components/submission/snapshot-content";
 import { HighTexDB } from "../src/editor/storage/hightex-db";
@@ -210,6 +211,24 @@ describe("isolated snapshot reader and renderer", () => {
     expect(snapshot.variable("cv")).toBe("");
   });
 
+  test("a v3 review retains the submitted pin and original bytes", async () => {
+    const pin = { resourceVersion: "1.0.0", digest: "e".repeat(64) };
+    const file = zipSync({
+      "manifest.json": encode({
+        format: "json", schema_version: 3, version: 3,
+        document: {
+          id: "same-local-id", category: "1", categoryFormat: pin,
+          title: { id: "Title", en: "Title" }, keywords: { id: [], en: [] },
+        },
+      }),
+      "files/config.json": encode({}),
+      "files/chapters/1.json": encode([{ type: "paragraph" }]),
+    });
+    const snapshot = await readSnapshot(file, source(file));
+    expect(snapshot.document.categoryFormat).toMatchObject({ categoryId: 1, ...pin });
+    expect(snapshot.originalFile()).toEqual(file);
+  });
+
   test("reads Web V1 from a submission but rejects the same bytes as a local file", async () => {
     const file = zipSync({
       "manifest.json": encode({
@@ -218,6 +237,7 @@ describe("isolated snapshot reader and renderer", () => {
         version: 2,
         document: {
           id: "web-document",
+          category: { name: "Web" },
           title: { main: "Web title" },
           keywords: [],
         },
@@ -247,6 +267,15 @@ describe("isolated snapshot reader and renderer", () => {
     expect(snapshot.document.profile?.advisorName).toBe("Web advisor");
     expect(snapshot.chapters).toHaveLength(1);
     expect(snapshot.references.web).toBe("Web bibliography");
+    const category: Category = { id: 1, name: "Web", variant: "thesis", chapters: [] };
+    await expect(createSnapshotPreviewStore(snapshot, [category, { ...category, id: 2 }]))
+      .rejects.toThrow("snapshot_category_missing");
+    const { db } = await createSnapshotPreviewStore(snapshot, [category]);
+    try {
+      expect((await db.documents.get("web-document"))?.category).toBe("1");
+    } finally {
+      await db.delete();
+    }
   });
 
   test("accepts minimal server-supported v2 manifests without inventing author metadata", async () => {

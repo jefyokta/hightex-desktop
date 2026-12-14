@@ -256,7 +256,7 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
             {load.status === "loading" && (
               <Loader2 className="size-4 animate-spin" />
             )}
-            <label className="cursor-pointer rounded border bg-white px-2 py-1 text-sm text-neutral-900 focus-within:ring-2">
+            <label className="cursor-pointer rounded border border-border bg-popover px-2 py-1 text-sm text-popover-foreground focus-within:ring-2">
               <input
                 type="file"
                 accept="image/*"
@@ -309,7 +309,7 @@ const ReadyView: React.FC<ReadyViewProps> = ({
     <span
       data-editor-ui
       contentEditable={false}
-      className="absolute top-1/2 right-0 cursor-ew-resize bg-blue-100 dark:bg-blue-900/50 w-1.5 h-6 rounded-sm hidden group-hover:block"
+      className="absolute top-1/2 right-0 cursor-ew-resize bg-foreground/25 w-1.5 h-6 rounded-sm hidden group-hover:block"
       onMouseDown={onStartResize}
     />
     <div
@@ -351,11 +351,11 @@ type BtnVariant = "default" | "danger-soft" | "danger";
 
 const VARIANT_CLS: Record<BtnVariant, string> = {
   default:
-    "bg-neutral-200 hover:bg-neutral-300 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-900 dark:text-neutral-100 border-neutral-300 dark:border-neutral-700",
+    "border-border bg-muted text-foreground hover:bg-accent",
   "danger-soft":
-    "bg-red-100 hover:bg-red-200 dark:bg-red-950/40 dark:hover:bg-red-950/80 text-red-600 dark:text-red-400 border-red-200 dark:border-red-900/50",
+    "border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive/20",
   danger:
-    "bg-red-600 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800 text-white border-red-700 dark:border-red-800",
+    "border-destructive bg-destructive text-white hover:bg-destructive/90",
 };
 
 interface IconBtnProps {

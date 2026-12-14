@@ -27,7 +27,7 @@ export const SharingLayout = () => {
           <aside
             className={cn(
               "hidden md:flex",
-              "w-90 shrink-0 border-l bg-muted/20",
+              "w-90 shrink-0 bg-muted/20",
               "h-screen sticky top-0",
             )}
           >

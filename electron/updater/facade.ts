@@ -98,7 +98,11 @@ export class UpdaterFacade {
       const result = await this.platform.client.checkForUpdates();
       if (!result) throw Error("Updater did not return a check result.");
       const status: UpdaterStatus = result.isUpdateAvailable
-        ? { status: "available", info: result.updateInfo, manual }
+        ? {
+            status: "available",
+            info: result.updateInfo,
+            manual,
+          }
         : { status: "not-available", info: result.updateInfo, manual };
       if (manual) this.send(status);
       return status;

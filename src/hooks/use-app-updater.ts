@@ -20,7 +20,10 @@ export function useAppUpdater() {
   const check = async () => {
     setChecking(true);
     try {
-      await useIPC("updater").updater?.check();
+      const result = await useIPC("updater").updater?.check();
+      if (result) setStatus(result);
+    } catch {
+      setStatus({ status: "error", manual: true, message: t("settings.updater.check_failed") });
     } finally {
       setChecking(false);
     }

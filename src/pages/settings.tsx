@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useConfig } from "@/hooks/use-config";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { Page } from "@/components/dashboard/page";
 import { AppInfoSection } from "@/components/settings/app-info-section";
 import { CategorySection } from "@/components/settings/category-section";
 import { DataSettings } from "@/components/settings/data-settings";
@@ -11,18 +11,27 @@ import {
   ExportPreferences,
 } from "@/components/settings/preferences-settings";
 import { ZoteroSettings } from "@/components/settings/zotero-settings";
-import { NativeSelect } from "@/components/ui/native-select";
+import { ListFilter } from "@/components/dashboard/list-filter";
 import { t } from "@/utils/lang";
 import { cn } from "@/lib/utils";
+import {
+  Database,
+  Download,
+  Info,
+  Layers,
+  Palette,
+  PenLine,
+  Quote,
+} from "lucide-react";
 
 const sections = [
-  { id: "appearance", title: "settings.appearance", Component: AppearanceSettings },
-  { id: "editor", title: "settings.editor.title", Component: EditorPreferences },
-  { id: "export", title: "settings.export.export", Component: ExportPreferences },
-  { id: "zotero", title: "settings.zotero.zotero", Component: ZoteroSettings },
-  { id: "categories", title: "settings.categories.title", Component: CategorySection },
-  { id: "data", title: "settings.data.title", Component: DataSettings },
-  { id: "about", title: "settings.about.title", Component: AppInfoSection },
+  { id: "appearance", title: "settings.appearance", Icon: Palette, Component: AppearanceSettings },
+  { id: "editor", title: "settings.editor.title", Icon: PenLine, Component: EditorPreferences },
+  { id: "export", title: "settings.export.export", Icon: Download, Component: ExportPreferences },
+  { id: "zotero", title: "settings.zotero.zotero", Icon: Quote, Component: ZoteroSettings },
+  { id: "categories", title: "settings.categories.title", Icon: Layers, Component: CategorySection },
+  { id: "data", title: "settings.data.title", Icon: Database, Component: DataSettings },
+  { id: "about", title: "settings.about.title", Icon: Info, Component: AppInfoSection },
 ] as const;
 
 export function Settings() {
@@ -81,28 +90,25 @@ export function Settings() {
   if (!ready) return null;
 
   return (
-    <>
-      <PageHeader
-        title={t("settings.title")}
-        description={t("settings.subtitle")}
-      />
+    <Page tone="ink" title={t("settings.title")} description={t("settings.subtitle")}>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-7">
         <nav
           aria-label={t("settings.title")}
           className="sticky top-0 z-10 bg-background py-3 lg:top-5 lg:w-44 lg:shrink-0 lg:py-0"
         >
-          <NativeSelect
-            aria-label={t("settings.title")}
-            value={active}
-            onChange={(event) => void navigate({ hash: `#${event.target.value}` })}
-            wrapperClassName="lg:hidden"
-          >
-            {sections.map(({ id, title }) => (
-              <option key={id} value={`settings-${id}`}>{t(title)}</option>
-            ))}
-          </NativeSelect>
+          <div className="lg:hidden">
+            <ListFilter
+              label={t("settings.title")}
+              value={active}
+              onChange={(value) => void navigate({ hash: `#${value}` })}
+              options={sections.map(({ id, title }) => ({
+                value: `settings-${id}`,
+                label: t(title),
+              }))}
+            />
+          </div>
           <ul className="hidden space-y-1 lg:block">
-            {sections.map(({ id, title }) => {
+            {sections.map(({ id, title, Icon }) => {
               const target = `settings-${id}`;
               return (
                 <li key={id}>
@@ -110,18 +116,20 @@ export function Settings() {
                     to={`#${target}`}
                     aria-current={active === target ? "location" : undefined}
                     className={cn(
-                      "block rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground",
-                      active === target && "bg-muted font-medium text-foreground",
+                      "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground",
+                      active === target &&
+                        "bg-[var(--workspace-selection)] font-medium text-[var(--workspace-selection-ink)]",
                     )}
                   >
-                    {t(title)}
+                    <Icon className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t(title)}</span>
                   </Link>
                 </li>
               );
             })}
           </ul>
         </nav>
-        <div ref={content} className="min-w-0 flex-1 space-y-4">
+        <div ref={content} className="workspace-preferences min-w-0 flex-1 space-y-5">
           {sections.map(({ id, title, Component }) => (
             <section
               key={id}
@@ -134,6 +142,6 @@ export function Settings() {
           ))}
         </div>
       </div>
-    </>
+    </Page>
   );
 }

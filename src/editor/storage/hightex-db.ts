@@ -21,6 +21,7 @@ import {
 } from "@/utils/cloud-academic";
 import { migrateDocumentCommittee } from "@/utils/document-committee";
 import { DocumentCategoryFormat } from "./document-category-format";
+import { previewDocumentDraft } from "../document-drafts";
 
 export class HighTexDB extends Dexie {
   documents!: Table<HighTexDocument, string>;
@@ -32,6 +33,7 @@ export class HighTexDB extends Dexie {
   aliases!: Table<Alias, string>;
 
   private static instance?: HighTexDB;
+  private documentIdentityOnly = false;
 
   constructor(
     name = "HighTexDB",
@@ -89,6 +91,30 @@ export class HighTexDB extends Dexie {
     await this.cite.bulkPut(defaulBib);
   }
 
+  /** Only a dedicated read-only renderer may temporarily bind a private store. */
+  bindPreview() {
+    if (this.workspaceIdentity) throw Error("Expected a private preview store");
+    const previous = HighTexDB.instance;
+    HighTexDB.instance = this;
+    return () => {
+      if (HighTexDB.instance === this) HighTexDB.instance = previous;
+    };
+  }
+
+  /** A cloud review or profile-less preview resolves variables from the document. */
+  bindDocumentIdentity() {
+    this.documentIdentityOnly = true;
+  }
+
+  private async resolveProfile(document: HighTexDocument) {
+    return resolveAuthorProfile(
+      document,
+      this.workspaceIdentity && !this.documentIdentityOnly
+        ? await getWorkspaceAuthorProfile()
+        : undefined,
+    );
+  }
+
   static getInstance() {
     if (!this.instance) {
       this.instance = new HighTexDB();
@@ -110,28 +136,52 @@ export class HighTexDB extends Dexie {
       .delete();
   }
 
+  private async writeDocument(document: HighTexDocument) {
+    const current = await this.documents.get(document.id);
+    const profile = current ? current.profile : document.profile;
+    const categoryFormat =
+      current &&
+      DocumentCategoryFormat.pinnedIdentity(current, document.category);
+    const next = migrateDocumentCommittee(
+      preserveCloudAcademic(current, {
+        ...document,
+        // File location belongs to the save/reconnect owner, not an older settings draft.
+        file: current ? current.file : document.file,
+        categoryFormat,
+        // Author identity is always resolved from the active workspace.
+        profile,
+        authorProfileMode: "workspace",
+        updatedAt: new Date(),
+      }),
+    );
+    await this.documents.put(next);
+    return next;
+  }
+
+  private dispatchDocumentUpdate(document: HighTexDocument) {
+    Manager.app.dispatch("document:updated", { document });
+    return document;
+  }
+
   async updateDocument(document: HighTexDocument) {
+    const updated = await this.transaction("rw", this.documents, () =>
+      this.writeDocument(document),
+    );
+    return this.dispatchDocumentUpdate(updated);
+  }
+
+  async updateDocumentDraft(
+    draft: HighTexDocument,
+    original?: HighTexDocument,
+    options: { keywords?: boolean } = {},
+  ) {
     const updated = await this.transaction("rw", this.documents, async () => {
-      const current = await this.documents.get(document.id);
-      const profile = current ? current.profile : document.profile;
-      const categoryFormat = current && DocumentCategoryFormat.pinnedIdentity(current, document.category);
-      const next = migrateDocumentCommittee(
-        preserveCloudAcademic(current, {
-          ...document,
-          // File location belongs to the save/reconnect owner, not an older settings draft.
-          file: current ? current.file : document.file,
-          categoryFormat,
-          // Author identity is always resolved from the active workspace.
-          profile,
-          authorProfileMode: "workspace",
-          updatedAt: new Date(),
-        }),
-      );
-      await this.documents.put(next);
-      return next;
+      const current = await this.documents.get(draft.id);
+      if (!current) throw new Error("Document unavailable");
+      const merged = previewDocumentDraft(current, draft, original, options);
+      return this.writeDocument(merged);
     });
-    Manager.app.dispatch("document:updated", { document: updated });
-    return updated;
+    return this.dispatchDocumentUpdate(updated);
   }
 
   async cacheCloudAcademic(documentId: string, data: CloudAcademicData) {
@@ -269,12 +319,7 @@ export class HighTexDB extends Dexie {
       this.documents.get(documentId),
     ]);
     const profile = document
-      ? resolveAuthorProfile(
-          document,
-          this.workspaceIdentity
-            ? await getWorkspaceAuthorProfile()
-            : undefined,
-        )
+      ? await this.resolveProfile(document)
       : undefined;
     return [
       ...variables.filter(
@@ -305,12 +350,7 @@ export class HighTexDB extends Dexie {
     if (isProfileVariable(name)) {
       const document = await this.documents.get(documentId);
       const profile = document
-        ? resolveAuthorProfile(
-            document,
-            this.workspaceIdentity
-              ? await getWorkspaceAuthorProfile()
-              : undefined,
-          )
+        ? await this.resolveProfile(document)
         : undefined;
       const values = getProfileVariables(profile);
       return name === "cv"

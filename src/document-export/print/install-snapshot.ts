@@ -17,6 +17,7 @@ export async function installPDFSnapshot(
   target: HTMLElement,
   input: EditorPDFSnapshot,
   signal: AbortSignal,
+  mount: typeof installPageViewport = installPageViewport,
 ): Promise<() => void> {
   validateEditorPDFSnapshot(input);
   const hash = await sha256Text(editorPDFIdentity(input));
@@ -100,7 +101,7 @@ export async function installPDFSnapshot(
     await abortable(document.fonts.ready, signal);
     signal.throwIfAborted();
     await waitForContentFonts(target, signal);
-    const releaseProjection = installPageViewport(
+    const releaseProjection = mount(
       target.firstElementChild as HTMLElement,
       input,
     );

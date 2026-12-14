@@ -9,10 +9,13 @@ function fixture(type: "local" | "cloud" | undefined) {
   let fetched = 0;
   const runtime = { profile: type ? { type } : undefined };
   const modules: Record<string, unknown> = {
+    "./snapshot-preview-handlers": { SnapshotPreviewHandlers: { register: () => {} } },
+    "./category-format-handlers": { CategoryFormatHandlers: { register: () => {} } },
     "./editor-pdf-experimental-handlers": {
       EditorPDFExperimentalHandlers: { register: () => {} },
     },
     electron: {
+      app: { once: () => {} },
       shell: {
         openExternal: async (url: string) => {
           opened.push(url);

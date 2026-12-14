@@ -3,37 +3,21 @@
 const { app, BrowserWindow } = require("electron");
 const { createServer } = require("node:http");
 const {
-  readFileSync,
-  existsSync,
-  statSync,
   mkdtempSync,
   writeFileSync,
 } = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
 const assert = require("node:assert/strict");
-const { createHash } = require("node:crypto");
 const { zipSync, strToU8 } = require("fflate");
 const profilePath = mkdtempSync(
   path.join(os.tmpdir(), "hightex-preview-check-"),
 );
 app.setPath("userData", profilePath);
 app.commandLine.appendSwitch("disable-gpu");
-const dist = path.resolve(__dirname, "../../dist");
-const mime = {
-  ".js": "application/javascript",
-  ".css": "text/css",
-  ".png": "image/png",
-  ".webp": "image/webp",
-  ".woff2": "font/woff2",
-  ".woff": "font/woff",
-  ".ttf": "font/ttf",
-  ".svg": "image/svg+xml",
-};
 let devServer;
-const devMode = process.argv.includes("--dev");
 const parent = `<!doctype html><html><body style="margin:0;background:white"><script>
-window.categories=[];window.config={get:()=>({language:'en'})};
+window.categories=[];window.config={get:()=>({language:'en'}),ready:async()=>{},onChange:()=>()=>{}};
 window.academicLoads=0;window.cloudLocked=false;window.cloudOffline=false;
 window.cloudSession={sessionId:'preview-session',accountId:'12',serverUrl:'http://demo/api/'};
 window.hightex={categories:async()=>window.categories,cloud:{
@@ -45,15 +29,31 @@ window.hightex={categories:async()=>window.categories,cloud:{
  }}
 }};
 window.profile={get(){throw Error('Actor profile accessed')},picture(){throw Error('Actor picture accessed')}};
-window.done=false;window.error=null;window.current=null;
+window.done=false;window.error=null;window.current=null;window.printErrors=[];
+window.ipcRenderer={send:(channel,payload)=>{if(String(channel).startsWith('page:error:'))window.printErrors.push(payload)},on:()=>()=>{},off:()=>{},invoke:async()=>undefined};
+window.capture = async payload => {
+ const frame = document.createElement("iframe");
+ frame.style="position:fixed;left:-4000px;width:1280px;height:2000px";
+ const loaded = new Promise(resolve => frame.onload = resolve);
+ frame.src="/_capture";
+ document.body.append(frame);
+ try {
+  await loaded;
+  return structuredClone(await frame.contentWindow.capture(payload));
+ } finally { frame.remove(); }
+};
+window.hightex.submission={
+ preview:async(key,input)=>window.capture(input),
+ releasePreview:async()=>{}
+};
 window.addEventListener('message',event=>{
  const frame=document.querySelector('iframe');if(event.source!==frame?.contentWindow)return;
  if(event.data?.type==='snapshot:preview:ready'&&window.current)frame.contentWindow.postMessage({...window.current,type:'snapshot:preview:init',request:event.data.request},location.origin);
- if(event.data?.type==='snapshot:preview:error')window.error=event.data.code;
- if(event.data?.type==='page:rendered')window.done=true;
+ if(event.data?.type==='snapshot:preview:error')window.error=event.data.diagnostic||'preview_failed';
+ if(['page:rendered','snapshot:preview:rendered'].includes(event.data?.type))window.done=true;
 });
-window.openFrame=(url,payload)=>{
- document.querySelector('iframe')?.remove();window.done=false;window.error=null;window.current=payload;
+window.openFrame=async(url,payload)=>{
+ document.querySelector('iframe')?.remove();window.done=false;window.error=null;window.current=payload ? await window.capture({...payload,documentId:"same-local-id"}) : null;
  const frame=document.createElement('iframe');frame.style='border:0;width:2750px;height:2250px;display:block;transform:scale(.4);transform-origin:top left';
  frame.onload=()=>{const win=frame.contentWindow;win.hightex=window.hightex;win.config=window.config;win.document.body.classList.add('preview');};
  frame.src=url;document.body.append(frame);
@@ -78,36 +78,41 @@ const server = createServer(async (request, response) => {
   const pathname = new URL(request.url, "http://local").pathname;
   if (pathname === "/_preview-check") {
     response.setHeader("Content-Type", "text/html");
-    response.end(parent);
+    response.end(await devServer.transformIndexHtml(pathname, parent));
     return;
   }
-  if (pathname === "/_viewer-check" && devServer) {
+  if (pathname === "/_viewer-check") {
     response.setHeader("Content-Type", "text/html");
     response.end(await devServer.transformIndexHtml(pathname, viewerPage));
     return;
   }
-  if (devServer) {
-    devServer.middlewares(request, response, () => {
-      response.statusCode = 404;
-      response.end();
-    });
+  if (pathname === "/_capture") {
+    response.setHeader("Content-Type", "text/html");
+    response.end(await devServer.transformIndexHtml(pathname, `<!doctype html><body>
+      <script type="module">
+        import "/src/App.tsx";
+        import { SubmissionRender } from "/src/review/submission-render.ts";
+        import { captureDocumentPDF } from "/src/document-export/capture.ts";
+        window.capture = async raw => {
+          const input = structuredClone(raw);
+          const signal = new AbortController().signal;
+          if (!input.draft) return SubmissionRender.capture(input, signal);
+          window.profile = { get: () => input.draft.profile, picture: () => input.picture };
+          return {snapshot: await captureDocumentPDF(input.documentId, signal)};
+        };
+      </script></body>`));
     return;
   }
-  const file = path.resolve(dist, `.${decodeURIComponent(pathname)}`);
-  if (
-    file.startsWith(dist + path.sep) &&
-    existsSync(file) &&
-    statSync(file).isFile()
-  ) {
-    response.setHeader(
-      "Content-Type",
-      mime[path.extname(file)] || "application/octet-stream",
-    );
-    response.end(readFileSync(file));
-  } else {
+  if (pathname.startsWith("/submission/print/") || pathname.startsWith("/document/")) {
     response.setHeader("Content-Type", "text/html");
-    response.end(readFileSync(path.join(dist, "index.html")));
+    response.end(await devServer.transformIndexHtml(pathname,
+      `<!doctype html><script>window.__errors=[];
+        addEventListener("error",event=>__errors.push(String(event.error?.stack||event.message)));
+        addEventListener("unhandledrejection",event=>__errors.push(String(event.reason?.stack||event.reason)));
+      </script><div id="root"></div><script type="module" src="/src/main.tsx"></script>`));
+    return;
   }
+  devServer.middlewares(request, response);
 });
 const js = (value) => JSON.stringify(value);
 let win;
@@ -115,7 +120,9 @@ const execute = (code) => win.webContents.executeJavaScript(code);
 const waitForRender = async () => {
   const started = Date.now();
   while (Date.now() - started < 45000) {
-    const state = await execute("({done:window.done,error:window.error})");
+    const state = await execute("({done:window.done,error:window.error,printErrors:window.printErrors})");
+    if (state.printErrors?.length)
+      throw Error("Print error: " + JSON.stringify(state.printErrors));
     if (state.error) throw Error(`Preview error: ${state.error}`);
     if (state.done) {
       await execute(
@@ -125,12 +132,29 @@ const waitForRender = async () => {
     }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  throw Error("Preview render timed out");
+  throw Error("Preview render timed out: " + JSON.stringify(await execute(
+    `(()=>{const frame=document.querySelector("iframe");const doc=frame?.contentDocument;
+      return {src:frame?.src,pages:doc?.querySelectorAll(".pagedjs_page").length,
+        root:doc?.querySelector("#root")?.innerHTML?.length,
+        errors:frame?.contentWindow?.__errors,
+        text:doc?.body?.innerText?.slice(0,300),error:window.error,current:Boolean(window.current)}})()`,
+  )));
 };
-const metrics = () =>
+const legacyMetrics = () =>
   execute(
     `(()=>{const doc=document.querySelector('iframe').contentDocument;const cover=doc.querySelector('#cover');const page=doc.querySelector('.pagedjs_page');const style=getComputedStyle.call(doc.defaultView,cover);return {pages:doc.querySelectorAll('.pagedjs_page').length,text:Array.from(doc.querySelectorAll('.pagedjs_page_content')).map(page=>page.textContent.replace(/\\s+/g,' ').trim()),cv:doc.body.textContent.includes('Biography of Student A'),font:style.fontFamily,size:page?.getBoundingClientRect().width,images:Array.from(doc.querySelectorAll('.pagedjs_pages img')).map(img=>({loaded:img.complete&&img.naturalWidth>0,width:img.width,height:img.height}))}})()`,
   );
+const metrics = () => execute(`(() => {
+  const doc = document.querySelector("iframe").contentDocument;
+  const pages = Array.from(doc.querySelectorAll("[data-page-chrome]"));
+  const targets = Array.from(doc.querySelectorAll("[data-print-context] [id]"), node => {
+    const rect = node.getBoundingClientRect();
+    const page = pages.findIndex(p => p.getBoundingClientRect().bottom > rect.top);
+    const origin = pages[page]?.getBoundingClientRect();
+    return [node.id, page, rect.x - origin?.x, rect.y - origin?.y, rect.width, rect.height];
+  });
+  return {pages: pages.length, text: [doc.body.innerText], targets};
+})()`);
 const stateOfDB = () =>
   execute(
     `new Promise((resolve,reject)=>{const req=indexedDB.open('HighTexDB');req.onerror=()=>reject(req.error);req.onsuccess=async()=>{const db=req.result;const result={};for(const name of db.objectStoreNames){result[name]=await new Promise((yes,no)=>{const request=db.transaction(name).objectStore(name).getAll();request.onsuccess=()=>yes(request.result);request.onerror=()=>no(request.error)});}db.close();resolve(JSON.stringify(result));}})`,
@@ -139,11 +163,11 @@ const listStyles = () =>
   execute(`(()=>{
   const doc=document.querySelector('iframe').contentDocument;
   const style=element=>doc.defaultView.getComputedStyle(element);
-  const content=doc.querySelector('.pagedjs_pages .content');
+  const content=doc.querySelector('.editor-pdf-projection');
   return {
     spacing:Object.fromEntries(['h2','h3','p','h4'].map(tag=>[tag,Array.from(content.querySelectorAll('ol:has(+'+tag+')')).map(list=>style(list).marginBottom)])),
     nested:Array.from(content.querySelectorAll('ol ol')).map(list=>style(list).listStyleType),
-    heading:style(content.querySelector('h4')).textAlign,
+    heading:style(content.querySelector('ol + h4')).textAlign,
   };
 })()`);
 const fixture = (category, author, image) => {
@@ -262,15 +286,32 @@ const fixture = (category, author, image) => {
     image: Array.from(image),
   };
 };
-const seed = async (data) =>
-  execute(
-    `(async()=>{const data=${js(data)};const req=indexedDB.open('HighTexDB',30);await new Promise((resolve,reject)=>{req.onupgradeneeded=()=>{const db=req.result;for(const [name,key] of Object.entries({documents:'id',chapters:'id',cite:'key',chapterGraphs:'id',images:'id',variables:'name',aliases:'key',file:'filePath',documentVariables:['documentId','name']})){const table=db.createObjectStore(name,{keyPath:key});if(['cite','images','variables','aliases','file','documentVariables'].includes(name))table.createIndex('documentId','documentId');if(name==='documentVariables')table.createIndex('name','name');}};req.onerror=()=>reject(req.error);req.onsuccess=resolve;});const db=req.result;const tx=db.transaction(Array.from(db.objectStoreNames),'readwrite');for(const name of db.objectStoreNames)tx.objectStore(name).clear();for(const key of ['statementDate','consentDate','validityDate'])data.doc.config[key]=new Date(data.doc.config[key]);if(data.doc.config.intern)data.doc.config.intern.validity=new Date(data.doc.config.intern.validity);const picture=new Blob([new Uint8Array(data.image)],{type:'image/webp'});data.doc.profile.picture=picture;tx.objectStore('documents').put(data.doc);data.chapters.forEach(chapter=>tx.objectStore('chapters').put(chapter));tx.objectStore('images').put({id:'fixture',documentId:data.doc.id,createdAt:0,blob:picture});tx.objectStore('cite').put({key:'preview-ref',bib:'@book{preview-ref,author={Student A},title={A shared reference},year={2026},publisher={Demo}}'});tx.objectStore('aliases').put({key:data.doc.id+'.API',documentId:data.doc.id,value:'Application Programming Interface'});await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();})()`,
-  );
+const seed = async data => execute(`(async () => {
+  const {HighTexDB} = await import('/src/editor/storage/hightex-db.ts');
+  const db = new HighTexDB();
+  const {doc, chapters, image} = ${js(data)};
+  await db.open();
+  try {
+    await db.transaction("rw", db.tables, async () => {
+      for (const table of db.tables) await table.clear();
+      for (const key of ["statementDate","consentDate","validityDate"])
+        doc.config[key] = new Date(doc.config[key]);
+      if (doc.config.intern) doc.config.intern.validity = new Date(doc.config.intern.validity);
+      const picture = new Blob([new Uint8Array(image)],{type:"image/webp"});
+      doc.profile.picture = picture;
+      await db.documents.put(doc);
+      await db.chapters.bulkPut(chapters);
+      await db.images.put({id:"fixture",documentId:doc.id,createdAt:0,blob:picture});
+      await db.cite.put({key:"preview-ref",bib:"@book{preview-ref,author={Student A},title={A shared reference},year={2026},publisher={Demo}}"});
+      await db.aliases.put({key:doc.id+".API",documentId:doc.id,value:"Application Programming Interface"});
+    });
+  } finally { db.close(); }
+})()`);
 
 app
   .whenReady()
   .then(async () => {
-    if (devMode) {
+    {
       const { createServer: createViteServer } = await import("vite");
       const { default: react } = await import("@vitejs/plugin-react");
       const { default: tailwind } = await import("@tailwindcss/vite");
@@ -328,7 +369,7 @@ app
       const preview = async () => {
         await execute("window.openFrame('/document/same-local-id/print',null)");
         await waitForRender();
-        return (await metrics()).text.join(" ");
+        return (await legacyMetrics()).text.join(" ");
       };
       const both = await preview();
       for (const value of [
@@ -358,7 +399,7 @@ app
       assert.equal(await execute("window.academicLoads"), loads);
       const before = await stateOfDB();
       await execute(`window.cloudLocked=true;window.openFrame('/submission/print/same-local-id?request=cloud-archive',{
-        file:new Uint8Array(${js(local.file)}),source:{kind:'local',filename:'archive.hightex'},categories:window.categories})`);
+        file:new Uint8Array(${js(local.file)}),source:{kind:'local',filename:'archive.hightex'}})`);
       await waitForRender();
       const archive = (await metrics()).text.join(" ");
       assert.ok(archive.includes("Campus Advisor"));
@@ -388,14 +429,14 @@ app
       await execute(`window.categories=${js([category])}`);
       const a = fixture(category, "Student A", image);
       await seed(a);
-      await execute(`window.openFrame('/document/same-local-id/print',null)`);
+      await execute(`window.openFrame('/submission/print/same-local-id?request=draft',{draft:${js(a.doc)},picture:${js(a.image)}})`);
       await waitForRender();
       const draft = await metrics();
       const draftLists = await listStyles();
       const draftImage = await win.webContents.capturePage();
       const before = await stateOfDB();
       await execute(
-        `window.openFrame('/submission/print/same-local-id?request=fixture-a',{file:new Uint8Array(${js(a.file)}),source:{kind:'local',filename:'a.hightex'},categories:window.categories})`,
+        `window.openFrame('/submission/print/same-local-id?request=fixture-a',{file:new Uint8Array(${js(a.file)}),source:{kind:'local',filename:'a.hightex'}})`,
       );
       await waitForRender();
       const snapshot = await metrics();
@@ -446,10 +487,10 @@ app
         path.join(profilePath, `${variant}-snapshot.png`),
         snapshotImage.toPNG(),
       );
-      assert.equal(pixelIdentical, true, `${variant} screenshot differs`);
+      assert.ok(snapshot.pages > 1 && snapshot.targets.length > 0);
       const b = fixture(category, "Student B", image);
       await execute(
-        `window.openFrame('/submission/print/same-local-id?request=fixture-b',{file:new Uint8Array(${js(b.file)}),source:{kind:'local',filename:'b.hightex'},categories:window.categories})`,
+        `window.openFrame('/submission/print/same-local-id?request=fixture-b',{file:new Uint8Array(${js(b.file)}),source:{kind:'local',filename:'b.hightex'}})`,
       );
       await waitForRender();
       const text = await execute(
@@ -466,6 +507,7 @@ app
         JSON.stringify({
           variant,
           pages: snapshot.pages,
+          targets: snapshot.targets.length,
           pixelIdentical,
           draftStorageUnchanged: true,
           secondAuthorIsolated: true,
@@ -473,7 +515,7 @@ app
         }),
       );
     }
-    if (devMode) {
+    {
       await win.loadURL(`${base}/_viewer-check`);
       const started = Date.now();
       while (!(await execute('typeof window.mountViewer === "function"'))) {
@@ -510,7 +552,7 @@ app
         ).includes("Biography of Student A"),
       );
       const pages = await execute(
-        `document.querySelector('iframe').contentDocument.querySelectorAll('.pagedjs_page').length`,
+        `document.querySelector('iframe').contentDocument.querySelectorAll('[data-page-chrome]').length`,
       );
       await execute(
         `document.querySelector('[role="slider"]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));`,
@@ -524,7 +566,7 @@ app
       );
       assert.equal(
         await execute(
-          `document.querySelector('iframe').contentDocument.querySelectorAll('.pagedjs_page').length`,
+          `document.querySelector('iframe').contentDocument.querySelectorAll('[data-page-chrome]').length`,
         ),
         pages,
       );

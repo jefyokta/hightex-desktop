@@ -1,13 +1,6 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { useEffect, useState } from "react";
 import { InfoIcon } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ProfileFields } from "@/components/profile-fields";
 import {
@@ -108,21 +101,21 @@ export function DefaultProfileSection({
   if (!state || !active || !local) return null;
 
   return (
-    <Card data-tour="default-profile">
-      <CardHeader>
-        <CardTitle>{t("settings.profile.label")}</CardTitle>
-        <CardDescription className="flex items-center space-x-2">
+    <section data-tour="default-profile">
+      <header className="mb-4">
+        <h2 className="font-semibold">{t("settings.profile.label")}</h2>
+        <div className="mt-1 flex items-center gap-2 text-[13px] text-muted-foreground">
           <span>{t("settings.profile.description")}</span>
           <Tooltip>
-            <TooltipTrigger>
+            <TooltipTrigger aria-label={t("settings.profile.tooltip")}>
               <InfoIcon size={12} />
             </TooltipTrigger>
             <TooltipPanel>{t("settings.profile.tooltip")}</TooltipPanel>
           </Tooltip>
-        </CardDescription>
-      </CardHeader>
+        </div>
+      </header>
 
-      <CardContent className="space-y-6">
+      <div className="space-y-5">
         {loading ? (
           <p className="text-sm text-muted-foreground">
             {t("settings.profile.loading")}
@@ -133,7 +126,8 @@ export function DefaultProfileSection({
               {t("onboarding.profile.load_failed")}
             </p>
             <Button
-              variant="outline"
+              variant="secondary"
+              className="rounded-full"
               onClick={() => setLoadRevision((value) => value + 1)}
             >
               {t("dashboard.retry")}
@@ -148,9 +142,10 @@ export function DefaultProfileSection({
                 setProfile((previous) => ({ ...previous, ...patch }))
               }
             />
-            <div className="flex justify-end pt-4">
+            <div className="sticky bottom-0 flex justify-end bg-background py-3">
               <Button
                 data-tour="default-profile-save"
+                className="workspace-primary"
                 onClick={() =>
                   executeInteractively(saveProfile, {
                     successMessage: "Saved",
@@ -165,7 +160,7 @@ export function DefaultProfileSection({
             </div>
           </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

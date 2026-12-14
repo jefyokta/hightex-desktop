@@ -39,11 +39,11 @@ const CitationItem = ({ cite, onRemove, selected }: CitationItemProps) => {
       className="flex items-center gap-3 px-3 py-2.5"
     >
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium text-neutral-900 dark:text-neutral-100">
+        <div className="truncate text-sm font-medium text-foreground">
           {utils.toCite()}
         </div>
 
-        <div className="line-clamp-2 text-xs text-neutral-500 dark:text-neutral-400">
+        <div className="line-clamp-2 text-xs text-muted-foreground">
           {utils.getTitle()}
         </div>
       </div>
@@ -54,9 +54,8 @@ const CitationItem = ({ cite, onRemove, selected }: CitationItemProps) => {
           onClick={onRemove}
           className="
             shrink-0 rounded-md p-1
-            text-neutral-400
-            hover:bg-neutral-100 hover:text-neutral-700
-            dark:hover:bg-neutral-800 dark:hover:text-neutral-200
+            text-muted-foreground
+            hover:bg-accent hover:text-accent-foreground
           "
           aria-label={t("editor.inline.citation_remove")}
         >
@@ -209,8 +208,7 @@ export const Citation: React.FC<NodeViewProps> = ({
           align="start"
           className="
             w-100 max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border
-            border-neutral-200 bg-white p-0 shadow-lg
-            dark:border-neutral-700 dark:bg-neutral-900
+            border-border bg-popover p-0 text-popover-foreground shadow-lg
           "
         >
           {mode === "add" ? (
@@ -224,9 +222,8 @@ export const Citation: React.FC<NodeViewProps> = ({
                   }}
                   className="
                     rounded-md px-2 py-1 text-sm
-                    text-neutral-500
-                    hover:bg-neutral-100
-                    dark:hover:bg-neutral-800
+                    text-muted-foreground
+                    hover:bg-accent hover:text-accent-foreground
                   "
                 >
                   ←
@@ -237,7 +234,7 @@ export const Citation: React.FC<NodeViewProps> = ({
                     {t("editor.inline.citation_add")}
                   </h2>
 
-                  <p className="truncate text-xs text-neutral-500">
+                  <p className="truncate text-xs text-muted-foreground">
                     {t("editor.inline.citation_choose")}
                   </p>
                 </div>
@@ -263,14 +260,14 @@ export const Citation: React.FC<NodeViewProps> = ({
                   {t("editor.inline.citation")}
                 </h2>
 
-                <p className="text-xs text-neutral-500">
+                <p className="text-xs text-muted-foreground">
                   {t("editor.inline.citation_manage")}
                 </p>
               </div>
 
               <div className="p-3">
                 {cites.length > 0 ? (
-                  <div ref={referencesList} className="divide-y rounded-lg border border-neutral-200 dark:divide-neutral-700 dark:border-neutral-700">
+                  <div ref={referencesList} className="divide-y divide-border rounded-lg border border-border">
                     {cites.map((cite) => (
                       <CitationItem
                         key={cite.key}
@@ -281,7 +278,7 @@ export const Citation: React.FC<NodeViewProps> = ({
                     ))}
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-dashed border-neutral-300 px-3 py-8 text-center text-sm text-neutral-500 dark:border-neutral-700">
+                  <div className="rounded-lg border border-dashed border-border px-3 py-8 text-center text-sm text-muted-foreground">
                     {t("editor.inline.citations_none")}
                   </div>
                 )}
@@ -292,12 +289,10 @@ export const Citation: React.FC<NodeViewProps> = ({
                   className="
                     mt-2 flex w-full items-center justify-center
                     gap-2 rounded-lg border border-dashed
-                    border-neutral-300 px-3 py-2
-                    text-sm text-neutral-600
+                    border-border px-3 py-2
+                    text-sm text-muted-foreground
                     transition-colors
-                    hover:border-neutral-400 hover:bg-neutral-50
-                    dark:border-neutral-700 dark:text-neutral-400
-                    dark:hover:border-neutral-600 dark:hover:bg-neutral-800
+                    hover:border-ring hover:bg-accent hover:text-accent-foreground
                   "
                 >
                   <Plus size={15} />
@@ -306,7 +301,7 @@ export const Citation: React.FC<NodeViewProps> = ({
               </div>
 
               {!numeric && <div className="border-t px-3 py-3">
-                <div className="mb-2 px-1 text-xs font-medium text-neutral-500">
+                <div className="mb-2 px-1 text-xs font-medium text-muted-foreground">
                   {t("editor.inline.citation_format")}
                 </div>
 

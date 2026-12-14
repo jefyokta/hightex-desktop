@@ -1,6 +1,7 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { useAppLanguage } from "@/hooks/use-app-language";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { Page, PageNotice } from "@/components/dashboard/page";
+import { EmptyState } from "@/components/dashboard/empty-state";
 import { enUS, id as indonesian } from "date-fns/locale";
 import { formatDistanceToNow } from "date-fns";
 import { CalendarClock, FileArchive, RefreshCw, Trash2 } from "lucide-react";
@@ -76,6 +77,7 @@ export const Snapshot = () => {
     const confirmed = await confirm({
       title: t("snapshots.delete_title", { label }),
       desc: t("snapshots.delete_description"),
+      destructive: true,
       confirmText: t("snapshots.delete"),
     });
 
@@ -115,98 +117,123 @@ export const Snapshot = () => {
     refresh();
   }, [refresh]);
 
+  const latest = snapshots.reduce((acc, snapshot) => {
+    const time = new Date(snapshot.updatedAt ?? snapshot.createdAt).getTime();
+    return Number.isFinite(time) && time > acc ? time : acc;
+  }, 0);
+
   return (
-    <div className="flex min-h-[60vh] flex-col gap-7">
-      <PageHeader
-        title={t("snapshots.title")}
-        description={t("snapshots.description")}
-        actions={
-          <Button variant="outline" onClick={refresh} disabled={loading}>
-            <RefreshCw className={loading ? "animate-spin" : ""} />
-            {t("snapshots.refresh")}
-          </Button>
-        }
-      />
-
-      {error && (
-        <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">
-          {error}
-        </div>
-      )}
-
-      <section className="min-h-0 flex-1 border-t pt-3">
-        {loading ? (
-          <EmptyState label={t("snapshots.loading")} />
-        ) : snapshots.length === 0 ? (
-          <EmptyState label={t("snapshots.empty")} />
-        ) : (
-          <div className="space-y-1">
-            {snapshots.map((snapshot) => {
-              const title = getSnapshotTitle(snapshot);
-
-              return (
-                <div
-                  key={snapshot.id}
-                  className="group flex w-full items-center gap-1 rounded-xl p-1 transition hover:bg-white/80 dark:hover:bg-neutral-950/60"
-                >
-                  <button
-                    onClick={() =>
-                      navigate(`/dashboard/snapshots/${snapshot.id}`)
-                    }
-                    className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-2 text-left"
-                  >
-                    <FileArchive
-                      size={17}
-                      className="shrink-0 text-neutral-500 dark:text-neutral-400"
-                    />
-
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-neutral-900 dark:text-neutral-100">
-                        {title}
-                      </div>
-                      <div className="mt-0.5 truncate text-[11px] text-neutral-500">
-                        {snapshot.filePath}
-                      </div>
-                    </div>
-
-                    <div className="hidden shrink-0 items-center gap-1.5 text-[11px] text-neutral-500 sm:flex">
-                      <CalendarClock size={13} />
-                      {formatRelativeDate(
-                        snapshot.updatedAt ?? snapshot.createdAt,
-                      )}
-                    </div>
-                  </button>
-
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={deletingId === snapshot.id}
-                    onClick={() => deleteSnapshot(snapshot)}
-                    className="text-neutral-400 opacity-100 hover:bg-red-50 hover:text-red-600 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 dark:hover:bg-red-950/30 dark:hover:text-red-400"
-                    title={t("snapshots.delete_snapshot")}
-                  >
-                    {deletingId === snapshot.id ? (
-                      <RefreshCw className="animate-spin" />
-                    ) : (
-                      <Trash2 />
-                    )}
-                    <span className="sr-only">
-                      {t("snapshots.delete_snapshot")}
-                    </span>
-                  </Button>
-                </div>
-              );
-            })}
+    <Page
+      tone="ink"
+      title={t("snapshots.title")}
+      description={t("snapshots.description")}
+      actions={
+        <Button
+          data-tour="snapshot-refresh"
+          variant="secondary"
+          onClick={refresh}
+          disabled={loading}
+        >
+          <RefreshCw className={loading ? "animate-spin" : ""} />
+          {t("snapshots.refresh")}
+        </Button>
+      }
+    >
+      <section className="min-w-0">
+        {!loading && snapshots.length > 0 && (
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-sm font-semibold">
+              {t("snapshots.count", { count: snapshots.length })}
+            </h2>
+            {latest > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {t("snapshots.latest")}: {formatRelativeDate(new Date(latest))}
+              </p>
+            )}
           </div>
         )}
+        {error && (
+          <PageNotice tone="destructive" className="mt-4">
+            {error}
+          </PageNotice>
+        )}
+
+        <div className="mt-5">
+          {loading ? (
+            <EmptyState compact title={t("snapshots.loading")} />
+          ) : error && !snapshots.length ? null : snapshots.length === 0 ? (
+            <EmptyState
+              compact
+              icon={<FileArchive className="size-5" />}
+              title={t("snapshots.empty")}
+            />
+          ) : (
+            <ol className="workspace-list-box space-y-1">
+              {snapshots.map((snapshot) => {
+                const title = getSnapshotTitle(snapshot);
+
+                return (
+                  <li key={snapshot.id}>
+                    <div className="workspace-list-row flex items-center gap-3 rounded-lg p-3">
+                      <button
+                        data-tour="snapshot-open"
+                        onClick={() =>
+                          navigate(`/dashboard/snapshots/${snapshot.id}`)
+                        }
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        <span
+                          className="workspace-tile grid size-9 shrink-0 place-items-center"
+                          aria-hidden="true"
+                        >
+                          <FileArchive className="size-4" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-1 text-sm font-semibold">
+                            {title}
+                          </span>
+                          <span className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">
+                            {snapshot.filePath}
+                          </span>
+                        </span>
+                      </button>
+                      <span className="hidden shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
+                        <CalendarClock size={13} />
+                        {formatRelativeDate(
+                          snapshot.updatedAt ?? snapshot.createdAt,
+                        )}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={deletingId === snapshot.id}
+                        onClick={() => deleteSnapshot(snapshot)}
+                        className="shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        title={t("snapshots.delete_snapshot")}
+                      >
+                        {deletingId === snapshot.id ? (
+                          <RefreshCw className="animate-spin" />
+                        ) : (
+                          <Trash2 />
+                        )}
+                        <span className="sr-only">
+                          {t("snapshots.delete_snapshot")}
+                        </span>
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </div>
+        {snapshots.length > 0 && (
+          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+            {t("snapshots.archive_hint")}
+          </p>
+        )}
       </section>
-    </div>
+    </Page>
   );
 };
-
-const EmptyState = ({ label }: { label: string }) => (
-  <div className="flex min-h-32 items-center justify-center rounded-xl text-xs text-neutral-400 dark:text-neutral-500">
-    {label}
-  </div>
-);

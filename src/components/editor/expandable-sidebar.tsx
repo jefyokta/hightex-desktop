@@ -1,109 +1,124 @@
-import { t } from "@/utils/lang";
-import { AnimatePresence, motion } from "motion/react";
-import { PanelRightClose, PanelRightOpen } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAppLanguage } from "@/hooks/use-app-language";
+import { type SidebarTab, tabs, useExpandableSidebar } from "@/hooks/use-expandable-sidebar";
+import { t } from "@/utils/lang";
 
-import {
-  SidebarTab,
-  tabs,
-  useExpandableSidebar,
-} from "@/hooks/use-expandable-sidebar";
+const panels = Object.keys(tabs) as SidebarTab[];
 
 export const ExpandableSideBar = () => {
-  const language = useAppLanguage();
+  useAppLanguage();
   const { open, content, setContent, setOpen } = useExpandableSidebar();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const activeTab = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const [mounted, setMounted] = useState(open);
 
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [indicator, setIndicator] = useState({ left: 0, width: 0 });
+  // Keep the outgoing panel only for its actual transition. Reopening can
+  // reverse it in place without a timer or a second copy of the sidebar.
+  useLayoutEffect(() => {
+    const element = panel.current;
+    if (!element) return;
+    element.inert = !open;
+    if (open) {
+      setMounted(true);
+      return;
+    }
+    const exit = element.getAnimations().find(
+      animation => animation instanceof CSSTransition && animation.transitionProperty === "transform",
+    );
+    if (!exit) {
+      setMounted(false);
+      return;
+    }
+    let cancelled = false;
+    const finish = () => {
+      if (!cancelled) setMounted(false);
+    };
+    void exit.finished.then(finish, finish);
+    return () => { cancelled = true; };
+  }, [open]);
 
-  useEffect(() => {
-    const el = tabRefs.current[content];
-    if (!el) return;
-
-    setIndicator({
-      left: el.offsetLeft - 5,
-      width: el.offsetWidth,
-    });
-  }, [content, open, language]);
+  const label = t("editor.inline.toolbar_sidebar");
+  const close = () => {
+    setOpen(false);
+    trigger.current?.focus();
+  };
 
   return (
-    <div className="relative h-full border-r">
+    <div
+      className="writing-sidebar"
+      data-open={open}
+      onKeyDown={event => {
+        if (!open || event.key !== "Escape" || event.defaultPrevented) return;
+        if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return;
+        if (event.target.closest("input, textarea, select, [contenteditable], [role=combobox]")) return;
+        event.stopPropagation();
+        close();
+      }}
+    >
       <button
+        ref={trigger}
+        type="button"
         data-tour="editor-sidebar"
-        aria-label={t("guide.steps.chapterTree.title")}
-        className="absolute top-4 -right-8 z-2000 flex h-8 w-8 items-center justify-center rounded-r-md border border-l-0 bg-background hover:bg-muted"
-        onClick={() => setOpen((p) => !p)}
+        aria-label={open ? t("common.close") + " · " + label : label}
+        title={open ? t("common.close") : label}
+        aria-expanded={open}
+        aria-controls={open ? "writing-panel" : undefined}
+        className="writing-sidebar-toggle"
+        onKeyDown={event => {
+          if (event.key !== "ArrowDown") return;
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen(true);
+          requestAnimationFrame(() => activeTab.current?.focus());
+        }}
+        onClick={() => setOpen(previous => !previous)}
       >
-        {open ? (
-          <PanelRightClose className="h-4 w-4" />
-        ) : (
-          <PanelRightOpen className="h-4 w-4" />
-        )}
+        {open ? <PanelLeftClose /> : <PanelLeftOpen />}
       </button>
-
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            initial={{ width: 0, opacity: 0 }}
-            animate={{ width: 320, opacity: 1 }}
-            exit={{ width: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: "easeInOut" }}
-            className="flex h-full flex-col overflow-hidden border-l bg-background"
-          >
-            <div className="relative flex overflow-x-scroll has-scrollbar items-center border-b px-2 py-2">
-              <motion.div
-                className="absolute top-2 bottom-2 rounded-md bg-muted"
-                animate={{
-                  x: indicator.left - 3,
-                  width: indicator.width,
+      {(open || mounted) && (
+        <button
+          type="button"
+          tabIndex={-1}
+          disabled={!open}
+          aria-hidden={!open}
+          className="writing-panel-backdrop"
+          aria-label={t("common.close")}
+          onClick={close}
+        />
+      )}
+      {(open || mounted) && (
+        <aside ref={panel} id="writing-panel" aria-label={label}>
+          <div className="writing-tabs" role="group" aria-label={label}>
+            {panels.map(key => (
+              <button
+                type="button"
+                key={key}
+                ref={content === key ? activeTab : undefined}
+                data-tour={`editor-tab-${key}`}
+                aria-pressed={content === key}
+                aria-label={t(tabs[key].name)}
+                title={t(tabs[key].name)}
+                onKeyDown={event => {
+                  const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+                  if (!step) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  const index = (panels.indexOf(key) + step + panels.length) % panels.length;
+                  event.currentTarget.parentElement?.querySelectorAll("button")[index]?.focus();
                 }}
-                transition={{
-                  type: "spring",
-                  stiffness: 400,
-                  damping: 30,
-                }}
-              />
-
-              {(Object.keys(tabs) as SidebarTab[]).map((key) => {
-                const active = content === key;
-                const tab = tabs[key];
-
-                return (
-                  <button
-                    key={key}
-                    data-tour={`editor-tab-${key}`}
-                    ref={(el) => (tabRefs.current[key] = el)}
-                    onClick={() => setContent(key)}
-                    className={`relative z-10 px-3 py-2 text-xs capitalize transition-colors ${
-                      active
-                        ? "text-"
-                        : "text-muted-foreground  dark:hover:text-neutral-100 hover:text-neutral-400"
-                    }`}
-                  >
-                    {t(tab.name)}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="min-h-0 flex-1 overflow-auto pt-3 pb-20">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={content}
-                  initial={{ opacity: 0, x: 10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -10 }}
-                  transition={{ duration: 0.2 }}
-                  className="h-full min-h-0"
-                >
-                  {tabs[content].element}
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                onClick={() => setContent(key)}
+              >
+                {key === "setting" ? t("editor.inline.document_tab") : t(tabs[key].name)}
+              </button>
+            ))}
+          </div>
+          <div key={content} className="writing-tab-body">
+            {tabs[content].element}
+          </div>
+        </aside>
+      )}
     </div>
   );
 };

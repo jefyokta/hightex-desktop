@@ -47,6 +47,7 @@ export function useCitationLibrary() {
             desc: t("citation.delete_description", {
               title: truncate(title, 160),
             }),
+            destructive: true,
             confirmText: t("citation.delete"),
             cancelText: t("common.cancel"),
           }))

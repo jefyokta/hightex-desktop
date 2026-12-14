@@ -24,6 +24,7 @@ export function useCitationCleanup() {
           count: unused.length,
         }),
         desc: t("settings.data.unused_citations.confirm_description"),
+        destructive: true,
         confirmText: t("settings.data.unused_citations.confirm_delete", {
           count: unused.length,
         }),

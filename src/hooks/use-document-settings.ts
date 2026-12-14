@@ -1,5 +1,14 @@
+import { toast } from "sonner";
+import { DocumentCategoryChange } from "@/editor/storage/document-category-change";
+import { Document } from "@/editor/document";
+import { flushDocumentChanges } from "@/editor/document/files/archive";
+import { ActionCanceled } from "@/exception/action-canceled";
+import { CategoryPackageUnavailable } from "@/exception/category-package-error";
+import { ShouldNotified } from "@/exception/interfaces/should-notified";
+import { t } from "@/utils/lang";
+import { useCurrentEditor } from "./use-editor";
 import { useIPC } from "@/hooks/use-ipc";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { HighTexDB } from "@/editor/storage/hightex-db";
 import { documentDrafts, previewDocumentDraft } from "@/editor/document-drafts";
 import { liveQuery, type Subscription } from "dexie";
@@ -22,13 +31,16 @@ interface SettingsDraft {
 
 /** Own settings drafts and subscriptions; views never write document records directly. */
 export function useDocumentSettings(documentId?: string) {
+  const { editor } = useCurrentEditor();
   const db = HighTexDB.getInstance();
   const [draft, setDraft] = useState<SettingsDraft>();
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<CategoryFormatListItem[]>([]);
   const [academic, setAcademic] = useState<
     Awaited<ReturnType<typeof refreshCloudAcademic>>
   >({ locked: false });
   const [saving, setSaving] = useState(false);
+  // Cloud-locked author identity is academic data, not the viewer's workspace.
+  const cloudLocked = useRef(false);
 
   useEffect(() => {
     if (!documentId) return;
@@ -39,7 +51,11 @@ export function useDocumentSettings(documentId?: string) {
 
     const load = async () => {
       const status = await refreshCloudAcademic(documentId);
-      const available = await useIPC("hightex").hightex.categories();
+      cloudLocked.current = status.locked;
+      const available = await useIPC("hightex").hightex.categoryFormats().catch(() => {
+        if (mounted) toast.error(t("dashboard.categories_failed"));
+        return [];
+      });
       if (!mounted) return;
       setCategories(available);
       setAcademic(status);
@@ -47,26 +63,36 @@ export function useDocumentSettings(documentId?: string) {
         next: (stored) => {
           const revision = ++documentRevision;
           if (!stored) return;
+          const commit = (
+            profile?: Awaited<ReturnType<typeof getWorkspaceAuthorProfile>>,
+          ) => {
+            if (!mounted || revision !== documentRevision) return;
+            const document: HighTexDocument = {
+              ...stored,
+              authorProfileMode: "workspace",
+              profile: cloudLocked.current
+                ? stored.profile
+                : resolveAuthorProfile(stored, profile),
+            };
+            setDraft((current) => ({
+              document: previewDocumentDraft(
+                document,
+                current?.document,
+                current?.original,
+              ),
+              original: document,
+            }));
+          };
+          if (cloudLocked.current) {
+            commit();
+            return;
+          }
           void getWorkspaceAuthorProfile()
-            .then((profile) => {
-              if (!mounted || revision !== documentRevision) return;
-              const document: HighTexDocument = {
-                ...stored,
-                authorProfileMode: "workspace",
-                profile: resolveAuthorProfile(stored, profile),
-              };
-              setDraft((current) => ({
-                document: previewDocumentDraft(
-                  document,
-                  current?.document,
-                  current?.original,
-                ),
-                original: document,
-              }));
-            })
-            .catch((error) =>
-              console.error("Could not refresh document settings", error),
-            );
+            .then(commit)
+            .catch((error) => {
+              console.error("Could not refresh document settings", error);
+              commit();
+            });
         },
         error: (error) =>
           console.error("Could not observe document settings", error),
@@ -74,6 +100,7 @@ export function useDocumentSettings(documentId?: string) {
     };
 
     const refreshProfile = () => {
+      if (cloudLocked.current) return;
       const revision = ++profileRevision;
       // The settings listener can run before the profile owner's cache listener.
       invalidateWorkspaceAuthorProfile();
@@ -105,7 +132,7 @@ export function useDocumentSettings(documentId?: string) {
     const offCategories = useIPC("hightex").hightex.onCategoriesChanged?.(
       () => {
         void useIPC("hightex")
-          .hightex.categories()
+          .hightex.categoryFormats()
           .then((categories) => {
             if (mounted) setCategories(categories);
           })
@@ -132,18 +159,25 @@ export function useDocumentSettings(documentId?: string) {
 
   const persistDraft = useCallback(async () => {
     if (!document) return;
-    const saved = await db.transaction("rw", db.documents, async () => {
-      const current = await db.documents.get(document.id);
-      if (!current) throw Error("Document unavailable");
-      return db.updateDocument(
-        previewDocumentDraft(current, document, draft?.original),
-      );
-    });
-    const profile = await getWorkspaceAuthorProfile();
+    const saved = await db.updateDocumentDraft(document, draft?.original);
+    let profile: Awaited<
+      ReturnType<typeof getWorkspaceAuthorProfile>
+    > | undefined;
+    if (!cloudLocked.current) {
+      try {
+        profile = await getWorkspaceAuthorProfile();
+      } catch (error) {
+        console.error("Could not refresh the settings profile", error);
+      }
+    }
     const resolved: HighTexDocument = {
       ...saved,
       authorProfileMode: "workspace",
-      profile: resolveAuthorProfile(saved, profile),
+      profile: cloudLocked.current
+        ? saved.profile
+        : profile
+          ? resolveAuthorProfile(saved, profile)
+          : saved.profile,
     };
     setDraft((current) => {
       if (!current || current.document.id !== document.id) return current;
@@ -181,6 +215,13 @@ export function useDocumentSettings(documentId?: string) {
     setSaving(true);
     try {
       await persistDraft();
+    } catch (error) {
+      console.error("Could not save document settings", error);
+      toast.error(
+        error instanceof ShouldNotified
+          ? error.description
+          : t("dashboard.save_failed"),
+      );
     } finally {
       setSaving(false);
     }
@@ -206,30 +247,31 @@ export function useDocumentSettings(documentId?: string) {
     );
   };
 
-  const selectCategory = (category: string) => {
-    const selected = categories.find((item) => String(item.id) === category);
-    setDraft(
-      (current) =>
-        current && {
-          ...current,
-          document: {
-            ...current.document,
-            category,
-            config: {
-              ...current.document.config,
-              intern:
-                selected?.variant === "intern"
-                  ? (current.document.config.intern ?? {})
-                  : current.document.config.intern,
-            },
-          },
-        },
-    );
+  const selectCategory = async (category: string) => {
+    const selection = categories.find((item) => String(item.category.id) === category);
+    if (!document || !selection || document.category === category || saving) return;
+    const chapter = Document.current;
+    if (chapter?.getDocumentId() !== document.id || chapter.getVersion() || editor?.view.composing) return;
+    setSaving(true);
+    const editable = editor?.isEditable;
+    try {
+      const flushed = flushDocumentChanges(document.id, editor, chapter);
+      if (editable) editor?.setEditable(false, false);
+      await flushed;
+      await new DocumentCategoryChange(db).apply(document, selection);
+    } catch (error) {
+      if (editable && !editor?.isDestroyed) editor?.setEditable(true, false);
+      if (!(error instanceof ActionCanceled))
+        toast.error(error instanceof ShouldNotified || error instanceof CategoryPackageUnavailable
+          ? error.description : t("dashboard.save_failed"));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const selectedCategory = categories.find(
-    (category) => String(category.id) === document?.category,
-  );
+    ({ category }) => String(category.id) === document?.category,
+  )?.category;
   const isIntern = selectedCategory
     ? selectedCategory.variant === "intern"
     : Boolean(document?.config.intern);

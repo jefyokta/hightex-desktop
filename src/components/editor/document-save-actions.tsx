@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ChevronDown,
+  Files,
   FolderOpen,
   History,
   RefreshCw,
@@ -41,34 +42,47 @@ export function DocumentSaveActions({
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const presentation = describeSaveState(state);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const [menuOffset, setMenuOffset] = useState(10);
+
+  const prepareMenu = (open: boolean) => {
+    if (!open) return;
+    // The formatting strip wraps below Save in compact windows.
+    const trigger = menuTrigger.current;
+    const toolbar = trigger?.closest(".writing-tools-row");
+    if (trigger && toolbar) {
+      const gap =
+        toolbar.getBoundingClientRect().bottom - trigger.getBoundingClientRect().bottom;
+      setMenuOffset(Math.max(10, gap + 6));
+    }
+    void refresh();
+  };
 
   return (
     <>
-      <div className="flex items-center">
+      <div
+        data-writing-save
+        data-ui-tone={presentation.status === "modified" ? "neutral" : presentation.tone}
+        className="flex items-center"
+      >
         <ToolbarButton
           icon={presentation.icon}
           tour="editor-save"
-          className="relative"
+          className="writing-save-button"
           title={`${t("editor.save.idle")} · ${presentation.label}`}
           aria-busy={state.saving}
           aria-keyshortcuts="Control+S Meta+S"
           disabled={state.saving}
           onClick={() => void save()}
         >
-          {!state.saving && (
-            <span
-              aria-hidden="true"
-              className={`absolute right-1 bottom-1 size-1 rounded-full ${presentation.indicator}`}
-            />
-          )}
+          <span className="writing-save-label">
+            {state.saving ? presentation.label : t(state.error ? "editor.save.retry" : "editor.save.action")}
+          </span>
         </ToolbarButton>
-        <DropdownMenu
-          onOpenChange={(open) => {
-            if (open) void refresh();
-          }}
-        >
+        <DropdownMenu onOpenChange={prepareMenu}>
           <DropdownMenuTrigger asChild>
             <ToolbarButton
+              ref={menuTrigger}
               icon={ChevronDown}
               className="w-5"
               tour="editor-save-menu"
@@ -77,12 +91,15 @@ export function DocumentSaveActions({
               disabled={state.saving}
             />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-80 p-1.5">
+          <DropdownMenuContent
+            data-writing-file-menu
+            align="end"
+            sideOffset={menuOffset}
+            collisionPadding={12}
+            className="w-80 p-1.5"
+          >
             <DocumentFileStatus state={state} presentation={presentation} />
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => setVersionsOpen(true)}>
-              <History /> {t("document_versions.title")}
-            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void save()}>
               <Save /> {t("editor.save.action")}
               <DropdownMenuShortcut>
@@ -110,6 +127,9 @@ export function DocumentSaveActions({
               onSelect={() => void reload()}
             >
               <RefreshCw /> {t("editor.save.reload")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setVersionsOpen(true)}>
+              <Files /> {t("document_versions.title")}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setRecoveryOpen(true)}>
               <History /> {t("recovery.title")}

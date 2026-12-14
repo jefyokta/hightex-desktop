@@ -127,6 +127,7 @@ export class Manager {
         .documents.get(docId)
         .then((doc) => doc?.title || t("common.untitled_document")),
     }),
+    destructive: true,
     confirmText: t("dashboard.delete"),
     cancelText: t("common.cancel"),
   }))
@@ -137,6 +138,7 @@ export class Manager {
   @Confirm(async (...docs) => ({
     title: t("dashboard.delete_many_title", { count: docs.length }),
     desc: t("dashboard.delete_many_description"),
+    destructive: true,
     confirmText: t("dashboard.delete"),
     cancelText: t("common.cancel"),
   }))

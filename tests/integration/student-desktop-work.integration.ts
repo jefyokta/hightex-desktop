@@ -166,7 +166,8 @@ const bytes=zipSync({'manifest.json':strToU8(JSON.stringify({schema_version:2,fo
 const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
 window.workspaces={state:async()=>({activeId:workspaceType,profiles:[{id:'cloud',type:'cloud'},{id:'local',type:'local'}]}),onChange:()=>()=>{}};
 window.editor={open:async(id,file)=>actions.push({id,file})};
-window.hightex={categories:async()=>[{id:1,name:'Thesis',variant:'thesis',chapters:[]}],onCategoriesChanged:()=>()=>{},submission:{
+window.hightex={categoryFormats:async()=>[{category:{id:1,name:'Thesis',variant:'thesis'}}],categories:async()=>[{id:1,name:'Thesis',variant:'thesis',chapters:[]}],onCategoriesChanged:()=>()=>{},submission:{
+ preview:async()=>({snapshot:{}}),releasePreview:async()=>{},
  list:()=>window.fixtureIPC('list'),context:()=>window.fixtureIPC('context'),detail:input=>window.fixtureIPC('detail',input),
  file:async input=>({ok:true,data:{session:(await window.fixtureIPC('context')).data,...input,sha256:sha,file:bytes}}),
  advisor:{state:input=>window.fixtureIPC('state',input)},revisions:{list:input=>window.fixtureIPC('revisions',input),update:input=>window.fixtureIPC('update',input)}}};

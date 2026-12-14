@@ -2,7 +2,17 @@ import { useIPC } from "@/hooks/use-ipc";
 import { getCloudErrorCode } from "../../../sharable-types/cloud-error";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, LoaderCircle, RefreshCw, Send } from "lucide-react";
+import {
+  ArrowDown,
+  BookOpen,
+  Check,
+  CircleAlert,
+  LoaderCircle,
+  RefreshCw,
+  Send,
+  ChevronRight,
+  UserRound,
+} from "lucide-react";
 import { HighTexDB } from "@/editor/storage/hightex-db";
 import { exportCloudArtifact } from "@/cloud/academic-data";
 import { readSnapshot } from "@/review/snapshot-reader";
@@ -12,6 +22,14 @@ import { t } from "@/utils/lang";
 import { useOnline } from "@/hooks/use-online";
 import { Button } from "../ui/button";
 import { Alert, AlertDescription } from "../ui/alert";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../ui/dialog";
 import {
   Select,
   SelectContent,
@@ -54,6 +72,7 @@ export const StudentSubmission = ({
   const [error, setError] = useState<string>();
   const [loaded, setLoaded] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
 
   const assertCurrent = async (context: CloudSession) => {
     if (
@@ -184,6 +203,8 @@ export const StudentSubmission = ({
   const ongoing =
     attempt && ["uploaded", "uncertain", "unverified"].includes(attempt.state);
   const busy = task !== null;
+  const historyHeading = useRef<HTMLHeadingElement>(null);
+  const visibleHistory = loaded && current ? history : fallbackHistory;
   const blockers = [
     !online && t("submission_student.readiness.offline"),
     busy &&
@@ -228,6 +249,7 @@ export const StudentSubmission = ({
       if (
         !(await confirm({
           title: t("submission_student.confirm_title"),
+          confirmText: t("submission_student.submit"),
           desc: `${t("submission_student.recipient")}: ${recipient.name}. ${t("submission_student.confirm_description")}`,
         }))
       )
@@ -302,6 +324,8 @@ export const StudentSubmission = ({
         !session ||
         !(await confirm({
           title: t("submission_student.discard_title"),
+          destructive: true,
+          confirmText: t("submission_student.discard"),
           desc: t("submission_student.discard_description"),
         }))
       )
@@ -314,31 +338,43 @@ export const StudentSubmission = ({
     });
 
   return (
-    <section className="space-y-5">
-      <div className="rounded-2xl bg-neutral-50 p-5 dark:bg-neutral-900 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Send className="size-5" />
-            </div>
-            <div>
-              <h2 className="font-semibold">{t("submission_student.title")}</h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                {t("submission_student.description")}
-              </p>
-            </div>
+    <section className="workspace-student grid min-w-0 items-start gap-5">
+      <div className="workspace-compose min-w-0 space-y-4 rounded-xl bg-(--workspace-soft) p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <header className="min-w-0 flex-1 basis-44">
+            <h2 className="text-base font-semibold tracking-tight">{t("submission_student.title")}</h2>
+            <p className="mt-1 text-[13px] text-muted-foreground">
+              {t("submission_student.description")}
+            </p>
+          </header>
+          <div className="flex shrink-0 items-center gap-2">
+            {visibleHistory && visibleHistory.length > 0 && (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="submission-jump"
+                onClick={() => {
+                  historyHeading.current?.focus({ preventScroll: true });
+                  historyHeading.current?.scrollIntoView({ block: "start" });
+                }}
+              >
+                {t("submission_student.history_shortcut")} ({visibleHistory.length})
+                <ArrowDown aria-hidden />
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              aria-label={t("submission_student.refresh_setup")}
+              title={t("submission_student.refresh_setup")}
+              onClick={() => void run("load", load)}
+            >
+              <RefreshCw
+                className={`size-4 ${task === "load" ? "animate-spin" : ""}`}
+              />
+            </Button>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            aria-label={t("submission_review.refresh")}
-            onClick={() => void run("load", load)}
-          >
-            <RefreshCw
-              className={`size-4 ${task === "load" ? "animate-spin" : ""}`}
-            />
-          </Button>
         </div>
         {error && (
           <Alert variant="destructive">
@@ -347,7 +383,7 @@ export const StudentSubmission = ({
         )}
         {attempt && (
           <div
-            className="rounded-xl border bg-background p-4 space-y-3"
+            className="space-y-3 rounded-lg bg-background p-4 wrap-anywhere"
             role="status"
           >
             <p className="font-medium flex items-center gap-2">
@@ -420,130 +456,86 @@ export const StudentSubmission = ({
         )}
         {!ongoing && (
           <>
-            <div className="space-y-2">
-              <label
-                htmlFor="submission-document"
-                className="text-sm font-medium"
-              >
-                {t("submission_student.document")}
-              </label>
-              <Select
-                value={selected}
-                onValueChange={setSelected}
-                disabled={busy || !docs.length}
-              >
-                <SelectTrigger
-                  id="submission-document"
-                  className="w-full bg-white dark:bg-neutral-950"
-                >
-                  <SelectValue
-                    placeholder={t("submission_student.choose_document")}
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {docs.map((doc) => (
-                    <SelectItem key={doc.id} value={doc.id}>
-                      <ParsedItalic
-                        text={doc.title || t("common.untitled_document")}
-                      />
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <label
-                htmlFor="submission-recipient"
-                className="text-sm font-medium"
-              >
-                {t("submission_student.recipient")}
-              </label>
-              <Select
-                value={recipientId}
-                onValueChange={setRecipientId}
-                disabled={busy || !linked || !recipients.length}
-              >
-                <SelectTrigger
-                  id="submission-recipient"
-                  className="w-full bg-white dark:bg-neutral-950"
-                >
-                  <SelectValue
-                    placeholder={t("submission_student.choose_recipient")}
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {recipients.map((target) => (
-                    <SelectItem key={target.id} value={target.id}>
-                      {target.name}
-                      {Object.values(target.roles).length
-                        ? ` · ${Object.values(target.roles).join(", ")}`
-                        : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {t("submission_student.archive_policy")}
-            </p>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={busy || !linked || !latestToRecipient}
-              onClick={() => setCompareOpen(true)}
+            <button
+              type="button"
+              data-submission-setup-open
+              className="workspace-inverse submission-selection grid w-full min-w-0 gap-4 rounded-lg p-4 text-left transition-colors disabled:opacity-60"
+              disabled={busy}
+              onClick={() => setSetupOpen(true)}
             >
-              {t("mentoring.compare")}
-            </Button>
-            <p className="text-xs text-muted-foreground">
-              {t("submission_student.version_limit")}
-            </p>
-            <Button
-              size="sm"
-              disabled={blockers.length > 0}
-              aria-describedby="submission-readiness"
-              title={blockers.join(" ")}
-              onClick={() => void prepare()}
-            >
-              {busy ? (
-                <LoaderCircle className="size-4 animate-spin" />
-              ) : (
-                <Send className="size-4" />
-              )}
-              {t(
-                task === "submit"
-                  ? "submission_student.submitting"
-                  : task === "prepare"
-                    ? "submission_student.preparing"
-                    : "submission_student.submit",
-              )}
-            </Button>
+              <span data-submission-summary-document>
+                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <BookOpen className="size-3.5" />
+                  {t("submission_student.document")}
+                </span>
+                <span className="mt-1 block text-sm font-medium [overflow-wrap:anywhere]">
+                  {selectedDoc ? (
+                    <ParsedItalic
+                      text={
+                        selectedDoc.title || t("common.untitled_document")
+                      }
+                    />
+                  ) : (
+                    t("submission_student.choose_document")
+                  )}
+                </span>
+              </span>
+              <span data-submission-summary-recipient>
+                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <UserRound className="size-3.5" />
+                  {t("submission_student.recipient")}
+                </span>
+                <span className="mt-1 block text-sm font-medium [overflow-wrap:anywhere]">
+                  {recipient
+                    ? recipient.name
+                    : t("submission_student.choose_recipient")}
+                </span>
+              </span>
+              <span className="workspace-highlight flex items-center justify-between text-[13px] font-semibold">
+                {t("submission_student.setup")}
+                <ChevronRight className="size-4" />
+              </span>
+            </button>
             <div
               id="submission-readiness"
               role="status"
-              className="rounded-xl border bg-background p-3 text-sm"
+              className="space-y-3 py-1 text-sm"
             >
-              <p className="font-medium">
-                {t(
-                  blockers.length
-                    ? "submission_student.readiness.blocked"
-                    : "submission_student.readiness.ready",
-                )}
-              </p>
-              {blockers.length > 0 && (
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
-                  {blockers.map((message) => (
-                    <li key={message}>{message}</li>
-                  ))}
-                </ul>
-              )}
-              {loaded && selectedDoc && !linked && (
-                <Link
-                  className="mt-2 inline-block underline underline-offset-4"
-                  to="/dashboard/projects/cloud"
+              <div className="flex items-start gap-2">
+                <span
+                  className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ${blockers.length ? "bg-[var(--workspace-warning-soft)] text-[var(--workspace-warning)]" : "bg-[var(--workspace-success-soft)] text-[var(--workspace-success)]"}`}
                 >
-                  {t("submission_student.open_cloud")}
-                </Link>
-              )}
+                  {blockers.length ? (
+                    <CircleAlert className="size-3.5" />
+                  ) : (
+                    <Check className="size-3.5" />
+                  )}
+                </span>
+                <div className="min-w-0 space-y-1">
+                  <p className="font-medium">
+                    {t(
+                      blockers.length
+                        ? "submission_student.readiness.blocked"
+                        : "submission_student.readiness.ready",
+                    )}
+                  </p>
+                  {blockers.length > 0 && (
+                    <ul className="space-y-1 text-xs leading-relaxed text-muted-foreground">
+                      {blockers.map((message) => (
+                        <li key={message}>{message}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {loaded && selectedDoc && !linked && (
+                    <Link
+                      className="inline-block underline underline-offset-4"
+                      to="/dashboard/projects/cloud"
+                    >
+                      {t("submission_student.open_cloud")}
+                    </Link>
+                  )}
+                </div>
+              </div>
               {loaded &&
                 selectedDoc &&
                 linked &&
@@ -562,17 +554,144 @@ export const StudentSubmission = ({
                   />
                 )}
             </div>
+            <div className="space-y-2">
+              {linked && latestToRecipient && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="w-full"
+                  disabled={busy}
+                  onClick={() => setCompareOpen(true)}
+                >
+                  {t("mentoring.compare")}
+                </Button>
+              )}
+              <Button
+                size="sm"
+                className="workspace-primary w-full"
+                disabled={blockers.length > 0}
+                aria-describedby="submission-readiness"
+                title={blockers.join(" ")}
+                onClick={() => void prepare()}
+              >
+                {busy ? (
+                  <LoaderCircle className="size-4 animate-spin" />
+                ) : (
+                  <Send className="size-4" />
+                )}
+                {t(
+                  task === "submit"
+                    ? "submission_student.submitting"
+                    : task === "prepare"
+                      ? "submission_student.preparing"
+                      : "submission_student.submit",
+                )}
+              </Button>
+            </div>
+            <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
+              <DialogContent
+                data-submission-setup
+                className="max-h-[85dvh] overflow-y-auto sm:max-w-lg"
+              >
+                <DialogHeader>
+                  <DialogTitle>{t("submission_student.setup_title")}</DialogTitle>
+                  <DialogDescription>
+                    {t("submission_student.setup_description")}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="submission-document"
+                      className="text-sm font-medium"
+                    >
+                      {t("submission_student.document")}
+                    </label>
+                    <Select
+                      value={selected}
+                      onValueChange={setSelected}
+                      disabled={busy || !docs.length}
+                    >
+                      <SelectTrigger
+                        id="submission-document"
+                        className="w-full"
+                      >
+                        <SelectValue
+                          placeholder={t("submission_student.choose_document")}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {docs.map((doc) => (
+                          <SelectItem key={doc.id} value={doc.id}>
+                            <ParsedItalic
+                              text={
+                                doc.title || t("common.untitled_document")
+                              }
+                            />
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="submission-recipient"
+                      className="text-sm font-medium"
+                    >
+                      {t("submission_student.recipient")}
+                    </label>
+                    <Select
+                      value={recipientId}
+                      onValueChange={setRecipientId}
+                      disabled={busy || !linked || !recipients.length}
+                    >
+                      <SelectTrigger
+                        id="submission-recipient"
+                        className="w-full"
+                      >
+                        <SelectValue
+                          placeholder={t("submission_student.choose_recipient")}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {recipients.map((target) => (
+                          <SelectItem key={target.id} value={target.id}>
+                            {target.name}
+                            {Object.values(target.roles).length
+                              ? ` · ${Object.values(target.roles).join(", ")}`
+                              : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+                    <p>{t("submission_student.archive_policy")}</p>
+                    <p>{t("submission_student.version_limit")}</p>
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button
+                    size="sm"
+                    className="workspace-primary"
+                    data-submission-setup-done
+                    onClick={() => setSetupOpen(false)}
+                  >
+                    {t("submission_student.setup_done")}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </>
         )}
       </div>
-      {((loaded && current) || fallbackHistory !== undefined) && (
-        <div className="space-y-3">
-          <h2 className="text-sm font-medium">
+      {visibleHistory && (
+        <div className="submission-history min-w-0 space-y-3">
+          <h2 ref={historyHeading} tabIndex={-1} className="submission-heading scroll-mt-3">
             {t("submission_review.student_history")}
+            <span>{visibleHistory.length}</span>
           </h2>
-          <SubmissionHistoryList
-            items={loaded && current ? history : (fallbackHistory ?? [])}
-          />
+          <SubmissionHistoryList audience="student" items={visibleHistory} />
         </div>
       )}
       {selectedDoc && linked && latestToRecipient && (

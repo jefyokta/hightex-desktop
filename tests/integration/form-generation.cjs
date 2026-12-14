@@ -64,6 +64,12 @@ async function until(code, timeout = 60000) {
     await new Promise((resolve) => setTimeout(resolve, 60));
   }
 }
+async function chooseDocument(title) {
+  await execute("document.querySelector('#forms-document').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}))");
+  await until("document.querySelectorAll('[role=option]').length===4");
+  await execute(`Array.from(document.querySelectorAll('[role=option]')).find(item => item.textContent === ${JSON.stringify(title)}).click()`);
+  await until("!document.querySelector('[role=listbox]')");
+}
 async function setValue(selector, value) {
   await execute(
     `const e=document.querySelector(${JSON.stringify(selector)});if(!e)throw Error('Missing field');const p=e.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}));`,
@@ -193,7 +199,7 @@ app
     await win.loadURL(origin + "/fixture");
     console.log("FIXTURE loaded");
     await until(
-      "document.querySelectorAll('#forms-document option').length===4",
+      "document.querySelector('#forms-document:not(:disabled)')",
     );
     await until("document.querySelector('[data-form-data-panel]')");
     assert.equal(
@@ -242,7 +248,7 @@ app
       "proposal",
       "Returning to proposal restores the proposal output stage",
     );
-    await setValue("#forms-document", "doc-a");
+    await chooseDocument("Implementasi machine learning untuk klasifikasi");
     console.log("DOCUMENT selected");
     await until(
       "document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Advisor One.')",
@@ -551,7 +557,7 @@ app
     await until(
       "document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Advisor Updated.') && document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Examiner Updated.')",
     );
-    await setValue("#forms-document", "legacy");
+    await chooseDocument("Legacy document");
     await until(
       "document.querySelector('[aria-label=\"Nama mahasiswa\"]')?.textContent==='Student A'",
     );
@@ -574,7 +580,7 @@ app
       ),
       true,
     );
-    await setValue("#forms-document", "doc-a");
+    await chooseDocument("Implementasi machine learning untuk klasifikasi");
     await until(
       "document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Ruang Lokal')",
     );
@@ -631,7 +637,7 @@ app
     writeFileSync(path.join(profile, "defense.zip"), defense);
     await win.loadURL(origin + "/fixture");
     await until("document.querySelector('#forms-document')");
-    await setValue("#forms-document", "legacy");
+    await chooseDocument("Legacy document");
     await until(
       "document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Ruang Lokal')",
     );

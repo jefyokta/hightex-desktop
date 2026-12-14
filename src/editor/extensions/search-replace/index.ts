@@ -103,7 +103,17 @@ function scrollToResult(
 
     if (mainScroll && coords) {
       const scrollRect = mainScroll.getBoundingClientRect();
-      const targetY = coords.top - scrollRect.top + mainScroll.scrollTop - 120;
+      const chrome =
+        document.querySelector("[data-find-replace]") ??
+        document.querySelector(".writing-tools");
+      const clearance = chrome
+        ? Math.max(
+            120,
+            chrome.getBoundingClientRect().bottom - scrollRect.top + 24,
+          )
+        : 120;
+      const targetY =
+        coords.top - scrollRect.top + mainScroll.scrollTop - clearance;
 
       mainScroll.scrollTo({
         top: targetY,

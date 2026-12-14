@@ -451,7 +451,7 @@ export const RefComponent: FC<NodeViewProps> = ({ node, editor, getPos }) => {
     <NodeViewWrapper
       as="span"
       className={cn(
-        "ref-component inline cursor-pointer rounded-sm hover:bg-blue-200 dark:hover:text-black",
+        "ref-component inline cursor-pointer rounded-sm hover:bg-accent hover:text-accent-foreground",
         node.attrs.ref,
       )}
       data-link={node.attrs.link}

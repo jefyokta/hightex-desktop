@@ -12,11 +12,23 @@ export default {
   guides: [
     {
       id: "workspace-management",
-      revision: 1,
+      revision: 2,
       name: "guide.release140.workspace.name",
       summary: "guide.release140.workspace.summary",
       scope: "workspace",
       steps: [
+        {
+          id: "workspace-menu",
+          title: "guide.release140.workspace.menu.title",
+          description: "guide.release140.workspace.menu.description",
+          selectors: [
+            "[data-workspace-menu]",
+            '[data-tour="workspace-navigation"]',
+            '[data-tour="workspace-manage"]',
+          ],
+          fallbackDescription: "guide.release140.workspace.menu.compact",
+          route: "/dashboard/projects/local",
+        },
         {
           id: "workspace-list",
           title: "guide.release140.workspace.list.title",

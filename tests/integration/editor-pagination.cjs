@@ -97,6 +97,10 @@ window.config={ready:async()=>structuredClone(config),get:()=>structuredClone(co
 window.feedbackTest={reports:[],copies:[],versionCalls:0,mode:'success'};
 Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.feedbackTest.copies.push(text)}}});
 window.hightex={version:async()=>{window.feedbackTest.versionCalls++;if(window.feedbackTest.versionFails)throw Error('Offline version fixture');return '1.5.0'},reportError:async report=>{window.feedbackTest.reports.push(report);if(window.feedbackTest.mode==='failure')throw Error('Offline report fixture');if(window.feedbackTest.mode==='deferred')await new Promise(resolve=>window.feedbackTest.resolve=resolve)},categories:async()=>[{id:1,name:'Fixture',variant:'thesis',chapters:[{chapter:'1',title:'Introduction'}${process.env.HIGHTEX_CHAPTER_RESUME ? ",{chapter:'2',title:'Methods'}" : ""}]}],cloud:{academic:{locked:async()=>false}}};
+window.hightex.categoryFormats=async()=> (await window.hightex.categories()).map(category=>({category}));
+window.hightex.holdCategoryFormat=async()=>{};
+window.hightex.onCategoryFormatChanged=()=>()=>{};
+window.hightex.pendingCategoryFormat=async()=>undefined;
 window.session={onChange:()=>()=>{}};
 window.profile={get:async()=>({name:'Writer',nim:'001',cv:'',advisorName:'Advisor',advisorNip:'002',isCloud:false}),picture:async()=>false};
 const db=HighTexDB.getInstance();await db.open();window.db=db;
@@ -356,6 +360,12 @@ app
         });
     });
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    if (process.env.HIGHTEX_CATEGORY_WINDOWS) {
+      await require("./editor-category-windows.cjs").run({
+        root, artifacts, url: "http://127.0.0.1:" + server.address().port + "/",
+      });
+      return;
+    }
     win = new BrowserWindow({
       show: false,
       width: 1100,
@@ -414,6 +424,10 @@ app
       debugTimer.unref();
     }
     await until("window.ready&&window.editor");
+    if (process.env.HIGHTEX_EDITOR_DARK_MODE) {
+      await require("./editor-dark-mode.cjs").run({ execute, until, win, artifacts, editorPDFTest });
+      return;
+    }
     if (process.env.HIGHTEX_FINDING_CANCELLATION) {
       await require("./editor-finding-cancellation.cjs").run({
         execute,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   loadLecturerDirectory,
@@ -8,14 +8,14 @@ import {
 } from "@/hooks/use-lecturer-directory";
 import { t } from "@/utils/lang";
 import { name } from "@/utils/name";
-import { PageHeader } from "./dashboard/page-header";
+import { Page, PageNotice } from "./dashboard/page";
+import { EmptyState } from "./dashboard/empty-state";
 import { LecturerEditor } from "./lecturer-editor";
 import { LecturerImportButton } from "./lecturer-import";
 import { LecturerCloudButton } from "./lecturer-cloud";
 import { LecturerSourceLabel } from "./lecturer-source";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { NativeSelect } from "./ui/native-select";
 import {
   Dialog,
   DialogContent,
@@ -24,6 +24,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "./ui/dialog";
+
+const initials = (value: string) =>
+  value
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
 
 export function LecturerDirectoryManager() {
   const directory = useLecturerDirectory();
@@ -36,6 +44,13 @@ export function LecturerDirectoryManager() {
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState(0);
   const search = query.trim().toLocaleLowerCase();
+  const sources = directory.data.reduce<Record<string, number>>(
+    (counts, row) => {
+      counts[row.source.type] = (counts[row.source.type] ?? 0) + 1;
+      return counts;
+    },
+    {},
+  );
   const matches = directory.data.filter(
     (row) =>
       (source === "all" || row.source.type === source) &&
@@ -48,170 +63,193 @@ export function LecturerDirectoryManager() {
   );
   const start = currentPage * pageSize;
   return (
-    <div
-      className="flex min-h-[65vh] flex-col gap-6"
+    <Page
+      tone="ink"
       data-lecturer-directory-manager
+      title={t("lecturers.title")}
+      description={t("lecturers.page_description")}
+      actions={
+        <>
+          <LecturerImportButton disabled={directory.loading || !!directory.error} />
+          <Button
+            type="button"
+            className="workspace-primary"
+            disabled={directory.loading || !!directory.error}
+            data-tour="lecturer-add"
+            onClick={() => setEditing("new")}
+          >
+            <Plus />
+            {t("lecturers.add")}
+          </Button>
+        </>
+      }
     >
-      <PageHeader
-        title={t("lecturers.title")}
-        description={t("lecturers.page_description")}
-        actions={
-          <>
-            <LecturerImportButton
-              disabled={directory.loading || !!directory.error}
-            />
-            <Button
-              type="button"
-              disabled={directory.loading || !!directory.error}
-              onClick={() => setEditing("new")}
-            >
-              <Plus />
-              {t("lecturers.add")}
-            </Button>
-          </>
-        }
-      />
-      <LecturerCloudButton disabled={directory.loading || !!directory.error} />
-      <section className="space-y-5">
-        <div className="flex flex-wrap gap-3">
-          <Input
-            className="h-10 min-w-48 flex-1 border-0 bg-muted/35 dark:bg-muted/35"
-            type="search"
-            aria-label={t("lecturers.search")}
-            placeholder={t("lecturers.search")}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(0);
-            }}
-          />
-          <NativeSelect
-            aria-label={t("lecturers.source_label")}
-            wrapperClassName="w-full sm:w-44"
-            className="border-0 bg-muted/35"
-            value={source}
-            onChange={(e) => {
-              setSource(e.target.value);
-              setPage(0);
-            }}
-          >
-            <option value="all">{t("lecturers.all_sources")}</option>
-            <option value="manual">{t("lecturers.source_manual")}</option>
-            <option value="file">{t("lecturers.source_file")}</option>
-            <option value="cloud">{t("lecturers.source_cloud")}</option>
-            {directory.data.some((row) => row.source.type === "unknown") && (
-              <option value="unknown">{t("lecturers.source_unknown")}</option>
-            )}
-          </NativeSelect>
-        </div>
-        {directory.error ? (
-          <div className="space-y-3 py-10 text-center" role="alert">
-            <p className="text-sm text-muted-foreground">
-              {t("lecturers.storage_error")}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void loadLecturerDirectory()}
-            >
-              {t("lecturers.retry")}
-            </Button>
-          </div>
-        ) : directory.loading ? (
-          <p
-            className="py-10 text-center text-sm text-muted-foreground"
-            role="status"
-          >
-            {t("lecturers.loading")}
-          </p>
-        ) : !matches.length ? (
-          <p
-            className="py-12 text-center text-sm text-muted-foreground"
-            role="status"
-          >
-            {t(
-              directory.data.length ? "lecturers.none" : "lecturers.empty_hint",
-            )}
-          </p>
-        ) : (
-          <ul className="space-y-1" aria-label={t("lecturers.title")}>
-            {matches.slice(start, start + pageSize).map((row) => (
-              <li
-                key={row.id}
-                data-lecturer-row
-                className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 rounded-xl px-3 py-3 transition-colors hover:bg-muted/35 sm:grid-cols-[minmax(0,1fr)_minmax(0,13rem)_auto] sm:gap-x-6 sm:px-4"
-              >
-                <div className="min-w-0">
-                  <p className="wrap-break-word text-sm font-medium leading-relaxed">
-                    {name(row.name)}
-                  </p>
-                  <p className="mt-0.5 break-all text-xs tabular-nums text-muted-foreground">
-                    {row.nip || t("lecturers.nip_missing")}
-                  </p>
-                </div>
-                <div className="col-start-1 row-start-2 min-w-0 sm:col-start-2 sm:row-start-1">
-                  <LecturerSourceLabel source={row.source} />
-                </div>
-                <div className="col-start-2 row-start-1 flex gap-1 text-muted-foreground sm:col-start-3 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
-                  <Button
+      <div className="space-y-5">
+        <section className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-background pb-1 sm:sticky sm:top-0 sm:z-20">
+            <div className="relative min-w-52 flex-1">
+              <Search className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" />
+              <Input
+                className="h-10 rounded-full border-0 bg-foreground/4 pl-10"
+                type="search"
+                aria-label={t("lecturers.search")}
+                placeholder={t("lecturers.search")}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(0);
+                }}
+              />
+            </div>
+            <div role="group" aria-label={t("lecturers.source_label")} className="workspace-segments">
+              {(["all", "manual", "file", "cloud", "unknown"] as const).map(key => {
+                const count = key === "all" ? directory.data.length : sources[key] ?? 0;
+                if (key === "unknown" && !count && source !== key) return null;
+                return (
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t("lecturers.edit_person", { name: row.name })}
-                    onClick={() => setEditing(row)}
+                    key={key}
+                    aria-pressed={source === key}
+                    onClick={() => {
+                      setSource(key);
+                      setPage(0);
+                    }}
                   >
-                    <Pencil />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t("lecturers.delete_person", {
-                      name: row.name,
-                    })}
-                    onClick={() => setDeleting(row)}
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {!directory.error && matches.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span>
-              {t("lecturers.page_status", {
-                from: start + 1,
-                to: Math.min(start + pageSize, matches.length),
-                total: matches.length,
+                    {key === "all" ? t("lecturers.all_sources") : t(`lecturers.source_${key}`)}
+                    <span className="tabular-nums">{count}</span>
+                  </button>
+                );
               })}
-            </span>
-            {matches.length > pageSize && (
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={currentPage === 0}
-                  onClick={() => setPage(currentPage - 1)}
-                >
-                  {t("lecturers.previous_page")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={start + pageSize >= matches.length}
-                  onClick={() => setPage(currentPage + 1)}
-                >
-                  {t("lecturers.next_page")}
-                </Button>
-              </div>
-            )}
+            </div>
           </div>
-        )}
-      </section>
+          <p className="sr-only" role="status">
+            {t("lecturers.local_status", { count: directory.data.length })}
+          </p>
+          <LecturerCloudButton disabled={directory.loading || !!directory.error} />
+          {directory.error ? (
+            <PageNotice
+              tone="destructive"
+              action={
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void loadLecturerDirectory()}
+                >
+                  {t("lecturers.retry")}
+                </Button>
+              }
+            >
+              {t("lecturers.storage_error")}
+            </PageNotice>
+          ) : directory.loading ? (
+            <EmptyState
+              compact
+              role="status"
+              title={t("lecturers.loading")}
+            />
+          ) : !matches.length ? (
+            <EmptyState
+              compact
+              role="status"
+              title={t(
+                directory.data.length ? "lecturers.none" : "lecturers.empty_hint",
+              )}
+            />
+          ) : (
+            <ul
+              className="workspace-list-box space-y-1"
+              aria-label={t("lecturers.title")}
+            >
+              {matches.slice(start, start + pageSize).map((row) => (
+                <li
+                  key={row.id}
+                  data-lecturer-row
+                  className="group flex items-center gap-3 rounded-md px-3 py-3 transition-colors hover:bg-foreground/5 sm:gap-4 sm:px-4"
+                >
+                  <span
+                    className="workspace-tile grid size-10 shrink-0 place-items-center text-xs font-semibold"
+                    aria-hidden="true"
+                  >
+                    {initials(row.name)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="wrap-break-word text-sm font-semibold leading-relaxed">
+                      {name(row.name)}
+                    </p>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <p className="break-all text-xs tabular-nums text-muted-foreground">
+                        {row.nip || t("lecturers.nip_missing")}
+                      </p>
+                      <span className="sm:hidden">
+                        <LecturerSourceLabel source={row.source} />
+                      </span>
+                    </div>
+                  </div>
+                  <div className="hidden min-w-0 sm:block">
+                    <LecturerSourceLabel source={row.source} />
+                  </div>
+                  <div className="flex gap-1 text-muted-foreground sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t("lecturers.edit_person", { name: row.name })}
+                      onClick={() => setEditing(row)}
+                    >
+                      <Pencil />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t("lecturers.delete_person", {
+                        name: row.name,
+                      })}
+                      onClick={() => setDeleting(row)}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!directory.error && matches.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span>
+                {t("lecturers.page_status", {
+                  from: start + 1,
+                  to: Math.min(start + pageSize, matches.length),
+                  total: matches.length,
+                })}
+              </span>
+              {matches.length > pageSize && (
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={currentPage === 0}
+                    onClick={() => setPage(currentPage - 1)}
+                  >
+                    {t("lecturers.previous_page")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={start + pageSize >= matches.length}
+                    onClick={() => setPage(currentPage + 1)}
+                  >
+                    {t("lecturers.next_page")}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+        <p className="text-xs leading-relaxed text-muted-foreground">{t("lecturers.local_hint")}</p>
+      </div>
       {editing && (
         <LecturerEditor
           entry={editing === "new" ? undefined : editing}
@@ -262,6 +300,6 @@ export function LecturerDirectoryManager() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

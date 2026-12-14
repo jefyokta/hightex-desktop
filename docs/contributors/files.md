@@ -6,8 +6,8 @@ HighTex uses document, chapter, snapshot, and category package formats.
 
 A HighTex category package supplies academic format rules, sheet templates,
 layout settings, and citation resources. A `.hightex` file refers to its
-category by ID. Desktop stores any exact format revision pin in the local
-workspace. [HXC category package guide](./hxc/index.md).
+category by ID. Desktop records the last applied HXC revision in the workspace
+and in v3 archives. [HXC category package guide](./hxc/index.md).
 
 ## `.hightex`
 

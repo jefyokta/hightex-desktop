@@ -63,8 +63,14 @@ export const EditorGuide = () => {
   }, [phase, step, chapter, setContent, setOpen, navigate]);
 
   const kind = step?.editor?.chapter;
+  // Formats without an abstract can still show the document settings fallback.
+  const missingAbstract =
+    kind === "abstract" &&
+    chapter &&
+    !chapter.document.chapters.some((item) => item.getChapter() === "abstract");
   const ready =
     !kind ||
+    missingAbstract ||
     Boolean(
       chapter &&
       editor?.isEditable &&

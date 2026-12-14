@@ -184,7 +184,8 @@ figure[data-type="imageFigure"] .node-image {
 .page {
   width: 21cm;
   min-height: 29.7cm;
-  background: rgb(255, 255, 255);
+  background: var(--editor-paper, white);
+  color: var(--editor-ink, black);
   padding: 3cm;
   font-family: "Times New Roman", serif;
   line-height: 1.5;

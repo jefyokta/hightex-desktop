@@ -140,6 +140,7 @@ implementation before relying on a note for a new change.
   how to select one.
 - [Configuration access](./refactor.md) — reading and updating application
   configuration from renderer components.
+- [Desktop UI design rules](./ui-design.md) — theme hierarchy, component surfaces, and status colors.
 - [Feature guides](./ui-guides.md) — adding and testing release announcements
   and guided tours.
 

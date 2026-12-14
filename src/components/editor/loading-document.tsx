@@ -1,3 +1,5 @@
+import { useIPC } from "@/hooks/use-ipc";
+import { toast } from "sonner";
 import { CircleAlert, Loader2 } from "lucide-react";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { t } from "@/utils/lang";
@@ -19,13 +21,13 @@ export function LoadingDocument({
 }) {
   useAppLanguage();
   return (
-    <div className="min-h-[29.7cm] w-[21cm] max-w-[calc(100vw-2.5rem)] rounded-md border border-border bg-card px-6 shadow-sm">
+    <div className="writing-context min-h-[29.7cm] w-[21cm] max-w-[calc(100vw-2.5rem)] bg-card px-6">
       <div className="mx-auto flex max-w-sm flex-col items-center gap-3 pt-[min(24vh,12rem)] text-center">
         {packageError ? (
-          <div className="w-full max-w-xs space-y-3 rounded-xl border bg-card p-4 text-left shadow-sm">
+          <div data-ui-tone={packageError instanceof CategoryDesktopUpdateRequired ? "warning" : "danger"} className="w-full max-w-xs space-y-3 rounded-lg p-4 text-left">
             <div role="alert" className="space-y-2">
               <p className="flex items-center gap-2 text-sm font-semibold">
-                <CircleAlert aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
                 {t("category_page.open_failed")}
               </p>
               <p className="text-sm text-muted-foreground">
@@ -35,9 +37,15 @@ export function LoadingDocument({
             {packageError instanceof CategoryDesktopUpdateRequired
               ? <CategoryDesktopUpdateButton />
               : <Button size="sm" onClick={onRetry}>{t("dashboard.retry")}</Button>}
+            {packageError.reason === "conflict" || packageError.reason === "older" ? (
+              <Button size="sm" variant="outline" onClick={() => void useIPC("editor").editor
+                .openWorkspaceSection("categories").catch(() => toast.error(t("dashboard.action_failed")))}>
+                {t("category_page.open")}
+              </Button>
+            ) : null}
           </div>
         ) : packageProgress ? (
-          <div className="w-full max-w-xs rounded-xl border bg-card p-4 shadow-sm">
+          <div className="w-full max-w-xs p-4">
             <CategoryPackageTransfer progress={packageProgress} />
           </div>
         ) : (

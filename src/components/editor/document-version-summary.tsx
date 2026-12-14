@@ -245,7 +245,7 @@ export function DocumentVersionSummary({
             </p>
           )}
           {failed && online && (
-            <p role="alert" className="text-xs text-muted-foreground">
+            <p role="alert" className="text-xs text-destructive">
               {t("document_versions.remote_failed")}
             </p>
           )}

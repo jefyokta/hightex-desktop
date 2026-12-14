@@ -56,6 +56,7 @@ declare global {
     //editor type bounching
     "chapter:commit": ChapterCommitEvent;
     "document:updated": DocumentUpdatedEvent;
+    "document:category-switched": DocumentUpdatedEvent;
     "var:updated": VarUpdated;
     "migrating:deprecation": MigratingDeprecation;
     "alias:deleted": AliaseDeleted;

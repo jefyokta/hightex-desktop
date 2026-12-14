@@ -4,7 +4,8 @@ import { useOnline } from "@/hooks/use-online";
 import { useWorkspaces } from "@/hooks/use-workspaces";
 import { useRemoteDocuments } from "@/hooks/use-remote-documents";
 import { LoginGate } from "@/components/login-gate";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { Page } from "@/components/dashboard/page";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Button } from "@/components/ui/button";
 import { CloudVersionCard } from "@/components/cloud/cloud-version-card";
 import { CloudUploadForm } from "@/components/cloud/cloud-upload-form";
@@ -53,61 +54,48 @@ const RemoteDocumentsContent = ({ online }: { online: boolean }) => {
   const pullingSha = task?.kind === "pull" ? (task.sha ?? "latest") : null;
 
   return (
-    <main className="flex items-stretch gap-6 pb-10">
-      <div className="mx-auto w-full min-w-0 max-w-3xl flex-1 space-y-5">
-        <PageHeader
-          title={t("remote.title")}
-          description={t("remote.subtitle")}
-          actions={
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="xl:hidden"
-                onClick={() => history.setOpen(true)}
-              >
-                <History className="size-4" />
-                {t("remote.history")}
-                {archives.length > 0 && (
-                  <span className="rounded-full bg-muted px-1.5 text-[11px] leading-5">
-                    {archives.length}
-                  </span>
-                )}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void refresh()}
-                disabled={!online || busy}
-              >
-                {task?.kind === "refresh" ? (
-                  <LoaderCircle className="size-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="size-4" />
-                )}
-                {t("remote.refresh")}
-              </Button>
-            </div>
-          }
-        />
-
-        <div className="grid gap-3 sm:grid-cols-3">
-          {[
-            [t("remote.guide_select"), t("remote.guide_select_description")],
-            [t("remote.guide_save"), t("remote.guide_save_description")],
-            [t("remote.guide_review"), t("remote.guide_review_description")],
-          ].map(([title, description]) => (
-            <div key={title} className="rounded-xl border bg-background p-4">
-              <p className="text-sm font-medium">{title}</p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                {description}
-              </p>
-            </div>
-          ))}
-        </div>
-
+    <main className="min-w-0">
+      <Page
+        tone="ink"
+        className="min-w-0"
+        title={t("remote.title")}
+        description={t("remote.subtitle")}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              ref={history.trigger}
+              aria-expanded={history.open}
+              aria-haspopup={history.wide ? undefined : "dialog"}
+              onClick={() => history.setOpen(!history.open)}
+            >
+              <History className="size-4" />
+              {t("remote.history")}
+              {archives.length > 0 && (
+                <span className="rounded-full bg-[var(--input)] px-1.5 text-[11px] leading-5">
+                  {archives.length}
+                </span>
+              )}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void refresh()}
+              disabled={!online || busy}
+            >
+              {task?.kind === "refresh" ? (
+                <LoaderCircle className="size-4 animate-spin" />
+              ) : (
+                <RefreshCw className="size-4" />
+              )}
+              {t("remote.refresh")}
+            </Button>
+          </div>
+        }
+      >
         {!online && (
-          <div className="flex items-start gap-3 rounded-2xl bg-neutral-50 p-4 text-sm text-muted-foreground dark:bg-neutral-900">
+          <div className="workspace-card flex items-start gap-3 p-4 text-sm text-muted-foreground">
             <CloudOff className="mt-0.5 size-4 shrink-0" />
             <p>{t("remote.offline_description")}</p>
           </div>
@@ -116,9 +104,10 @@ const RemoteDocumentsContent = ({ online }: { online: boolean }) => {
         {notice && (
           <div
             role="alert"
-            className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100"
+            className="workspace-notice"
+            data-tone="warning"
           >
-            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <AlertCircle data-notice-icon className="size-4 shrink-0" aria-hidden="true" />
             <div className="min-w-0 flex-1 space-y-3">
               <p className="wrap-break-word">{notice.message}</p>
               {notice.action && (
@@ -127,7 +116,6 @@ const RemoteDocumentsContent = ({ online }: { online: boolean }) => {
                   variant="outline"
                   onClick={notice.action.run}
                   disabled={busy || !online}
-                  className="bg-white/60 dark:bg-transparent"
                 >
                   {notice.action.label}
                 </Button>
@@ -137,55 +125,83 @@ const RemoteDocumentsContent = ({ online }: { online: boolean }) => {
               type="button"
               aria-label={t("remote.close_notice")}
               onClick={dismissNotice}
-              className="-m-1 rounded-md p-1 opacity-70 transition-opacity hover:opacity-100"
+              className="-m-1 rounded-full p-1.5 opacity-70 transition-opacity hover:opacity-100"
             >
               <X className="size-4" />
             </button>
           </div>
         )}
 
-        <CloudVersionCard
-          current={current}
-          linkedDocument={cloud.linkedDocument}
-          selectedBinding={cloud.selectedBinding}
-          online={online}
-          loaded={loaded}
-          busy={busy}
-          showSkeleton={!loaded && online && task?.kind === "refresh"}
-          pullingSha={pullingSha}
-          onDownload={(target) => void cloud.download(target)}
-        />
-        <CloudUploadForm
-          documents={cloud.documents}
-          selectedId={cloud.selectedId}
-          selectedDocument={cloud.selectedDocument}
-          current={current}
-          isLinked={cloud.isLinked}
-          isIntern={cloud.isIntern}
-          cloudAhead={cloud.cloudAhead}
-          loaded={loaded}
-          busy={busy}
-          task={task}
-          pushHint={cloud.pushHint}
-          commitMessage={cloud.commitMessage}
-          onSelectDocument={cloud.setSelectedId}
-          onCommitMessageChange={cloud.setCommitMessage}
-          onPush={(force) => void cloud.push(force)}
-        />
-      </div>
-      <CloudVersionHistory
-        archives={archives}
-        online={online}
-        busy={busy}
-        pullingSha={pullingSha}
-        canRestore={Boolean(cloud.selectedDocument)}
-        open={history.open}
-        onOpenChange={history.setOpen}
-        onDownload={(sha256) =>
-          void cloud.download({ kind: "history", sha256 })
-        }
-        onRestore={(sha256) => void cloud.download({ kind: "restore", sha256 })}
-      />
+        <div className="grid min-w-0 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="min-w-0 space-y-4">
+            <CloudUploadForm
+              documents={cloud.documents}
+              selectedId={cloud.selectedId}
+              selectedDocument={cloud.selectedDocument}
+              current={current}
+              isLinked={cloud.isLinked}
+              isIntern={cloud.isIntern}
+              cloudAhead={cloud.cloudAhead}
+              loaded={loaded}
+              busy={busy}
+              task={task}
+              pushHint={cloud.pushHint}
+              commitMessage={cloud.commitMessage}
+              onSelectDocument={cloud.setSelectedId}
+              onCommitMessageChange={cloud.setCommitMessage}
+              onPush={(force) => void cloud.push(force)}
+            />
+            <Disclosure
+              className="px-1"
+              label={t("remote.guide")}
+              triggerClassName="text-muted-foreground hover:text-foreground"
+            >
+              <div className="grid gap-3 py-3">
+                {[
+                  [t("remote.guide_select"), t("remote.guide_select_description")],
+                  [t("remote.guide_save"), t("remote.guide_save_description")],
+                  [t("remote.guide_review"), t("remote.guide_review_description")],
+                ].map(([title, description]) => (
+                  <div key={title}>
+                    <p className="text-sm font-semibold">{title}</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </Disclosure>
+          </div>
+          <div className="min-w-0 space-y-4 min-[1100px]:sticky min-[1100px]:top-0">
+            <CloudVersionCard
+              current={current}
+              linkedDocument={cloud.linkedDocument}
+              selectedBinding={cloud.selectedBinding}
+              online={online}
+              loaded={loaded}
+              busy={busy}
+              showSkeleton={!loaded && online && task?.kind === "refresh"}
+              pullingSha={pullingSha}
+              onDownload={(target) => void cloud.download(target)}
+            />
+            <CloudVersionHistory
+              trigger={history.trigger}
+              wide={history.wide}
+              archives={archives}
+              online={online}
+              busy={busy}
+              pullingSha={pullingSha}
+              canRestore={Boolean(cloud.selectedDocument)}
+              open={history.open}
+              onOpenChange={history.setOpen}
+              onDownload={(sha256) =>
+                void cloud.download({ kind: "history", sha256 })
+              }
+              onRestore={(sha256) => void cloud.download({ kind: "restore", sha256 })}
+            />
+          </div>
+        </div>
+      </Page>
     </main>
   );
 };

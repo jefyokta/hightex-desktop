@@ -45,7 +45,7 @@ export async function desktopUIFixture({
             if (preview && req.url?.startsWith("/submission/print/")) {
               res.setHeader("Content-Type", "text/html");
               res.end(
-                `<html><body>Preview transport fixture<script>const request=new URLSearchParams(location.search).get('request');parent.postMessage({type:'snapshot:preview:ready',request},location.origin);addEventListener('message',event=>{if(event.data.type==='snapshot:preview:init')parent.postMessage({type:'page:rendered',request},location.origin)})</script></body></html>`,
+                `<html><body>Preview transport fixture<script>const request=new URLSearchParams(location.search).get('request');parent.postMessage({type:'snapshot:preview:ready',request},location.origin);addEventListener('message',event=>{if(event.data.type==='snapshot:preview:init')parent.postMessage({type:'snapshot:preview:rendered',request},location.origin)})</script></body></html>`,
               );
               return;
             }

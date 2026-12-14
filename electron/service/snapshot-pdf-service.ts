@@ -1,11 +1,11 @@
 import { BrowserWindow, dialog, ipcMain } from "electron";
 import { randomUUID, createHash } from "node:crypto";
-import { writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { rename, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { ConfigService } from "./config-service";
+import { EditorPDFExperimentalService } from "./editor-pdf-experimental-service";
 import { PDFDocument } from "pdf-lib";
 import { Application } from "../main/application";
-import { CategoryService } from "./category-service";
 import { submissionService } from "./submission-service";
 
 export class SnapshotPDFService {
@@ -13,17 +13,21 @@ export class SnapshotPDFService {
     const value = Number(ConfigService.get().export.exportTimeout);
     return Number.isFinite(value) && value > 0 ? value : 120000;
   }
+  private readonly printer = new EditorPDFExperimentalService();
+
   private assertSession(input: SnapshotPDFInput) {
     if (input.source.kind !== "submission") return;
     const context = submissionService.context();
     if (
       !context.ok ||
-      context.data.sessionId !== input.source.session.sessionId
+      context.data.sessionId !== input.source.session.sessionId ||
+      context.data.accountId !== input.source.session.accountId
     )
       throw Error("session_changed");
   }
-  async generate(input: SnapshotPDFInput) {
+  private async verify(input: SnapshotPDFInput) {
     if (
+      (input.source.kind !== "local" && input.source.kind !== "submission") ||
       !(input.file instanceof Uint8Array) ||
       input.file.byteLength > 64 * 1024 * 1024 ||
       !input.documentId ||
@@ -41,6 +45,13 @@ export class SnapshotPDFService {
       if (result.data.sha256 !== sha256 || input.source.sha256 !== sha256)
         throw Error("integrity_failed");
     }
+    this.assertSession(input);
+    return sha256;
+  }
+
+  async capture(input: SnapshotPDFInput, signal: AbortSignal) {
+    const sha256 = await this.verify(input);
+    signal.throwIfAborted();
     const request = randomUUID();
     const win = new BrowserWindow({
       show: false,
@@ -61,11 +72,11 @@ export class SnapshotPDFService {
     let failed: (
       event: Electron.IpcMainEvent,
       nonce: string,
-      code: string,
+      failure: SnapshotPreviewFailure,
     ) => void;
-    let renderError: (event: Electron.IpcMainEvent) => void;
+    const abort = () => { if (!win.isDestroyed()) win.destroy(); };
+    signal.addEventListener("abort", abort, { once: true });
     try {
-      const categories = await CategoryService.getAll();
       const payload = await new Promise<SnapshotPDFPayload>(
         (resolve, reject) => {
           const belongs = (
@@ -78,24 +89,21 @@ export class SnapshotPDFService {
             event.senderFrame?.routingId ===
               win.webContents.mainFrame.routingId &&
             nonce === request;
+          let initialized = false;
           ipcMain.handle(`snapshot:pdf:init:${request}`, (event) => {
-            if (!belongs(event, request)) throw Error("forbidden");
+            if (initialized || !belongs(event, request)) throw Error("forbidden");
+            initialized = true;
             this.assertSession(input);
-            return { ...input, categories };
+            return input;
           });
           result = (event, nonce, value) => {
             if (belongs(event, nonce)) resolve(value);
           };
-          failed = (event, nonce, code) => {
-            if (belongs(event, nonce)) reject(Error(code));
-          };
-          renderError = (event) => {
-            if (event.sender === win.webContents)
-              reject(Error("preview_failed"));
+          failed = (event, nonce, failure) => {
+            if (belongs(event, nonce)) reject(new Error(failure.error, { cause: failure }));
           };
           ipcMain.on("snapshot:pdf:result", result);
           ipcMain.on("snapshot:pdf:error", failed);
-          ipcMain.on(`page:error:${input.documentId}`, renderError);
           timer = setTimeout(() => reject(Error("pdf_timeout")), this.timeout);
           win.webContents.once("render-process-gone", () =>
             reject(Error("preview_failed")),
@@ -112,56 +120,49 @@ export class SnapshotPDFService {
       );
       clearTimeout(timer);
       this.assertSession(input);
-      if (
-        payload.sha256 !== sha256 ||
-        payload.documentId !== input.documentId ||
-        typeof payload.author !== "string" ||
-        typeof payload.title !== "string"
-      )
-        throw Error("integrity_failed");
-      timer = setTimeout(() => {
-        if (!win.isDestroyed()) win.destroy();
-      }, this.timeout);
-      const bytes = await win.webContents.printToPDF({
-        printBackground: true,
-        preferCSSPageSize: false,
-        pageSize: "A4",
-        displayHeaderFooter: false,
-        margins: { top: 0, bottom: 0, left: 0, right: 0 },
-      });
-      const pdf = await PDFDocument.load(bytes);
-      pdf.setTitle(payload.title.replace(/<[^>]*>/g, ""));
-      pdf.setAuthor(payload.author);
-      pdf.setCreator("HighTex");
-      pdf.setProducer("HighTex");
-      pdf.setKeywords(payload.keywords);
-      pdf.setSubject(
-        JSON.stringify({
-          kind: "snapshot",
-          documentId: input.documentId,
-          sha256,
-          incomplete: payload.incomplete,
-          ...(input.source.kind === "submission"
-            ? {
-                submissionId: input.source.submissionId,
-                serverDocumentId: input.source.documentId,
-              }
-            : {}),
-        }),
-      );
-      this.assertSession(input);
-      return pdf.save();
+      if (payload.sha256 !== sha256 || payload.documentId !== input.documentId ||
+          payload.snapshot.documentId !== input.documentId) throw Error("integrity_failed");
+      payload.snapshot = this.printer.validate(payload.snapshot);
+      return payload;
     } finally {
       clearTimeout(timer);
+      signal.removeEventListener("abort", abort);
       ipcMain.removeHandler(`snapshot:pdf:init:${request}`);
       if (result!) ipcMain.removeListener("snapshot:pdf:result", result!);
       if (failed!) ipcMain.removeListener("snapshot:pdf:error", failed!);
-      if (renderError!)
-        ipcMain.removeListener(`page:error:${input.documentId}`, renderError!);
-      if (!win.isDestroyed()) win.destroy();
+      abort();
     }
   }
-  async export(input: SnapshotPDFInput) {
+
+  async generate(input: SnapshotPDFInput, payload: SnapshotPDFPayload, signal: AbortSignal) {
+    const sha256 = await this.verify(input);
+    if (sha256 !== payload.sha256 || payload.documentId !== input.documentId)
+      throw Error("integrity_failed");
+    const bytes = await this.printer.generate(payload.snapshot, AbortSignal.any([
+      signal, AbortSignal.timeout(this.timeout),
+    ]));
+    const pdf = await PDFDocument.load(bytes);
+    pdf.setKeywords(payload.keywords);
+    pdf.setSubject(
+      JSON.stringify({
+        kind: "snapshot",
+        documentId: input.documentId,
+        sha256,
+        incomplete: payload.incomplete,
+        ...(input.source.kind === "submission"
+          ? {
+              submissionId: input.source.submissionId,
+              serverDocumentId: input.source.documentId,
+            }
+          : {}),
+      }),
+    );
+    this.assertSession(input);
+    return pdf.save();
+  }
+
+  async export(input: SnapshotPDFInput, payload: SnapshotPDFPayload, signal: AbortSignal) {
+    this.assertSession(input);
     const chosen = await dialog.showSaveDialog({
       title: "Export PDF snapshot",
       defaultPath: join(
@@ -173,9 +174,17 @@ export class SnapshotPDFService {
       filters: [{ name: "PDF", extensions: ["pdf"] }],
     });
     if (chosen.canceled || !chosen.filePath) return null;
-    const bytes = await this.generate(input);
-    this.assertSession(input);
-    await writeFile(chosen.filePath, bytes);
+    signal.throwIfAborted();
+    const bytes = await this.generate(input, payload, signal);
+    const temporary = join(dirname(chosen.filePath), `.hightex-review-${randomUUID()}.tmp`);
+    try {
+      await writeFile(temporary, bytes, { signal, flag: "wx" });
+      signal.throwIfAborted();
+      this.assertSession(input);
+      await rename(temporary, chosen.filePath);
+    } finally {
+      await rm(temporary, { force: true });
+    }
     return { path: chosen.filePath };
   }
 }

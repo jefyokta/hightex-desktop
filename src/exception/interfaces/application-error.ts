@@ -5,6 +5,8 @@ export class ApplicationError extends Error {
     super(message);
 
     this.name = this.constructor.name;
+
+    console.error(this)
   }
   static normilize(err: unknown) {
     if (err instanceof Error) {

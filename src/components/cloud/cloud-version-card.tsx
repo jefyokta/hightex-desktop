@@ -42,21 +42,21 @@ export function CloudVersionCard({
   const [showTech, setShowTech] = useState(false);
 
   return (
-    <section className="rounded-2xl bg-neutral-50 p-5 dark:bg-neutral-900">
+    <section data-tour="cloud-version-card" className="workspace-inverse min-w-0 rounded-xl p-5 [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted">
+          <span className="mt-0.5 shrink-0" aria-hidden="true">
             <Cloud className="size-5" />
-          </div>
+          </span>
           <div className="min-w-0">
-            <h2 className="font-semibold">{t("remote.cloud_version")}</h2>
+            <h2 className="workspace-highlight font-semibold">{t("remote.cloud_version")}</h2>
             {showSkeleton ? (
               <div
-                className="mt-2 h-4 w-44 animate-pulse rounded bg-neutral-200 dark:bg-neutral-800"
+                className="mt-2 h-4 w-44 animate-pulse rounded-full bg-foreground/10"
                 aria-hidden
               />
             ) : current?.sha256 ? (
-              <div className="mt-0.5 space-y-1">
+              <div className="mt-1 space-y-2">
                 <p className="text-sm text-muted-foreground">
                   {current.created_at
                     ? t("remote.saved_at", {
@@ -74,7 +74,7 @@ export function CloudVersionCard({
                 {linkedDocument && (
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Link2 className="size-3.5 shrink-0" />
-                    <span className="truncate">
+                    <span className="min-w-0">
                       {t("remote.linked_to")}{" "}
                       <ParsedItalic
                         text={linkedDocument.title || t("remote.untitled")}
@@ -94,9 +94,9 @@ export function CloudVersionCard({
         </div>
 
         {current?.sha256 && loaded && (
-          <div className="flex flex-wrap gap-2">
+          <div className="grid w-full gap-1">
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => onDownload({ kind: "latest" })}
               disabled={!online || busy}
@@ -128,7 +128,7 @@ export function CloudVersionCard({
             type="button"
             onClick={() => setShowTech((value) => !value)}
             aria-expanded={showTech}
-            className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:underline"
           >
             {t("remote.technical_details")}
             <ChevronDown
@@ -138,7 +138,7 @@ export function CloudVersionCard({
             />
           </button>
           {showTech && (
-            <dl className="mt-3 space-y-3 rounded-xl bg-white px-4 py-3 dark:bg-neutral-950">
+            <dl className="mt-3 space-y-3">
               <TechRow
                 label={t("remote.server_id")}
                 value={current.document_id}
@@ -191,8 +191,8 @@ function CopyButton({ value, label }: { value: string; label: string }) {
     <button
       type="button"
       onClick={() => void copy()}
-      aria-label={`Salin ${label}`}
-      className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      aria-label={t("remote.copy_detail", { label })}
+      className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:text-current"
     >
       {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
     </button>

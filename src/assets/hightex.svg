@@ -50,7 +50,7 @@
        d="m 136,56 h 240 c 44.32,0 80,35.68 80,80 v 240 c 0,44.32 -35.68,80 -80,80 H 136 C 91.68,456 56,420.32 56,376 V 136 C 56,91.68 91.68,56 136,56 Z"
        inkscape:label="rect2" />
     <rect
-       style="fill:#6b8f71;fill-opacity:1;stroke:#000000;stroke-width:0;stroke-linejoin:bevel;stroke-dasharray:none"
+       style="fill:#2d5e44;fill-opacity:1;stroke:#000000;stroke-width:0;stroke-linejoin:bevel;stroke-dasharray:none"
        id="rect13"
        width="28.300369"
        height="182.46278"
@@ -59,11 +59,11 @@
        ry="0" />
     <path
        id="rect20"
-       style="fill:#6b8f71;stroke:#6b8f71;stroke-width:1;stroke-linejoin:bevel;stroke-dasharray:none;stroke-opacity:1"
+       style="fill:#2d5e44;stroke:#2d5e44;stroke-width:1;stroke-linejoin:bevel;stroke-dasharray:none;stroke-opacity:1"
        inkscape:label="rect13-path"
        d="m 348.86639,203.38483 h 28.30037 v 182.46278 h -28.30037 z" />
     <rect
-       style="fill:#6b8f71;fill-opacity:1;stroke:#000000;stroke-width:0;stroke-linejoin:bevel;stroke-dasharray:none"
+       style="fill:#2d5e44;fill-opacity:1;stroke:#000000;stroke-width:0;stroke-linejoin:bevel;stroke-dasharray:none"
        id="rect12"
        width="71.58007"
        height="40.670494"
@@ -71,7 +71,7 @@
        y="248.90343" />
     <path
        id="rect19"
-       style="fill:#6b8f71;stroke:#6b8f71;stroke-width:1;stroke-linejoin:bevel;stroke-dasharray:none;stroke-opacity:1"
+       style="fill:#2d5e44;stroke:#2d5e44;stroke-width:1;stroke-linejoin:bevel;stroke-dasharray:none;stroke-opacity:1"
        inkscape:label="rect12-path"
        d="m 230.62639,248.90343 h 71.58007 v 40.67049 h -71.58007 z" />
     <rect
@@ -110,7 +110,7 @@
        d="m 299.97147,118.71529 h 50.05848 v 31.9235 h -50.05848 z"
        inkscape:label="rect10-2-path" />
     <rect
-       style="display:inline;fill:#6b8f71;fill-opacity:1;stroke:#000000;stroke-width:0;stroke-linejoin:bevel;stroke-dasharray:none"
+       style="display:inline;fill:#2d5e44;fill-opacity:1;stroke:#000000;stroke-width:0;stroke-linejoin:bevel;stroke-dasharray:none"
        id="rect11"
        width="151.29424"
        height="40.26379"
@@ -119,7 +119,7 @@
        inkscape:label="rect11" />
     <path
        id="rect18"
-       style="display:inline;fill:#6b8f71;stroke:#6b8f71;stroke-width:1;stroke-linejoin:bevel;stroke-dasharray:none;stroke-opacity:1"
+       style="display:inline;fill:#2d5e44;stroke:#2d5e44;stroke-width:1;stroke-linejoin:bevel;stroke-dasharray:none;stroke-opacity:1"
        inkscape:label="rect11-path"
        d="m 278.9996,149.66742 h 151.29424 v 40.26379 H 278.9996 Z" />
   </g>

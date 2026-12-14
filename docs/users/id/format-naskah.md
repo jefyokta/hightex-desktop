@@ -10,7 +10,15 @@ Format dokumen mengatur susunan bab, lembar awal, margin, nomor halaman, sitasi,
 
 Halaman kategori menampilkan tanggal pembuatan, perubahan data kategori, rilis HXC terbaru, dan kapan paket disimpan di perangkat. Tanggal yang belum tersedia ditandai **Belum tercatat**. Paket bawaan ditandai **Disertakan dengan aplikasi**.
 
-Dokumen yang sudah memiliki revisi tersimpan tetap memakai revisi tersebut. Saat membuka file `.hightex` di workspace baru, HighTex memakai ID kategori untuk mencari format bawaan atau format direktori. Untuk memindahkan dokumen dengan format kustom yang harus tampil sama, simpan juga paket `.hxc` yang tepat dan hubungi pengelola format untuk menyiapkannya di workspace tujuan.
+Jika kategori diperbarui saat dokumen terbuka, pilih **Simpan draf dan muat ulang** untuk memakai versi baru atau **Nanti** untuk melanjutkan dengan versi saat ini. Pindah bab tetap memakai versi yang sama. Klik nomor versi yang ditawarkan untuk menampilkan pilihan lagi. Setiap jendela bisa memilih sendiri.
+
+Saat dokumen dibuka kembali, HighTex memeriksa format terbaru yang tersedia. Bila format baru tidak mendukung bagian yang sudah berisi tulisan, HighTex menghentikan pembaruan dan mempertahankan draf. Simpan file untuk mencatat versi yang dipakai ke dalam `.hightex`.
+
+## Mengganti kategori
+
+Di dashboard, edit detail dokumen lokal yang sedang tertutup. Untuk dokumen terbuka atau file `.hightex`, gunakan **Pengaturan** di editor. Pilih kategori tujuan dan periksa ringkasan sebelum mengonfirmasi. Perubahan berlaku langsung pada draf. Untuk memperbarui file di disk, simpan file di editor.
+
+HighTex mempertahankan bagian dengan ID yang sama dan mencocokkan bab yang berganti ID menurut urutan cetak. Jika dokumen lima bab dipindahkan ke kategori enam bab, bab keenam dibuat kosong. Saat berpindah kembali, periksa daftar bagian yang akan dihapus. Pilih **Batal** untuk mempertahankan kategori dan seluruh isi.
 
 ## Membuka dan mengisi lembar
 

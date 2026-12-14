@@ -1,4 +1,43 @@
 {
+  "inbox": {
+    "actions": {
+      "submission": "Buka pengajuan",
+      "review": "Lihat review",
+      "revisions": "Lihat revisi",
+      "announcement": "Baca pengumuman"
+    },
+    "unread_count": "{count} belum dibaca",
+    "title": "Notifikasi",
+    "badge": "Notifikasi, {count} belum dibaca",
+    "all": "Semua",
+    "guidance": "Bimbingan",
+    "hightex": "HighTex",
+    "history": "Lihat semua notifikasi",
+    "description": "Pembaruan bimbingan dan pengumuman HighTex, terbaru di atas.",
+    "mark_all": "Tandai semua dibaca",
+    "refresh": "Muat ulang",
+    "more": "Muat berikutnya",
+    "unread": "Belum dibaca",
+    "empty": "Belum ada notifikasi",
+    "offline": "Offline. Hanya ringkasan terakhir yang tersedia.",
+    "failed": "Notifikasi tidak tersedia. Muat ulang untuk mencoba lagi.",
+    "unavailable": "Notifikasi memerlukan workspace Cloud dengan server yang mendukung fitur ini.",
+    "announcement": "Pengumuman HighTex",
+    "created": "Pengajuan baru untuk diperiksa",
+    "assigned": "Pengajuan dialihkan kepadamu",
+    "reviewing": "Pembimbing mulai memeriksa pengajuanmu",
+    "reviewed": "Pembimbing selesai memeriksa pengajuanmu",
+    "comment": "Pembimbing menambahkan komentar",
+    "revision": "Pembimbing meminta revisi",
+    "reopened": "Pembimbing membuka kembali revisi",
+    "reply": "Balasan baru pada revisi",
+    "ready": "Revisi siap diperiksa",
+    "resolved": "Pembimbing menandai revisi selesai",
+    "guide_name": "Notifikasi Cloud",
+    "guide_summary": "Temukan kabar bimbingan dan pengumuman HighTex.",
+    "guide_open": "Klik lonceng untuk melihat notifikasi terbaru. Membuka daftar tidak menandai notifikasi dibaca.",
+    "guide_filter": "Pilih Bimbingan untuk melihat aktivitas pengajuan atau HighTex untuk pengumuman. Pilih notifikasi untuk membuka detailnya."
+  },
   "submission_check": {
     "scope": "Kesesuaian pedoman belum diperiksa.",
     "partial": "Pemeriksaan isi selesai; revisi pengajuan belum berhasil diperiksa.",
@@ -89,9 +128,12 @@
 
   "workspace_profiles": {
     "title": "Workspace",
-    "description": "Setiap workspace memisahkan dokumen dan akun cloudnya.",
+    "description": "Pisahkan dokumen dan akun cloud untuk tiap peran.",
     "create_title": "Buat workspace",
     "create_description": "Pilih nama dan apakah workspace ini akan dihubungkan ke akun HighTex.",
+    "other": "Workspace lain",
+    "restart_hint": "HighTex akan dimulai ulang saat berganti workspace.",
+    "switching": "Beralih ke {name}…",
     "profiles_title": "Daftar workspace",
     "profiles_description": "Satu akun hanya dapat terhubung ke satu workspace. Workspace Cloud tidak bisa diubah kembali menjadi Lokal.",
     "active": "Workspace aktif",
@@ -135,6 +177,7 @@
     "step_destinations": "Tujuan",
     "step_transfer": "Pemindahan",
     "migration_failed": "Data belum selesai dipindahkan",
+    "preparation_failed": "Data lama belum bisa dibaca",
     "destinations_title": "Workspace tujuan",
     "destinations_description": "Periksa data pada setiap workspace sebelum memulai. Pustaka asli tetap dicadangkan.",
     "destination_counts": "{documents} dokumen · {branches} branch · {assets} aset · {forms} draft formulir",
@@ -171,7 +214,7 @@
   },
   "settings": {
     "title": "Pengaturan",
-    "subtitle": "Kelola preferensi aplikasi kamu",
+    "subtitle": "Atur aplikasi sesuai cara kerjamu.",
     "appearance": "Tampilan",
     "appearance.description": "Tema dan preferensi visual",
     "language": "Bahasa",
@@ -193,7 +236,9 @@
     "data": {
       "clear_cache": {
         "label": "Bersihkan Cache",
-        "description": "Hapus data sementara yang tersimpan",
+        "description": "Hapus data sementara serta bab dan gambar yang tidak terpakai",
+        "confirm": "Bersihkan cache?",
+        "warning": "Bab dan gambar yang tidak terpakai akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.",
         "progress": {
           "clean_unused": "Membersihkan data yang tidak terpakai",
           "start": "Membersihkan: 0/{chaptersCount} bab, 0/{imagesCount} gambar",
@@ -203,6 +248,8 @@
         }
       },
       "clear_data": {
+        "warning": "Semua dokumen lokal di workspace aktif akan dihapus permanen.",
+        "action": "Hapus semua dokumen",
         "label": "Hapus Data",
         "description": "Hapus semua dokumen kamu",
         "confirm": "Yakin mau menghapus semua dokumen?",
@@ -218,7 +265,9 @@
       "reset_action": "Reset",
       "config": {
         "label": "Konfigurasi",
-        "description": "Mereset konfigurasi aplikasi anda"
+        "description": "Kembalikan semua pengaturan aplikasi ke nilai awal",
+        "confirm": "Reset konfigurasi?",
+        "warning": "Semua pengaturan aplikasi akan kembali ke nilai awal."
       },
       "unused_citations": {
         "action": "Hapus sitasi tak terpakai",
@@ -356,7 +405,7 @@
     },
     "categories": {
       "title": "Kategori dokumen",
-      "description": "Lihat format yang dipakai dokumen baru. Revisi yang diunduh tersedia offline. Dokumen lama tetap memakai revisi tersimpan.",
+      "description": "Lihat format yang dipakai dokumen baru. Revisi yang diunduh tersedia offline. Dokumen yang terbuka dapat dimuat ulang saat kamu siap.",
       "check": "Periksa pembaruan",
       "checking": "Memeriksa…",
       "checked": "Daftar kategori dan versi yang tersedia sudah diperbarui.",
@@ -372,11 +421,12 @@
       "install": "Perbarui",
       "install_named": "Perbarui {name} ke {version}",
       "installing": "Memperbarui…",
-      "installed": "Format baru {name} siap dipakai oleh dokumen baru.",
+      "installed": "Format {name} terpasang. Dokumen yang terbuka bisa dimuat ulang.",
       "install_failed": "Format {name} gagal dipasang. Periksa pembaruan lalu coba lagi."
     }
   },
   "common": {
+    "confirm": "Konfirmasi",
     "light": "Terang",
     "dark": "Gelap",
     "system": "Sistem",
@@ -390,7 +440,7 @@
     "hi": "Hai",
     "new": "Baru",
     "documents": "Dokumen Kamu",
-    "documents_subtitle": "Ruang kerja lokal yang tersimpan di perangkat kamu",
+    "documents_subtitle": "Workspace lokal yang tersimpan di perangkat kamu",
     "create_empty": "Buat Kosong",
     "import_from_file": "Impor dari file",
     "import_from_cloud": "Impor dari Cloud",
@@ -423,10 +473,21 @@
     "desktop_update_required": "Format ini memerlukan HighTex Desktop {version} atau lebih baru. Perbarui aplikasi untuk melanjutkan.",
     "format_conflict": "Format {version} belum bisa diterapkan ke dokumen ini. Draf tetap tersimpan. Hubungi pengelola kategori.",
     "export_update_required": "Buka ulang dokumen untuk menerapkan format {version}, lalu coba ekspor lagi.",
-    "update_ready": "Format {version} tersedia untuk dokumen ini.",
-    "apply_and_reopen": "Simpan draf dan perbarui",
+    "update_ready": "Muat ulang dokumen dengan format {version}?",
+    "apply_and_reopen": "Simpan draf dan muat ulang",
+    "defer": "Nanti",
+    "change_title": "Ganti kategori dokumen?",
+    "change_description": "Kategori langsung berubah ke {name}. Isi bab yang cocok tetap tersimpan. Setelah editor dimuat ulang, perubahan ini tidak bisa dibatalkan dengan Undo.",
+    "change_add": "Bab baru yang masih kosong — {chapters}.",
+    "change_remove": "Bagian berikut beserta isinya akan dihapus dari draf — {chapters}.",
+    "change_delete": "Ganti dan hapus bagian",
+    "change_apply": "Ganti kategori",
+    "change_in_editor": "Dokumen sedang terbuka. Ganti kategori melalui pengaturan di editor.",
+    "change_retry": "Dokumen berubah. Periksa kembali sebelum mengganti kategori.",
+    "updater_main": "Lanjutkan pembaruan di jendela utama HighTex.",
+    "change_file": "Untuk file .hightex, ganti kategori di pengaturan editor lalu simpan file.",
     "flush_failed": "Draf belum bisa disimpan. Coba perbarui lagi.",
-    "description": "Lihat format dan dokumen di workspace ini, lalu periksa pembaruan kategori.",
+    "description": "Kelola versi format dan periksa pembaruan tiap kategori.",
     "open": "Buka kategori",
     "created_at": "Kategori dibuat",
     "directory_updated_at": "Data kategori diperbarui",
@@ -435,26 +496,32 @@
     "date_unavailable": "Belum tercatat",
     "included": "Disertakan dengan aplikasi",
     "documents": "Dokumen yang memakai kategori ini",
-    "document_count": "{count} dokumen di workspace ini",
+    "view_documents": "Lihat dokumen",
+    "document_count": "{count} dokumen",
     "no_documents": "Belum ada dokumen yang memakai kategori ini.",
     "documents_failed": "Daftar dokumen lokal belum bisa dimuat."
   },
   "dashboard": {
     "loading": "Memuat HighTex...",
     "your_documents": "Dokumenmu",
-    "documents_subtitle": "Lanjutkan tulisanmu, atau mulai ruang untuk gagasan baru.",
+    "documents_subtitle": "Lanjutkan tulisan terakhir atau mulai dokumen baru.",
     "new": "Baru",
     "create_empty": "Buat Kosong",
     "import_from_file": "Impor dari file",
     "import_from_cloud": "Impor dari Cloud",
-    "no_documents": "Buat dokumen pertamamu atau masukkan file .hightex yang sudah ada ke ruang kerjamu.",
+    "no_documents": "Buat dokumen pertamamu atau masukkan file .hightex yang sudah ada ke Workspacemu.",
     "new_document": "Dokumen baru",
     "continue_writing": "Lanjutkan menulis",
+    "overview": "Ringkasan workspace",
+    "summary_documents": "Dokumen",
+    "summary_library": "Pustaka",
+    "by_source": "Menurut sumber",
+    "summary": "Ringkasan",
     "continue_document": "Lanjutkan menulis: {title}",
     "opening_document": "Membuka dokumen…",
     "edit_document": "Ubah detail dokumen",
-    "edit_description": "Atur judul, kategori, dan kata kunci dokumen dalam satu tempat.",
-    "create_description": "Beri judul dokumen dan pilih template penulisannya.",
+    "edit_description": "Perbarui informasi dokumen dan format penulisannya.",
+    "create_description": "Pilih kategori untuk menentukan format dan susunan bab.",
     "document_title": "Judul dokumen",
     "title_placeholder": "Apa yang ingin kamu tulis?",
     "category": "Kategori dokumen",
@@ -466,12 +533,12 @@
     "keywords_id": "Kata kunci bahasa Indonesia",
     "keywords_en": "Kata kunci bahasa Inggris",
     "remove_keyword": "Hapus kata kunci {keyword}",
-    "keyword_placeholder": "Ketik kata kunci, lalu tekan Enter",
+    "keyword_placeholder": "Ketik lalu tekan Enter",
     "add_keyword": "Tambah kata kunci",
     "save_changes": "Simpan perubahan",
     "saving": "Menyimpan…",
     "create_document": "Buat & mulai menulis",
-    "save_failed": "Belum berhasil disimpan. Perubahanmu tetap ada; silakan coba lagi.",
+    "save_failed": "Dokumen belum tersimpan. Isianmu masih ada. Coba lagi.",
     "select_document": "Pilih {title}",
     "updated": "Diperbarui {date}",
     "open_document": "Buka {title}",
@@ -480,7 +547,8 @@
     "delete_branch": "Hapus branch {name}",
     "versions_count": "{count} versi",
     "versions_dialog_title": "Versi dari {title}",
-    "versions_dialog_description": "Buka branch atau hapus branch.",
+    "versions_dialog_description": "Pilih versi untuk melanjutkan penulisan.",
+    "versions_empty": "Tidak ada versi lain untuk dokumen ini.",
     "export_hightex": "Ekspor .hightex",
     "export_pdf": "Ekspor PDF",
     "export_watermark": "Ekspor PDF dengan watermark",
@@ -491,6 +559,7 @@
     "open_folder": "Buka folder",
     "filters": "Cari dan atur dokumen",
     "search": "Cari judul atau kata kunci…",
+    "search_placeholder": "Cari dokumen…",
     "sort": "Urutkan dokumen",
     "all_categories": "Semua kategori",
     "sort_updated": "Terakhir diperbarui",
@@ -500,6 +569,9 @@
     "select_visible": "Pilih yang tampil",
     "deselect_visible": "Batal pilih yang tampil",
     "result_count": "{count} dari {total} dokumen",
+    "group_today": "Hari ini",
+    "group_week": "7 hari terakhir",
+    "group_older": "Lebih lama",
     "select": "Pilih dokumen",
     "empty_title": "Gagasan baru dimulai di sini",
     "no_results": "Dokumen tidak ditemukan",
@@ -537,19 +609,19 @@
     "lightweight": "Dibuat untuk fokus. Bisa digunakan offline.",
     "thanks_to": "Dari Jepi Okta Mipa, terima kasih untuk",
     "workspace": "Ruang untuk gagasanmu",
-    "eyebrow": "Ruang kerja akademikmu",
+    "eyebrow": "Workspace akademikmu",
     "headline": "Bab berikutnya",
     "headline_end": "dimulai di sini.",
-    "description": "Tulis, kelola referensi, dan susun tugas akhir dalam satu ruang kerja yang tertata.",
+    "description": "Tulis, kelola referensi, dan susun tugas akhir dalam satu Workspace yang tertata.",
     "feature_writing": "Penulisan terstruktur",
     "feature_citations": "Sitasi",
     "feature_pdf": "Ekspor PDF",
     "start_writing": "Mulai menulis",
     "no_account": "Mulai menulis tanpa harus masuk akun.",
     "welcome_back": "Selamat datang kembali, {name}.",
-    "getting_ready": "Menyiapkan ruang kerjamu",
+    "getting_ready": "Menyiapkan Workspacemu",
     "ready": "Siap untuk bab berikutnya.",
-    "local_ready": "Ruang kerja lokal tetap tersedia.",
+    "local_ready": "Workspace lokal tetap tersedia.",
     "online": "Online",
     "offline": "Offline",
     "contributors": "Kontributor",
@@ -563,17 +635,30 @@
       "description": "Buka halaman dukungan HighTex di browser",
       "open_failed": "Halaman dukungan HighTex belum bisa dibuka. Silakan coba lagi."
     },
+    "preview": {
+      "chapter": "BAB III",
+      "title": "Metodologi Penelitian"
+    },
     "github": {
       "description": "Suka HighTex? Beri star di GitHub untuk mendukung pengembangannya.",
       "star": "Beri star di GitHub",
       "open_failed": "GitHub belum bisa dibuka. Silakan coba lagi."
-    },
-    "preview": {
-      "cover_title": "Judul tugas akhir Anda",
-      "author": "Nama penulis",
-      "cover_label": "Template cover HighTex",
-      "cover_detail": "Layout yang sama dengan hasil PDF"
     }
+  },
+  "route_error": {
+    "title": "Kamu seharusnya tidak berada di sini.",
+    "eyebrow": "HIGH TEX / NAVIGASI",
+    "status": "RUTE TERPUTUS",
+    "description": "Jalur ini membawamu ke tempat yang tak terduga. Kembali ke beranda, atau mulai ulang HighTex untuk menemukan jalan dari awal.",
+    "actions": "Aksi halaman error",
+    "home": "Kembali ke beranda",
+    "restart": "Mulai ulang aplikasi",
+    "restarting": "Memulai ulang aplikasi…",
+    "restart_failed": "Aplikasi belum bisa dimulai ulang. Silakan coba lagi.",
+    "footer": "JALAN MEMUTAR. TIDAK ADA YANG HILANG.",
+    "lost": "SINYAL TERPUTUS",
+    "origin": "TITIK AWAL",
+    "destination": "TUJUAN TIDAK DIKENAL"
   },
   "present": {
     "title": "Perencana Presentasi",
@@ -588,7 +673,14 @@
     "join_failed": "Gagal bergabung ke sesi berbagi",
     "type_advising": "Bimbingan",
     "type_proposal_seminar": "Seminar Proposal",
-    "type_final_defense": "Sidang Akhir"
+    "type_final_defense": "Sidang Akhir",
+    "pick_document": "Pilih dokumen",
+    "documents_ready": "{count} dokumen siap dibagikan",
+    "search_documents": "Cari dokumen…",
+    "no_match": "Tidak ada dokumen yang cocok.",
+    "session_setup": "Pengaturan sesi",
+    "start_session": "Mulai sesi",
+    "invitation_hint": "Kode undangan muncul setelah sesi dimulai. Untuk bergabung ke sesi lain, pakai tombol Gabung."
   },
   "lecturers": {
     "choose": "Pilih dosen…",
@@ -664,6 +756,12 @@
     }
   },
   "forms": {
+    "fit_page": "Satu halaman",
+    "fit_width": "Selebar panel",
+    "administration": "Data administrasi",
+    "optional_empty": "{count} isian opsional kosong",
+    "missing_profile": "Lengkapi nama dan NIM di Profil untuk mengunduh formulir.",
+    "missing_title": "Lengkapi judul dokumen untuk mengunduh formulir.",
     "title": "Pembuatan Formulir",
     "subtitle": "Pilih dokumen dan tahap, lalu unduh paket formulir.",
     "coming_soon": "Segera hadir",
@@ -696,9 +794,9 @@
     "data_source_document": "Dari dokumen terpilih",
     "data_empty_count": "{count} isian kosong",
     "data_not_set": "Belum diisi",
-    "data_to_preview": "Ke preview dan unduh",
+    "data_to_preview": "Pratinjau dan unduh",
     "data_review": "Periksa data formulir",
-    "data_review_counts": "{missing} field kosong · {invalid} field tidak valid",
+    "data_review_counts": "{missing} kosong · {invalid} tidak valid",
     "data_required_empty": "Wajib dilengkapi",
     "data_filled": "Semua isian terisi",
     "data_error_gpa": "IPK harus berupa angka antara 0 dan 4.",
@@ -707,7 +805,7 @@
     "data_error_time": "Gunakan waktu 00:00 sampai 23:59.",
     "data_internship": "Data kerja praktek (B1)",
     "data_open_document": "Buka dokumen",
-    "data_output_title": "Preview dan unduh formulir",
+    "data_output_title": "Pratinjau dan unduh formulir",
     "data_fix_before_export": "Perbaiki field tidak valid sebelum preview atau ekspor",
     "shared_hint": "Data administrasi tetap terisi saat berganti dokumen. Jadwal dan pilihan formulir disimpan terpisah untuk proposal dan sidang. Identitas, judul, serta data yang tersedia dari dokumen tetap mengikuti sumbernya. Isian kosong yang opsional boleh dilengkapi pada lembar cetak.",
     "reset_shared": "Reset isian bersama",
@@ -769,6 +867,7 @@
     "clear": "Kosongkan"
   },
   "sharing": {
+    "comments_tab": "Komentar",
     "advising": "Bimbingan",
     "proposal_seminar": "Seminar Proposal",
     "final_defense": "Sidang Akhir",
@@ -792,13 +891,25 @@
     "comment_placeholder": "Tulis komentar...",
     "participants": "{count} peserta",
     "leave_session": "Keluar dari sesi",
-    "back": "Kembali"
+    "back": "Kembali",
+    "role_host": "Host",
+    "role_anonymous": "Anonim",
+    "role_leader": "Ketua",
+    "role_main_advisor": "Pembimbing Utama",
+    "role_second_advisor": "Pembimbing Pendamping",
+    "role_member_1": "Anggota 1",
+    "role_member_2": "Anggota 2",
+    "status_connected": "Terhubung",
+    "status_connecting": "Menghubungkan…",
+    "status_disconnected": "Terputus",
+    "comment_locked": "Hanya peserta dengan kode undangan yang dapat berkomentar."
   },
   "language": {
     "english": "Inggris",
     "indonesian": "Bahasa Indonesia"
   },
   "profile": {
+    "advisors_title": "Pembimbing",
     "edit_cv": "Edit CV",
     "back_to_profile": "Kembali ke Profil",
     "cv_saved": "CV dan foto workspace tersimpan.",
@@ -939,6 +1050,11 @@
       "figure_table": "Tabel gambar",
       "copy_reference": "Salin referensi",
       "delete": "Hapus",
+      "toolbar_previous": "Alat sebelumnya",
+      "toolbar_next": "Alat berikutnya",
+      "document_tab": "Dokumen",
+      "toolbar_sidebar": "Panel samping editor",
+      "toolbar_formatting": "Alat pemformatan",
       "toolbar_back": "Kembali",
       "toolbar_undo": "Urungkan",
       "toolbar_redo": "Ulangi",
@@ -1096,6 +1212,7 @@
       "name_exists_description": "Pilih nama branch yang berbeda."
     },
     "save": {
+      "retry": "Coba lagi",
       "local": "Perubahan lokal",
       "modified": "Belum disimpan ke file",
       "file_saved": "Sesuai dengan versi tersimpan",
@@ -1168,26 +1285,31 @@
       },
       "setting": {
         "title": "Pengaturan Dokumen",
+        "details": "Detail",
+        "program_head": "Ketua program studi",
+        "dean": "Dekan",
+        "cloud_source": "Cloud · Hanya baca",
+        "open_profile": "Buka profil",
         "unsaved": "Belum disimpan",
         "saving": "Menyimpan...",
         "save": "Simpan",
         "document": "Dokumen",
         "title_label": "Judul",
-        "alt_title": "Judul Alternatif",
+        "alt_title": "Judul alternatif",
         "category": "Kategori",
         "select_category": "Pilih kategori",
         "keywords": "Kata Kunci",
         "indonesian": "Indonesia",
         "english": "Inggris",
         "thesis_examination_committee": "Panitia Penguji Skripsi",
-        "leaded_by": "Diketuai Oleh",
-        "primary_examiner_name": "Nama Penguji Utama",
-        "secondary_examiner_name": "Nama Penguji Kedua",
-        "thesis_dates": "Tanggal-tanggal dalam dokumen skripsi kamu",
+        "leaded_by": "Ketua penguji",
+        "primary_examiner_name": "Penguji utama",
+        "secondary_examiner_name": "Penguji kedua",
+        "thesis_dates": "Tanggal dokumen",
         "consent_date": "Tanggal Persetujuan",
         "validity_date": "Tanggal Berlaku",
         "statement_date": "Tanggal Pernyataan",
-        "intern_document_info": "Info Dokumen Magang",
+        "intern_document_info": "Detail magang",
         "onsite_location": "Lokasi Onsite",
         "internship_advisor_name": "Nama Pembimbing Magang",
         "internship_advisor_nip": "NIP Pembimbing Magang",
@@ -1296,11 +1418,11 @@
   },
   "remote": {
     "login_required": "Login Diperlukan",
-    "login_description": "Hubungkan ruang kerja cloud kamu buat mengakses dokumen remote",
+    "login_description": "Hubungkan Workspace cloud kamu buat mengakses dokumen remote",
     "offline": "Kamu lagi offline",
-    "loading_workspace": "Memuat ruang kerja remote...",
-    "title": "Dokumen Remote",
-    "subtitle": "Sinkronkan ruang kerja cloud dan kelola status dokumen remote kamu.",
+    "loading_workspace": "Memuat Workspace remote...",
+    "title": "Dokumen cloud",
+    "subtitle": "Simpan versi dokumen lokal dan kelola salinan di cloud.",
     "override_local": "Timpa Lokal",
     "pulling_document": "Menarik dokumen...",
     "pull_canceled": "Penarikan dibatalkan",
@@ -1310,7 +1432,7 @@
     "connection": "Koneksi",
     "connected": "Terhubung",
     "offline_label": "Offline",
-    "workspace": "Ruang Kerja",
+    "workspace": "Workspace",
     "remote_sync": "Sinkronisasi Remote",
     "document": "Dokumen",
     "local_available": "Kamu punya dokumen ini secara lokal",
@@ -1326,7 +1448,7 @@
     "english": "Inggris",
     "no_keywords": "tidak ada kata kunci",
     "no_remote_document": "Tidak Ada Dokumen Remote",
-    "no_remote_document_description": "Ruang kerja cloud kamu belum punya dokumen yang tersinkron.",
+    "no_remote_document_description": "Workspace cloud kamu belum punya dokumen yang tersinkron.",
     "override_local_document": "Timpa Dokumen Lokal",
     "override_local_document_description": "Pilih dokumen lokal buat diganti dengan versi cloud",
     "close": "Tutup",
@@ -1338,6 +1460,7 @@
     "unimplemented_desc": "Fitur ini belum tersedia, direncanakan untuk pembaruan berikutnya",
     "history": "Riwayat",
     "refresh": "Muat ulang",
+    "guide": "Cara menyimpan dan mengajukan dokumen",
     "guide_select": "1. Pilih dokumen",
     "guide_select_description": "Dokumen lokal tetap tersimpan di perangkat ini.",
     "guide_save": "2. Simpan versi",
@@ -1351,12 +1474,13 @@
     "stored_in_cloud": "Tersimpan di cloud",
     "no_note": "Tanpa catatan",
     "linked_to": "Tertaut dengan",
-    "no_cloud_version": "Belum ada versi di cloud. Simpan dokumenmu di bawah untuk memulai.",
+    "no_cloud_version": "Belum ada versi di cloud. Pilih dokumen lokal dan simpan versi pertama.",
     "cloud_status_unavailable": "Status cloud belum tersedia. Hubungkan internet lalu muat ulang.",
     "cloud_version_unavailable": "Versi cloud belum tersedia atau sudah tidak tersimpan.",
     "update_local_copy": "Perbarui salinan lokal",
     "download_document": "Unduh dokumen",
     "download_copy": "Unduh sebagai salinan",
+    "copy_detail": "Salin {label}",
     "technical_details": "Detail teknis",
     "server_id": "ID server",
     "local_id": "ID lokal",
@@ -1487,6 +1611,8 @@
     "attachment": "Lampiran"
   },
   "split": {
+    "choose_pdf": "Pilih PDF",
+    "no_file": "Belum ada berkas",
     "ensure_signed_stammped": "Pastikan sudah ditandatangani dan distempel",
     "title": "Pecah Dokumen Kamu",
     "subtitle": "Pisahkan halaman pendukung dari dokumen skripsi kamu sebelum dipublikasikan ke repository.",
@@ -1552,6 +1678,8 @@
       "failed": "Referensi eksternal tidak dapat diproses."
     },
     "viewer": {
+      "details_tab": "Detail",
+      "usage_tab": "Penggunaan",
       "add_editor": "Tambah editor",
       "remove_editor": "Hapus editor",
       "saved": "Referensi diperbarui.",
@@ -1606,25 +1734,35 @@
       "open_failed": "Sumber belum berhasil dibuka. Silakan coba lagi."
     },
     "page_range": "{from}–{to} dari {total} sitasi",
+    "count": "{count} sitasi",
     "previous_page": "Sebelumnya",
     "next_page": "Berikutnya",
-    "search_hint": "Cari judul, penulis, tahun, DOI, atau key referensi",
+    "search_hint": "Cari judul, penulis, tahun, DOI, atau kunci referensi",
     "local_source": "Lokal",
     "in_use": "Sitasi ini dipakai dalam dokumen dan tidak dapat dihapus.",
     "title": "Perpustakaan Sitasi",
-    "subtitle": "Kelola referensi bibliografi dan impor langsung dari Zotero.",
+    "subtitle": "Kelola referensi, atau impor langsung dari Zotero dan BibTeX.",
+    "library": "Referensi",
+    "add_reference": "Tambah referensi",
+    "filter_all": "Semua",
+    "filter_used": "Dirujuk",
+    "filter_unused": "Belum dirujuk",
+    "cleanup_scope": "Penghapusan memeriksa seluruh workspace, termasuk referensi di luar hasil pencarian.",
+    "fetch_doi": "Ambil BibTeX dari DOI",
+    "library_title": "Ringkasan pustaka",
+    "library_hint": "Referensi di pustaka ini tersedia untuk semua dokumen dalam workspace aktif.",
     "actions": "Aksi Bibliografi",
     "add": "Tambah Sitasi",
     "import_zotero": "Impor dari Zotero",
     "loading": "Memuat sitasi...",
     "search": "Cari dari {count} sitasi...",
     "empty": "Tidak ada sitasi tersedia.",
-    "import_title": "Impor Sitasi",
-    "import_description": "Tempel konten BibTeX atau unggah file .bib.",
+    "import_title": "Tambah referensi",
+    "import_description": "Tempel BibTeX, unggah berkas .bib, atau ambil data dari tautan DOI.",
     "bibtex_content": "Konten BibTeX",
     "upload_bib": "Unggah .bib",
     "bibtex_placeholder": "@article{...}",
-    "validation_description": "Cuma sitasi valid dengan judul, tahun, dan penulis/editor yang bakal diimpor.",
+    "validation_description": "Setiap entri perlu judul, tahun, dan nama penulis atau editor.",
     "doi_placeholder": "Dari tautan DOI",
     "import": "Impor sitasi",
     "copy": "Salin sitasi",
@@ -1673,7 +1811,12 @@
   },
   "snapshots": {
     "title": "Snapshot",
-    "description": "Sesi berbagi yang tersimpan. Buka salah satu buat lihat tampilan dokumen dan komentarnya.",
+    "count": "{count} snapshot tersimpan",
+    "description": "Sesi berbagi tersimpan. Buka untuk melihat dokumen dan komentarnya.",
+    "timeline_title": "Linimasa snapshot",
+    "latest": "Terbaru",
+    "archive_title": "Arsip snapshot",
+    "archive_hint": "Snapshot tersimpan lokal. Buka salah satu untuk meninjau dokumen dan komentar tanpa mengubah dokumen aslinya.",
     "refresh": "Segarkan",
     "loading": "Memuat snapshot...",
     "empty": "Belum ada snapshot yang tersimpan.",
@@ -1701,7 +1844,7 @@
   },
   "recovery": {
     "title": "Pemulihan",
-    "description": "Perubahan lokal dipertahankan sebagai branch saat isi file dimuat ulang. Buka branch untuk melanjutkan, atau simpan sebagai salinan file.",
+    "description": "Saat file dimuat ulang, HighTex menyimpan perubahan lokal sebagai versi terpisah. Buka versi itu untuk melanjutkan atau simpan sebagai file baru.",
     "empty": "Tidak ada salinan pemulihan",
     "empty_description": "Jika draft lokal perlu dipertahankan, salinannya akan tersedia di sini.",
     "local_document": "Dokumen lokal tanpa file sumber",
@@ -1749,14 +1892,17 @@
     "open_settings": "Buka Profil di jendela utama"
   },
   "submission_review": {
-    "title": "Submission",
-    "description": "Baca versi dokumen yang telah diajukan.",
+    "title": "Pengajuan review",
+    "description": "Kirim dokumen ke pembimbing dan pantau hasil review.",
     "full_document": "Dokumen lengkap",
     "layout": "Tata letak",
     "back": "Kembali ke submission",
     "read_only": "Hanya baca",
+    "review_dialog_description": "Status review, komentar, dan permintaan revisi untuk pengajuan ini.",
     "download": "Unduh .hightex",
     "snapshot_label": "Submission #{id} · file terverifikasi",
+    "reload_format": "Format baru tersedia. Muat ulang pratinjau",
+    "preview_format_changed": "Format arsip {original}. Pratinjau dan PDF memakai {version}.",
     "preview_format_version": "Pratinjau memakai format kategori {version}.",
     "local_label": "Pratinjau file lokal · bukan submission server",
     "missing_profile": "Sebagian data penulis tidak tersimpan pada snapshot ini. Field yang belum tersedia tetap kosong.",
@@ -1772,7 +1918,7 @@
     "refresh": "Muat ulang",
     "offline": "Sambungkan ke internet untuk mengakses submission. File .hightex lokal tetap dapat dibaca.",
     "advisor_queue": "Pengajuan dan revisi yang perlu ditinjau",
-    "student_history": "Riwayat pengajuan dokumenmu.",
+    "student_history": "Riwayat pengajuan dokumenmu",
     "empty": "Belum ada submission untuk ditampilkan.",
     "open_snapshot": "Baca snapshot",
     "errors": {
@@ -1808,6 +1954,8 @@
     "archive_purged": "File arsip sudah dibersihkan. Riwayat review dan komentar tetap tersedia."
   },
   "submission_student": {
+    "history_shortcut": "Riwayat",
+    "refresh_setup": "Muat ulang dokumen dan pembimbing",
     "readiness": {
       "blocked": "Sebelum bisa mengajukan",
       "ready": "Siap disimpan dan diajukan untuk review.",
@@ -1823,6 +1971,10 @@
     "description": "Kirim versi tersimpan dari dokumen lokal yang sudah tertaut ke cloud.",
     "document": "Dokumen",
     "choose_document": "Pilih dokumen lokal",
+    "setup": "Atur pengajuan",
+    "setup_title": "Pengaturan pengajuan",
+    "setup_description": "Pilih dokumen dan pembimbing, lalu tinjau cara pengajuan ini disimpan sebelum dikirim.",
+    "setup_done": "Selesai",
     "link_first": "Tautkan dokumen melalui sinkronisasi cloud terlebih dahulu.",
     "open_cloud": "Buka dokumen cloud",
     "submit": "Simpan dan ajukan review",
@@ -1885,6 +2037,8 @@
     "missing": "Data penulis dari server belum lengkap. Lengkapi melalui pengelola data akademik; identitas dokumen cloud tidak dapat diisi manual."
   },
   "submission_advisor": {
+    "search_students": "Cari nama atau NIM",
+    "no_matches": "Tidak ada mahasiswa yang cocok.",
     "students": "Mahasiswa bimbingan",
     "students_description": "Pilih mahasiswa untuk membuka riwayat pengajuan dokumennya.",
     "no_students": "Belum ada mahasiswa bimbingan aktif.",
@@ -1918,6 +2072,10 @@
     "waiting": "Selesaikan login di browser. Transaksi berlaku selama 5 menit.",
     "exchanging": "Memverifikasi login…",
     "cancel": "Batalkan login browser",
+    "register_prompt": "Belum punya akun?",
+    "register": "Daftar akun",
+    "recover": "Lupa password?",
+    "open_site_failed": "Tidak dapat membuka situs HighTex. Coba lagi.",
     "logout_unconfirmed": "Logout lokal selesai. Pencabutan token di server belum terkonfirmasi.",
     "errors": {
       "request_failed": "Tidak dapat menghubungi server. Coba lagi.",
@@ -2019,9 +2177,9 @@
     }
   },
   "workspace": {
-    "title": "Ruang kerja",
+    "title": "Workspace",
     "tagline": "Ruang untuk gagasanmu",
-    "navigation": "Navigasi ruang kerja",
+    "navigation": "Navigasi Workspace",
     "navigation_description": "Buka dokumen, referensi, dan alat bantu menulis.",
     "primary": "Navigasi utama",
     "home": "Kembali ke halaman sambutan",
@@ -2039,12 +2197,13 @@
     "no_recent": "Dokumen yang kamu perbarui akan muncul di sini.",
     "no_activity": "Belum ada aktivitas",
     "account": "Akun & profil",
-    "local_workspace": "Ruang kerja lokal",
-    "cloud_workspace": "Ruang kerja Cloud",
+    "local_workspace": "Workspace lokal",
+    "cloud_workspace": "Workspace Cloud",
     "login_hint": "Masuk saat kamu membutuhkan penyimpanan cloud dan review.",
     "offline_login": "Kamu sedang offline. Dokumen tersimpan tetap bisa dipakai; login saat online untuk memakai Cloud.",
     "offline_ready": "Dokumen lokal tetap bisa digunakan offline.",
     "skip_content": "Langsung ke konten",
+    "hide_navigation": "Sembunyikan navigasi",
     "open_navigation": "Buka navigasi",
     "library": "Pustaka referensi",
     "soon_description": "Pembuatan formulir sedang disiapkan. Kamu tetap bisa menulis dan mengekspor dokumen.",
@@ -2101,8 +2260,8 @@
         "description": "Tambahkan BibTeX atau impor dari Zotero lokal di halaman Referensi. Pustakamu tetap tersedia saat menulis; menulis secara lokal tidak membutuhkan akun cloud."
       },
       "chapters": {
-        "title": "Pindah bab tanpa kehilangan posisi",
-        "description": "Gunakan panah sebelumnya dan berikutnya untuk berpindah bab sesuai urutan dokumen. Nama bab aktif ditampilkan di tengah. Langkah selanjutnya menunjukkan cara langsung memilih bab."
+        "title": "Jelajahi bagian dokumen",
+        "description": "Gunakan panah untuk membuka bagian sebelumnya atau berikutnya. Urutannya mengikuti kategori dokumen, termasuk halaman yang disusun otomatis."
       },
       "exports": {
         "title": "Detail dan ekspor ada di menu tindakan",
@@ -2151,8 +2310,8 @@
         "summary": "Ubah detail dokumen serta ekspor ke PDF atau .hightex dari menu tindakan."
       },
       "chapters": {
-        "name": "Navigasi antar bab",
-        "summary": "Gunakan panah antar bab, Mod+nomor sesuai schema, atau Mod+0 untuk Lampiran."
+        "name": "Navigasi dokumen",
+        "summary": "Gunakan panah atau cari judul bagian dan subbab dengan ⌘ K atau Ctrl K."
       },
       "formatting": {
         "name": "Memformat tulisan",
@@ -2199,13 +2358,14 @@
         "steps": {
           "metadata": {
             "title": "Lengkapi data dokumen",
-            "description": "Panel pengaturan memuat judul Indonesia, judul Inggris, kategori, dan identitas penulis. Istilah asing dalam judul Indonesia dapat diapit underscore agar tampil miring. Gunakan tombol Simpan di panel setelah mengubah data. Identitas akademik dari cloud dapat terkunci sesuai data server.",
+            "description": "Isi judul dan judul alternatif, lalu simpan perubahan di panel ini. Untuk mengganti identitas penulis, buka Profil workspace. Perubahan profil berlaku untuk semua dokumen di workspace itu.",
             "example": "Analisis _machine learning_ untuk klasifikasi dokumen"
           },
           "keywords": {
             "title": "Tambahkan kata kunci pada abstrak",
-            "description": "Di akhir abstrak Indonesia, ketik kata kunci lalu Enter atau koma. Maksimal lima kata kunci per bahasa; gunakan × untuk menghapusnya. Istilah asing pada kata kunci Indonesia memakai underscore. Isi kata kunci Inggris pada bagian Abstract; nilainya ditampilkan sebagaimana ditulis.",
-            "example": "_machine learning_"
+            "description": "Klik baris Kata Kunci di lembar abstrak untuk membuka penyunting. Tambahkan maksimal lima kata kunci dengan Enter atau koma, lalu pilih Simpan. Ulangi di Abstract untuk bahasa Inggris.",
+            "example": "_machine learning_",
+            "fallback": "Buka Abstrak atau Abstract dari pengaturan dokumen. Jika lembar memuat baris kata kunci, klik baris itu untuk mengeditnya."
           }
         }
       },
@@ -2251,11 +2411,11 @@
         "steps": {
           "citation_library": {
             "title": "Siapkan referensi di pustaka",
-            "description": "Tambahkan BibTeX atau impor dari Zotero melalui panel ini. Cari sumber yang dibutuhkan; tombol Copy menyalin sitasi yang dapat ditempel ke tulisan. Sumber yang hanya tersimpan di pustaka belum masuk daftar pustaka dokumen."
+            "description": "Tambahkan BibTeX atau impor dari Zotero. Cari sumber lalu sisipkan sitasi ke tulisan. Menyimpan sumber saja belum memasukkannya ke daftar pustaka."
           },
           "cite_in_text": {
             "title": "Gunakan sitasi HighTex di dalam tulisan",
-            "description": "Letakkan kursor setelah pernyataan yang memakai sumber, lalu ketik @ atau # dan pilih referensinya. Kamu juga bisa menempel sitasi yang disalin dari pustaka. Nama penulis dan tahun yang diketik biasa tidak dikenali sebagai sitasi HighTex.",
+            "description": "Ketik @ atau # lalu pilih sumber. Kategori menentukan tampilan sitasi, misalnya nama dan tahun atau nomor seperti [1]. Angka yang diketik manual tidak terhubung ke daftar pustaka.",
             "example": "@\n#"
           },
           "bibliography": {
@@ -2310,11 +2470,15 @@
           },
           "preview": {
             "title": "Periksa tulisan langsung di editor",
-            "description": "Periksa nomor heading, gambar, tabel, dan rujukan langsung di editor. Jika pagination aktif, periksa juga pergantian halaman saat menulis. Gunakan pemilih bab untuk membuka bagian lain."
+            "description": "Periksa pemisah halaman, nomor gambar, tabel, dan rujukan saat menulis. Buka pemilih bagian untuk meninjau halaman lain sebelum mengekspor."
           },
           "pdf": {
             "title": "Ekspor PDF setelah diperiksa",
             "description": "Gunakan tombol ekspor PDF untuk menghasilkan berkas yang siap dibaca atau dibagikan. Tunggu proses selesai dan pilih lokasi simpan jika diminta. Tetap simpan berkas .hightex agar dokumennya bisa diedit kembali."
+          },
+          "versions": {
+            "title": "Bandingkan status penyimpanan",
+            "description": "Buka panah di samping Simpan, lalu pilih Penyimpanan dan versi. Autosave lokal, berkas .hightex, Cloud, dan pengajuan terpisah. Buka Pemulihan untuk mencari draf lokal yang dipertahankan saat memuat ulang berkas."
           }
         }
       }
@@ -2334,7 +2498,7 @@
         },
         "selection": {
           "title": "Centang formulir yang ingin diunduh",
-          "description": "Centang formulir untuk dimasukkan ke ZIP. Klik judulnya untuk melihat preview tanpa mengubah centang."
+          "description": "Buka “Pratinjau dan unduh”. Centang formulir yang akan masuk ke ZIP. Klik judulnya untuk melihat pratinjau tanpa mengubah centang."
         },
         "data": {
           "title": "Periksa seluruh data pada satu panel",
@@ -2376,14 +2540,14 @@
       },
       "documentProfile": {
         "name": "Profil penulis workspace",
-        "summary": "Semua dokumen memakai profil penulis workspace aktif. Ubah profil melalui halaman Profil.",
+        "summary": "Periksa data penulis dan akademik yang digunakan dokumen ini.",
         "source": {
-          "title": "Detail profil berasal dari workspace ini",
-          "description": "Dokumen ini menampilkan profil workspace aktif. Gunakan Edit di Profil untuk mengubah data penulis, CV, foto, pembimbing, atau komite."
+          "title": "Buka profil workspace",
+          "description": "Buka profil mengarah ke jendela utama. Perubahan profil workspace berlaku untuk dokumen lokal. Dokumen cloud menggunakan data akademik dari server."
         },
         "profile": {
-          "title": "Data penulis hanya bisa dibaca di sini",
-          "description": "Semua data penulis dan dosen memakai profil workspace aktif. Pengaturan KP tetap menjadi bagian dari dokumen."
+          "title": "Lihat data penulis",
+          "description": "Pilih nama penulis untuk melihat pembimbing dan penguji. Untuk dokumen cloud, dialog ini juga menampilkan kaprodi dan dekan."
         },
         "defaults": {
           "title": "Perubahan profil dipakai bersama",
@@ -2401,8 +2565,8 @@
         "name": "Workspace, profil, dan CV",
         "summary": "Pisahkan dokumen tiap akun dan atur profil penulis dari satu tempat.",
         "list": {
-          "title": "Satu workspace untuk setiap akun",
-          "description": "Dokumen dan akun Cloud disimpan terpisah di setiap workspace. Label Aktif menunjukkan workspace yang sedang kamu gunakan."
+          "title": "Pisahkan Workspace",
+          "description": "Label Aktif menandai workspace yang sedang digunakan. Setiap workspace punya dokumen dan profil penulis sendiri."
         },
         "create": {
           "title": "Tambah atau ganti workspace",
@@ -2415,6 +2579,11 @@
         "cv": {
           "title": "Satu CV untuk seluruh dokumen",
           "description": "Ubah riwayat hidup dan foto, lalu pilih Simpan. Di workspace Cloud, perubahan akan dikirim ke akun HighTex. Di Lokal, perubahan disimpan di perangkat ini."
+        },
+        "menu": {
+          "title": "Workspace aktif",
+          "description": "Klik nama workspace di bawah sidebar untuk membuka profil, beralih ke workspace lain, atau memilih Kelola workspace. HighTex dimulai ulang saat kamu beralih.",
+          "compact": "Buka sidebar jika tertutup. Di bagian bawah, pilih nama workspace atau tombol Kelola workspace untuk melihat daftar workspace."
         }
       },
       "forms": {
@@ -2468,11 +2637,11 @@
       "documents": {
         "create": {
           "title": "Buat dokumen dari kategori",
-          "description": "Klik Buat dokumen, lalu pilih kategori dan isi judul. Kategori menentukan susunan bab. Dokumen memakai profil workspace aktif."
+          "description": "Klik Dokumen baru, lalu pilih kategori dan isi judul. Kategori menentukan susunan bab. Dokumen memakai profil workspace aktif."
         },
         "import": {
           "title": "Buka arsip yang sudah ada",
-          "description": "Gunakan Impor untuk memilih file .hightex. Arsip membawa isi bab, referensi, dan aset; dokumen hasil impor memakai profil workspace aktif. Bila ID dokumen sudah ada, pilih cara impor di dialog yang muncul."
+          "description": "Gunakan Impor dari file untuk memilih file .hightex. Arsip membawa isi bab, referensi, dan aset; dokumen hasil impor memakai profil workspace aktif. Bila ID dokumen sudah ada, pilih cara impor di dialog yang muncul."
         },
         "open": {
           "title": "Lanjutkan menulis",
@@ -2501,7 +2670,7 @@
       "references": {
         "bibtex": {
           "title": "Tambahkan referensi BibTeX",
-          "description": "Buka Tambah, lalu tempel BibTeX atau pilih berkasnya. Setiap referensi punya kunci sitasi, misalnya metode2026, yang dipakai saat menyisipkan sitasi di editor.",
+          "description": "Buka Tambah referensi, lalu tempel BibTeX atau pilih berkasnya. Setiap referensi punya kunci sitasi, misalnya metode2026, yang dipakai saat menyisipkan sitasi di editor.",
           "example": "@book{metode2026,\n  title={Metode Penelitian},\n  author={Nama Penulis},\n  year={2026}\n}"
         },
         "zotero": {
@@ -2510,11 +2679,11 @@
         },
         "search": {
           "title": "Temukan referensi",
-          "description": "Cari referensi dari informasi yang ditampilkan di daftar, seperti kunci, judul atau penulis. Kosongkan pencarian bila referensi yang baru diimpor belum terlihat."
+          "description": "Cari berdasarkan judul, penulis, tahun, DOI, atau kunci referensi. Periksa juga filter pemakaian jika referensi belum terlihat."
         },
         "library": {
           "title": "Periksa dan gunakan referensi",
-          "description": "Periksa kunci serta judul di baris referensi. Tombol salin membantu mengambil teks referensi. Untuk mengutipnya dalam tulisan, buka panel Referensi di editor dan pilih kunci sitasinya.",
+          "description": "Klik judul untuk melihat atau mengedit detail referensi. Gunakan tombol salin untuk menyalin teks sitasi. Untuk mengutip, pilih referensi dari panel Referensi di editor.",
           "empty": "Tidak ada referensi yang terlihat. Kosongkan pencarian, atau tambahkan BibTeX maupun impor dari Zotero, lalu periksa hasilnya di daftar ini."
         }
       },
@@ -2535,13 +2704,13 @@
       "navigation": {
         "jump": {
           "title": "Lompat lewat daftar bab",
-          "description": "Klik nama bab di toolbar atau tekan Mod+K untuk membuka pemilih bab. Cari dan pilih bab atau heading untuk langsung menuju bagian tersebut.",
-          "example": "Mod + 1 … 9 → bab utama\nMod = ⌘ di macOS, Ctrl di Windows/Linux"
+          "description": "Buka pemilih bagian di toolbar dengan ⌘ K di Mac atau Ctrl K di Windows dan Linux. Cari judul bagian atau subbab, lalu tekan Enter untuk membukanya.",
+          "example": "↑ ↓  Pilih bagian    Enter  Buka    Esc  Tutup"
         },
         "appendix": {
           "title": "Buka lampiran",
-          "description": "Lampiran punya bagian sendiri setelah bab utama. Buka bagian ini dari daftar, lalu gunakan heading untuk membagi beberapa lampiran di dalamnya.",
-          "example": "Mod + 0 → lampiran\nMod + N → bab berikutnya"
+          "description": "Jika kategori menyediakan lampiran, cari bagian itu di pemilih. Gunakan heading untuk memisahkan beberapa lampiran dalam satu bagian.",
+          "example": "Lampiran A · Kuesioner\nLampiran B · Data pendukung"
         }
       },
       "sidebar": {
@@ -2567,18 +2736,106 @@
         "summary": "Tulis dan ekspor melalui tata letak halaman yang sama.",
         "settings": {
           "title": "Tulis langsung di halaman",
-          "description": "Editor menampilkan halaman dokumen saat menulis. Gunakan toolbar untuk mengekspor PDF dari tata letak yang sama."
+          "description": "HighTex mengatur pergantian halaman saat kamu menulis. Indikator di toolbar muncul saat tata letak diperbarui atau perlu diperiksa."
         },
         "opt_in": {
-          "title": "Halaman editor dan PDF",
-          "description": "Pergantian halaman dan nomor halaman mengikuti komposisi dokumen. Periksa status halaman sebelum mengekspor PDF.",
-          "fallback": "Buka bab untuk melihat halaman dokumen dan statusnya."
+          "title": "Ekspor seluruh dokumen",
+          "description": "Gunakan tombol PDF untuk mengekspor seluruh dokumen, termasuk bagian di luar bab yang sedang dibuka. Tunggu hingga proses selesai sebelum membuka hasilnya."
         },
         "feedback": {
           "title": "Laporkan masalah tata letak",
-          "description": "Gunakan laporan masalah untuk menjelaskan kendala tata letak atau editing. Tinjau atau salin draf sebelum mengirim; isi dokumen dan screenshot tidak dilampirkan otomatis.",
-          "fallback": "Laporan masalah tersedia di status halaman dan pengaturan editor. Tidak ada laporan otomatis."
+          "description": "Buka pengaturan editor untuk melaporkan masalah tata letak. Jelaskan bagian yang terdampak dan tinjau draf sebelum mengirimnya."
         }
+      }
+    },
+    "release1100": {
+      "categories": {
+        "name": "Kategori dokumen",
+        "summary": "Periksa versi format dan dokumen yang menggunakannya.",
+        "details": {
+          "title": "Kenali format yang dipakai",
+          "description": "Pilih kategori untuk melihat varian, versi, dan tanggalnya. Cocokkan dengan program studi dan kampus jika tercantum."
+        },
+        "documents": {
+          "title": "Periksa dokumen terkait",
+          "description": "Klik jumlah dokumen pada baris kategori untuk melihat dokumen yang menggunakannya di workspace ini."
+        },
+        "update": {
+          "title": "Periksa pembaruan format",
+          "description": "Periksa pembaruan, lalu bandingkan versi yang tersedia dengan versi terpasang. Jika diminta, perbarui HighTex dahulu."
+        },
+        "empty": "Jika daftar kategori masih kosong, sambungkan ke internet lalu periksa pembaruan."
+      },
+      "cloud": {
+        "name": "Dokumen Cloud dan bimbingan",
+        "summary": "Simpan versi dokumen dan temukan pengajuan sesuai peranmu.",
+        "version": {
+          "title": "Periksa versi Cloud",
+          "description": "Satu akun memiliki satu slot dokumen Cloud. Periksa judul dan waktu penyimpanan sebelum memperbarui salinan lokal. Lihat Riwayat untuk versi sebelumnya."
+        },
+        "save": {
+          "title": "Simpan dari perangkat",
+          "description": "Saat online, pilih dokumen lokal dan tambahkan catatan bila perlu. Periksa peringatan sebelum menyimpan karena memilih dokumen lain bisa menggantikan isi slot Cloud."
+        },
+        "submit": {
+          "title": "Pengajuan dan bimbingan",
+          "description": "Mahasiswa dapat mengatur dokumen dan pembimbing tujuan. Tutup editor dan periksa penerima sebelum mengirim. Pembimbing dapat membuka daftar mahasiswa untuk melihat riwayat bimbingan."
+        },
+        "login": "Masuk ke akun HighTex di workspace Cloud saat terhubung ke internet untuk melihat dan menyimpan versi dokumen.",
+        "unavailable": "Pastikan kamu sudah masuk dan terhubung ke internet. Setelah data dimuat, halaman ini menampilkan pengajuan sesuai peran akun."
+      },
+      "preferences": {
+        "name": "Tampilan dan integrasi",
+        "summary": "Sesuaikan editor dan siapkan Zotero.",
+        "theme": {
+          "title": "Pilih tema",
+          "description": "Pilih terang, gelap, atau ikuti sistem. Dalam mode gelap, kertas editor ikut gelap. Latar PDF tetap putih."
+        },
+        "editor": {
+          "title": "Sesuaikan alat bantu menulis",
+          "description": "Atur pemeriksa ejaan, bilah gulir, petunjuk alias, dan garis bantu saat mengubah ukuran tabel."
+        },
+        "zotero": {
+          "title": "Hubungkan Zotero",
+          "description": "Buka petunjuk bergambar untuk mengaktifkan akses lokal di Zotero. Aktifkan integrasi di HighTex dan biarkan Zotero berjalan saat mengimpor referensi."
+        }
+      },
+      "format": {
+        "name": "Format dan struktur dokumen",
+        "summary": "Tinjau halaman otomatis dan dampak mengganti kategori.",
+        "sections": {
+          "title": "Tinjau halaman otomatis",
+          "description": "Gunakan pemilih bagian untuk melihat sampul, daftar isi, atau daftar pustaka yang tersedia. Untuk mengoreksi halaman otomatis, ubah sumbernya seperti judul, heading, atau sitasi."
+        },
+        "change": {
+          "title": "Periksa perubahan bab",
+          "description": "Sebelum menyetujui kategori baru, baca daftar perubahan. Bab tambahan dimulai kosong. Bab yang ditandai untuk dihapus beserta isinya akan hilang jika kamu mengonfirmasi."
+        }
+      },
+      "lecturers": {
+        "name": "Data dosen",
+        "summary": "Tambahkan data dan cari dosen berdasarkan sumbernya.",
+        "add": {
+          "title": "Lengkapi daftar dosen",
+          "description": "Tambahkan satu dosen dengan nama dan NIP atau NIK. Untuk banyak dosen, pilih Impor JSON dan periksa contoh format JSON di dialog sebelum memilih berkas."
+        },
+        "search": {
+          "title": "Periksa sumber data",
+          "description": "Cari nama atau NIP. Gunakan filter di samping pencarian untuk membedakan data yang diisi manual, diimpor dari berkas, atau berasal dari Cloud."
+        }
+      },
+      "snapshots": {
+        "name": "Snapshot sesi berbagi",
+        "summary": "Temukan kembali dokumen dan komentar dari sesi tersimpan.",
+        "refresh": {
+          "title": "Temukan sesi tersimpan",
+          "description": "Halaman ini menampilkan snapshot sesi berbagi. Pilih Segarkan untuk memuat ulang daftar jika sesi yang dicari belum terlihat."
+        },
+        "open": {
+          "title": "Tinjau komentar sesi",
+          "description": "Klik judul sesi untuk membuka dokumen dan komentarnya. Periksa judul dan waktu sebelum menghapus snapshot karena komentar terkait juga akan dihapus."
+        },
+        "empty": "Saat snapshot tersedia, pilih judul sesi untuk melihat dokumen dan komentar yang tersimpan bersamanya."
       }
     }
   },

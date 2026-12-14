@@ -1,3 +1,4 @@
+import { archiveChapterId, authoredChapterIds } from "./content-policy";
 import { CloudError } from "@/exception/cloud-error";
 import type { ImportedHighTex } from "@hightex/importer";
 import { aliasKey } from "../alias-key";
@@ -90,8 +91,6 @@ const date = (value: unknown) => {
   const parsed = new Date(String(value));
   return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 };
-const chapterName = (id: string) =>
-  ({ id: "abstract", en: "abstract-en" })[id] ?? id;
 
 /** Validate everything before opening a write transaction. Never warms an editor. */
 export const prepareDraftImport = async (
@@ -110,9 +109,7 @@ export const prepareDraftImport = async (
     ? recorded
     : await DocumentCategoryFormat.prepare(
       { category: categoryId, categoryFormat: recorded },
-      () => model.chapters
-        .filter(({ id, content }) => content.length > 0 && !id.includes("."))
-        .map(({ id }) => chapterName(id)),
+      () => authoredChapterIds(model.chapters),
       Boolean(archived),
     );
   if (!options.deferCategoryResolution && !archived && previous &&
@@ -227,7 +224,7 @@ export const prepareDraftImport = async (
       updatedAt: new Date(),
     }),
     chapters: model.chapters.map((chapter) => ({
-      id: `${id}.${chapterName(chapter.id)}`,
+      id: `${id}.${archiveChapterId(chapter.id)}`,
       content: chapter.content.map(rewrite),
     })),
     images,

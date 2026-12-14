@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +21,7 @@ type Props = {
 
 export const BibtexImportDialog = ({ form }: Props) => {
   const viewport = useDialogViewport();
+  const file = useRef<HTMLInputElement>(null);
   const {
     open,
     bibText,
@@ -36,9 +37,9 @@ export const BibtexImportDialog = ({ form }: Props) => {
       <DialogContent
         showCloseButton
         style={viewport}
-        className="flex h-[85dvh] w-[calc(100%-2rem)] max-w-3xl! flex-col overflow-hidden p-0"
+        className="flex h-[min(38rem,85dvh)] w-[calc(100%-2rem)] max-w-2xl! flex-col overflow-hidden p-5"
       >
-        <DialogHeader className="flex-none border-b px-6 py-5">
+        <DialogHeader className="shrink-0 pr-8">
           <DialogTitle>{t("citation.import_title")}</DialogTitle>
 
           <DialogDescription>
@@ -46,62 +47,61 @@ export const BibtexImportDialog = ({ form }: Props) => {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-none items-center justify-between gap-3 border-b px-6 py-4">
-          <label className="text-sm font-medium">
-            {t("citation.bibtex_content")}
-          </label>
-
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border bg-background px-3 py-2 text-xs font-medium transition hover:bg-muted">
-            {t("citation.upload_bib")}
-            <input
-              type="file"
-              accept=".bib,application/x-bibtex,text/x-bibtex"
-              className="hidden"
-              onChange={handleFileChange}
-              disabled={form.importing}
-            />
-          </label>
-        </div>
-
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-6 py-5">
-          <div className="w-full flex gap-2">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-1">
+          <div className="flex items-center gap-2">
             <Input
+              aria-label={t("citation.doi_placeholder")}
               placeholder={t("citation.doi_placeholder")}
               value={doiLink}
               disabled={form.importing}
-              onChange={(e) => setDoiLink(e.target.value)}
+              onChange={(event) => setDoiLink(event.target.value)}
             />
             <Button
               size="icon"
+              aria-label={t("citation.fetch_doi")}
+              title={t("citation.fetch_doi")}
               disabled={form.importing || !doiLink.trim()}
               onClick={fetchFromDoi}
             >
               <ArrowRight />
             </Button>
           </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="reference-bibtex" className="text-sm font-medium">
+              {t("citation.bibtex_content")}
+            </label>
+            <input
+              ref={file}
+              type="file"
+              accept=".bib,application/x-bibtex,text/x-bibtex"
+              className="hidden"
+              onChange={handleFileChange}
+              disabled={form.importing}
+            />
+            <Button size="sm" variant="secondary" disabled={form.importing} onClick={() => file.current?.click()}>
+              {t("citation.upload_bib")}
+            </Button>
+          </div>
           <Textarea
+            id="reference-bibtex"
             value={bibText}
             disabled={form.importing}
             onChange={(event) => setBibText(event.target.value)}
             placeholder={t("citation.bibtex_placeholder")}
-            className="min-h-0 flex-1 resize-none font-mono text-sm"
+            className="min-h-28 flex-1 resize-none p-3 font-mono text-sm"
           />
-
-          <div className="flex flex-none items-center justify-between rounded-xl border bg-muted/30 px-4 py-3 text-sm">
-            <div className="text-muted-foreground">
-              {t("citation.validation_description")}
-            </div>
-
-            <Badge variant="secondary">BibTeX</Badge>
-          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {t("citation.validation_description")}
+          </p>
         </div>
 
-        <DialogFooter className="m-0 flex-none border-t px-6 py-4">
+        <DialogFooter className="m-0 shrink-0 flex-row justify-end border-0 bg-transparent p-0">
           <Button variant="outline" onClick={close} disabled={form.importing}>
             {t("common.cancel")}
           </Button>
 
           <Button
+            className="workspace-primary"
             onClick={form.submit}
             disabled={form.importing || !bibText.trim()}
             aria-busy={form.importing}

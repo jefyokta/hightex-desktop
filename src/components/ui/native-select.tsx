@@ -13,8 +13,9 @@ export const NativeSelect = React.forwardRef<
     <div className={cn("relative min-w-0", wrapperClassName)}>
       <select
         ref={ref}
+        data-slot="native-select"
         className={cn(
-          "block h-10 w-full min-w-0 appearance-none truncate rounded-lg border border-input bg-background py-2 pl-3 pr-10 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
+          "block h-10 w-full min-w-0 cursor-pointer truncate rounded-lg border border-input bg-background py-2 pl-3 pr-10 text-sm text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
         {...props}

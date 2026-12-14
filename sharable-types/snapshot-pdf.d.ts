@@ -7,18 +7,26 @@ declare global {
     documentId: string;
   }
   interface SnapshotPDFPayload {
-    title: string;
-    author: string;
+    snapshot: EditorPDFSnapshot;
+    format?: CategoryPackageIdentity;
     keywords: string[];
     sha256: string;
     documentId: string;
     incomplete: boolean;
   }
+  interface SnapshotPreviewFailure {
+    error: string;
+    minDesktopVersion?: string;
+    description?: string;
+    diagnostic?: string;
+  }
+  type SnapshotPreviewResult =
+    | { snapshot: EditorPDFSnapshot; format?: CategoryPackageIdentity }
+    | SnapshotPreviewFailure;
+
   interface SnapshotPrintAPI {
-    init(
-      request: string,
-    ): Promise<SnapshotPDFInput & { categories: Category[] }>;
+    init(request: string): Promise<SnapshotPDFInput>;
     result(request: string, payload: SnapshotPDFPayload): void;
-    error(request: string, code: string): void;
+    error(request: string, failure: SnapshotPreviewFailure): void;
   }
 }

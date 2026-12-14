@@ -1,14 +1,13 @@
 import { useConfig } from "@/hooks/use-config";
 import { t } from "@/utils/lang";
 
-import { Modal } from "../modal";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "../ui/card";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "../ui/dialog";
 import { EditorSettingsFields } from "@/components/settings/editor-settings-fields";
 import { Manager } from "@/editor/manager";
 import { useCurrentEditor } from "@/hooks/use-editor";
@@ -35,21 +34,24 @@ export const SettingModal: React.FC<SettingModalProps> = ({
   };
 
   return (
-    <Modal open={open} onClose={onClose}>
-      <Card className="m-2">
-        <CardHeader>
-          <CardTitle>{t("settings.editor.title")}</CardTitle>
-          <CardDescription>{t("settings.editor.description")}</CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          <EditorSettingsFields
-            value={config?.editor}
-            onChange={saveEditor}
-            paginationFeedback={<PaginationFeedback editor={editor} />}
-          />
-        </CardContent>
-      </Card>
-    </Modal>
+    <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
+      <DialogContent
+        className="has-scrollbar max-h-[85dvh] overflow-y-auto p-6 sm:max-w-lg"
+        onCloseAutoFocus={event => {
+          event.preventDefault();
+          if (editor && !editor.isDestroyed) editor.commands.focus();
+        }}
+      >
+        <DialogHeader className="pr-7">
+          <DialogTitle>{t("settings.editor.title")}</DialogTitle>
+          <DialogDescription>{t("settings.editor.description")}</DialogDescription>
+        </DialogHeader>
+        <EditorSettingsFields
+          value={config?.editor}
+          onChange={saveEditor}
+          paginationFeedback={<PaginationFeedback editor={editor} />}
+        />
+      </DialogContent>
+    </Dialog>
   );
 };

@@ -2,7 +2,7 @@ import { forwardRef, type HTMLAttributes } from "react";
 
 export type CitationStatus = "loading" | "ready" | "error";
 export const citationClassName =
-  "cursor-pointer rounded px-0.5 text-neutral-700 hover:bg-yellow-200 dark:text-neutral-300 dark:hover:bg-yellow-900/40";
+  "cursor-pointer rounded px-0.5 text-foreground hover:bg-accent hover:text-accent-foreground";
 
 export const CitationPresentation = forwardRef<
   HTMLElement,

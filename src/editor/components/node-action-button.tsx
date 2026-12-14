@@ -46,7 +46,7 @@ export const NodeActionButton: React.FC<NodeActionButtonProps> = ({
             type="button"
             title={t("editor.inline.node_actions")}
             aria-label={t("editor.inline.node_actions")}
-            className="p-1 rounded-md cursor-pointer text-neutral-700 dark:text-neutral-300 bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 shadow-sm hover:bg-neutral-100 dark:hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400"
+            className="p-1 rounded-md cursor-pointer text-popover-foreground bg-popover border border-border shadow-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <GripVertical className="size-4" />
           </button>

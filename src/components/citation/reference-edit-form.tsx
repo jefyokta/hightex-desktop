@@ -109,7 +109,7 @@ export function ReferenceEditForm({
         })();
       }}
     >
-      <div className="min-h-0 space-y-6 overflow-y-auto overscroll-contain p-6 sm:px-8">
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-5 sm:p-7">
         <p className="text-xs leading-relaxed text-muted-foreground">
           {t(
             intent === "create"
@@ -189,7 +189,7 @@ export function ReferenceEditForm({
           </fieldset>
         ))}
       </div>
-      <footer className="shrink-0 border-t bg-muted/25 px-6 py-4 sm:px-8">
+      <footer className="shrink-0 border-t bg-muted/25 px-5 py-4 sm:px-7">
         {error && (
           <p role="alert" className="mb-3 text-sm text-destructive">
             {error}

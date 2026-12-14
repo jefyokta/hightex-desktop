@@ -27,6 +27,22 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
+          "--success-bg": "var(--workspace-success-soft, var(--popover))",
+          "--success-text": "var(--workspace-success, var(--foreground))",
+          "--success-border":
+            "color-mix(in oklab, var(--workspace-success, var(--border)) 28%, transparent)",
+          "--error-bg": "var(--workspace-danger-soft, var(--popover))",
+          "--error-text": "var(--workspace-danger, var(--destructive))",
+          "--error-border":
+            "color-mix(in oklab, var(--workspace-danger, var(--border)) 28%, transparent)",
+          "--warning-bg": "var(--workspace-warning-soft, var(--popover))",
+          "--warning-text": "var(--workspace-warning, var(--foreground))",
+          "--warning-border":
+            "color-mix(in oklab, var(--workspace-warning, var(--border)) 28%, transparent)",
+          "--info-bg": "var(--workspace-info-soft, var(--popover))",
+          "--info-text": "var(--workspace-info, var(--foreground))",
+          "--info-border":
+            "color-mix(in oklab, var(--workspace-info, var(--border)) 28%, transparent)",
           "--border-radius": "var(--radius)",
         } as React.CSSProperties
       }

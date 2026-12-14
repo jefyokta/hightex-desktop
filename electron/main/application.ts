@@ -1,5 +1,6 @@
 import fs from "fs";
 import { app, BrowserWindow, Menu, MenuItem, dialog, ipcMain } from "electron";
+import { cloudInbox } from "../service/cloud-inbox";
 import { ConfigService } from "../service/config-service";
 import en from "../../src/locales/en.json";
 import id from "../../src/locales/id.json";
@@ -7,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { ConfigHandler } from "../handlers/config-handler";
+import { ApplicationHandler } from "../handlers/application-handler";
 import { ProfileHandler } from "../handlers/profile-handlers";
 import { SessionHandler } from "../handlers/session-handlers";
 import { HighTexHandler } from "../handlers/hightex-handlers";
@@ -265,6 +267,7 @@ export class Application {
     });
 
     const mainWindow = this.win;
+    if (options.show !== false) cloudInbox.attach(mainWindow.webContents);
     const inspectElement = (
       event: Electron.IpcMainEvent,
       x: number,
@@ -563,6 +566,7 @@ export class Application {
   }
 
   private registerHandlers() {
+    ApplicationHandler.register(this);
     registerWorkspaceHandlers(this);
     ConfigHandler.register();
     SessionHandler.register();

@@ -46,7 +46,7 @@ export function AppearanceSettings() {
               saveConfig({ language })
             }
           >
-            <SelectTrigger id="settings-language" className="w-44">
+            <SelectTrigger id="settings-language" className="w-44 border-0 bg-card px-3.5">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -69,7 +69,7 @@ export function AppearanceSettings() {
             value={config?.theme ?? "system"}
             onValueChange={(theme: ThemeMode) => saveConfig({ theme })}
           >
-            <SelectTrigger id="settings-theme" className="w-44">
+            <SelectTrigger id="settings-theme" className="w-44 border-0 bg-card px-3.5">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -145,7 +145,7 @@ export function ExportPreferences() {
                 {t("settings.export.default_folder.description")}
               </p>
             </div>
-            <Button type="button" size="sm" variant="outline" onClick={() => void chooseFolder()}>
+            <Button type="button" size="sm" variant="secondary" className="rounded-full" onClick={() => void chooseFolder()}>
               <Folder size={14} />
               {t("settings.export.choose_folder")}
             </Button>

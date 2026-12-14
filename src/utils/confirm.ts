@@ -3,6 +3,7 @@ export type ConfirmOptions = {
   desc?: string;
   confirmText?: string;
   cancelText?: string;
+  destructive?: boolean;
 };
 
 export type AlternativeConfirmOptions = ConfirmOptions & {

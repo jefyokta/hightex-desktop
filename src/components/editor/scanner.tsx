@@ -247,7 +247,7 @@ export const Scanner = () => {
       <button
         onClick={() => setExpand(true)}
         aria-label={t("editor.inline.open_scanner")}
-        className="fixed bottom-5 right-5 flex h-10 w-10 items-center justify-center rounded-full bg-background shadow"
+        className="fixed bottom-5 right-5 flex h-10 w-10 items-center justify-center rounded-lg bg-background transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
       >
         {scanning ? (
           <Loader2 size={16} className="animate-spin" />
@@ -255,7 +255,7 @@ export const Scanner = () => {
           <ScanText size={16} />
         )}
         {!scanning && total > 0 && (
-          <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-destructive px-1 text-center text-[10px] text-white">
+          <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-foreground px-1 text-center text-[10px] text-background">
             {total}
           </span>
         )}
@@ -264,7 +264,7 @@ export const Scanner = () => {
   }
 
   return (
-    <div className="fixed bottom-5 right-5 flex max-h-[75vh] w-96 flex-col overflow-hidden rounded-xl bg-background shadow-lg">
+    <div className="fixed bottom-5 right-5 flex max-h-[75vh] w-96 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-lg bg-muted">
       <header className="flex items-center justify-between border-b px-4 py-3">
         <div>
           <h2 className="text-sm font-semibold">

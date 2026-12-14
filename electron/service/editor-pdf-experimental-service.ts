@@ -20,7 +20,7 @@ export class EditorPDFExperimentalService {
   ) {}
   async export(input: EditorPDFSnapshot, signal: AbortSignal) {
     signal.throwIfAborted();
-    const snapshot = this.validatedSnapshot(input);
+    const snapshot = this.validate(input);
     this.progress({
       stage: "destination",
       pages: snapshot.pages,
@@ -62,7 +62,7 @@ export class EditorPDFExperimentalService {
     if (app.isPackaged)
       throw Error("HTML inspection is available only in development");
     signal.throwIfAborted();
-    const host = new EditorPDFHost(this.validatedSnapshot(input), true);
+    const host = new EditorPDFHost(this.validate(input), true);
     try {
       await host.inspect(signal);
     } finally {
@@ -70,7 +70,7 @@ export class EditorPDFExperimentalService {
     }
   }
 
-  private validatedSnapshot(input: EditorPDFSnapshot): EditorPDFSnapshot {
+  validate(input: EditorPDFSnapshot): EditorPDFSnapshot {
     validateEditorPDFSnapshot(input);
     const snapshot = structuredClone(input);
     if (
@@ -88,7 +88,7 @@ export class EditorPDFExperimentalService {
     signal: AbortSignal,
   ): Promise<Uint8Array> {
     signal.throwIfAborted();
-    return this.printSnapshot(this.validatedSnapshot(input), signal);
+    return this.printSnapshot(this.validate(input), signal);
   }
 
   /** Own one native print session; input has crossed validation exactly once. */

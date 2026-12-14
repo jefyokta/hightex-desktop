@@ -283,14 +283,8 @@ function PDFRequestCard({
     >
       <div className="flex items-start gap-3 p-3 sm:p-4">
         <span
-          className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted",
-            error
-              ? "bg-destructive/10 text-destructive"
-              : saved
-                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                : "text-primary",
-          )}
+          data-ui-tone={error ? "danger" : saved ? "success" : busy ? "info" : undefined}
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted"
         >
           <Icon
             aria-hidden="true"
@@ -467,6 +461,7 @@ function PDFRequestCard({
       {error && (
         <p
           data-editor-pdf-error-details
+          data-ui-tone="danger"
           className="max-h-48 overflow-auto whitespace-pre-wrap break-words border-t px-3 py-3 text-xs leading-relaxed text-muted-foreground"
         >
           {error}
@@ -478,7 +473,8 @@ function PDFRequestCard({
             <p
               role="status"
               data-editor-pdf-warning
-              className="text-xs leading-relaxed text-muted-foreground"
+              data-ui-tone="warning"
+              className="rounded-md p-2 text-xs leading-relaxed"
             >
               {t("editor.pagination.pdf_missing_references", {
                 count: warnings,

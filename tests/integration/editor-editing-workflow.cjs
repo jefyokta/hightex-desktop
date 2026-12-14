@@ -124,16 +124,18 @@ exports.run = async (context) => {
     assert.equal(report.reopen.chrome, 1);
     assert.equal(report.reopen.controls, true);
     save();
-    await execute(
-      "document.querySelector('[data-pagination-status]').scrollIntoView({block:'start'})",
-    );
-    fs.writeFileSync(
-      path.join(artifacts, "pagination-toolbar-idle.png"),
-      (await win.webContents.capturePage()).toPNG(),
-    );
-    report.options =
-      await require("./editor-pagination-ui.cjs").reviewExportOptions(context);
-    save();
+    if (!process.env.HIGHTEX_WORKFLOW_LIFECYCLE_ONLY) {
+      await execute(
+        "document.querySelector('[data-pagination-status]').scrollIntoView({block:'start'})",
+      );
+      fs.writeFileSync(
+        path.join(artifacts, "pagination-toolbar-idle.png"),
+        (await win.webContents.capturePage()).toPNG(),
+      );
+      report.options =
+        await require("./editor-pagination-ui.cjs").reviewExportOptions(context);
+      save();
+    }
     const persisted = await execute(
       `await waitSaved();return {source:JSON.stringify(editor.getJSON()),timeOrigin:performance.timeOrigin,errors:window.errors}`,
     );

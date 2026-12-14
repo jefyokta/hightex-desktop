@@ -40,7 +40,7 @@ export const DocumentProfileNotice = ({
   if (!missing) return null;
 
   return (
-    <Alert className="w-[21cm] max-w-full">
+    <Alert variant="info" className="w-[21cm] max-w-full">
       <Info />
       <AlertTitle>{t("document_profile.notice_title")}</AlertTitle>
       <AlertDescription>

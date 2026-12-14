@@ -109,16 +109,18 @@ export class Document {
     activate = true,
     workspaceIdentity = true,
     forEditing = false,
+    sessionFormat,
     previewCategory,
   }: {
     activate?: boolean;
     workspaceIdentity?: boolean;
     forEditing?: boolean;
+    sessionFormat?: CategoryPackageIdentity;
     previewCategory?: (category: string) => Promise<CategoryFormat>;
   } = {}) {
     try {
       if (forEditing && !this.version && !previewCategory)
-        await DocumentCategoryFormat.prepareStored(this.id, HighTexDB.getInstance());
+        await DocumentCategoryFormat.prepareStored(this.id, HighTexDB.getInstance(), sessionFormat);
       this.doc = await this.get();
       if (workspaceIdentity) {
         this.doc.profile = resolveAuthorProfile(

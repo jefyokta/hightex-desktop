@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { useAuthModal } from "@/context/auth-modal-context";
 import { useWorkspaces } from "@/hooks/use-workspaces";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/native-select";
+import { ListFilter } from "@/components/dashboard/list-filter";
 import {
   Dialog,
   DialogContent,
@@ -145,20 +145,14 @@ export function WorkspaceWelcomeDialog() {
               />
               {t("onboarding.welcome.language")}
             </label>
-            <NativeSelect
+            <ListFilter
               id="workspace-welcome-language"
+              label={t("onboarding.welcome.language")}
               value={language}
               disabled={saving}
-              onChange={(event) =>
-                void changeLanguage(event.target.value as SupportedLanguage)
-              }
-            >
-              {LANGUAGE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </NativeSelect>
+              onChange={(value) => void changeLanguage(value as SupportedLanguage)}
+              options={LANGUAGE_OPTIONS}
+            />
             <p className="text-xs leading-relaxed text-muted-foreground">
               {t("onboarding.welcome.language_hint")}
             </p>
@@ -201,6 +195,7 @@ export function WorkspaceWelcomeDialog() {
           <Button
             type="button"
             data-welcome-profile
+            className="workspace-primary"
             onClick={() => void finish(true)}
             disabled={saving}
           >

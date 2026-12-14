@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Collapsible,
   CollapsibleContent,
@@ -19,14 +20,18 @@ export interface ReferenceUsageView {
 export function CitationUsage({
   referenceKey,
   usage,
+  compact = false,
+  defaultOpen = false,
   onNavigate,
 }: {
   referenceKey: string;
   usage?: ReferenceUsageView;
+  compact?: boolean;
+  defaultOpen?: boolean;
   onNavigate?(location: UsageLocation): void;
 }) {
   useAppLanguage();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   if (!usage) return null;
   if (usage.status === "loading")
     return (
@@ -48,7 +53,15 @@ export function CitationUsage({
 
   const locations = usage.byKey.get(referenceKey) ?? [];
   if (!locations.length)
-    return (
+    return compact ? (
+      <Badge
+        data-citation-usage="0"
+        variant="outline"
+        className="mt-0 rounded-md border-border/70 font-normal text-muted-foreground"
+      >
+        {t("citation.filter_unused")}
+      </Badge>
+    ) : (
       <p data-citation-usage="0" className="mt-3 text-xs text-muted-foreground">
         {t("usage.unused")}
       </p>
@@ -67,14 +80,21 @@ export function CitationUsage({
           variant="ghost"
           className="h-auto gap-1.5 px-0 text-xs text-muted-foreground"
         >
-          {t("usage.count", { count: locations.length })}
+          <Badge
+            variant="secondary"
+            className="rounded-md border-0 bg-(--workspace-selection) font-normal text-(--workspace-selection-ink)"
+          >
+            {t(compact ? "citation.filter_used" : "usage.count", {
+              count: locations.length,
+            })}
+          </Badge>
           <ChevronDown
             className={`size-3 transition-transform ${open ? "rotate-180" : ""}`}
           />
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <ul className="mt-2 space-y-2 border-l pl-3">
+        <ul className="mt-2 space-y-2 rounded-xl bg-foreground/4 p-3">
           {locations.map((location, index) => {
             const details = (
               <div className="min-w-0 flex-1">

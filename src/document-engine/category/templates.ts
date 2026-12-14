@@ -170,7 +170,10 @@ export class CategoryTemplates {
         element.removeAttribute("data-hxc-asset");
       }
       const inlineCss = element.getAttribute("style");
-      if (inlineCss) element.setAttribute("style", this.localStyle(inlineCss, path));
+      if (inlineCss && element instanceof HTMLElement) {
+        element.setAttribute("style", this.localStyle(inlineCss, path));
+        CategoryStyles.adaptInlineColors(element.style);
+      }
     }
     const walk = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) {

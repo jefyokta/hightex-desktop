@@ -34,7 +34,7 @@ export const Navbar = () => {
   );
 };
 
-export const MacosEditorHead: React.FC = () => {
+export const MacosEditorHead = () => {
   const [doc, setDoc] = useState<HighTexDocument | undefined>();
   useEffect(() => {
     const updateListener = Manager.app.on(
@@ -58,9 +58,9 @@ export const MacosEditorHead: React.FC = () => {
   return (
     <div
       data-editor-titlebar
-      className="relative z-[2200] flex h-14 shrink-0 select-none items-center justify-center border-b bg-background px-24"
+      className="relative z-[2200] flex h-14 shrink-0 select-none items-center justify-center px-24 writing-context"
     >
-      <div data-editor-window-title className="max-w-md truncate">
+      <div data-editor-window-title className="min-w-0 truncate text-sm font-medium text-foreground" title={doc?.title}>
         <ParsedItalic text={doc?.title ?? ""} />
       </div>
     </div>

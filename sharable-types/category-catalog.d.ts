@@ -30,6 +30,8 @@ declare global {
     categoryFormats(): Promise<CategoryFormatListItem[]>;
     updateCategoryFormat(categoryId: number, digest: string): Promise<void>;
     latestCategoryFormat?(categoryId: number, previous?: CategoryPackageIdentity): Promise<CategoryFormatResolution>;
+    holdCategoryFormat?(pin?: CategoryPackageIdentity): Promise<void>;
+    onCategoryFormatChanged?(callback: () => void): () => void;
     pendingCategoryFormat?(categoryId: number, previous?: CategoryPackageIdentity): Promise<CategoryCatalogRevision | undefined>;
     baselineCategoryFormat(categoryId: number): Promise<CategoryPackageArchive | undefined>;
     previewCategoryFormat(request: string, category: string): Promise<CategoryPackageArchive>;

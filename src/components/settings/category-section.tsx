@@ -11,7 +11,7 @@ export function CategorySection() {
         <CardTitle>{t("settings.categories.title")}</CardTitle>
         <CardDescription>{t("category_page.description")}</CardDescription>
         <CardAction>
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="secondary" size="sm" className="rounded-full">
             <Link to="/dashboard/categories">
               {t("category_page.open")}
               <ArrowUpRight />

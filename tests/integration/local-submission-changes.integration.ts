@@ -257,6 +257,18 @@ try {
   await wait(
     `document.querySelector('[data-comparison-pane=branch]')?.textContent.includes('Local text after editing')`,
   );
+  const compareUi = (await evaluate(
+    `(()=>({summary:Boolean(document.querySelector('[data-comparison-summary]')),changes:document.querySelectorAll('[data-comparison-change]').length,current:document.querySelectorAll('[data-comparison-change][aria-current=true]').length,selectedLabel:document.querySelector('[data-comparison-entry]')?.getAttribute('aria-label')}))()`,
+  )) as {
+    summary: boolean;
+    changes: number;
+    current: number;
+    selectedLabel?: string;
+  };
+  assert.equal(compareUi.summary, true);
+  assert.ok(compareUi.changes >= 1);
+  assert.equal(compareUi.current, 1);
+  assert.ok(compareUi.selectedLabel);
   await evaluate(
     `Promise.all(document.getAnimations().filter(animation=>animation.effect.getTiming().iterations!==Infinity).map(animation=>animation.finished.catch(()=>{})))`,
   );
@@ -282,6 +294,12 @@ try {
   await page.setViewport({ width: 390, height: 900 });
   await wait(
     `document.querySelector('[data-tour="branch-comparison-dialog"]')?.textContent.includes('Changes since submission')`,
+  );
+  assert.equal(
+    await evaluate(
+      `Boolean(document.querySelector('[data-comparison-summary]')) && Boolean(document.querySelector('[data-comparison-navigation] select'))`,
+    ),
+    true,
   );
   await wait(
     `(()=>{const r=document.querySelector('[data-tour="branch-comparison-dialog"]').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})()`,

@@ -28,11 +28,11 @@ export function UpdaterSettings() {
       </div>
 
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         disabled={!canCheck}
         onClick={check}
-        className="gap-2"
+        className="gap-2 rounded-full"
       >
         <RefreshCw
           size={13}
@@ -69,7 +69,7 @@ function UpdateStatus({
 
     case "not-available":
       return (
-        <div className="flex items-center gap-2 text-xs text-green-600 dark:text-green-400">
+        <div className="flex items-center gap-2 text-xs text-primary">
           <CheckCircle size={12} />
           {t("settings.updater.up_to_date")}
         </div>
@@ -78,7 +78,7 @@ function UpdateStatus({
     case "available":
       return (
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 text-xs text-blue-600 dark:text-blue-400">
+          <div className="flex items-center gap-2 text-xs text-primary">
             <Download size={12} />
             {t("settings.updater.available", {
               version: status.info.version,
@@ -87,8 +87,8 @@ function UpdateStatus({
 
           <Button
             size="sm"
-            variant="outline"
-            className="h-7 text-xs"
+            variant="secondary"
+            className="h-7 rounded-full text-xs"
             onClick={onDownload}
           >
             {t("settings.updater.download")}
@@ -109,7 +109,7 @@ function UpdateStatus({
     case "downloaded":
       return (
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 text-xs text-green-600 dark:text-green-400">
+          <div className="flex items-center gap-2 text-xs text-primary">
             <CheckCircle size={12} />
             {t("settings.updater.ready", {
               version: status.info.version,

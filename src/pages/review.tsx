@@ -2,6 +2,7 @@ import { useIPC } from "@/hooks/use-ipc";
 import { useEffect, useState } from "react";
 import {
   Link,
+  useLocation,
   useNavigate,
   useParams,
   useSearchParams,
@@ -18,6 +19,14 @@ import { SubmissionSnapshotViewer } from "@/components/submission/snapshot-viewe
 import { LoginGate } from "@/components/login-gate";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { t } from "@/utils/lang";
 import { SubmissionReviewResult } from "@/components/submission/review-result";
 import { useWorkspaces } from "@/hooks/use-workspaces";
@@ -25,6 +34,8 @@ import { useWorkspaces } from "@/hooks/use-workspaces";
 export const Review = () => {
   const { documentId, submissionId } = useParams();
   const [searchParams] = useSearchParams();
+  const panel = searchParams.get("panel");
+  const { key: navigationKey } = useLocation();
   const { user } = useUser();
   const online = useOnline();
   const { state } = useWorkspaces();
@@ -36,12 +47,17 @@ export const Review = () => {
   const [snapshot, setSnapshot] = useState<SnapshotReadModel>();
   const [error, setError] = useState<string>();
   const [accessDenied, setAccessDenied] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const denyAccess = (code: SubmissionErrorCode) => {
     setAccessDenied(true);
     snapshotCache.clear();
     setSnapshot(undefined);
     setError(t(`submission_review.errors.${code}`));
   };
+
+  useEffect(() => {
+    setReviewOpen(panel === "review");
+  }, [navigationKey, panel]);
 
   useEffect(() => {
     let canceled = false;
@@ -129,7 +145,7 @@ export const Review = () => {
   if (local || !user) return <LoginGate />;
   if (!online)
     return (
-      <Alert>
+      <Alert variant="warning">
         <AlertDescription>{t("submission_review.offline")}</AlertDescription>
       </Alert>
     );
@@ -160,22 +176,49 @@ export const Review = () => {
     snapshot.source.submissionId !== submissionId ||
     snapshot.source.session.accountId !== String(user.id)
   )
-    return <div className="h-96 animate-pulse rounded-xl bg-muted" />;
+    return <div className="h-96 animate-pulse rounded-xl bg-foreground/4" />;
   return (
     <div className="space-y-4">
-      <SubmissionReviewResult
-        key={`${user.id}:${documentId}:${submissionId}`}
-        documentId={documentId!}
-        submissionId={submissionId!}
-        onAccessDenied={denyAccess}
-      />
       <SubmissionSnapshotViewer
         key={`${snapshot.source.session.sessionId}:${submissionId}:${snapshot.sha256}`}
         snapshot={snapshot}
-        showRevisions={searchParams.get("panel") === "revisions"}
+        revisionRequest={panel === "revisions" ? navigationKey : undefined}
         onAccessDenied={denyAccess}
+        onReview={() => setReviewOpen(true)}
         onBack={() => navigate("/dashboard/submissions")}
       />
+      <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
+        <DialogContent
+          data-submission-review-dialog
+          className="workspace-dialog grid max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-4xl"
+        >
+          <DialogHeader className="shrink-0 px-6 pt-5 pr-12">
+            <DialogTitle>{t("submission_student.review_result")}</DialogTitle>
+            <DialogDescription>
+              {t("submission_review.review_dialog_description")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 overflow-y-auto overscroll-contain px-6 py-4">
+            <SubmissionReviewResult
+              showTitle={false}
+              key={`${user.id}:${documentId}:${submissionId}`}
+              documentId={documentId!}
+              submissionId={submissionId!}
+              onAccessDenied={denyAccess}
+            />
+          </div>
+          <DialogFooter className="workspace-dialog-actions">
+            <Button
+              size="sm"
+              variant="secondary"
+              data-submission-review-done
+              onClick={() => setReviewOpen(false)}
+            >
+              {t("common.close")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

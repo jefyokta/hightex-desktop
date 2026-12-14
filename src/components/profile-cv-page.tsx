@@ -65,7 +65,7 @@ export function ProfileCVPage({
   return (
     <div
       data-profile-cv-page
-      className="overflow-x-auto rounded-xl border bg-[#f1f3f5] p-4 sm:p-6 dark:bg-muted/20"
+      className="overflow-x-auto rounded-xl border bg-neutral-100 p-4 sm:p-6 dark:bg-muted/20"
     >
       <Paper strictHeight className="mx-auto text-justify" aria-busy={busy}>
         <h2

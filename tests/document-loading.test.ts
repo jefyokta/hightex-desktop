@@ -10,6 +10,9 @@ import { useChapterStore } from "../src/hooks/use-chapter";
 import { DocumentIdentities } from "../src/editor/document/identities";
 import { DocumentRecoveries } from "../src/editor/document/files/recoveries";
 import { DocumentFileSource } from "../src/editor/document/files/source";
+import { DocumentCategoryChange } from "../src/editor/storage/document-category-change";
+import { CategoryChapterPlan } from "../src/editor/storage/category-chapter-plan";
+import { ActionCanceled } from "../src/exception/action-canceled";
 import { DocumentCategoryFormat } from "../src/editor/storage/document-category-format";
 import { CategoryDesktopUpdateRequired, CategoryPackageUnavailable } from "../src/exception/category-package-error";
 import { HighTexImporter } from "../src/utils/import-v2";
@@ -173,6 +176,70 @@ afterAll(async () => {
   else Reflect.deleteProperty(globalThis, "window");
 });
 
+test("category change preserves matching IDs, adds an empty sixth chapter and confirms before removing it", async () => {
+  const five = unzipSync(categoryFixture(1));
+  const format = JSON.parse(new TextDecoder().decode(five["format.json"]));
+  format.navigation = format.navigation.filter(({ id }: CategoryNavigation) => id !== "6");
+  format.print.chapters.pop();
+  five["format.json"] = strToU8(JSON.stringify(format));
+  const packages = [zipSync(five), categoryFixture(2)];
+  const pins = await Promise.all(packages.map(async (bytes, index) => ({
+    categoryId: index + 1, digest: await sha256Bytes(bytes), resourceVersion: "1.0.0",
+  })));
+  api.latestCategoryFormat = async (id) => ({ status: "ready", identity: pins[id - 1] });
+  api.categoryPackage = async (_, identity) => ({ identity, bytes: packages[identity.categoryId - 1] });
+  const selection = (id: number) => ({ category: { ...categories[0], id } });
+  await DocumentCategoryFormat.prepareStored("active", db);
+  const original = (await db.documents.get("active"))!;
+  const first = await db.chapters.get("active.1");
+  const change = new DocumentCategoryChange(db, async () => true);
+  await change.apply(original, selection(2));
+  expect(await db.chapters.get("active.6")).toEqual({ id: "active.6", content: [] });
+  const updated = (await db.documents.get("active"))!;
+  expect(updated.categoryFormat).toEqual({ ...pins[1], archiveSchemaVersion: 3 });
+  const sixth = { id: "active.6", content: [{ type: "paragraph" }] };
+  await db.chapters.put(sixth);
+  await db.chapters.put({ ...sixth, id: "active.6.history" });
+  const cancel = new DocumentCategoryChange(db, async (options) => {
+    expect(typeof options === "string" ? options : options.desc).toContain("Chapter 6");
+    return false;
+  });
+  await expect(cancel.apply(updated, selection(1))).rejects.toBeInstanceOf(ActionCanceled);
+  expect(await db.documents.get("active")).toEqual(updated);
+  expect(await db.chapters.get("active.6")).toEqual(sixth);
+  const race = new DocumentCategoryChange(db, async () => {
+    await db.chapters.update("active.6", { content: [] });
+    return true;
+  });
+  const conflict = await race.apply(updated, selection(1)).catch((error) => error);
+  expect(conflict.description).toBeTruthy();
+  expect(await db.documents.get("active")).toEqual(updated);
+  await db.chapters.put(sixth);
+  const fail = () => { throw Error("Failed category write"); };
+  db.documents.hook("updating", fail);
+  try {
+    const error = await change.apply(updated, selection(1)).catch((cause) => cause);
+    expect(error.message).toBe("Failed category write");
+  } finally {
+    db.documents.hook("updating").unsubscribe(fail);
+  }
+  expect(await db.chapters.get("active.6")).toEqual(sixth);
+  expect(await db.documents.get("active")).toEqual(updated);
+  await change.apply(updated, selection(1));
+  expect(await db.chapters.get("active.1")).toEqual(first);
+  expect(await db.chapters.get("active.6")).toBeUndefined();
+  expect(await db.chapters.get("active.6.history")).toBeDefined();
+  expect((await db.documents.get("active"))?.categoryFormat).toEqual(original.categoryFormat);
+});
+
+test("print order remaps renamed chapters without taking an exact ID from another position", () => {
+  const rows = ["intro", "methods"].map((key) => ({ id: "doc." + key, content: [{ type: "paragraph" }] }));
+  const plan = new CategoryChapterPlan("doc", rows, ["intro", "methods"], ["first", "methods"], ["first", "methods"]);
+  expect(plan.moved).toEqual([{ ...rows[0], id: "doc.first" }]);
+  expect(plan.obsolete).toEqual(["doc.intro"]);
+  expect(plan.removed).toEqual([]);
+});
+
 test("opening with a mandatory category update only changes metadata after checking authored chapters", async () => {
   const bytes = categoryFixture();
   const identity = { categoryId: 1, resourceVersion: "1.0.0", digest: await sha256Bytes(bytes) };
@@ -202,7 +269,10 @@ test("opening with a mandatory category update only changes metadata after check
   await expect(DocumentCategoryFormat.prepareStored("active", db)).resolves.toEqual(categoryFormat);
   expect(await db.documents.get("active")).toEqual({ ...original, categoryFormat });
   expect(await db.chapters.get("active.1")).toEqual(chapter);
+  api.latestCategoryFormat = async () => { throw Error("Unexpected update during deferred session"); };
+  await DocumentCategoryFormat.prepareStored("active", db, identity);
   const pinned = { category: "1", categoryFormat };
+  await DocumentCategoryFormat.assertExportRevision(pinned, identity.digest, new AbortController().signal);
   const resolved = await DocumentCategoryFormat.readPinned(pinned);
   expect(resolved?.archive.legacyLayout).toBe(true);
   expect(await DocumentCategoryFormat.readCustom(pinned, resolved)).toBeUndefined();

@@ -23,19 +23,39 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+const statusTone = {
+  added: "bg-lime-300/30 text-foreground",
+  removed: "bg-foreground text-background",
+  modified: "bg-muted text-foreground",
+} as const;
+
 function Status({ status }: { status: "added" | "removed" | "modified" }) {
   return (
     <span
-      className={`shrink-0 rounded-full px-2 py-1 text-xs ${
-        status === "added"
-          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-          : status === "removed"
-            ? "bg-red-500/10 text-red-700 dark:text-red-300"
-            : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
-      }`}
+      className={`shrink-0 rounded-full px-2 py-1 text-xs ${statusTone[status]}`}
     >
       {t(`editor.branches.compare_status.${status}`)}
     </span>
+  );
+}
+
+function SummaryStat({
+  status,
+  value,
+}: {
+  status: "added" | "removed" | "modified";
+  value: number;
+}) {
+  return (
+    <div
+      data-comparison-count={status}
+      className={`rounded-lg px-2 py-2 text-center ${statusTone[status]}`}
+    >
+      <p className="text-lg font-semibold leading-none tabular-nums">{value}</p>
+      <p className="mt-1 text-[11px] leading-tight">
+        {t(`editor.branches.compare_status.${status}`)}
+      </p>
+    </div>
   );
 }
 
@@ -111,16 +131,24 @@ export function DocumentComparisonDialog({
     () => (comparison ? comparisonEntries(comparison, details) : []),
     [comparison, details],
   );
+  const navigation = useMemo(() => {
+    const changed = entries.filter((item) => item.changed);
+    if (details)
+      return entries.filter(
+        (item) => item.changed || item.section !== "chapters",
+      );
+    return changed.length ? changed : entries;
+  }, [entries, details]);
   const selected =
-    entries.find((item) => item.id === location?.id) ??
-    entries.find((item) => item.changed) ??
-    entries[0];
-  const index = selected ? entries.indexOf(selected) : -1;
-  const previous = entries
+    navigation.find((item) => item.id === location?.id) ??
+    navigation.find((item) => item.changed) ??
+    navigation[0];
+  const index = selected ? navigation.indexOf(selected) : -1;
+  const previous = navigation
     .slice(0, index)
     .reverse()
     .find((item) => item.changed);
-  const next = entries.slice(index + 1).find((item) => item.changed);
+  const next = navigation.slice(index + 1).find((item) => item.changed);
   const blocks = useMemo(
     () =>
       selected?.section === "chapters" && selected.changed
@@ -181,6 +209,11 @@ export function DocumentComparisonDialog({
     item.section === "chapters"
       ? t("editor.branches.compare_chapter", { id: item.entry.key })
       : `${sectionLabel(item.section)} · ${item.section === "images" ? item.entry.key.slice(0, 10) : item.entry.key}`;
+  const totalChanges = comparison
+    ? comparison.summary.added +
+      comparison.summary.removed +
+      comparison.summary.modified
+    : 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -202,7 +235,7 @@ export function DocumentComparisonDialog({
           <div
             data-comparison-stale
             role="status"
-            className="flex shrink-0 items-center justify-between gap-3 border-b bg-amber-500/10 px-4 py-2"
+            className="flex shrink-0 items-center justify-between gap-3 border-b bg-muted px-4 py-2"
           >
             <p className="text-xs">{t("editor.branches.compare_stale")}</p>
             <Button size="sm" variant="outline" onClick={onRetry}>
@@ -222,106 +255,230 @@ export function DocumentComparisonDialog({
             role="alert"
             className="flex flex-1 flex-col items-center justify-center gap-3 p-5 text-sm"
           >
-            <p>{error || t("editor.branches.compare_failed")}</p>
+            <p className="text-destructive">{error || t("editor.branches.compare_failed")}</p>
             <Button variant="outline" onClick={onRetry}>
               <RefreshCw className="size-4" />
               {t("forms.retry")}
             </Button>
           </div>
         ) : comparison ? (
-          <>
-            <div
+          <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+            <aside
               data-comparison-navigation
-              className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2"
+              className="flex shrink-0 flex-col border-b bg-muted/10 lg:w-72 lg:border-b-0 lg:border-r"
             >
-              <NativeSelect
-                wrapperClassName="min-w-0 flex-1 sm:max-w-64"
-                aria-label={t("editor.branches.compare_changes")}
-                value={selected?.id ?? ""}
-                disabled={!selected}
-                onChange={(event) =>
-                  setLocation({ id: event.target.value, change: 0 })
-                }
-              >
-                {!selected && (
-                  <option value="">
-                    {t("editor.branches.compare_changes")}
-                  </option>
-                )}
-                {entries.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {label(item)}
-                  </option>
-                ))}
-              </NativeSelect>
-              <Button
-                variant="outline"
-                size="icon-sm"
-                disabled={change === 0 && !previous}
-                aria-label={t("editor.branches.compare_previous")}
-                onClick={() => move(-1)}
-              >
-                <ArrowLeft className="size-4" />
-              </Button>
-              <Button
-                variant="outline"
-                size="icon-sm"
-                disabled={change === lastChange && !next}
-                aria-label={t("editor.branches.compare_next")}
-                onClick={() => move(1)}
-              >
-                <ArrowRight className="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="ml-auto"
-                data-comparison-details
-                aria-pressed={details}
-                onClick={() => setDetails((value) => !value)}
-              >
-                {t("editor.branches.compare_details")}
-              </Button>
-            </div>
-            {details && (
-              <div
-                className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-2 text-xs"
-                data-comparison-detail-summary
-              >
-                <span>
-                  {t("editor.branches.compare_summary", comparison.summary)}
-                </span>
-                {selected?.changed && <Status status={selected.entry.status} />}
-              </div>
-            )}
-            {selected ? (
-              <>
-                {selected.changed && selected.entry.textUnchanged && (
-                  <p className="shrink-0 border-b bg-amber-500/10 px-4 py-2 text-xs">
-                    {t("editor.branches.compare_formatting_only")}
-                  </p>
-                )}
+              <div className="space-y-3 border-b p-3">
                 <div
-                  className="grid shrink-0 grid-cols-2 border-b lg:hidden"
-                  data-comparison-side-picker
+                  data-comparison-summary
+                  className="grid grid-cols-3 gap-1.5"
                 >
-                  {(["main", "branch"] as const).map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={side === value}
-                      onClick={() => setSide(value)}
-                      className={`truncate px-3 py-2 text-sm ${side === value ? "border-b-2 border-primary font-medium" : "text-muted-foreground"}`}
-                    >
-                      {value === "main" ? beforeLabel : afterLabel}
-                    </button>
-                  ))}
+                  <SummaryStat
+                    status="added"
+                    value={comparison.summary.added}
+                  />
+                  <SummaryStat
+                    status="removed"
+                    value={comparison.summary.removed}
+                  />
+                  <SummaryStat
+                    status="modified"
+                    value={comparison.summary.modified}
+                  />
                 </div>
-                <section
-                  data-comparison-entry
-                  aria-label={label(selected)}
-                  className="flex min-h-0 flex-1 flex-col"
+                <Button
+                  variant={details ? "secondary" : "outline"}
+                  size="sm"
+                  className="w-full"
+                  data-comparison-details
+                  aria-pressed={details}
+                  onClick={() => setDetails((value) => !value)}
                 >
+                  {t("editor.branches.compare_details")}
+                </Button>
+              </div>
+              <div className="p-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+                <div className="flex items-center gap-2 lg:hidden">
+                  <NativeSelect
+                    wrapperClassName="min-w-0 flex-1"
+                    aria-label={t("editor.branches.compare_changes")}
+                    value={selected?.id ?? ""}
+                    disabled={!selected}
+                    onChange={(event) =>
+                      setLocation({ id: event.target.value, change: 0 })
+                    }
+                  >
+                    {!selected && (
+                      <option value="">
+                        {t("editor.branches.compare_changes")}
+                      </option>
+                    )}
+                    {navigation.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {label(item)}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    disabled={change === 0 && !previous}
+                    aria-label={t("editor.branches.compare_previous")}
+                    onClick={() => move(-1)}
+                  >
+                    <ArrowLeft className="size-4" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    disabled={change === lastChange && !next}
+                    aria-label={t("editor.branches.compare_next")}
+                    onClick={() => move(1)}
+                  >
+                    <ArrowRight className="size-4" />
+                  </Button>
+                </div>
+                <div
+                  className="hidden space-y-1 lg:block"
+                  data-comparison-change-list
+                >
+                  <div className="flex items-center justify-between gap-2 px-2 pb-1">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {t("editor.branches.compare_changes")}
+                    </p>
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      {totalChanges
+                        ? `${navigation.filter((item) => item.changed).length}/${totalChanges}`
+                        : "0/0"}
+                    </span>
+                  </div>
+                  {navigation.map((item) => {
+                    const active = item.id === selected?.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        data-comparison-change={item.id}
+                        data-changed={item.changed || undefined}
+                        aria-current={active ? "true" : undefined}
+                        onClick={() =>
+                          setLocation({ id: item.id, change: 0 })
+                        }
+                        className={`flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left transition-colors ${
+                          active
+                            ? "bg-background shadow-sm ring-1 ring-foreground/10"
+                            : "hover:bg-background/70"
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`mt-1.5 size-2 shrink-0 rounded-full ${
+                            item.changed
+                              ? item.entry.status === "added"
+                                ? "bg-lime-500"
+                                : item.entry.status === "removed"
+                                  ? "bg-foreground"
+                                  : "bg-muted-foreground"
+                              : "bg-muted-foreground/30"
+                          }`}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span
+                            className={`block truncate text-sm ${
+                              active ? "font-medium" : ""
+                            }`}
+                          >
+                            {label(item)}
+                          </span>
+                          <span className="mt-0.5 block text-xs text-muted-foreground">
+                            {item.changed
+                              ? t(
+                                  `editor.branches.compare_status.${item.entry.status}`,
+                                )
+                              : t("editor.branches.compare_no_changes")}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                  <div className="flex gap-2 px-2 pt-2">
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      disabled={change === 0 && !previous}
+                      aria-label={t("editor.branches.compare_previous")}
+                      onClick={() => move(-1)}
+                    >
+                      <ArrowLeft className="size-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      disabled={change === lastChange && !next}
+                      aria-label={t("editor.branches.compare_next")}
+                      onClick={() => move(1)}
+                    >
+                      <ArrowRight className="size-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </aside>
+            <section
+              data-comparison-entry
+              aria-label={selected ? label(selected) : undefined}
+              className="flex min-h-0 min-w-0 flex-1 flex-col"
+            >
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <p className="truncate text-sm font-medium">
+                    {selected
+                      ? label(selected)
+                      : t("editor.branches.compare_empty")}
+                  </p>
+                  {selected?.changed && (
+                    <Status status={selected.entry.status} />
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {t("editor.branches.compare_readonly")}
+                </p>
+              </div>
+              {details && (
+                <div
+                  className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-2 text-xs"
+                  data-comparison-detail-summary
+                >
+                  <span>
+                    {t("editor.branches.compare_summary", comparison.summary)}
+                  </span>
+                  {selected?.changed && (
+                    <Status status={selected.entry.status} />
+                  )}
+                </div>
+              )}
+              {selected ? (
+                <>
+                  {selected.changed && selected.entry.textUnchanged && (
+                    <p className="shrink-0 border-b bg-muted px-4 py-2 text-xs">
+                      {t("editor.branches.compare_formatting_only")}
+                    </p>
+                  )}
+                  <div
+                    className="grid shrink-0 grid-cols-2 border-b lg:hidden"
+                    data-comparison-side-picker
+                  >
+                    {(["main", "branch"] as const).map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={side === value}
+                        onClick={() => setSide(value)}
+                        className={`truncate px-3 py-2 text-sm ${side === value ? "border-b-2 border-primary font-medium" : "text-muted-foreground"}`}
+                      >
+                        {value === "main" ? beforeLabel : afterLabel}
+                      </button>
+                    ))}
+                  </div>
                   <div className="grid min-h-0 flex-1 grid-cols-1 divide-x lg:grid-cols-2">
                     {(["main", "branch"] as const).map((value) => (
                       <div
@@ -329,7 +486,7 @@ export function DocumentComparisonDialog({
                         data-comparison-pane={value}
                         className={`${side === value ? "flex" : "hidden"} min-h-0 min-w-0 flex-col lg:flex`}
                       >
-                        <header className="hidden shrink-0 border-b px-4 py-2 lg:block">
+                        <header className="hidden shrink-0 border-b bg-background px-4 py-2 lg:block">
                           <p className="truncate text-sm font-medium">
                             {value === "main" ? beforeLabel : afterLabel}
                           </p>
@@ -394,14 +551,14 @@ export function DocumentComparisonDialog({
                         />
                       </Disclosure>
                     )}
-                </section>
-              </>
-            ) : (
-              <p className="flex-1 p-10 text-center text-sm text-muted-foreground">
-                {t("editor.branches.compare_empty")}
-              </p>
-            )}
-          </>
+                </>
+              ) : (
+                <p className="flex-1 p-10 text-center text-sm text-muted-foreground">
+                  {t("editor.branches.compare_empty")}
+                </p>
+              )}
+            </section>
+          </div>
         ) : (
           <p
             role="status"
@@ -417,9 +574,11 @@ export function DocumentComparisonDialog({
           <p role="status" className="text-xs text-muted-foreground">
             {t(
               comparison && !loading && !failed
-                ? !comparison.sections.length
+                ? !totalChanges
                   ? "editor.branches.compare_no_changes"
-                  : !details && !entries.some((item) => item.changed)
+                  : !details &&
+                      navigation.filter((item) => item.changed).length <
+                        totalChanges
                     ? "editor.branches.compare_other_changes"
                     : "editor.branches.compare_readonly"
                 : "editor.branches.compare_readonly",
@@ -472,14 +631,14 @@ function InlineDiff({ before, after }: { before: string; after: string }) {
         segment.type === "added" ? (
           <ins
             key={index}
-            className="rounded-sm bg-emerald-500/20 text-emerald-950 decoration-emerald-700 dark:text-emerald-100 dark:decoration-emerald-300"
+            className="rounded-sm bg-lime-400/25 text-inherit underline underline-offset-2"
           >
             {segment.text}
           </ins>
         ) : segment.type === "removed" ? (
           <del
             key={index}
-            className="rounded-sm bg-red-500/15 text-red-900 line-through decoration-red-700 dark:text-red-100 dark:decoration-red-300"
+            className="rounded-sm bg-foreground/10 text-inherit line-through"
           >
             {segment.text}
           </del>

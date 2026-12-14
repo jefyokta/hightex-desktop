@@ -40,9 +40,10 @@ author:[{given:'Jane',family:'Doe'},{literal:'Research Systems Group'}],issued:{
 DOI:'http://dx.doi.org/10.1234/research.2026',URL:'https://publisher.example/research',abstract:'A reference library connects research to its original sources. This study explores accessible information design and reliable scholarly workflows.'}).setId('stored-key');
 const sparse=new CiteUtils({id:'sparse',type:'book',title:'A reference without online sources',editor:[{literal:'Editorial Board'}],issued:{'date-parts':[[2025]]}}).setId('sparse');
 const invalid=new CiteUtils({id:'invalid',type:'book',title:'Reference with an unsupported source',author:[{literal:'Writer'}],issued:{'date-parts':[[2024]]},URL:'http://publisher.example/legacy',DOI:'not-a-doi'}).setId('invalid');
+const usage={status:'ready',byKey:new Map([['stored-key',[{chapterId:'chapter-1',chapterTitle:'Introduction',path:[0],excerpt:'A cited reference.'}]]])};
 const root=createRoot(document.getElementById('root'));
 window.show=kind=>root.render(React.createElement(ConfigContextProvider,null,
-React.createElement(React.Fragment,null,kind==='editor'?React.createElement(EditorCitationList,{citations:[full]}):React.createElement(CitationList,{cites:[full,sparse,invalid],onDelete:id=>deleted.push(id)}),React.createElement(Toaster))));
+React.createElement(React.Fragment,null,kind==='editor'?React.createElement(EditorCitationList,{citations:[full]}):React.createElement(CitationList,{cites:[full,sparse,invalid],usage,onDelete:id=>deleted.push(id)}),React.createElement(Toaster))));
 window.show('library');
 window.setupEdit=async()=>{
  const db=window.db=HighTexDB.getInstance();await db.open();
@@ -55,7 +56,7 @@ window.setupEdit=async()=>{
    if(window.failSave)throw Error('Fixture write failure');
    await repository.updateDetails(citation,values);window.savedCount++;
   };
-  return kind==='editor'?React.createElement(EditorCitationList,{citations,onSave:save}):React.createElement(CitationList,{cites:citations,onSave:kind==='snapshot'?undefined:save,onDelete:id=>deleted.push(id)});
+  return kind==='editor'?React.createElement(EditorCitationList,{citations,onSave:save}):React.createElement(CitationList,{cites:citations,usage,onSave:kind==='snapshot'?undefined:save,onDelete:id=>deleted.push(id)});
  }
  window.showEdit=kind=>root.render(React.createElement(ConfigContextProvider,null,React.createElement(LiveLibrary,{kind}),React.createElement(Toaster)));
  window.showEdit('library');
@@ -146,6 +147,28 @@ app
       return;
     }
     await until('document.querySelector("[data-citation-key=stored-key]")');
+    assert.equal(
+      await execute('document.querySelectorAll("[data-citation-usage=\\"1\\"] [data-slot=badge]").length'),
+      1,
+    );
+    assert.equal(
+      await execute('document.querySelectorAll("[data-citation-usage=\\"0\\"][data-slot=badge]").length'),
+      2,
+    );
+    await execute(
+      '(()=>{const row=document.querySelector("[data-citation-key=stored-key] .library-entry");const bounds=row.getBoundingClientRect();document.elementFromPoint(bounds.left+2,bounds.top+2).click()})()',
+    );
+    await until('document.querySelector("[data-reference-viewer]")');
+    await close();
+    await click(
+      '[data-citation-key="stored-key"] .library-actions button:first-child',
+    );
+    await until("copied.length===1");
+    assert.equal(
+      await execute('!!document.querySelector("[data-reference-viewer]")'),
+      false,
+    );
+    await execute("window.copied=[]");
     await screenshot("library.png");
     await open("stored-key");
     await until('document.querySelector("[data-reference-viewer]")');

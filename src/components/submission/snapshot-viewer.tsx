@@ -9,6 +9,7 @@ import {
   Eye,
   Layout,
   LockKeyhole,
+  MessageSquareText,
   RefreshCw,
   ZoomIn,
 } from "lucide-react";
@@ -29,17 +30,45 @@ import { resolveRevisionAnchor } from "@/review/revision-anchor";
 import { SnapshotReferenceList } from "@/components/citation/snapshot-reference-list";
 import type { UsageLocation } from "@/editor/document/reference-usage";
 import { toast } from "sonner";
+import { paginationReport } from "@/editor/pagination/report-error";
+import { ShouldReport } from "@/exception/should-report";
+
+function previewMessage(failure: SnapshotPreviewFailure) {
+  if (failure.minDesktopVersion)
+    return t("category_page.desktop_update_required", { version: failure.minDesktopVersion });
+  if (failure.description) return failure.description;
+  switch (failure.error) {
+    case "snapshot_category_missing":
+    case "session_changed":
+    case "not_authenticated":
+    case "forbidden":
+    case "integrity_failed":
+    case "not_found":
+    case "request_failed":
+    case "invalid_response":
+      return t(`submission_review.errors.${failure.error}`);
+    default:
+      return t("submission_review.errors.preview_failed");
+  }
+}
+
+function accessError(code: string) {
+  return code === "forbidden" || code === "session_changed" || code === "not_authenticated" ||
+    code === "integrity_failed" || code === "not_found";
+}
 
 export const SubmissionSnapshotViewer = ({
   snapshot,
   onBack,
   onAccessDenied,
-  showRevisions = false,
+  onReview,
+  revisionRequest,
 }: {
   snapshot: SnapshotReadModel;
   onBack(): void;
   onAccessDenied?(code: SubmissionErrorCode): void;
-  showRevisions?: boolean;
+  onReview?(): void;
+  revisionRequest?: string;
 }) => {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [frameKey, setFrameKey] = useState(() => crypto.randomUUID());
@@ -52,11 +81,11 @@ export const SubmissionSnapshotViewer = ({
   const savingRef = useRef(false);
   const profile = resolveDocumentProfile(snapshot.document);
   const [panel, setPanel] = useState<"revisions" | "references" | null>(
-    showRevisions ? "revisions" : null,
+    revisionRequest ? "revisions" : null,
   );
   useEffect(() => {
-    if (showRevisions) setPanel("revisions");
-  }, [showRevisions]);
+    if (revisionRequest) setPanel("revisions");
+  }, [revisionRequest]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [source, setSource] = useState<{
     node: JSONContent;
@@ -82,80 +111,85 @@ export const SubmissionSnapshotViewer = ({
     if (node) setSource({ node, chapterId: location.chapterId });
   };
 
+  const accessDenied = useRef(onAccessDenied);
+  accessDenied.current = onAccessDenied;
+  const [updateAvailable, setUpdateAvailable] = useState(false);
   useEffect(() => {
+    const api = useIPC("hightex").hightex;
+    const target = location.origin === "null" ? "*" : location.origin;
     let active = true;
-    const target =
-      window.location.origin === "null" ? "*" : window.location.origin;
-    const initialize = async () => {
-      const categories = await useIPC("hightex").hightex.categories();
+    let started = false;
+    let format: CategoryPackageIdentity | undefined;
+    const release = () => {
       if (!active) return;
-      frameRef.current?.contentWindow?.postMessage(
-        {
-          type: "snapshot:preview:init",
-          request: frameKey,
-          file: snapshot.originalFile(),
-          source: snapshot.source,
-          categories,
-        },
-        target,
-      );
-    };
-    const listener = (event: MessageEvent) => {
-      if (
-        event.source !== frameRef.current?.contentWindow ||
-        event.origin !== window.location.origin ||
-        event.data?.request !== frameKey
-      )
-        return;
-      if (event.data.type === "snapshot:preview:ready")
-        void initialize().catch(() => {
-          if (active) {
-            setError(t("submission_review.errors.preview_failed"));
-            setLoading(false);
-          }
-        });
-      if (event.data.type === "snapshot:preview:error") {
-        const minimum = event.data.minDesktopVersion;
-        setError(typeof minimum === "string" ? t("category_page.desktop_update_required", { version: minimum }) :
-          t(
-            event.data.code === "snapshot_category_missing"
-              ? "submission_review.errors.snapshot_category_missing"
-              : "submission_review.errors.preview_failed",
-          ),
-        );
-        setLoading(false);
-      }
-      if (event.data.type === "snapshot:preview:format" && typeof event.data.version === "string")
-        setFormatVersion(event.data.version);
-    };
-    window.addEventListener("message", listener);
-    const timer = setTimeout(() => {
-      if (active) {
-        setError(t("submission_review.errors.preview_failed"));
-        setLoading(false);
-      }
-    }, 60000);
-    const rendered = (event: MessageEvent) => {
-      if (
-        event.source === frameRef.current?.contentWindow &&
-        event.data?.type === "page:rendered"
-      ) {
-        clearTimeout(timer);
-        setLoading(false);
-      }
-    };
-    window.addEventListener("message", rendered);
-    return () => {
       active = false;
       clearTimeout(timer);
+      if (started) void api.submission.releasePreview(frameKey).catch(console.error);
+    };
+    const fail = (failure: SnapshotPreviewFailure = { error: "preview_failed" }) => {
+      if (!active) return;
+      release();
+      setLoading(false);
+      setError(previewMessage(failure));
+      if (accessError(failure.error)) accessDenied.current?.(failure.error);
+      if (failure.diagnostic) {
+        const report = new ShouldReport(failure.diagnostic);
+        toast.error(report.message, { description: report.description, action: report.action });
+      }
+    };
+    const checkUpdate = async () => {
+      if (!active || !format) return;
+      const pending = await api.pendingCategoryFormat?.(format.categoryId, format);
+      if (active) setUpdateAvailable(Boolean(pending));
+    };
+    const initialize = async () => {
+      started = true;
+      const response = await api.submission.preview(frameKey, {
+        file: snapshot.originalFile(), source: snapshot.source, documentId: snapshot.document.id,
+      });
+      if (!active) return;
+      if ("error" in response) return fail(response);
+      format = response.format;
+      setFormatVersion(format?.resourceVersion);
+      void checkUpdate().catch(console.error);
+      frameRef.current?.contentWindow?.postMessage({
+        type: "snapshot:preview:init", request: frameKey, snapshot: response.snapshot,
+      }, target);
+    };
+    const listener = (event: MessageEvent) => {
+      if (!active || event.source !== frameRef.current?.contentWindow ||
+          event.origin !== location.origin || event.data?.request !== frameKey) return;
+      switch (event.data.type) {
+        case "snapshot:preview:ready":
+          if (!started) void initialize().catch(cause => fail({
+            error: "preview_failed",
+            diagnostic: paginationReport(cause, "Submission preview IPC")?.description,
+          }));
+          break;
+        case "snapshot:preview:error":
+          fail({ error: "preview_failed", diagnostic: event.data.diagnostic });
+          break;
+        case "snapshot:preview:rendered":
+          if (!started) return;
+          clearTimeout(timer);
+          setLoading(false);
+          break;
+      }
+    };
+    const timer = setTimeout(() => fail(), 120000);
+    window.addEventListener("message", listener);
+    const unsubscribe = api.onCategoriesChanged?.(() => void checkUpdate().catch(console.error));
+    return () => {
+      release();
+      unsubscribe?.();
       window.removeEventListener("message", listener);
-      window.removeEventListener("message", rendered);
     };
   }, [snapshot, frameKey]);
 
   const reload = () => {
     setError(undefined);
     setFormatVersion(undefined);
+    setUpdateAvailable(false);
     setLoading(true);
     setFrameKey(crypto.randomUUID());
   };
@@ -185,13 +219,17 @@ export const SubmissionSnapshotViewer = ({
     savingRef.current = true;
     setSaving(true);
     try {
-      await useIPC("hightex").hightex.submission.pdf({
-        file: snapshot.originalFile(),
-        source: snapshot.source,
-        documentId: snapshot.document.id,
-      });
-    } catch {
-      setError(t("submission_review.errors.pdf_failed"));
+      const result = await useIPC("hightex").hightex.submission.pdf(frameKey);
+      if (result && "error" in result) {
+        if (accessError(result.error)) {
+          setError(previewMessage(result));
+          accessDenied.current?.(result.error);
+        } else toast.error(previewMessage(result));
+      }
+    } catch (cause) {
+      const report = paginationReport(cause, "Submission PDF");
+      if (report) throw report;
+      toast.error(t("submission_review.errors.pdf_failed"));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -199,19 +237,24 @@ export const SubmissionSnapshotViewer = ({
   };
 
   return (
-    <main className="flex flex-col gap-3 h-[calc(100vh-6rem)] min-h-100">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <Button size="sm" variant="ghost" onClick={onBack}>
-          <ArrowLeft className="size-4" />
-          {t("submission_review.back")}
-        </Button>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-sm font-semibold truncate">
+    <main className="flex flex-col gap-4 h-[calc(100vh-6rem)] min-h-100">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="-ml-2 text-muted-foreground"
+            onClick={onBack}
+          >
+            <ArrowLeft className="size-4" />
+            {t("submission_review.back")}
+          </Button>
+          <h1 className="mt-1 line-clamp-2 text-lg leading-tight font-semibold tracking-tight sm:text-xl">
             <ParsedItalic
               text={snapshot.document.title || t("common.untitled_document")}
             />
           </h1>
-          <p className="text-xs text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             {snapshot.source.kind === "submission"
               ? t("submission_review.snapshot_label", {
                   id: snapshot.source.submissionId,
@@ -219,40 +262,52 @@ export const SubmissionSnapshotViewer = ({
               : t("submission_review.local_label")}
           </p>
           {formatVersion && !error && <p className="text-xs text-muted-foreground">
-            {t("submission_review.preview_format_version", { version: formatVersion })}
+            {snapshot.document.categoryFormat && snapshot.document.categoryFormat.resourceVersion !== formatVersion
+              ? t("submission_review.preview_format_changed", {
+                  original: snapshot.document.categoryFormat.resourceVersion,
+                  version: formatVersion,
+                })
+              : t("submission_review.preview_format_version", { version: formatVersion })}
           </p>}
+          {updateAvailable && !error && (
+            <Button size="sm" variant="link" className="-ml-2" disabled={saving || loading} onClick={reload}>
+              {t("submission_review.reload_format")}
+            </Button>
+          )}
         </div>
-        <Badge variant="secondary">
-          <LockKeyhole className="size-3" />
-          {t("submission_review.read_only")}
-        </Badge>
-        {snapshot.source.kind === "submission" && (
+        <div className="workspace-actions flex min-w-0 flex-wrap items-center gap-2">
+          <Badge variant="secondary">
+            <LockKeyhole className="size-3" />
+            {t("submission_review.read_only")}
+          </Badge>
+          {snapshot.source.kind === "submission" && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setCompareOpen(true)}
+            >
+              {t("mentoring.compare")}
+            </Button>
+          )}
           <Button
             size="sm"
             variant="outline"
-            onClick={() => setCompareOpen(true)}
+            disabled={saving || loading || Boolean(error)}
+            onClick={() => void exportPDF()}
           >
-            {t("mentoring.compare")}
+            <FileDown className="size-4" />
+            {t("submission_review.export_pdf")}
           </Button>
-        )}
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={saving || loading || Boolean(error)}
-          onClick={() => void exportPDF()}
-        >
-          <FileDown className="size-4" />
-          {t("submission_review.export_pdf")}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={saving}
-          onClick={download}
-        >
-          <Download className="size-4" />
-          {t("submission_review.download")}
-        </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={saving}
+            onClick={download}
+          >
+            <Download className="size-4" />
+            {t("submission_review.download")}
+          </Button>
+        </div>
       </header>
       {(error ||
         profile.incomplete ||
@@ -269,10 +324,23 @@ export const SubmissionSnapshotViewer = ({
           </AlertDescription>
         </Alert>
       )}
-      <div className="flex flex-wrap items-center gap-3 w-full pb-2 border-b border-border/40">
+      <div className="workspace-review-tools flex w-full flex-wrap items-center gap-2 rounded-lg bg-(--workspace-soft) p-2">
+        {snapshot.source.kind === "submission" && onReview && (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="workspace-primary"
+            data-submission-review-open
+            onClick={onReview}
+          >
+            <MessageSquareText className="size-4" />
+            {t("submission_student.review_result")}
+          </Button>
+        )}
         {snapshot.source.kind === "submission" && (
           <Button
             size="sm"
+            aria-pressed={panel === "revisions"}
             variant={panel === "revisions" ? "secondary" : "ghost"}
             onClick={() => setPanel(panel === "revisions" ? null : "revisions")}
           >
@@ -281,6 +349,7 @@ export const SubmissionSnapshotViewer = ({
         )}
         <Button
           size="sm"
+          aria-pressed={panel === "references"}
           variant={panel === "references" ? "secondary" : "ghost"}
           onClick={() => setPanel(panel === "references" ? null : "references")}
         >
@@ -290,7 +359,7 @@ export const SubmissionSnapshotViewer = ({
           <Eye className="w-4 h-4 opacity-60 shrink-0" />
           {t("submission_review.full_document")}
         </div>
-        <div className="flex items-center gap-2 flex-1 min-w-40 max-w-60 border rounded-lg px-2 py-1 h-8 bg-background">
+        <div className="flex items-center gap-2 flex-1 min-w-40 max-w-60 rounded-md px-3 py-1 h-8 bg-background">
           <ZoomIn className="w-4 h-4 opacity-60 shrink-0" />
           <span className="text-xs text-muted-foreground select-none w-8 text-right">
             {zoom}%
@@ -309,17 +378,19 @@ export const SubmissionSnapshotViewer = ({
             size="sm"
             variant="outline"
             className="h-8 w-8 p-0"
+            disabled={saving}
             onClick={reload}
             aria-label={t("submission_review.refresh")}
           >
             <RefreshCw className="w-4 h-4" />
           </Button>
-          <div className="flex items-center gap-2 rounded-lg border px-2.5 py-1 h-8 bg-background">
+          <div className="flex items-center gap-2 rounded-md px-3 py-1 h-8 bg-background">
             <Layout className="w-4 h-4 opacity-60" />
             <span className="text-xs text-muted-foreground select-none">
               {t("submission_review.layout")}
             </span>
             <Switch
+              aria-label={t("submission_review.layout")}
               checked={layoutIndicator}
               onCheckedChange={setLayoutIndicator}
             />
@@ -334,7 +405,6 @@ export const SubmissionSnapshotViewer = ({
           zoom={zoom}
           layoutIndicator={layoutIndicator}
           loading={loading}
-          onRendered={() => setLoading(false)}
           onError={() => {
             setError(t("submission_review.errors.preview_failed"));
             setLoading(false);
@@ -345,7 +415,7 @@ export const SubmissionSnapshotViewer = ({
             aria-label={t(
               panel === "references" ? "citation.title" : "mentoring.revisions",
             )}
-            className="max-h-[50vh] shrink-0 overflow-y-auto rounded-xl border bg-background p-4 lg:max-h-none lg:w-96"
+            className="workspace-surface has-scrollbar max-h-[50vh] shrink-0 overflow-y-auto p-4 lg:max-h-none lg:w-[clamp(18rem,30%,24rem)]"
           >
             {panel === "revisions" ? (
               <GuidanceRevisions

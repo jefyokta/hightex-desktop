@@ -23,6 +23,7 @@ const harness = (request: () => Promise<unknown>) => {
   const sent: unknown[] = [];
   const channels = new Map<string, (...args: unknown[]) => unknown>();
   const modules: Record<string, unknown> = {
+    "../service/cloud-inbox": { cloudInbox: { reconcile: () => {} } },
     electron: {
       BrowserWindow: {
         getAllWindows: () => [

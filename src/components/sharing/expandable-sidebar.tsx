@@ -21,7 +21,7 @@ import {
   resolveSelectionText,
   scrollToPage,
 } from "@/utils/sharing";
-import { RoleBadge } from "./role-bage";
+import { RoleBadge, roleLabel } from "./role-bage";
 import { truncate } from "@/utils/truncate";
 import { sharingTypeLabel } from "@/utils/sharing-labels";
 import { useNavigate } from "react-router-dom";
@@ -37,6 +37,8 @@ export const ExpandableSharingSidebar = () => {
     rename,
     canComment,
     connected,
+    connecting,
+    disconnect,
     generalInfo,
   } = useSharing();
 
@@ -73,9 +75,9 @@ export const ExpandableSharingSidebar = () => {
   }
 
   return (
-    <div className="flex h-full w-full flex-col border-l bg-background">
+    <div className="flex h-full w-full flex-col">
       {generalInfo && (
-        <div className="shrink-0 border-b px-4 py-3 space-y-0.5">
+        <div className="shrink-0 space-y-0.5 px-4 py-3">
           <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
             {sharingTypeLabel(generalInfo.type)}
           </div>
@@ -90,15 +92,37 @@ export const ExpandableSharingSidebar = () => {
         </div>
       )}
 
-      <div className="shrink-0 border-b p-4 space-y-3">
-        <div className="flex items-center gap-3 rounded-lg bg-muted/50 border px-3 py-2.5">
+      <div className="shrink-0 space-y-3 p-4">
+        <div className="flex items-center gap-3 rounded-lg bg-foreground/4 px-3 py-2.5">
           <Avatar name={name} size="md" />
           <div className="flex-1 min-w-0">
             <div className="text-sm font-semibold leading-tight truncate">
               {identity.name}
             </div>
-            <div className="mt-0.5">
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
               <RoleBadge role={identity.role} />
+              <span
+                role="status"
+                className="flex items-center gap-1 text-[10px] text-muted-foreground"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`size-1.5 rounded-full ${
+                    connected
+                      ? "bg-foreground"
+                      : connecting
+                        ? "animate-pulse bg-muted-foreground"
+                        : "bg-destructive"
+                  }`}
+                />
+                {t(
+                  connected
+                    ? "sharing.status_connected"
+                    : connecting
+                      ? "sharing.status_connecting"
+                      : "sharing.status_disconnected",
+                )}
+              </span>
             </div>
           </div>
         </div>
@@ -122,11 +146,11 @@ export const ExpandableSharingSidebar = () => {
       </div>
 
       <Tabs defaultValue="comments" className="flex flex-1 flex-col min-h-0">
-        <TabsList className="shrink-0 grid w-full grid-cols-2 rounded-none border-b bg-muted/50">
-          <TabsTrigger value="comments">
+        <TabsList className="mx-3 mt-2 mb-1 grid w-auto shrink-0 grid-cols-2 rounded-lg bg-background/70 p-1">
+          <TabsTrigger value="comments" aria-label={t("sharing.comments_tab")} className="rounded-md">
             <MessageCircle />
           </TabsTrigger>
-          <TabsTrigger value="info">
+          <TabsTrigger value="info" aria-label={t("sharing.participants", { count: participants.length })} className="rounded-md">
             <UsersRound />
           </TabsTrigger>
         </TabsList>
@@ -150,10 +174,10 @@ export const ExpandableSharingSidebar = () => {
                       <Tooltip>
                         <TooltipTrigger>
                           <span className="font-medium text-foreground">
-                            {c.payload.name ?? c.payload.role}
+                            {c.payload.name ?? roleLabel(c.payload.role)}
                           </span>
                         </TooltipTrigger>
-                        <TooltipContent>{c.payload.role}</TooltipContent>
+                        <TooltipContent>{roleLabel(c.payload.role)}</TooltipContent>
                       </Tooltip>{" "}
                       {t("sharing.wants_you_to_see")}{" "}
                       <span
@@ -169,10 +193,10 @@ export const ExpandableSharingSidebar = () => {
             </div>
           </ScrollArea>
 
-          <div className="shrink-0 border-t p-3">
+          <div className="shrink-0 p-3">
             {selection && (
-              <div className="mb-2 rounded-lg bg-muted border border-border overflow-hidden">
-                <div className="flex items-center justify-between px-3 py-2 border-b border-border">
+              <div className="mb-2 overflow-hidden rounded-lg bg-background/70">
+                <div className="flex items-center justify-between px-3 py-2">
                   <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
                     {t("sharing.selection")}
                   </span>
@@ -188,10 +212,10 @@ export const ExpandableSharingSidebar = () => {
                     </span>
                     <button
                       onClick={() => setSelection(null)}
-                      className="h-3.5 w-3.5 rounded-full bg-red-400 hover:bg-red-500 transition-colors flex items-center justify-center shadow-sm group"
+                      className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-destructive/15 text-destructive transition-colors hover:bg-destructive/25 group"
                       aria-label={t("sharing.clear_selection")}
                     >
-                      <span className="text-white text-[14px] leading-none opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                      <span className="text-[14px] leading-none opacity-0 transition-opacity duration-150 group-hover:opacity-100">
                         ×
                       </span>
                     </button>
@@ -229,6 +253,11 @@ export const ExpandableSharingSidebar = () => {
                 <Send className="h-3.5 w-3.5" />
               </Button>
             </div>
+            {connected && !canComment && (
+              <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                {t("sharing.comment_locked")}
+              </p>
+            )}
           </div>
         </TabsContent>
 
@@ -258,13 +287,16 @@ export const ExpandableSharingSidebar = () => {
             </div>
           </ScrollArea>
 
-          <div className="shrink-0 border-t p-3 space-y-2">
+          <div className="shrink-0 space-y-2 p-3">
             {identity.role !== "host" && (
               <Button
                 variant="ghost"
                 size="sm"
                 className="w-full justify-start gap-2 text-destructive hover:text-destructive hover:bg-destructive/10"
-                onClick={() => {}}
+                onClick={() => {
+                  disconnect();
+                  navigate("/dashboard/present");
+                }}
               >
                 <LogOut className="h-3.5 w-3.5" />
                 {t("sharing.leave_session")}

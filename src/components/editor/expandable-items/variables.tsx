@@ -102,21 +102,21 @@ export const VariableTab = () => {
 
   return (
     <TooltipProvider>
-      <div data-tour="editor-variables" className="w-full h-full overflow-auto">
+      <div data-tour="editor-variables" className="flex h-full min-h-0 flex-col">
         <TabHeader
           title={t("editor.inline.variables_title")}
           desc={t("editor.inline.variables_description")}
         />
 
-        <div className="px-2 py-2">
+        <div className="px-4 pb-3">
           {creating ? (
-            <div className="flex items-center gap-2 border rounded-md px-2 py-1">
+            <div className="flex items-center gap-2 bg-muted rounded-md px-2 py-1">
               <input
                 autoFocus
                 value={newLine}
                 onChange={(e) => setNewLine(e.target.value.trim())}
                 placeholder={t("editor.inline.variable_placeholder")}
-                className="flex-1 bg-transparent outline-none text-sm"
+                className="min-w-0 flex-1 bg-transparent outline-none text-sm"
                 onKeyDown={(e) => {
                   if (e.key === "Enter") saveCreate();
                   if (e.key === "Escape") {
@@ -133,20 +133,21 @@ export const VariableTab = () => {
           ) : (
             <Button
               onClick={() => setCreating(true)}
-              className="cursor-pointer"
+              data-create-variable
+              className="w-full"
             >
               {t("editor.inline.add_variable")}
             </Button>
           )}
         </div>
 
-        <div className="px-2 space-y-2 text-sm">
+        <div className="min-h-0 flex-1 space-y-1 overflow-auto overscroll-contain px-3 pb-4 text-sm">
           {loading ? (
-            <div className="text-neutral-500 text-xs py-3">
+            <div className="text-muted-foreground text-xs py-3">
               {t("editor.inline.loading_variables")}
             </div>
           ) : sortedVars.length === 0 ? (
-            <div className="text-neutral-500 text-xs py-3">
+            <div className="text-muted-foreground text-xs py-3">
               {t("editor.inline.no_variables")}
             </div>
           ) : (
@@ -157,31 +158,25 @@ export const VariableTab = () => {
               return (
                 <div
                   key={v.name}
-                  className={[
-                    "border rounded-md px-3 py-2",
-                    "bg-white dark:bg-neutral-900",
-                    "hover:bg-neutral-50 dark:hover:bg-neutral-800",
-                    locked ? "opacity-50" : "",
-                  ].join(" ")}
+                  className="rounded-md px-2 py-2 hover:bg-muted focus-within:bg-muted"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                    <div className="grid min-w-0 flex-1 gap-0.5">
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <span className="font-medium text-neutral-900 dark:text-neutral-100 truncate cursor-default">
+                          <span className="font-medium text-foreground truncate cursor-default">
                             {v.name}
                           </span>
                         </TooltipTrigger>
                         <TooltipContent>{v.name}</TooltipContent>
                       </Tooltip>
 
-                      <span className="text-neutral-400">=</span>
                       {isEditing ? (
                         <input
                           autoFocus
                           value={draft}
                           onChange={(e) => setDraft(e.target.value)}
-                          className="flex-1 bg-transparent outline-none text-neutral-600 dark:text-neutral-300"
+                          className="min-w-0 flex-1 bg-transparent outline-none text-foreground"
                           onKeyDown={(e) => {
                             if (e.key === "Enter") saveEdit(v.name);
                             if (e.key === "Escape") setEditing(null);
@@ -190,8 +185,8 @@ export const VariableTab = () => {
                       ) : (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <span className="text-neutral-500 truncate cursor-default">
-                              {v.value}
+                            <span className="truncate text-xs text-muted-foreground cursor-default">
+                              {v.value || "—"}
                             </span>
                           </TooltipTrigger>
                           <TooltipContent>{v.value}</TooltipContent>
@@ -218,7 +213,7 @@ export const VariableTab = () => {
 
                             <button
                               onClick={() => remove(v.name)}
-                              className="text-red-500"
+                              className="font-medium text-destructive hover:underline"
                             >
                               {t("editor.inline.delete")}
                             </button>

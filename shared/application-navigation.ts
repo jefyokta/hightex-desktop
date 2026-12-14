@@ -1,4 +1,5 @@
 export const workspaceSectionRoutes = {
+  categories: "/dashboard/categories",
   cloud: "/dashboard/projects/cloud",
   submissions: "/dashboard/submissions",
 } as const;
@@ -9,7 +10,7 @@ export type ApplicationRoute =
   | (typeof workspaceSectionRoutes)[WorkspaceSection];
 
 export function isWorkspaceSection(value: unknown): value is WorkspaceSection {
-  return value === "cloud" || value === "submissions";
+  return value === "categories" || value === "cloud" || value === "submissions";
 }
 
 export function isApplicationRoute(value: unknown): value is ApplicationRoute {

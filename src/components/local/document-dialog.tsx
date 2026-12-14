@@ -1,4 +1,4 @@
-import { NativeSelect } from "@/components/ui/native-select";
+import { ListFilter } from "@/components/dashboard/list-filter";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Loader2, Plus, X } from "lucide-react";
 import {
@@ -15,6 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { t } from "@/utils/lang";
 import { ParsedItalic } from "@/utils/parse-italic";
+import { ActionCanceled } from "@/exception/action-canceled";
+import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { CategoryPackageUnavailable } from "@/exception/category-package-error";
 
 export type DocumentMetadata = Pick<
@@ -30,7 +32,7 @@ export const DocumentDialog = ({
   onSave,
 }: {
   document?: HighTexDocument;
-  categories: Category[];
+  categories: CategoryFormatSummary[];
   formats?: CategoryFormatListItem[];
   onClose: () => void;
   onSave: (
@@ -51,6 +53,23 @@ export const DocumentDialog = ({
   const [keywordsEn, setKeywordsEn] = useState(
     document?.keywords?.english ?? [],
   );
+  const [pendingId, setPendingId] = useState("");
+  const [pendingEn, setPendingEn] = useState("");
+  const categoryOptions = choices.map((item) => ({
+    value: String(item.id),
+    label: [...new Set([
+      item.name,
+      t(`common.${item.variant}`),
+      item.academicScope?.studyProgram,
+      item.academicScope?.institution,
+    ])].filter(Boolean).join(" · "),
+  }));
+  if (!categoryOptions.some((item) => item.value === category)) {
+    categoryOptions.unshift({
+      value: category,
+      label: t(category ? "dashboard.unavailable_category" : "dashboard.choose_category"),
+    });
+  }
   const previousDocument = useRef(document);
   useLayoutEffect(() => {
     const previous = previousDocument.current;
@@ -80,8 +99,11 @@ export const DocumentDialog = ({
   const [discardRequested, setDiscardRequested] = useState(false);
   const selectedFormat = formats?.find((item) => String(item.category.id) === category);
   const description = selectedFormat?.category.description;
-  const version = selectedFormat?.current?.identity.resourceVersion;
+  const version = category === document?.category && document.categoryFormat
+    ? document.categoryFormat.resourceVersion
+    : selectedFormat?.update?.resourceVersion ?? selectedFormat?.current?.identity.resourceVersion;
   const changed =
+    Boolean(pendingId.trim() || pendingEn.trim()) ||
     JSON.stringify([title, altTitle, category, keywordsId, keywordsEn]) !==
     JSON.stringify([
       document?.title ?? "",
@@ -91,7 +113,11 @@ export const DocumentDialog = ({
       document?.keywords?.english ?? [],
     ]);
   const requestClose = () => {
-    if (busy) return;
+    if (saving.current) return;
+    if (discardRequested) {
+      setDiscardRequested(false);
+      return;
+    }
     if (changed) setDiscardRequested(true);
     else onClose();
   };
@@ -104,15 +130,16 @@ export const DocumentDialog = ({
       }}
     >
       <DialogContent
-        className="workspace max-h-[90dvh] overflow-y-auto rounded-2xl p-6 sm:max-w-xl"
-        showCloseButton={!busy}
+        data-document-dialog
+        className="workspace workspace-dialog flex flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
+        showCloseButton={!busy && !discardRequested}
         onPointerDownOutside={(event) => event.preventDefault()}
       >
-        <DialogHeader>
-          <DialogTitle className="text-xl font-semibold">
+        <DialogHeader className="shrink-0 gap-1 px-5 pt-5 pr-12 sm:pl-6">
+          <DialogTitle className="text-lg leading-tight font-semibold tracking-tight">
             {t(document ? "dashboard.edit_document" : "dashboard.new_document")}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-[13px] leading-relaxed">
             {t(
               document
                 ? "dashboard.edit_description"
@@ -123,7 +150,7 @@ export const DocumentDialog = ({
         <form
           onSubmit={async (event) => {
             event.preventDefault();
-            if (saving.current || !title.trim() || !category) return;
+            if (saving.current || discardRequested || !title.trim() || !category) return;
             saving.current = true;
             setBusy(true);
             setError("");
@@ -133,167 +160,138 @@ export const DocumentDialog = ({
                   title: title.trim(),
                   altTitle: altTitle.trim(),
                   category,
-                  keywords: { indonesian: keywordsId, english: keywordsEn },
+                  keywords: {
+                    indonesian: withKeyword(keywordsId, pendingId),
+                    english: withKeyword(keywordsEn, pendingEn),
+                  },
                 },
                 document,
               );
               onClose();
             } catch (error) {
-              setError(error instanceof CategoryPackageUnavailable ? error.description : t("dashboard.save_failed"));
+              if (error instanceof ActionCanceled) return;
+              setError(error instanceof CategoryPackageUnavailable || error instanceof ShouldNotified ? error.description : t("dashboard.save_failed"));
             } finally {
               saving.current = false;
               setBusy(false);
             }
           }}
-          className="space-y-5"
+          className="flex min-h-0 flex-col"
+          aria-busy={busy}
+          onChange={() => setError("")}
         >
-          <fieldset disabled={busy} className="space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor={`${prefix}-title`}>
-                {t("dashboard.document_title")}
-              </Label>
-              <Textarea
-                id={`${prefix}-title`}
-                autoFocus
-                required
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder={t("dashboard.title_placeholder")}
-                className="min-h-20 resize-y text-sm"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor={`${prefix}-category`}>
-                {t("dashboard.category")}
-              </Label>
-              <NativeSelect
-                id={`${prefix}-category`}
-                value={category}
-                onChange={(event) => setCategory(event.target.value)}
-                aria-describedby={version || description ? `${prefix}-format-details` : undefined}
-                required
-                wrapperClassName="w-full"
-              >
-                {!category && (
-                  <option value="" disabled>
-                    {t("dashboard.choose_category")}
-                  </option>
-                )}
-                {category &&
-                  !choices.some((item) => String(item.id) === category) && (
-                    <option value={category}>
-                      {t("dashboard.unavailable_category")}
-                    </option>
-                  )}
-                {choices.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {[item.name, t(`common.${item.variant}`), item.academicScope?.studyProgram, item.academicScope?.institution]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </option>
-                ))}
-              </NativeSelect>
-              {(version || description) && (
-                <div id={`${prefix}-format-details`} className="space-y-1 text-xs text-muted-foreground">
-                  {description && <p className="break-words">{description}</p>}
-                  {version && <p>{t("dashboard.format_version", { version })}</p>}
+          <div className="has-scrollbar min-h-0 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+            <fieldset disabled={busy || discardRequested} className="min-w-0 space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor={`${prefix}-title`}>
+                  {t("dashboard.document_title")}
+                </Label>
+                <Textarea
+                  id={`${prefix}-title`}
+                  autoFocus
+                  required
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  placeholder={t("dashboard.title_placeholder")}
+                  className="min-h-16 max-h-40 resize-y text-sm leading-relaxed"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor={`${prefix}-category`}>
+                  {t("dashboard.category")}
+                </Label>
+                <ListFilter
+                  id={`${prefix}-category`}
+                  label={t("dashboard.category")}
+                  disabled={busy || discardRequested || Boolean(document?.file) || !choices.length}
+                  value={category}
+                  onChange={(value) => {
+                    setCategory(value);
+                    setError("");
+                  }}
+                  options={categoryOptions}
+                  describedBy={`${prefix}-format-details`}
+                />
+                <div id={`${prefix}-format-details`} className="space-y-1 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+                  {version && <p className="font-medium">{t("dashboard.format_version", { version })}</p>}
+                  {description && <p>{description}</p>}
+                  {document?.file && <p>{t("category_page.change_file")}</p>}
+                  {!choices.length && <p role="alert" className="text-destructive">{t("dashboard.no_categories")}</p>}
                 </div>
+              </div>
+              {document && (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor={`${prefix}-alt`}>
+                      {t("dashboard.alt_title")}
+                    </Label>
+                    <Textarea
+                      id={`${prefix}-alt`}
+                      value={altTitle}
+                      onChange={(event) => setAltTitle(event.target.value)}
+                      className="min-h-14 max-h-40 resize-y text-sm leading-relaxed"
+                    />
+                  </div>
+                  <div className="grid items-start gap-4 sm:grid-cols-2">
+                    <KeywordInput
+                      label={t("dashboard.keywords_id")}
+                      input={pendingId}
+                      setInput={setPendingId}
+                      values={keywordsId}
+                      italic
+                      onChange={setKeywordsId}
+                    />
+                    <KeywordInput
+                      label={t("dashboard.keywords_en")}
+                      input={pendingEn}
+                      setInput={setPendingEn}
+                      values={keywordsEn}
+                      onChange={setKeywordsEn}
+                    />
+                  </div>
+                </>
               )}
-              {!choices.length && (
-                <p className="text-xs text-destructive">
-                  {t("dashboard.no_categories")}
-                </p>
-              )}
-            </div>
-            {document && (
+            </fieldset>
+          </div>
+          <DialogFooter className="workspace-dialog-actions">
+            {discardRequested ? (
               <>
-                <div className="space-y-2">
-                  <Label htmlFor={`${prefix}-alt`}>
-                    {t("dashboard.alt_title")}
-                  </Label>
-                  <Textarea
-                    id={`${prefix}-alt`}
-                    value={altTitle}
-                    onChange={(event) => setAltTitle(event.target.value)}
-                    className="min-h-16 text-sm"
-                  />
-                </div>
-                <KeywordInput
-                  label={t("dashboard.keywords_id")}
-                  values={keywordsId}
-                  italic
-                  onChange={setKeywordsId}
-                />
-                <KeywordInput
-                  label={t("dashboard.keywords_en")}
-                  values={keywordsEn}
-                  onChange={setKeywordsEn}
-                />
-              </>
-            )}
-          </fieldset>
-          {discardRequested && (
-            <div
-              role="alert"
-              className="space-y-3 rounded-lg border bg-muted/40 p-3"
-            >
-              <p className="text-sm">{t("dashboard.discard_question")}</p>
-              <div className="flex gap-2">
+                <p role="alert" className="w-full pb-1 text-sm font-medium text-[var(--workspace-warning)]">
+                  {t("dashboard.discard_question")}
+                </p>
                 <Button
+                  key="keep"
+                  autoFocus
                   type="button"
-                  variant="outline"
-                  size="sm"
+                  variant="secondary"
                   onClick={() => setDiscardRequested(false)}
                 >
                   {t("dashboard.keep_editing")}
                 </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={onClose}
-                >
+                <Button type="button" variant="destructive" onClick={onClose}>
                   {t("dashboard.discard")}
                 </Button>
-              </div>
-            </div>
-          )}
-          {error && (
-            <p
-              role="alert"
-              className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
-            >
-              {error}
-            </p>
-          )}
-          <DialogFooter className="m-0! rounded-none border-t bg-transparent px-0 pb-0 pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={requestClose}
-            >
-              {t("common.cancel")}
-            </Button>
-            <Button
-              type="submit"
-              className="workspace-primary"
-              disabled={
-                busy ||
-                !title.trim() ||
-                !category ||
-                (!document && !choices.length)
-              }
-            >
-              {busy && <Loader2 className="size-4 animate-spin" />}
-              {t(
-                busy
-                  ? "dashboard.saving"
-                  : document
-                    ? "dashboard.save_changes"
-                    : "dashboard.create_document",
-              )}
-            </Button>
+              </>
+            ) : (
+              <>
+                {error && (
+                  <p role="alert" className="max-h-[16dvh] w-full overflow-auto text-sm text-destructive [overflow-wrap:anywhere]">
+                    {error}
+                  </p>
+                )}
+                <Button key="cancel" type="button" variant="secondary" disabled={busy} onClick={requestClose}>
+                  {t("common.cancel")}
+                </Button>
+                <Button
+                  type="submit"
+                  className="workspace-primary"
+                  disabled={busy || !title.trim() || !category || (!document && !choices.length)}
+                >
+                  {busy && <Loader2 className="size-4 motion-safe:animate-spin" />}
+                  {t(busy ? "dashboard.saving" : document ? "dashboard.save_changes" : "dashboard.create_document")}
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>
@@ -301,30 +299,39 @@ export const DocumentDialog = ({
   );
 };
 
+function withKeyword(values: string[], input: string) {
+  const keyword = input.trim();
+  if (!keyword || values.includes(keyword) || values.length >= 5) return values;
+  return [...values, keyword];
+}
+
 function KeywordInput({
+  input,
+  setInput,
   label,
   values,
   onChange,
   italic = false,
 }: {
+  input: string;
+  setInput: (input: string) => void;
   label: string;
   values: string[];
   onChange: (values: string[]) => void;
   italic?: boolean;
 }) {
   const id = useId();
-  const [input, setInput] = useState("");
   const add = () => {
-    const keyword = input.trim();
-    if (!keyword || values.includes(keyword) || values.length >= 5) return;
-    onChange([...values, keyword]);
+    const next = withKeyword(values, input);
+    if (next === values) return;
+    onChange(next);
     setInput("");
   };
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
+    <div className="min-w-0 space-y-2">
+      <div className="flex items-center justify-between gap-2">
         <Label htmlFor={id}>{label}</Label>
-        <span className="text-xs text-muted-foreground">{values.length}/5</span>
+        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{values.length}/5</span>
       </div>
       {values.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
@@ -359,7 +366,7 @@ function KeywordInput({
           onBlur={add}
           placeholder={t("dashboard.keyword_placeholder")}
           onKeyDown={(event) => {
-            if (event.key === "Enter") {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
               event.preventDefault();
               add();
             }
@@ -372,6 +379,7 @@ function KeywordInput({
           disabled={
             !input.trim() || values.length >= 5 || values.includes(input.trim())
           }
+          onMouseDown={(event) => event.preventDefault()}
           onClick={add}
           aria-label={t("dashboard.add_keyword")}
         >

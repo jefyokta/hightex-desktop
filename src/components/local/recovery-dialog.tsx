@@ -1,4 +1,4 @@
-import { History, ShieldCheck } from "lucide-react";
+import { History, Loader2 } from "lucide-react";
 import { useDocumentRecoveries } from "@/hooks/use-document-recoveries";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { t } from "@/utils/lang";
@@ -8,6 +8,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "../ui/dialog";
@@ -25,7 +26,7 @@ export function RecoveryDialog({
   const language = useAppLanguage();
   const viewport = useDialogViewport();
   const recoveries = useDocumentRecoveries(sourceDocumentId, open);
-  const { documents, error, busy } = recoveries;
+  const { documents, error, busy, loading, retry } = recoveries;
   const formatDate = new Intl.DateTimeFormat(language, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -40,20 +41,27 @@ export function RecoveryDialog({
       <DialogContent
         data-document-recoveries
         style={viewport}
-        className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
+        className="workspace-dialog flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
       >
-        <DialogHeader className="border-b bg-muted/30 p-6">
-          <span className="mb-3 flex size-10 items-center justify-center rounded-xl border bg-background text-emerald-700 dark:text-emerald-400">
-            <ShieldCheck className="size-5" />
-          </span>
+        <DialogHeader className="shrink-0 gap-2 px-6 pt-5 pr-12">
           <DialogTitle>{t("recovery.title")}</DialogTitle>
           <DialogDescription>{t("recovery.description")}</DialogDescription>
         </DialogHeader>
-        <div className="min-h-0 space-y-3 overflow-y-auto p-4 sm:p-6">
-          {error ? (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
+        <div className="min-h-0 space-y-2 overflow-y-auto overscroll-contain px-6 py-5">
+          {loading ? (
+            <p role="status" className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+              <Loader2 className="size-4 motion-safe:animate-spin" />
+              {t("common.loading")}
             </p>
+          ) : error ? (
+            <div className="space-y-3">
+              <p role="alert" className="text-sm text-destructive [overflow-wrap:anywhere]">
+                {error}
+              </p>
+              <Button size="sm" variant="secondary" onClick={retry}>
+                {t("dashboard.retry")}
+              </Button>
+            </div>
           ) : !documents.length ? (
             <div className="py-10 text-center">
               <History className="mx-auto mb-3 size-7 text-muted-foreground" />
@@ -77,18 +85,18 @@ export function RecoveryDialog({
             ))
           )}
         </div>
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t bg-muted/20 px-6 py-4">
-          <p className="text-xs text-muted-foreground">
+        <DialogFooter className="workspace-dialog-actions">
+          <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
             {t("recovery.footer")}
           </p>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => onOpenChange(false)}
           >
             {t("common.close")}
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

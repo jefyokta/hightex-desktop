@@ -26,13 +26,10 @@ export const ContributorsDialog = () => (
       </Button>
     </DialogTrigger>
     <DialogContent className="max-h-[85dvh] gap-0 overflow-y-auto rounded-2xl p-0 sm:max-w-lg">
-      <DialogHeader className="rounded-t-2xl border-b bg-muted/30 px-6 pt-7 pb-6">
+      <DialogHeader className="rounded-t-2xl bg-muted px-6 pt-7 pb-6">
         <div className="mb-3 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-          <span className="flex size-8 items-center justify-center rounded-lg border bg-background">
-            <Heart
-              className="size-3.5 text-[#6b8f71] dark:text-[#9bb59e]"
-              aria-hidden="true"
-            />
+          <span className="flex size-8 items-center justify-center rounded-lg bg-background">
+            <Heart className="size-3.5 text-primary" aria-hidden="true" />
           </span>
           {t("splash.contributors")}
         </div>
@@ -46,10 +43,10 @@ export const ContributorsDialog = () => (
       <div className="space-y-6 px-6 py-6">
         <section
           aria-label={t("splash.creator")}
-          className="flex items-center gap-4 rounded-xl border bg-muted/20 p-4"
+          className="flex items-center gap-4 rounded-lg bg-muted p-4"
         >
           <div
-            className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[#6b8f71]/20 bg-[#6b8f71]/10 text-sm font-semibold text-[#6b8f71] dark:text-[#9bb59e]"
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-background text-sm font-semibold"
             aria-hidden="true"
           >
             JO
@@ -80,7 +77,7 @@ export const ContributorsDialog = () => (
             {contributors.map((name) => (
               <li
                 key={name}
-                className="flex items-center gap-3 rounded-xl border px-3 py-3"
+                className="flex items-center gap-3 py-2"
               >
                 <span
                   className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-medium text-muted-foreground"

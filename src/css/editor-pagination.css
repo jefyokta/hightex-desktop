@@ -1,9 +1,5 @@
 /* Shared pagination effects and page chrome; no authored content is stored here. */
 
-.dark .page:not([data-pagination-surface]) .tiptap th {
-  border-color: white;
-}
-
 .attachment-chapter [data-editor-pagination="true"] > h1:not(:first-child) {
   break-before: page;
 }
@@ -187,7 +183,6 @@ img.editor-pagination-image {
 }
 
 .dark .page[data-paginated-editor] {
-  --editor-paper: var(--color-neutral-900, #171717);
   --editor-workspace: black;
 }
 
@@ -202,10 +197,10 @@ img.editor-pagination-image {
   );
   background: linear-gradient(
     to bottom,
-    var(--editor-paper) 0 var(--editor-margin-bottom),
-    var(--editor-workspace) var(--editor-margin-bottom)
+    var(--editor-paper, white) 0 var(--editor-margin-bottom),
+    var(--editor-workspace, #f1f3f5) var(--editor-margin-bottom)
       calc(var(--editor-margin-bottom) + var(--editor-page-gap)),
-    var(--editor-paper)
+    var(--editor-paper, white)
       calc(var(--editor-margin-bottom) + var(--editor-page-gap)) 100%
   );
 }
@@ -234,5 +229,5 @@ img.editor-pagination-image {
   font-family: "Times New Roman", serif;
   font-size: 10pt;
   line-height: 1;
-  color: #737373;
+  color: var(--editor-page-label, #737373);
 }

@@ -105,6 +105,14 @@ test("preview store lives in its own memory factory and leaves default storage/d
   try {
     expect(await indexedDB.databases()).toEqual(databases);
     expect(HighTexDB.getInstance).toBe(defaultFactory);
+    const previous = HighTexDB.getInstance();
+    const restore = db.bindPreview();
+    try {
+      expect(HighTexDB.getInstance()).toBe(db);
+    } finally {
+      restore();
+    }
+    expect(HighTexDB.getInstance()).toBe(previous);
     expect(Dexie.dependencies.indexedDB).toBe(originalIDB);
     expect(Dexie.dependencies.IDBKeyRange).toBe(originalRange);
     expect(await db.getVar("name", "same-id")).toBe("Student A");

@@ -95,16 +95,26 @@ export class DocumentCategoryFormat {
     chapters: () => Iterable<string> | Promise<Iterable<string>>,
     verifyExisting = false,
   ): Promise<DocumentCategoryFormatIdentity | undefined> {
+    return (await this.resolveIncoming(document, chapters, verifyExisting)).identity;
+  }
+
+  /** Reuse the package checked for compatibility when rendering an immutable archive. */
+  static async resolveIncoming(
+    document: Pick<HighTexDocument, "category" | "categoryFormat">,
+    chapters: () => Iterable<string> | Promise<Iterable<string>>,
+    verifyExisting = false,
+  ): Promise<{ identity?: DocumentCategoryFormatIdentity; format?: CategoryFormat }> {
     const previous = this.pinnedIdentity(document);
     const categoryId = Number(document.category);
-    if (!Number.isSafeInteger(categoryId) || categoryId < 1) return previous;
+    if (!Number.isSafeInteger(categoryId) || categoryId < 1) return { identity: previous };
     const api = typeof window !== "undefined" ? useIPC("hightex").hightex : undefined;
     const result = await api?.latestCategoryFormat?.(categoryId, previous);
     if (result?.status === "blocked")
       throw CategoryPackageUnavailable.fromResolution(result);
     const identity = result?.status === "ready" ? result.identity : previous;
+    let format: CategoryFormat | undefined;
     if (identity && (verifyExisting || identity.digest !== previous?.digest)) {
-      const format = await this.readPinned({ ...document, categoryFormat: identity });
+      format = await this.readPinned({ ...document, categoryFormat: identity });
       const editable = new Set(format?.navigation.map(({ id }) => id));
       // Frozen legacy stores can contain placeholder rows for generated front matter.
       for (const chapter of await chapters())
@@ -112,13 +122,14 @@ export class DocumentCategoryFormat {
           throw new CategoryPackageUnavailable(identity, undefined, "conflict");
     }
     if (identity && (result?.status === "ready" || previous?.archiveSchemaVersion === 3))
-      return { ...identity, archiveSchemaVersion: 3 };
-    return identity;
+      return { identity: { ...identity, archiveSchemaVersion: 3 }, format };
+    return { identity, format };
   }
 
-  static async prepareStored(documentId: string, db: HighTexDB) {
+  static async prepareStored(documentId: string, db: HighTexDB, sessionFormat?: CategoryPackageIdentity) {
     const document = await db.documents.get(documentId);
     if (!document || !useIPC("hightex").hightex?.latestCategoryFormat) return;
+    if (sessionFormat && this.pinnedIdentity(document)?.digest === sessionFormat.digest) return;
     const prefix = `${documentId}.`;
     const authoredIds = async () => new Set(
       (await db.chapters.where("id").startsWith(prefix).toArray())
@@ -152,7 +163,13 @@ export class DocumentCategoryFormat {
   ) {
     const api = useIPC("hightex").hightex;
     if (!api?.latestCategoryFormat) return;
-    const result = await api.latestCategoryFormat(Number(document.category), this.pinnedIdentity(document));
+    const active = this.pinnedIdentity(document);
+    if (active?.archiveSchemaVersion === 3 && active.digest === formatDigest) {
+      await this.openPinnedArchive(document);
+      signal.throwIfAborted();
+      return;
+    }
+    const result = await api.latestCategoryFormat(Number(document.category), active);
     signal.throwIfAborted();
     if (result.status === "blocked")
       throw new EditorPDFStateError(CategoryPackageUnavailable.fromResolution(result).description);
@@ -170,6 +187,10 @@ export class DocumentCategoryFormat {
     const document = await db.documents.get(documentId);
     if (!document) return;
     const previous = this.pinnedIdentity(document);
+    if (previous?.archiveSchemaVersion === 3) {
+      await this.openPinnedArchive(document);
+      return;
+    }
     const result = await api.latestCategoryFormat(Number(document.category), previous);
     if (result.status === "blocked")
       throw CategoryPackageUnavailable.fromResolution(result);

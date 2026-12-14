@@ -49,7 +49,7 @@ export const Row = ({
 }: {
   doc: HighTexDocument;
   branches: HighTexDocument[];
-  categories: Category[];
+  categories: CategoryFormatSummary[];
   selectMode: boolean;
   selected: boolean;
   disabled: boolean;
@@ -96,7 +96,7 @@ export const Row = ({
       <article
         data-document-id={doc.id}
         data-selected={selectMode && selected}
-        className="workspace-document group flex items-center gap-3 border-b border-border/60 px-4 py-4 transition-colors last:border-b-0 hover:bg-muted/35 sm:gap-4 sm:px-5"
+        className="workspace-document workspace-list-row group flex min-h-[60px] items-center gap-3 rounded-lg px-2 py-2.5"
       >
         {selectMode ? (
           <Checkbox
@@ -106,11 +106,11 @@ export const Row = ({
             aria-label={t("dashboard.select_document", { title: doc.title })}
           />
         ) : (
-          <span className="workspace-brand-icon flex size-10 shrink-0 items-center justify-center rounded-xl">
-            <FileText className="size-5" />
+          <span className="workspace-row-art hidden @lg/list:grid" aria-hidden="true">
+            <FileText className="size-4" />
           </span>
         )}
-        <div className="min-w-0 flex-1">
+        <div className="workspace-document-details min-w-0 flex-1">
           <button
             type="button"
             disabled={disabled || busy}
@@ -121,28 +121,23 @@ export const Row = ({
             }
             data-tour="document-open"
             title={doc.title}
-            className="workspace-document-title line-clamp-2 text-left text-sm font-medium leading-relaxed transition-colors outline-none focus-visible:underline disabled:opacity-60"
+            className="workspace-document-title line-clamp-2 min-w-0 text-left [overflow-wrap:anywhere] text-sm font-medium leading-snug transition-colors outline-none focus-visible:underline disabled:opacity-60"
           >
             <ParsedItalic text={doc.title || t("common.untitled_document")} />
           </button>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px]">
-              {category?.name ?? t("dashboard.unavailable_category")}
-            </span>
-            {category?.variant && (
-              <span className="rounded-md border border-border/60 px-1.5 py-0.5 text-[11px]">
+          <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+            <span>{category?.name ?? t("dashboard.unavailable_category")}</span>
+            {category?.variant && category.name !== t(`common.${category.variant}`) && (
+              <span className="ml-2 @4xl/list:ml-0 @4xl/list:block">
                 {t(`common.${category.variant}`)}
               </span>
             )}
-            <span className="text-border" aria-hidden="true">
-              ·
-            </span>
-            <span>
-              {date ? t("dashboard.updated", { date: updatedAt }) : updatedAt}
-            </span>
           </div>
+          <span className="workspace-document-date text-xs tabular-nums text-muted-foreground">
+            {date ? t("dashboard.updated", { date: updatedAt }) : updatedAt}
+          </span>
           {!selectMode && branches.length > 0 && (
-            <div className="mt-2">
+            <div className="col-start-1">
               <Button
                 type="button"
                 variant="ghost"
@@ -152,7 +147,7 @@ export const Row = ({
                 aria-label={t("dashboard.versions_count", {
                   count: branches.length,
                 })}
-                className="h-7 gap-1.5 px-2 text-xs text-muted-foreground"
+                className="-ml-1.5 h-6 gap-1.5 px-1.5 text-xs text-muted-foreground"
                 onClick={() => setBranchesOpen(true)}
               >
                 <GitBranch className="size-3.5" />
@@ -162,11 +157,14 @@ export const Row = ({
           )}
         </div>
         {!selectMode && (
-          <div className="flex shrink-0 items-center gap-1">
+          <div
+            className="flex shrink-0 items-center gap-1"
+          >
             <Button
               type="button"
               variant="ghost"
               size="icon"
+              className="workspace-row-play"
               disabled={busy || disabled}
               aria-label={t("dashboard.open_document", { title: doc.title })}
               title={t("dashboard.open")}
@@ -177,7 +175,7 @@ export const Row = ({
               {busy ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
-                <ArrowUpRight className="size-4 text-muted-foreground" />
+                <ArrowUpRight className="size-4" />
               )}
             </Button>
             {/* Export freezes document styles; this menu must not inject a modal
@@ -245,23 +243,28 @@ export const Row = ({
       </article>
       <PDFRequestStatus request={pdfRequest} />
       <Dialog open={branchesOpen} onOpenChange={setBranchesOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
+        <DialogContent className="workspace-dialog flex flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+          <DialogHeader className="shrink-0 gap-2 px-6 pt-5 pr-12">
+            <DialogTitle className="line-clamp-2 leading-snug [overflow-wrap:anywhere]" title={doc.title}>
               {t("dashboard.versions_dialog_title", { title: doc.title })}
             </DialogTitle>
             <DialogDescription>
               {t("dashboard.versions_dialog_description")}
             </DialogDescription>
           </DialogHeader>
-          <div className="max-h-[55dvh] space-y-2 overflow-y-auto">
+          <div className="min-h-0 max-h-[55dvh] space-y-2 overflow-y-auto overscroll-contain px-6 py-5">
+            {!branches.length && (
+              <p role="status" className="text-sm text-muted-foreground">
+                {t("dashboard.versions_empty")}
+              </p>
+            )}
             {branches.map((branch) => (
               <div
                 key={branch.id}
-                className="flex items-center gap-3 rounded-xl border p-3"
+                className="flex items-center gap-3 rounded-lg bg-muted p-3"
               >
                 <GitBranch className="size-4 shrink-0 text-muted-foreground" />
-                <p className="min-w-0 flex-1 truncate font-medium">
+                <p className="min-w-0 flex-1 text-sm font-medium [overflow-wrap:anywhere]">
                   {branch.branchName || branch.title}
                 </p>
                 <Button

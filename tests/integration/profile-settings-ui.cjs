@@ -287,7 +287,7 @@ app
     await execute("window.fixtureLoginError=true");
     await click("Sign in");
     await until(
-      "document.querySelector('[data-sonner-toast][data-type=error]')&&document.querySelector('input[type=password]')&&!document.querySelector('button[type=submit]').disabled",
+      "document.querySelector('[role=dialog] [role=alert]')&&document.querySelector('input[type=password]')&&!document.querySelector('button[type=submit]').disabled",
     );
     assert.ok(
       await execute(
@@ -319,7 +319,7 @@ app
       "document.querySelector('[data-workspace-account]')?.textContent.includes('account@fixture.test')",
     );
     console.log(
-      "PASS: failed configured-server login shows a toast and can be retried; workspace email remains visible after logout/offline regardless of previous server metadata.",
+      "PASS: failed configured-server login shows an inline alert and can be retried; workspace email remains visible after logout/offline regardless of previous server metadata.",
     );
     console.log(
       "PASS: separate Local/Cloud CV pages from Profile; shared paper editor; identity preserved on CV save; draft stay/discard; pending-save protection; native close prevention; Cloud offline cache and sanitization; draft retained across offline/session expiry; explicit save and validation recovery; browser login cancellation and direct re-login.",

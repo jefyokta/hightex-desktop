@@ -77,7 +77,9 @@ test("workspace navigation rejects non-editor senders and arbitrary targets befo
   expect(opened).toEqual([]);
   await navigate({ sender: "editor-sender" }, "cloud");
   await navigate({ sender: "editor-sender" }, "submissions");
-  expect(opened).toEqual(["cloud", "submissions"]);
+  await navigate({ sender: "editor-sender" }, "categories");
+  expect(opened).toEqual(["cloud", "submissions", "categories"]);
+  expect(isApplicationRoute(workspaceSectionRoutes.categories)).toBeTrue();
   expect(isApplicationRoute(workspaceSectionRoutes.cloud)).toBeTrue();
   expect(isApplicationRoute(workspaceSectionRoutes.submissions)).toBeTrue();
   expect(isApplicationRoute("/profile")).toBeTrue();

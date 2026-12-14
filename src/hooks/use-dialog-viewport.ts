@@ -1,10 +1,10 @@
 import { useLayoutEffect, useState, type CSSProperties } from "react";
 
-/** Keep large dialogs below the editor titlebar, including after resizing or zooming. */
+/** Keep large dialogs below the window titlebar, including after resizing or zooming. */
 export function useDialogViewport(): CSSProperties {
   const [inset, setInset] = useState(0);
   useLayoutEffect(() => {
-    const titlebar = document.querySelector("[data-editor-titlebar]");
+    const titlebar = document.querySelector("[data-editor-titlebar], .workspace-titlebar");
     const update = () =>
       setInset(Math.max(0, titlebar?.getBoundingClientRect().bottom ?? 0));
     const observer = new ResizeObserver(update);

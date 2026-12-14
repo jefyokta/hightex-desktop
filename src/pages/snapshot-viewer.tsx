@@ -210,13 +210,13 @@ export const SnapshotViewer = () => {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col overflow-hidden">
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b bg-background/95 px-4 py-2.5">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl bg-foreground/4 px-4 py-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/40 text-muted-foreground">
+          <div className="workspace-brand-icon grid size-8 shrink-0 place-items-center">
             <FileArchive className="size-4" />
           </div>
           <div className="min-w-0">
-            <h1 className="truncate text-sm font-medium">{title}</h1>
+            <h1 className="truncate text-base font-semibold">{title}</h1>
             <p className="truncate text-[11px] text-muted-foreground">
               {snapshot?.documentId
                 ? t("snapshots.document", { id: snapshot.documentId })
@@ -230,7 +230,7 @@ export const SnapshotViewer = () => {
             <CalendarClock className="size-3.5" />
             {formatRelativeDate(snapshot?.updatedAt ?? snapshot?.createdAt)}
           </span>
-          <span className="flex items-center gap-1.5 rounded-lg border bg-muted/30 px-2 py-1">
+          <span className="flex items-center gap-1.5 rounded-full bg-background px-2.5 py-1">
             <MessageSquare className="size-3.5" />
             {comments.length}
           </span>
@@ -252,13 +252,13 @@ export const SnapshotViewer = () => {
         <div className="pointer-events-none absolute bottom-4 right-4 z-10 flex max-h-[calc(100%-2rem)] w-[min(22rem,calc(100%-2rem))] flex-col items-end">
           <section
             className={cn(
-              "pointer-events-auto flex max-h-[min(34rem,calc(100vh-11rem))] w-full origin-bottom-right flex-col overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-lg transition-all duration-200 ease-out",
+              "pointer-events-auto flex max-h-[min(34rem,calc(100vh-11rem))] w-full origin-bottom-right flex-col overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-xl transition-all duration-200 ease-out",
               commentsOpen
                 ? "translate-y-0 scale-100 opacity-100"
                 : "pointer-events-none translate-y-3 scale-95 opacity-0",
             )}
           >
-            <div className="flex items-center justify-between border-b px-3 py-2">
+            <div className="flex items-center justify-between px-3 py-2">
               <div className="flex min-w-0 items-center gap-2">
                 <MessageSquare className="size-4 text-muted-foreground" />
                 <div className="min-w-0">
@@ -289,7 +289,7 @@ export const SnapshotViewer = () => {
 
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
               {comments.length === 0 ? (
-                <div className="flex min-h-24 items-center justify-center rounded-lg text-xs text-muted-foreground">
+                <div className="flex min-h-24 items-center justify-center rounded-xl bg-foreground/4 text-xs text-muted-foreground">
                   {t("snapshots.no_comments")}
                 </div>
               ) : (
@@ -307,7 +307,7 @@ export const SnapshotViewer = () => {
                         key={comment.id}
                         type="button"
                         onClick={() => scrollToComment(comment)}
-                        className="flex w-full gap-2.5 rounded-lg border bg-card p-3 text-left transition hover:bg-muted/50"
+                        className="flex w-full gap-2.5 rounded-xl bg-card p-3 text-left transition hover:bg-foreground/5"
                       >
                         <Avatar name={author} />
                         <div className="min-w-0 flex-1 space-y-1.5">
@@ -333,7 +333,7 @@ export const SnapshotViewer = () => {
             type="button"
             onClick={() => setCommentsOpen(true)}
             className={cn(
-              "pointer-events-auto absolute bottom-0 right-0 h-9 origin-bottom-right gap-2 border bg-popover text-popover-foreground shadow-lg transition-all duration-200 ease-out hover:bg-muted",
+              "pointer-events-auto absolute bottom-0 right-0 h-9 origin-bottom-right gap-2 bg-popover text-popover-foreground shadow-lg transition-all duration-200 ease-out hover:bg-foreground/5",
               commentsOpen
                 ? "pointer-events-none translate-y-2 scale-95 opacity-0"
                 : "translate-y-0 scale-100 opacity-100",

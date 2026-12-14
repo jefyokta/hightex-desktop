@@ -2,13 +2,12 @@ import { useIPC } from "@/hooks/use-ipc";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LoaderCircle, RefreshCw, Save } from "lucide-react";
 import { LoginGate } from "@/components/login-gate";
-import { ProfileCVPage } from "@/components/profile-cv-page";
+import { WorkspaceCVPage } from "@/components/workspace-cv-page";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useOnline } from "@/hooks/use-online";
@@ -223,12 +222,9 @@ const CloudCVForm = ({ onDirtyChange, onBusyChange }: DraftCallbacks) => {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <CardTitle>{t("cloud_cv.title")}</CardTitle>
-          <CardDescription>{t("cloud_cv.description")}</CardDescription>
-        </div>
-        <div className="flex items-center gap-2">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+        <CardDescription className="min-w-48 flex-1">{t("cloud_cv.description")}</CardDescription>
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             disabled={busy}
@@ -251,7 +247,7 @@ const CloudCVForm = ({ onDirtyChange, onBusyChange }: DraftCallbacks) => {
             <RefreshCw className="size-4" />
             {t("submission_review.refresh")}
           </Button>
-          <Button disabled={!editable || !dirty} onClick={() => void save()}>
+          <Button className="workspace-primary" disabled={!editable || !dirty} onClick={() => void save()}>
             {busy ? (
               <LoaderCircle className="size-4 animate-spin" />
             ) : (
@@ -353,7 +349,7 @@ const CloudCVForm = ({ onDirtyChange, onBusyChange }: DraftCallbacks) => {
             </Button>
           )}
         </div>
-        <ProfileCVPage
+        <WorkspaceCVPage
           id="cloud-cv"
           value={data ? cv : (cached?.cv ?? "")}
           picture={photo ?? serverPhoto ?? (!data ? cachedPicture : undefined)}

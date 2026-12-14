@@ -1,4 +1,4 @@
-import { AlertCircle, Link2, LoaderCircle, UploadCloud } from "lucide-react";
+import { LoaderCircle, UploadCloud } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
@@ -51,18 +51,13 @@ export function CloudUploadForm({
   onPush,
 }: Props) {
   return (
-    <section className="rounded-2xl bg-neutral-50 p-5 dark:bg-neutral-900">
-      <div className="flex items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <UploadCloud className="size-5" />
-        </div>
-        <div>
-          <h2 className="font-semibold">{t("remote.save_to_cloud")}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {t("remote.save_to_cloud_description")}
-          </p>
-        </div>
-      </div>
+    <section data-tour="cloud-upload-form" className="workspace-compose min-w-0 rounded-xl bg-muted p-5">
+      <header>
+        <h2 className="text-base font-semibold tracking-tight">{t("remote.save_to_cloud")}</h2>
+        <p className="mt-1 text-[13px] text-muted-foreground">
+          {t("remote.save_to_cloud_description")}
+        </p>
+      </header>
 
       <div className="mt-5 space-y-4">
         <div className="space-y-2">
@@ -76,7 +71,7 @@ export function CloudUploadForm({
           >
             <SelectTrigger
               id="cloud-doc-select"
-              className="w-full bg-white dark:bg-neutral-950"
+              className="w-full border-0 bg-card pl-3.5"
             >
               <SelectValue
                 placeholder={
@@ -97,28 +92,8 @@ export function CloudUploadForm({
             </SelectContent>
           </Select>
 
-          {selectedDocument && (
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              {isLinked ? (
-                <>
-                  <Link2 className="size-3.5 shrink-0" />
-                  {t("remote.already_linked")}
-                </>
-              ) : current?.sha256 ? (
-                <>
-                  <AlertCircle className="size-3.5 shrink-0" />
-                  {t("remote.not_linked")}
-                </>
-              ) : (
-                t("remote.first_cloud_version")
-              )}
-            </p>
-          )}
           {selectedDocument && loaded && (
-            <div
-              role="status"
-              className={`rounded-xl border p-3 text-sm ${cloudAhead ? "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100" : "bg-background"}`}
-            >
+            <div role="status" className="text-sm">
               <p className="font-medium">
                 {isIntern
                   ? t("remote.kp_local")
@@ -130,7 +105,7 @@ export function CloudUploadForm({
                         ? t("remote.replaces_cloud_slot")
                         : t("remote.ready_first_backup")}
               </p>
-              <p className="mt-1 text-xs leading-5">
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
                 {cloudAhead
                   ? t("remote.cloud_ahead_hint")
                   : isLinked
@@ -164,7 +139,7 @@ export function CloudUploadForm({
             rows={2}
             placeholder={t("remote.commit_placeholder")}
             disabled={busy}
-            className="min-h-16 resize-y bg-white dark:bg-neutral-950"
+            className="min-h-16 resize-y bg-card"
           />
         </div>
 
@@ -179,7 +154,7 @@ export function CloudUploadForm({
           <Button
             onClick={() => onPush(false)}
             disabled={Boolean(pushHint)}
-            className="ml-auto w-full sm:w-auto"
+            className="workspace-primary ml-auto w-full sm:w-auto"
             aria-describedby="cloud-push-readiness"
             title={pushHint || t("remote.save_local_to_cloud")}
           >
@@ -196,8 +171,8 @@ export function CloudUploadForm({
         {current && (
           <Disclosure
             data-cloud-force-push
-            className="rounded-xl border border-amber-200 p-4 dark:border-amber-900"
-            triggerClassName="cursor-pointer text-sm font-medium"
+            className="pt-1"
+            triggerClassName="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground"
             label={t("remote.force_push")}
           >
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
@@ -220,11 +195,11 @@ export function CloudUploadForm({
             </Button>
           </Disclosure>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
           <p className="text-muted-foreground">
             {t("remote.advisor_review_ready")}
           </p>
-          <Button variant="outline" size="sm" asChild>
+          <Button variant="secondary" size="sm" asChild>
             <Link to="/dashboard/submissions">
               {t("remote.open_review_request")}
             </Link>

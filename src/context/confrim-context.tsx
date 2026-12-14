@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 
 import { Button } from "@/components/ui/button";
+import { t } from "@/utils/lang";
 
 import {
   registerConfirm,
@@ -56,28 +57,37 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
           }
         }}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{options?.title}</DialogTitle>
-
+        <DialogContent
+          className="workspace-dialog flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-md"
+          showCloseButton={false}
+          {...(!options?.desc && { "aria-describedby": undefined })}
+        >
+          <DialogHeader className="min-h-0 gap-2 overflow-y-auto p-6 [overflow-wrap:anywhere]">
+            <DialogTitle className="text-lg leading-snug font-semibold tracking-tight">
+              {options?.title}
+            </DialogTitle>
             {options?.desc && (
-              <DialogDescription>{options.desc}</DialogDescription>
+              <DialogDescription className="whitespace-pre-line leading-relaxed">
+                {options.desc}
+              </DialogDescription>
             )}
           </DialogHeader>
-
-          <DialogFooter className="sm:flex-wrap">
-            <Button variant="secondary" onClick={() => close(false)}>
-              {options?.cancelText ?? "Cancel"}
+          <DialogFooter className="workspace-dialog-actions">
+            <Button data-confirm-cancel variant="secondary" onClick={() => close(false)}>
+              {options?.cancelText ?? t("common.cancel")}
             </Button>
-
             {options?.alternativeText && (
               <Button variant="outline" onClick={() => close("alternative")}>
                 {options.alternativeText}
               </Button>
             )}
-
-            <Button onClick={() => close(true)}>
-              {options?.confirmText ?? "Confirm"}
+            <Button
+              data-confirm-action
+              variant={options?.destructive ? "destructive" : "default"}
+              className={options?.destructive ? undefined : "workspace-primary"}
+              onClick={() => close(true)}
+            >
+              {options?.confirmText ?? t("common.confirm")}
             </Button>
           </DialogFooter>
         </DialogContent>

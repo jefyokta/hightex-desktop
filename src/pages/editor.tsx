@@ -54,6 +54,8 @@ import { CategoryDesktopVersion } from "@/document-engine/category/desktop-versi
 import { CategoryPackageUnavailable } from "@/exception/category-package-error";
 import { DocumentProfileNotice } from "@/components/editor/document-profile-notice";
 import { documentFiles } from "@/editor/document/files/source";
+import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
+import { HighTexDB } from "@/editor/storage/hightex-db";
 import { flushDocumentChanges } from "@/editor/document/files/archive";
 import { refreshCloudAcademic } from "@/cloud/academic-data";
 import { EditorPagination } from "@/editor/pagination";
@@ -103,6 +105,8 @@ const DocumentEditor: React.FC = () => {
   const [loadError, setLoadError] = useState("");
   const [formatUnavailable, setFormatUnavailable] = useState<CategoryPackageUnavailable>();
   const [packageProgress, setPackageProgress] = useState<CategoryPackageProgress>();
+  const session = useRef<{ id: string; format?: CategoryPackageIdentity }>();
+  const [deferred, setDeferred] = useState<string>();
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [pendingFormat, setPendingFormat] = useState<CategoryCatalogRevision>();
   const minimumDesktopVersion = pendingFormat?.minDesktopVersion;
@@ -168,19 +172,34 @@ const DocumentEditor: React.FC = () => {
   }, [observedDocument]);
 
   useEffect(() => {
+    const unsubscribe = Manager.app.on("document:category-switched", ({ document }) => {
+      if (document.id !== id) return;
+      session.current = { id: document.id, format: document.categoryFormat };
+      setLoadedChapter(null);
+      setLoadAttempt((attempt) => attempt + 1);
+    });
+    return () => {
+      unsubscribe();
+      session.current = undefined;
+      void useIPC("hightex").hightex.holdCategoryFormat?.();
+    };
+  }, [id]);
+
+  useEffect(() => {
     setPendingFormat(undefined);
     if (!observedCategory || version) return;
     const api = useIPC("hightex").hightex;
-    let current = true;
+    let revision = 0;
     const check = () => {
+      const request = ++revision;
       void api.pendingCategoryFormat?.(observedCategory, observedFormat).then((pending) => {
-        if (current) setPendingFormat(pending);
+        if (request === revision) setPendingFormat(pending);
       }).catch(console.error);
     };
-    const unsubscribe = api.onCategoriesChanged?.(check);
+    const unsubscribe = api.onCategoryFormatChanged?.(check) ?? api.onCategoriesChanged?.(check);
     check();
     return () => {
-      current = false;
+      revision++;
       unsubscribe?.();
     };
   }, [observedCategory, observedFormat, version]);
@@ -193,12 +212,14 @@ const DocumentEditor: React.FC = () => {
       const pending = flushDocumentChanges(id, editor, currentChapter);
       if (editable) editor?.setEditable(false, false);
       await pending;
+      const applied = await DocumentCategoryFormat.prepareStored(id, HighTexDB.getInstance());
+      session.current = { id, format: applied };
       setPendingFormat(undefined);
       setLoadedChapter(null);
       setLoadAttempt((attempt) => attempt + 1);
-    } catch {
+    } catch (error) {
       if (editable && !editor?.isDestroyed) editor?.setEditable(true, false);
-      toast.error(t("category_page.flush_failed"));
+      toast.error(error instanceof CategoryPackageUnavailable ? error.description : t("category_page.flush_failed"));
     } finally {
       setApplyingFormat(false);
     }
@@ -265,12 +286,17 @@ const DocumentEditor: React.FC = () => {
       const doc = await new Document(id!, version).warm({
         activate: false,
         forEditing: !version,
+        sessionFormat: session.current?.id === id ? session.current?.format : undefined,
       });
       if (!alive) return;
+      const format = doc.categoryFormat?.identity;
+      await useIPC("hightex").hightex.holdCategoryFormat?.(format);
+      if (!alive) return;
+      session.current = { id: id!, format };
       const currentChapter = CategoryEditorNavigation.chapters(doc).find(
         (c) => c.getChapter() == (chapter ?? 1),
       );
-      if (!currentChapter && automaticResume) {
+      if (!currentChapter && (automaticResume || (!version && loadAttempt > 0))) {
         const fallback =
           doc.chapters.find((item) => item.getChapter() === "1") ??
           doc.chapters.find((item) => !item.frozen) ??
@@ -366,12 +392,21 @@ const DocumentEditor: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-0 min-w-0 flex-1 overflow-hidden bg-[#f1f3f5] dark:bg-black">
+    <div className="min-h-0 min-w-0 flex-1 overflow-hidden bg-neutral-100 dark:bg-black">
       <div
         className={`w-full overflow-scroll h-full justify-between pt-4 ${config?.editor.scrollBar && "has-scrollbar"}`}
         id="main-scroll"
       >
-        <NavBar />
+        <NavBar
+          findReplace={
+            <FindReplaceBar
+              visible={showFind}
+              showReplace={showReplace}
+              onClose={handleClose}
+              onToggleReplace={handleToggleReplace}
+            />
+          }
+        />
 
         <div
           id="container"
@@ -379,13 +414,21 @@ const DocumentEditor: React.FC = () => {
           className="flex flex-col items-center py-3 space-y-2 px-5"
         >
           {currentChapter && id && <DocumentProfileNotice documentId={id} />}
-          {currentChapter && pendingFormat && (
+          {currentChapter && pendingFormat && pendingFormat.digest === deferred && (
+            <Button size="sm" variant="ghost" onClick={() => setDeferred(undefined)}>
+              {t("dashboard.format_version", { version: pendingFormat.resourceVersion })}
+            </Button>
+          )}
+          {currentChapter && pendingFormat && pendingFormat.digest !== deferred && (
             <div className="flex w-full max-w-[21cm] flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
               <p role="status" className="text-sm">
                 {requiresDesktopUpdate
                   ? t("category_page.desktop_update_required", { version: minimumDesktopVersion })
                   : t("category_page.update_ready", { version: pendingFormat.resourceVersion })}
               </p>
+              <Button size="sm" variant="ghost" onClick={() => setDeferred(pendingFormat.digest)}>
+                {t("category_page.defer")}
+              </Button>
               {requiresDesktopUpdate ? <CategoryDesktopUpdateButton /> : (
                 <Button size="sm" variant="outline" disabled={applyingFormat} onClick={() => void applyFormat()}>
                   {t("category_page.apply_and_reopen")}
@@ -394,12 +437,6 @@ const DocumentEditor: React.FC = () => {
             </div>
           )}
           <ContextMenuPopup />
-          <FindReplaceBar
-            visible={showFind}
-            showReplace={showReplace}
-            onClose={handleClose}
-            onToggleReplace={handleToggleReplace}
-          />
           <ZoomUI
             zoom={zoom}
             visible={showZoomUI}
@@ -408,6 +445,7 @@ const DocumentEditor: React.FC = () => {
           />
 
           <div
+            data-editor-canvas=""
             style={{
               transform: `scale(${zoom})`,
               transformOrigin: "top center",
@@ -594,7 +632,7 @@ const EditorComponent = ({
     <>
       {!ready &&
         (loadFailed ? (
-          <Alert className="w-[21cm] max-w-full">
+          <Alert variant="destructive" className="w-[21cm] max-w-full">
             <AlertTitle>{t("editor.error.load_failed.title")}</AlertTitle>
             <AlertDescription>
               <p>{t("editor.error.load_failed.description")}</p>
@@ -618,7 +656,7 @@ const EditorComponent = ({
         style={
           { "--start-counter": chapter.getNumber() } as React.CSSProperties
         }
-        className={`page ${chapter.getHtmlClass()} bg-white dark:bg-neutral-900! rounded-md shadow-[0_8px_30px_rgba(0,0,0,0.06)]`}
+        className={`page ${chapter.getHtmlClass()} rounded-md shadow-[0_8px_30px_rgba(0,0,0,0.06)]`}
       >
         <SectionCompositionEditor
           chapter={chapter}

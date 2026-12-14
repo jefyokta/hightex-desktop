@@ -7,6 +7,7 @@ import {
   flip,
   offset,
   shift,
+  size,
 } from "@floating-ui/react";
 import { ArrowLeft, ArrowRight, CircleHelp, Focus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -123,6 +124,20 @@ export function GuidedTour({
               "top-end",
             ],
           }),
+          // Give the spotlight its gap before shift can move the panel over it.
+          size({
+            padding,
+            apply({ availableHeight, placement, elements }) {
+              if (disposed || elements.reference !== target.current) return;
+              const vertical =
+                placement.startsWith("top") || placement.startsWith("bottom");
+              const limit = vertical
+                ? `${Math.max(160, Math.floor(availableHeight))}px`
+                : "100dvh";
+              if (card.style.getPropertyValue("--guide-space") !== limit)
+                card.style.setProperty("--guide-space", limit);
+            },
+          }),
           shift({ padding, crossAxis: true }),
         ],
       }).then(({ x, y }) => {
@@ -175,6 +190,7 @@ export function GuidedTour({
       setPaused(Boolean(popup && !tourPopups.current.has(popup)));
       if (found !== target.current) {
         offPosition?.();
+        card.style.removeProperty("--guide-space");
         target.current = found;
         setBox(null);
         setPosition(null);
@@ -355,7 +371,7 @@ export function GuidedTour({
         tabIndex={-1}
         className="workspace guide-surface pointer-events-auto fixed z-[2101] w-[min(400px,calc(100vw-24px))] max-h-[calc(100dvh-24px)] overflow-y-auto rounded-2xl p-5 outline-none"
         style={{
-          maxHeight: `calc(100dvh - ${headerInset + 24}px)`,
+          maxHeight: `min(calc(100dvh - ${headerInset + 24}px), var(--guide-space, 100dvh))`,
           ...(position
             ? { left: position.x, top: position.y }
             : { right: 12, bottom: 12 }),

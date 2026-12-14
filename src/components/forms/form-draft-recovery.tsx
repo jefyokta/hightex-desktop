@@ -1,7 +1,7 @@
 import { Disclosure } from "@/components/ui/disclosure";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/native-select";
+import { ListFilter } from "@/components/dashboard/list-filter";
 import { confirm } from "@/utils/confirm";
 import { t } from "@/utils/lang";
 import { parseItalic } from "@/utils/parse-italic";
@@ -55,7 +55,7 @@ export function FormDraftRecovery({
       .map((part) => part.text)
       .join("");
   return (
-    <div className="space-y-3 rounded-xl border p-4" data-form-recovery>
+    <div id="forms-recovery" className="space-y-3 rounded-xl bg-foreground/4 p-4" data-form-recovery>
       {draft.conflicts.length > 0 && (
         <div
           className="space-y-4"
@@ -73,29 +73,29 @@ export function FormDraftRecovery({
                 className="space-y-1.5 text-xs font-medium"
               >
                 <span>{fieldLabel(conflict.field)}</span>
-                <NativeSelect
+                <ListFilter
+                  label={fieldLabel(conflict.field)}
                   value={selected[conflict.field] ?? ""}
-                  onChange={(event) =>
-                    setSelected((state) => ({
-                      ...state,
-                      [conflict.field]: event.target.value,
-                    }))
+                  onChange={value =>
+                    setSelected(state => ({ ...state, [conflict.field]: value }))
                   }
-                >
-                  <option value="">{t("forms.choose_legacy_value")}</option>
-                  {conflict.options.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {conflict.field === "internId"
+                  options={[
+                    { value: "", label: t("forms.choose_legacy_value") },
+                    ...conflict.options.map(option => {
+                      const label = conflict.field === "internId"
                         ? documentName(option.value)
                         : conflict.field.endsWith(".choices")
                           ? JSON.parse(option.value)
                               .map((item: { code: string }) => item.code)
                               .join(", ") || t("forms.no_selection")
-                          : option.value}{" "}
-                      - {option.sources.map(documentName).join(", ")}
-                    </option>
-                  ))}
-                </NativeSelect>
+                          : option.value;
+                      return {
+                        value: option.value,
+                        label: `${label} - ${option.sources.map(documentName).join(", ")}`,
+                      };
+                    }),
+                  ]}
+                />
               </label>
             ))}
           </div>
@@ -115,7 +115,8 @@ export function FormDraftRecovery({
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="secondary"
+              className="rounded-full"
               onClick={() =>
                 onChange((state) => resolveDraftConflicts(state, {}))
               }
@@ -127,7 +128,7 @@ export function FormDraftRecovery({
       )}
       {legacy.length > 0 && (
         <Disclosure
-          triggerClassName="cursor-pointer text-xs font-medium"
+          triggerClassName="workspace-review-trigger text-xs font-medium"
           label={t("forms.recover_legacy")}
         >
           <div className="mt-3 space-y-3">
@@ -135,25 +136,24 @@ export function FormDraftRecovery({
               {t("forms.legacy_preserved")}
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <NativeSelect
-                aria-label={t("forms.recover_legacy")}
-                value={restore}
-                onChange={(event) => setRestore(event.target.value)}
-                className="min-w-0 flex-1"
-              >
-                <option value="">{t("forms.choose_legacy_draft")}</option>
-                {legacy.map((item, index) => (
-                  <option
-                    key={`${item.documentId}:${item.stage}`}
-                    value={String(index)}
-                  >
-                    {documentName(item.documentId)} · {t(`forms.${item.stage}`)}
-                  </option>
-                ))}
-              </NativeSelect>
+              <div className="min-w-0 flex-1">
+                <ListFilter
+                  label={t("forms.recover_legacy")}
+                  value={restore}
+                  onChange={setRestore}
+                  options={[
+                    { value: "", label: t("forms.choose_legacy_draft") },
+                    ...legacy.map((item, index) => ({
+                      value: String(index),
+                      label: `${documentName(item.documentId)} · ${t(`forms.${item.stage}`)}`,
+                    })),
+                  ]}
+                />
+              </div>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
+                className="rounded-full"
                 disabled={restore === ""}
                 onClick={() =>
                   void (async () => {

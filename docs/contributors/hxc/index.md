@@ -19,7 +19,7 @@ A category package describes the rules of an academic document format. It suppli
 | Which document or profile fields appear on a sheet | Package settings and template bindings |
 | Title, keywords, author information, dates, chapter prose, figures, and references | The document or its workspace profile, according to the binding |
 | Lists of contents, tables, figures, abbreviations, references, and CV | HighTex generates entries from the document or profile and places them in package templates |
-| Local choice of a particular format revision for a document | Desktop workspace metadata |
+| Last applied format revision | Workspace metadata and the v3 document manifest |
 
 An editable abstract illustrates the boundary. The package supplies its heading, keywords row, and layout. The author edits the abstract prose in the editor. Changing the abstract template in Admin creates a candidate format revision. Saving the abstract prose changes the document.
 
@@ -29,18 +29,17 @@ The study-program slug describes where the format applies, for example `si-uin-s
 
 The archive uses schema version `1`. Its `resourceVersion` identifies a release within a category. Desktop verifies the category ID, resource version, and SHA-256 digest of the exact ZIP bytes. The [schema file](../../../shared/category-format.schema.json) declares `https://hightex.jefyokta.dev/schema/category-format.schema.json` as its JSON Schema identity. The installed validator loads the schema from the application.
 
-A portable `.hightex` v2 file records the category ID for format lookup. Its archive carries the user's document data. A pinned HXC revision lives in the local workspace, and Desktop caches the verified HXC bytes by digest.
+A portable `.hightex` v2 file records the category ID. Version 3 also records the last applied resource version and digest. Neither embeds the HXC archive. Desktop caches verified packages by digest.
 
-| Situation | How Desktop resolves the format |
+| Situation | Resolution under the latest-release policy |
 | --- | --- |
-| Open a local document with a pinned revision | Load that digest from the cache or recover the exact package from the server. A recovery failure surfaces as an error. |
-| Open an existing document without a pin | Use the shipped HXC for that category when present. The legacy directory provides the fallback for categories without a shipped package. |
-| Create a document | Use the revision selected locally through format updates, or the shipped package for that category when available. |
-| Import a portable file into an existing local document of the same category | Retain the existing local pin. |
-| Import a portable file into a fresh workspace | Resolve by the category ID using the shipped format or legacy fallback. |
-| Install a format update or activate a server release | Installing changes the local selection for new documents. Existing pins still resolve their own digest. |
+| Create, import or open for editing | Select the latest known compatible release from the installer, local installation and catalog. Reject downgrades and conflicting digests for the same version. |
+| Update a category with open editors | Notify affected windows. Keep the superseded download until its last window switches or closes. Each editor can defer independently and continue saving with its active revision. |
+| Reload with a newer revision | Flush edits and validate authored sections before changing the pin. A conflicting structure leaves the draft intact. |
+| Switch to another category | Confirm the plan, keep exact IDs, then match remaining chapters by print position. Commit chapter changes, graph removal and the target revision in one transaction. Version snapshots keep their original rows. |
+| Category without an HXC release | Resolve the legacy directory entry where available. A required missing package blocks opening. |
 
-Keep the exact HXC revision with material that requires reproducing a custom layout in another workspace. A portable document alone provides category-level lookup. [Local format resolution](../../../src/editor/storage/document-category-format.ts), [package storage](../../../electron/service/category-package-store.ts).
+[Local format resolution](../../../src/editor/storage/document-category-format.ts), [category changes](../../../src/editor/storage/document-category-change.ts), [package storage](../../../electron/service/category-package-store.ts).
 
 ## Editor and export
 

@@ -139,7 +139,7 @@ export const BubbleMenu: React.FC<BubbleProps> = ({ editor }) => {
       {selection && (
         <div
           data-guide-popup="selection"
-          className="relative rounded-lg bg-background shadow font-sans"
+          className="writing-context relative rounded-md bg-background font-sans"
         >
           <div className="flex items-center gap-1 p-2">
             <BubbleButton

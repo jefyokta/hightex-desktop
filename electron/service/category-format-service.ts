@@ -13,6 +13,7 @@ import { CategoryPackageStore } from "./category-package-store";
 
 export class CategoryFormatService extends HasStorage<Record<string, unknown>> {
   protected storageName = "hightex.category-formats";
+  static onChanged?: (categoryId: number) => void;
   private static catalog?: CategoryFormatCatalog;
   private static readonly bundled = new Map<number, Promise<CategoryFormat>>();
   private static packagedCatalog?: ReturnType<typeof CategoryFormatService.readInstallerCatalog>;
@@ -188,6 +189,8 @@ export class CategoryFormatService extends HasStorage<Record<string, unknown>> {
           save: (data) => { records.create({ id: key, data }); },
         },
         (error) => LoggerService.write(error, "hightex:category-formats"),
+        fetch,
+        (id) => this.onChanged?.(id),
       );
     }
     return this.catalog;

@@ -3,7 +3,7 @@ import { sha256Text } from "@/utils/sha256";
 import type { DocumentEngine } from "@/document-engine";
 import { Document } from "../editor/document";
 import type { DocumentEngineOptions } from "@/types/document-engine";
-import { DocumentRenderSession } from "./document-render";
+import { DocumentRenderSession, type DocumentExportInput } from "./document-render";
 import { prepareEditorExport } from "./source/prepare-editor";
 import { prepareDocumentExport } from "./source/prepare-document";
 import { captureDocumentContexts } from "./snapshot/capture-contexts";
@@ -26,6 +26,15 @@ export async function captureDocumentPDF(
     typeof editor === "string" || editor instanceof Document
       ? await prepareDocumentExport(editor, signal, { preview })
       : await prepareEditorExport(editor, signal);
+  return capturePreparedDocument(input, signal, configuration, hooks);
+}
+
+export async function capturePreparedDocument(
+  input: DocumentExportInput,
+  signal: AbortSignal,
+  configuration: DocumentPDFOptions = {},
+  hooks?: (engine: DocumentEngine) => void,
+): Promise<EditorPDFSnapshot> {
   const rendering = new DocumentRenderSession(input);
   try {
     const engine = await rendering.render(signal, configuration, hooks);

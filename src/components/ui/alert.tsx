@@ -8,6 +8,8 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: "bg-card text-card-foreground",
+        warning: "",
+        info: "",
         destructive:
           "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
       },
@@ -26,6 +28,7 @@ function Alert({
   return (
     <div
       data-slot="alert"
+      data-ui-tone={variant === "destructive" ? "danger" : variant}
       role="alert"
       className={cn(alertVariants({ variant }), className)}
       {...props}

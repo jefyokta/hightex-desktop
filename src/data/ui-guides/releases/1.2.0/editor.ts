@@ -1,7 +1,7 @@
 export const editorGuides = [
   {
     id: "chapter-navigation",
-    revision: 4,
+    revision: 5,
     name: "guide.features.chapters.name",
     summary: "guide.features.chapters.summary",
     scope: "editor",
@@ -88,7 +88,7 @@ export const editorGuides = [
   },
   {
     id: "editor-document-details",
-    revision: 1,
+    revision: 2,
     name: "guide.editorGuides.details.name",
     summary: "guide.editorGuides.details.summary",
     scope: "editor",
@@ -108,13 +108,14 @@ export const editorGuides = [
         title: "guide.editorGuides.details.steps.keywords.title",
         description: "guide.editorGuides.details.steps.keywords.description",
         selectors: [
-          '[data-tour="editor-keywords"]',
+          ".abstract-keyword-trigger",
           '[data-tour="editor-document-settings"]',
         ],
         editor: {
           sidebar: "setting",
           chapter: "abstract",
         },
+        fallbackDescription: "guide.editorGuides.details.steps.keywords.fallback",
         example: "guide.editorGuides.details.steps.keywords.example",
       },
     ],
@@ -193,7 +194,7 @@ export const editorGuides = [
   },
   {
     id: "editor-citations",
-    revision: 2,
+    revision: 3,
     name: "guide.editorGuides.citations.name",
     summary: "guide.editorGuides.citations.summary",
     scope: "editor",
@@ -306,7 +307,7 @@ export const editorGuides = [
   },
   {
     id: "editor-review-save",
-    revision: 2,
+    revision: 3,
     name: "guide.editorGuides.reviewSave.name",
     summary: "guide.editorGuides.reviewSave.summary",
     scope: "editor",
@@ -328,6 +329,13 @@ export const editorGuides = [
         editor: {
           chapter: "normal",
         },
+      },
+      {
+        id: "versions",
+        title: "guide.editorGuides.reviewSave.steps.versions.title",
+        description: "guide.editorGuides.reviewSave.steps.versions.description",
+        selectors: ['[data-tour="editor-save-menu"]'],
+        editor: { chapter: "normal" },
       },
       {
         id: "preview",

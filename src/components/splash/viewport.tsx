@@ -1,44 +1,35 @@
 import { useLayoutEffect, useRef, type PropsWithChildren } from "react";
 
-/** Fit the complete splash composition, including after resizing or browser zoom. */
 export function SplashViewport({ children }: PropsWithChildren) {
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    const viewport = viewportRef.current!;
-    const content = contentRef.current!;
-    let available: DOMRectReadOnly | undefined;
-    let required: DOMRectReadOnly | undefined;
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.target === viewport) available = entry.contentRect;
-        else required = entry.contentRect;
-      }
-      if (!available || !required) return;
+    const element = content.current;
+    const viewport = element?.parentElement;
+    if (!element || !viewport) return;
+
+    // Measure the responsive layout before transforms. Reserve the native drag
+    // strip even when a short window or increased browser zoom requires scaling.
+    const fit = () => {
       const scale = Math.min(
         1,
-        available.width / required.width,
-        available.height / required.height,
+        viewport.clientWidth / element.offsetWidth,
+        viewport.clientHeight / element.offsetHeight,
       );
-      viewport.style.setProperty("--splash-fit", String(scale));
-    });
+      element.style.setProperty("--splash-fit", String(scale));
+    };
+    const observer = new ResizeObserver(fit);
     observer.observe(viewport);
-    observer.observe(content);
+    observer.observe(element);
+    fit();
     return () => observer.disconnect();
   }, []);
 
   return (
-    <div
-      ref={viewportRef}
-      className="splash-screen splash-viewport bg-background text-foreground"
-    >
-      <div
-        className="drag-bar absolute inset-x-0 top-0 z-10 h-7"
-        aria-hidden="true"
-      />
-      <div ref={contentRef} className="splash-content">
-        {children}
+    <div className="splash-screen splash-viewport bg-background text-foreground">
+      <div className="drag-bar shrink-0" aria-hidden="true" />
+      <div className="splash-stage">
+        <div ref={content} className="splash-content">{children}</div>
       </div>
     </div>
   );

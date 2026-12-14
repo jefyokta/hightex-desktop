@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, RefreshCw } from "lucide-react";
 import { confirm } from "@/utils/confirm";
 import { t } from "@/utils/lang";
-import { Badge } from "../ui/badge";
+import { SubmissionStatusBadge } from "./submission-status";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
 import { GuidanceRevisions } from "./guidance-revisions";
@@ -13,11 +13,13 @@ export const SubmissionReviewResult = ({
   submissionId,
   onAccessDenied,
   showRevisions = false,
+  showTitle = true,
 }: {
   documentId: string;
   submissionId: string;
   onAccessDenied?(code: SubmissionErrorCode): void;
   showRevisions?: boolean;
+  showTitle?: boolean;
 }) => {
   const [state, setState] = useState<AdvisorReviewState>();
   const [draft, setDraft] = useState("");
@@ -159,17 +161,13 @@ export const SubmissionReviewResult = ({
   const count = [...draft].length;
   const canWrite = state?.canReview && state.active && !state.pending && !busy;
   return (
-    <section className="rounded-2xl bg-neutral-50 p-4 dark:bg-neutral-900 space-y-3">
+    <section className="space-y-4 [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-medium">
-          {t("submission_student.review_result")}
-        </h2>
-        <div className="flex items-center gap-2">
-          {state && (
-            <Badge variant="secondary">
-              {t(`submission_review.status.${state.submission.status}`)}
-            </Badge>
-          )}
+        {showTitle && (
+          <h2 className="text-base font-semibold">{t("submission_student.review_result")}</h2>
+        )}
+        <div className="flex flex-1 flex-wrap items-center justify-between gap-2">
+          {state && <SubmissionStatusBadge status={state.submission.status} />}
           <Button
             size="sm"
             variant="outline"
@@ -229,7 +227,7 @@ export const SubmissionReviewResult = ({
             {state.comments.map((comment) => (
               <div
                 key={comment.id}
-                className="rounded-xl border bg-background p-3 space-y-1"
+                className="space-y-1 rounded-lg bg-muted p-3"
               >
                 <p className="text-xs text-muted-foreground">
                   {comment.author || t("submission_student.advisor")}
@@ -248,6 +246,7 @@ export const SubmissionReviewResult = ({
         state.submission.status === "waiting_for_review" && (
           <Button
             size="sm"
+            className="workspace-primary"
             disabled={!canWrite}
             onClick={() => void run("start")}
           >
@@ -280,6 +279,7 @@ export const SubmissionReviewResult = ({
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
+                className="workspace-primary"
                 disabled={!canWrite || !draft.trim() || count > 200}
                 onClick={() => void run("comment")}
               >

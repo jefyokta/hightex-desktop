@@ -15,6 +15,7 @@ import {
   Sigma,
   Strikethrough,
   Table,
+  Grid3X3,
   Underline,
   Undo2,
   Search,
@@ -34,13 +35,17 @@ import { createMathBlock } from "@/editor/utils/create-math-block";
 import { useChapterStore } from "@/hooks/use-chapter";
 import { SettingModal } from "./settings-modal";
 import { DocumentSaveActions } from "./document-save-actions";
+import { FormattingStrip } from "./formatting-strip";
+import "@/css/editor-chrome.css";
 import { ChapterNavigation } from "./chapter-navigation";
 import { BranchManagerDialog } from "./branch-manager-dialog";
 import { useDocumentPDFRequest } from "@/context/document-pdf-context";
 import { PaginationStatus } from "./pagination-status";
 import { CategoryEditorNavigation } from "@/editor/document/category-navigation";
 
-export const NavBar: React.FC = () => {
+export const NavBar: React.FC<{ findReplace?: React.ReactNode }> = ({
+  findReplace,
+}) => {
   const { editor } = useCurrentEditor();
   const navigation = (
     window as Window & {
@@ -54,7 +59,7 @@ export const NavBar: React.FC = () => {
   const activeBranchName = activeDocument?.parentId
     ? activeDocument.branchName || activeDocument.title
     : undefined;
-  const { setOpen, setContent } = useExpandableSidebar();
+  const { open, content, setOpen, setContent } = useExpandableSidebar();
   const [openSetting, setOpenSetting] = useState(false);
   const [openBranchDialog, setOpenBranchDialog] = useState(false);
   const state = useEditorState({
@@ -78,7 +83,7 @@ export const NavBar: React.FC = () => {
 
   if (!editor || chapter?.frozen) {
     return (
-      <div className="sticky top-0 z-50 mx-auto flex w-fit items-center rounded-xl bg-white/80 p-1 backdrop-blur dark:bg-neutral-900/70">
+      <div className="writing-tools writing-tools-readonly">
         <ChapterNavigation />
         {chapter && !chapter.getVersion() && CategoryEditorNavigation.sheetId(chapter) && (
           <Button
@@ -86,265 +91,255 @@ export const NavBar: React.FC = () => {
             icon={Settings}
             onClick={() => {
               setContent("setting");
-              setOpen(true);
+              setOpen(!open || content !== "setting");
             }}
           />
         )}
-        <PaginationStatus editor={editor} />
-        <DocumentPDFToolbarButton />
-        {chapter && <DocumentSaveActions editor={editor} chapter={chapter} />}
-        <Button
-          title={t("guide.replay")}
-          icon={CircleHelp}
-          onClick={() =>
-            window.dispatchEvent(new Event("hightex:editor-guide"))
-          }
-        />
+        <div className="writing-tool-group writing-file-actions">
+          <PaginationStatus editor={editor} />
+          <DocumentPDFToolbarButton />
+          {chapter && <DocumentSaveActions editor={editor} chapter={chapter} />}
+          <Button
+            title={t("guide.replay")}
+            icon={CircleHelp}
+            onClick={() =>
+              window.dispatchEvent(new Event("hightex:editor-guide"))
+            }
+          />
+        </div>
       </div>
     );
   }
 
   return (
     <>
-      <div
-        className="
-      sticky top-0 z-50 max-w-max mx-auto
-      bg-white/80 dark:bg-neutral-900/70
-      backdrop-blur
-      border-b border-neutral-200 dark:border-neutral-800
-      rounded-xl
-    "
-      >
-        <div className="flex justify-center">
-          <div className="flex items-center gap-2 px-3 py-2 overflow-x-auto whitespace-nowrap max-w-full">
+      <div className="writing-tools">
+        <div className="writing-tools-row">
+          <ButtonGroup>
+            <Button
+              icon={ArrowLeftIcon}
+              title={t("editor.inline.toolbar_back")}
+              disabled={!navigation?.canGoBack}
+              spinnable={false}
+              onClick={() => {
+                navigation?.back();
+              }}
+            />
+            <ChapterNavigation />
+          </ButtonGroup>
+
+          <FormattingStrip>
             <ButtonGroup>
+              <button
+                type="button"
+                title={
+                  activeBranchName
+                    ? t("editor.branches.active", { name: activeBranchName })
+                    : t("editor.branches.title")
+                }
+                aria-label={
+                  activeBranchName
+                    ? t("editor.branches.active", { name: activeBranchName })
+                    : t("editor.branches.title")
+                }
+                data-tour="branch-manager-trigger"
+                className="flex h-8 max-w-40 items-center gap-1.5 rounded-md px-2 text-xs text-neutral-700 transition hover:bg-neutral-200 dark:text-neutral-200 dark:hover:bg-neutral-700"
+                onClick={() => setOpenBranchDialog(true)}
+              >
+                <GitBranch className="size-3.5 shrink-0" />
+                {activeBranchName && (
+                  <span className="truncate">{activeBranchName}</span>
+                )}
+              </button>
               <Button
-                icon={ArrowLeftIcon}
-                title={t("editor.inline.toolbar_back")}
-                disabled={!navigation?.canGoBack}
-                spinnable={false}
-                onClick={() => {
-                  navigation?.back();
-                }}
+                title={t("editor.inline.toolbar_undo")}
+                icon={Undo2}
+                onClick={() => editor.chain().focus().undo().run()}
               />
-              <ChapterNavigation />
+              <Button
+                title={t("editor.inline.toolbar_redo")}
+                icon={Redo2}
+                onClick={() => editor.chain().focus().redo().run()}
+              />
             </ButtonGroup>
 
-            <div
-              data-tour="editor-formatting"
-              className="flex items-center gap-1"
-            >
-              <ButtonGroup>
-                <button
-                  type="button"
-                  title={
-                    activeBranchName
-                      ? t("editor.branches.active", { name: activeBranchName })
-                      : t("editor.branches.title")
-                  }
-                  aria-label={
-                    activeBranchName
-                      ? t("editor.branches.active", { name: activeBranchName })
-                      : t("editor.branches.title")
-                  }
-                  data-tour="branch-manager-trigger"
-                  className="flex h-8 max-w-40 items-center gap-1.5 rounded-md px-2 text-xs text-neutral-700 transition hover:bg-neutral-200 dark:text-neutral-200 dark:hover:bg-neutral-700"
-                  onClick={() => setOpenBranchDialog(true)}
-                >
-                  <GitBranch className="size-3.5 shrink-0" />
-                  {activeBranchName && (
-                    <span className="truncate">{activeBranchName}</span>
-                  )}
-                </button>
-                <Button
-                  title={t("editor.inline.toolbar_undo")}
-                  icon={Undo2}
-                  onClick={() => editor.chain().focus().undo().run()}
-                />
-                <Button
-                  title={t("editor.inline.toolbar_redo")}
-                  icon={Redo2}
-                  onClick={() => editor.chain().focus().redo().run()}
-                />
-              </ButtonGroup>
+            <ButtonGroup>
+              <Button
+                tour="editor-headings"
+                title={t("editor.inline.toolbar_heading_2")}
+                icon={Heading2}
+                active={state?.isH2}
+                onClick={() =>
+                  editor.chain().focus().setHeading({ level: 2 }).run()
+                }
+              />
+              <Button
+                title={t("editor.inline.toolbar_heading_3")}
+                icon={Heading3}
+                active={state?.isH3}
+                onClick={() =>
+                  editor.chain().focus().setHeading({ level: 3 }).run()
+                }
+              />
+              <Button
+                title={t("editor.inline.toolbar_heading_4")}
+                icon={Heading4}
+                active={state?.isH4}
+                onClick={() =>
+                  editor.chain().focus().setHeading({ level: 4 }).run()
+                }
+              />
+            </ButtonGroup>
 
-              <ButtonGroup>
-                <Button
-                  tour="editor-headings"
-                  title={t("editor.inline.toolbar_heading_2")}
-                  icon={Heading2}
-                  active={state?.isH2}
-                  onClick={() =>
-                    editor.chain().focus().setHeading({ level: 2 }).run()
-                  }
-                />
-                <Button
-                  title={t("editor.inline.toolbar_heading_3")}
-                  icon={Heading3}
-                  active={state?.isH3}
-                  onClick={() =>
-                    editor.chain().focus().setHeading({ level: 3 }).run()
-                  }
-                />
-                <Button
-                  title={t("editor.inline.toolbar_heading_4")}
-                  icon={Heading4}
-                  active={state?.isH4}
-                  onClick={() =>
-                    editor.chain().focus().setHeading({ level: 4 }).run()
-                  }
-                />
-              </ButtonGroup>
+            <ButtonGroup>
+              <Button
+                icon={Bold}
+                tour="editor-bold"
+                title={t("editor.inline.toolbar_bold")}
+                active={state?.isBold}
+                onClick={() => editor.chain().focus().toggleBold().run()}
+              />
+              <Button
+                icon={Italic}
+                tour="editor-italic"
+                title={t("editor.inline.toolbar_italic")}
+                active={state?.isItalic}
+                onClick={() => editor.chain().focus().toggleItalic().run()}
+              />
+              <Button
+                icon={Underline}
+                title={t("editor.inline.toolbar_underline")}
+                active={state?.isUnderline}
+                onClick={() => editor.chain().focus().toggleUnderline().run()}
+              />
+              <Button
+                icon={Strikethrough}
+                title={t("editor.inline.toolbar_strike")}
+                active={state?.isStrike}
+                onClick={() => editor.chain().focus().toggleStrike().run()}
+              />
+            </ButtonGroup>
 
-              <ButtonGroup>
-                <Button
-                  icon={Bold}
-                  tour="editor-bold"
-                  title={t("editor.inline.toolbar_bold")}
-                  active={state?.isBold}
-                  onClick={() => editor.chain().focus().toggleBold().run()}
-                />
-                <Button
-                  icon={Italic}
-                  tour="editor-italic"
-                  title={t("editor.inline.toolbar_italic")}
-                  active={state?.isItalic}
-                  onClick={() => editor.chain().focus().toggleItalic().run()}
-                />
-                <Button
-                  icon={Underline}
-                  title={t("editor.inline.toolbar_underline")}
-                  active={state?.isUnderline}
-                  onClick={() => editor.chain().focus().toggleUnderline().run()}
-                />
-                <Button
-                  icon={Strikethrough}
-                  title={t("editor.inline.toolbar_strike")}
-                  active={state?.isStrike}
-                  onClick={() => editor.chain().focus().toggleStrike().run()}
-                />
-              </ButtonGroup>
+            <ButtonGroup>
+              <Button
+                icon={List}
+                tour="editor-lists"
+                title={t("editor.inline.toolbar_bullet_list")}
+                active={state?.isBulletList}
+                onClick={() =>
+                  editor.chain().focus().toggleBulletList().run()
+                }
+              />
+              <Button
+                icon={ListOrdered}
+                title={t("editor.inline.toolbar_ordered_list")}
+                active={state?.isOrderedList}
+                onClick={() =>
+                  editor.chain().focus().toggleOrderedList().run()
+                }
+              />
+            </ButtonGroup>
 
-              <ButtonGroup>
-                <Button
-                  icon={List}
-                  tour="editor-lists"
-                  title={t("editor.inline.toolbar_bullet_list")}
-                  active={state?.isBulletList}
-                  onClick={() =>
-                    editor.chain().focus().toggleBulletList().run()
-                  }
-                />
-                <Button
-                  icon={ListOrdered}
-                  title={t("editor.inline.toolbar_ordered_list")}
-                  active={state?.isOrderedList}
-                  onClick={() =>
-                    editor.chain().focus().toggleOrderedList().run()
-                  }
-                />
-              </ButtonGroup>
+            <ButtonGroup>
+              <Button
+                tour="editor-math"
+                title={t("editor.inline.toolbar_math")}
+                icon={Sigma}
+                active={state?.isMath}
+                onClick={() =>
+                  editor
+                    .chain()
+                    ?.focus()
+                    .insertContent(createMathBlock())
+                    .run()
+                }
+              />
+              <Button
+                tour="editor-grid"
+                title={t("editor.inline.toolbar_grid")}
+                icon={Grid3X3}
+                active={state?.isGrid}
+                onClick={() =>
+                  editor
+                    .chain()
+                    ?.focus()
+                    .insertContent(createTable(editor.schema, 3, 3, false))
+                    .run()
+                }
+              />
+              <Button
+                tour="editor-table"
+                title={t("editor.inline.toolbar_table")}
+                icon={Table}
+                active={state?.isTable}
+                onClick={() =>
+                  editor
+                    .chain()
+                    ?.focus()
+                    .insertContent(createFigureTable())
+                    .run()
+                }
+              />
+              <Button
+                tour="editor-image"
+                title={t("editor.inline.toolbar_image")}
+                icon={Image}
+                active={state?.isImage}
+                onClick={() => editor.chain().focus().addFigureImage("").run()}
+              />
+            </ButtonGroup>
 
-              <ButtonGroup>
-                <Button
-                  tour="editor-math"
-                  title={t("editor.inline.toolbar_math")}
-                  icon={Sigma}
-                  active={state?.isGrid}
-                  onClick={() =>
-                    editor
-                      .chain()
-                      ?.focus()
-                      .insertContent(createMathBlock())
-                      .run()
-                  }
-                />
-                <Button
-                  tour="editor-grid"
-                  title={t("editor.inline.toolbar_grid")}
-                  icon={Table}
-                  active={state?.isGrid}
-                  onClick={() =>
-                    editor
-                      .chain()
-                      ?.focus()
-                      .insertContent(createTable(editor.schema, 3, 3, false))
-                      .run()
-                  }
-                />
-                <Button
-                  tour="editor-table"
-                  title={t("editor.inline.toolbar_table")}
-                  icon={Table}
-                  active={state?.isTable}
-                  onClick={() =>
-                    editor
-                      .chain()
-                      ?.focus()
-                      .insertContent(createFigureTable())
-                      .run()
-                  }
-                />
-                <Button
-                  tour="editor-image"
-                  title={t("editor.inline.toolbar_image")}
-                  icon={Image}
-                  active={state?.isImage}
-                  onClick={() => editor.chain().focus().addFigureImage("").run()}
-                />
-              </ButtonGroup>
-
-              <ButtonGroup>
-                <Button
-                  tour="editor-citation"
-                  title={t("editor.inline.toolbar_citation")}
-                  icon={Quote}
-                  onClick={() => {
-                    setContent("citation");
-                    setOpen(true);
-                  }}
-                />
-                <Button
-                  icon={Search}
-                  tour="editor-search"
-                  title={t("editor.inline.toolbar_search_replace")}
-                  onClick={() => {
-                    window.dispatchEvent(
-                      new KeyboardEvent("keydown", {
-                        key: "f",
-                        ctrlKey: true,
-                        bubbles: true,
-                      }),
-                    );
-                  }}
-                />
-                <PaginationStatus editor={editor} />
-                <DocumentPDFToolbarButton />
-              </ButtonGroup>
-              <ButtonGroup>
-                <Button
-                  title={t("guide.replay")}
-                  icon={CircleHelp}
-                  onClick={() =>
-                    window.dispatchEvent(new Event("hightex:editor-guide"))
-                  }
-                />
-                {chapter && (
-                  <DocumentSaveActions editor={editor} chapter={chapter} />
-                )}
-
-                <Button
-                  tour="editor-settings-trigger"
-                  title={t("editor.inline.toolbar_settings")}
-                  icon={Settings}
-                  onClick={() => {
-                    setOpenSetting(true);
-                  }}
-                ></Button>
-              </ButtonGroup>
-            </div>
+          </FormattingStrip>
+          <ButtonGroup>
+            <Button
+              tour="editor-citation"
+              active={open && content === "citation"}
+              title={t("editor.inline.toolbar_citation")}
+              icon={Quote}
+              onClick={() => {
+                setContent("citation");
+                setOpen(!open || content !== "citation");
+              }}
+            />
+            <Button
+              icon={Search}
+              tour="editor-search"
+              title={t("editor.inline.toolbar_search_replace")}
+              onClick={() => {
+                window.dispatchEvent(
+                  new KeyboardEvent("keydown", {
+                    key: "f",
+                    ctrlKey: true,
+                    bubbles: true,
+                  }),
+                );
+              }}
+            />
+          </ButtonGroup>
+          <div className="writing-tool-group writing-file-actions">
+            <PaginationStatus editor={editor} />
+            <DocumentPDFToolbarButton />
+            <Button
+              title={t("guide.replay")}
+              icon={CircleHelp}
+              onClick={() =>
+                window.dispatchEvent(new Event("hightex:editor-guide"))
+              }
+            />
+            <Button
+              tour="editor-settings-trigger"
+              title={t("editor.inline.toolbar_settings")}
+              icon={Settings}
+              onClick={() => {
+                setOpenSetting(true);
+              }}
+            />
+            {chapter && (
+              <DocumentSaveActions editor={editor} chapter={chapter} />
+            )}
           </div>
         </div>
+        {findReplace}
       </div>
       <SettingModal open={openSetting} onClose={() => setOpenSetting(false)} />
       {chapter && editor && (
@@ -375,21 +370,6 @@ function DocumentPDFToolbarButton() {
   );
 }
 
-const ButtonGroup: React.FC<PropsWithChildren & { className?: string }> = ({
-  children,
-  className,
-}) => {
-  return (
-    <div
-      className={`
-        flex items-center gap-0
-        bg-neutral-100 dark:bg-neutral-800
-        rounded-lg
-        overflow-hidden
-        ${className ?? ""}
-      `}
-    >
-      {children}
-    </div>
-  );
-};
+const ButtonGroup = ({ children }: PropsWithChildren) => (
+  <div className="writing-tool-group">{children}</div>
+);

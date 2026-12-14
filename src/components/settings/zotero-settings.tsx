@@ -23,7 +23,7 @@ export function ZoteroSettings() {
         </div>
         <Dialog>
           <DialogTrigger asChild>
-            <Button type="button" size="sm" variant="outline" className="w-fit" data-zotero-guide-trigger>
+            <Button type="button" size="sm" variant="secondary" className="w-fit rounded-full" data-zotero-guide-trigger>
               <CircleHelp />
               {t("settings.zotero.how_to_enable.open")}
             </Button>
@@ -33,7 +33,7 @@ export function ZoteroSettings() {
               <DialogTitle>{t("settings.zotero.how_to_enable.label")}</DialogTitle>
               <DialogDescription>{t("settings.zotero.how_to_enable.description")}</DialogDescription>
             </DialogHeader>
-            <div className="min-h-0 overflow-auto rounded-md border">
+            <div className="min-h-0 overflow-auto rounded-xl bg-foreground/4">
               <img
                 src="/enabling-zotero-apis.png"
                 alt={t("settings.zotero.how_to_enable.image_alt")}
@@ -47,7 +47,7 @@ export function ZoteroSettings() {
         </Dialog>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="rounded-lg border p-3">
+        <div className="rounded-xl bg-foreground/4 p-3">
           <SettingSwitch
             label={t("settings.zotero.enable.label")}
             description={t("settings.zotero.enable.description")}

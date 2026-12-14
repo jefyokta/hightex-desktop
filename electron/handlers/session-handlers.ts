@@ -1,3 +1,4 @@
+import { cloudInbox } from "../service/cloud-inbox";
 import { BrowserWindow } from "electron";
 import { parseAccountUser } from "../clients/auth-client";
 import { desktopAuth } from "../service/auth-service";
@@ -10,6 +11,7 @@ export class SessionHandler {
   private static pendingUser?: Promise<User | false>;
 
   public static async broadcastSession() {
+    cloudInbox.reconcile();
     const windows = BrowserWindow.getAllWindows();
     const user = SessionService.getUser();
     for (const win of windows) {

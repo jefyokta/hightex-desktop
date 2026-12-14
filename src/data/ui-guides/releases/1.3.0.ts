@@ -130,7 +130,7 @@ export default {
           title: "guide.release130.documentProfile.profile.title",
           description: "guide.release130.documentProfile.profile.description",
           selectors: [
-            '[data-tour="document-profile"] [data-slot="card-header"]',
+            '[data-tour="document-profile-details"]',
           ],
           editor: { sidebar: "setting" },
         },

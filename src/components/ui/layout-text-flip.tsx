@@ -38,44 +38,41 @@ export const LayoutTextFlip = ({
           ease: [0.22, 1, 0.36, 1],
         },
       }}
-      className="flex items-center gap-2 flex-wrap"
+      className="flex flex-col gap-1"
     >
-      <span className="text-xs text-neutral-500 dark:text-neutral-400">
+      <span className="text-xs text-muted-foreground">
         {text}
       </span>
 
-      <div className="relative overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 px-2 py-1">
+      <div className="relative overflow-hidden">
         <AnimatePresence mode="popLayout">
           <motion.div
             key={currentIndex}
             initial={{
               x: -8,
               opacity: 0,
-              filter: "blur(6px)",
             }}
             animate={{
               x: 0,
               opacity: 1,
-              filter: "blur(0px)",
             }}
             exit={{
               x: 8,
               opacity: 0,
-              filter: "blur(6px)",
             }}
             transition={{
               type: "spring",
               stiffness: 140,
               damping: 20,
             }}
-            className="flex items-center whitespace-nowrap"
+            className="flex flex-wrap items-center gap-x-1"
           >
             {current.role && (
-              <span className="text-xs text-neutral-400 dark:text-neutral-500">
+              <span className="text-xs text-muted-foreground">
                 {current.role},
               </span>
             )}
-            <span className="text-xs text-black dark:text-white ml-1">
+            <span className="text-xs font-medium text-foreground">
               {" "}
               {current.name}
             </span>

@@ -16,7 +16,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
     {
       icon: Icon,
       tour,
-      active = false,
+      active,
       handleHover = true,
       spinnable = true,
       title,
@@ -34,6 +34,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
             ref={ref}
             type="button"
             data-tour={tour}
+            aria-pressed={active}
             title={title}
             aria-label={title}
             disabled={disabled}
@@ -47,7 +48,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
             {...props}
           >
             <Icon
-              className={cn("size-3", disabled && spinnable && "animate-spin")}
+              className={cn("size-4 shrink-0", disabled && spinnable && "motion-safe:animate-spin")}
             />
             {children}
           </button>

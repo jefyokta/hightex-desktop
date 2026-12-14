@@ -25,7 +25,7 @@ export function RecoveryEntry({
   const { recovery } = document;
 
   return (
-    <article className="rounded-xl border bg-background p-4">
+    <article className="rounded-lg bg-muted p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm font-medium break-words">
@@ -44,7 +44,7 @@ export function RecoveryEntry({
             {recovery.sourceFile || t("recovery.local_document")}
           </p>
         </div>
-        {busy && <Loader2 className="size-4 shrink-0 animate-spin" />}
+        {busy && <Loader2 className="size-4 shrink-0 motion-safe:animate-spin" />}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Button size="sm" disabled={disabled} onClick={onOpen}>

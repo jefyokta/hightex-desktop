@@ -14,6 +14,30 @@ export class CategoryStyles {
   static readonly styleAttribute = "data-hxc-styles";
   static readonly anchorAttribute = "data-hxc-anchor";
 
+  /** Neutral paper and ink follow the live reading palette. Keep print fallbacks
+   * and authored accent colours, images and code highlighting intact. */
+  private static readingColor(property: string, value: string) {
+    const color = value.trim().toLowerCase();
+    if (property === "background" || property === "background-color") {
+      if (["white", "#fff", "#ffffff", "rgb(255, 255, 255)"].includes(color))
+        return `var(--editor-paper, ${value})`;
+    } else if (property === "color" || property === "border-color") {
+      if (["black", "#000", "#000000", "#111", "#111111", "rgb(0, 0, 0)"].includes(color))
+        return `var(--editor-ink, ${value})`;
+    }
+    return value;
+  }
+
+  static adaptInlineColors(style: CSSStyleDeclaration) {
+    for (const property of ["color", "background-color", "border-top-color", "border-right-color",
+      "border-bottom-color", "border-left-color"]) {
+      const value = style.getPropertyValue(property);
+      if (!value) continue;
+      const adapted = this.readingColor(property.startsWith("border-") ? "border-color" : property, value);
+      if (value !== adapted) style.setProperty(property, adapted, style.getPropertyPriority(property));
+    }
+  }
+
   static assetType(path: string) {
     const types: Record<string, string> = {
       png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg",
@@ -68,6 +92,7 @@ export class CategoryStyles {
             /\b(?:src|image|(?:-webkit-)?image-set|paint)\(/i.test(declaration.value) ||
             ["behavior", "-moz-binding"].includes(declaration.prop.toLowerCase()))
           throw Error(`Unsupported value for ${declaration.prop}`);
+        declaration.value = this.readingColor(declaration.prop.toLowerCase(), declaration.value);
         // Match URLs before serialization and use the referring file's directory.
         const stripped = declaration.value.replace(assetURL, "");
         if (/\burl\(/i.test(stripped)) throw Error("Unrecognized CSS url()");

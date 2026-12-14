@@ -1,3 +1,4 @@
+import { cloudInbox } from "../service/cloud-inbox";
 import {
   acknowledgeProfileSetup,
   firstInstalled,
@@ -13,7 +14,7 @@ import { DocumentProfileService } from "../service/document-profile-service";
 import { PDFService } from "../service/pdf-service";
 import { CategoryService } from "../service/category-service";
 import { CategoryFormatService } from "../service/category-format-service";
-import { CategoryDesktopUpdateRequired } from "../../src/exception/category-package-error";
+import { CategoryFormatHandlers } from "./category-format-handlers";
 import { IPCMain } from "@main/utilities/ipc-main";
 import { ShouldSilent } from "@main/exception/should-silent";
 import { ExportTimeout } from "@main/exception/export-timeout";
@@ -25,7 +26,7 @@ import {
 import { submissionService } from "@main/service/submission-service";
 import { submissionWorkflow } from "@main/service/submission-workflow-service";
 import { advisorService } from "@main/service/advisor-service";
-import { SnapshotPDFService } from "@main/service/snapshot-pdf-service";
+import { SnapshotPreviewHandlers } from "./snapshot-preview-handlers";
 import { ServerUrl } from "../url/server-url";
 import { FormArchiveService } from "../service/form-archive-service";
 import { EditorPDFExperimentalHandlers } from "./editor-pdf-experimental-handlers";
@@ -81,9 +82,20 @@ export class HighTexHandler {
       "hightex:server-url",
       (_, path = "/") => ServerUrl.instance.resolve(path).href,
     );
-    IPCMain.handle("hightex:snapshot:pdf", (_, input: SnapshotPDFInput) =>
-      new SnapshotPDFService().export(input),
-    );
+    IPCMain.handle("inbox:page", (event, query: InboxQuery) => {
+      cloudInbox.assertOwner(event);
+      return cloudInbox.page(query);
+    });
+    IPCMain.handle("inbox:read", (event, id: string) => {
+      cloudInbox.assertOwner(event);
+      return cloudInbox.read(id);
+    });
+    IPCMain.handle("inbox:read-all", (event, through: string) => {
+      cloudInbox.assertOwner(event);
+      return cloudInbox.readAll(through);
+    });
+    app.once("before-quit", () => cloudInbox.stop());
+    SnapshotPreviewHandlers.register();
     IPCMain.handle("hightex:submission:context", () =>
       submissionService.context(),
     );
@@ -253,21 +265,7 @@ export class HighTexHandler {
       return await CategoryService.getAll();
     });
 
-    IPCMain.handle("hightex:category-format:baseline", (_, id: number) =>
-      CategoryFormatService.readBundled(id),
-    );
-    const categoryProgress = (sender: Electron.WebContents) => (progress: CategoryPackageProgress) => {
-      if (!sender.isDestroyed()) sender.send("hightex:category-package:progress", progress);
-    };
-    IPCMain.handle("hightex:category-package", async (event, digest: string, identity: CategoryPackageIdentity) => {
-      try {
-        return await CategoryFormatService.read(digest, identity, categoryProgress(event.sender));
-      } catch (error) {
-        if (error instanceof CategoryDesktopUpdateRequired) return { minDesktopVersion: error.minDesktopVersion };
-        throw error;
-      }
-    });
-
+    CategoryFormatHandlers.register();
     const notifyCategoriesChanged = () => {
       for (const window of BrowserWindow.getAllWindows())
         window.webContents.send("hightex:categories:changed");
@@ -276,17 +274,6 @@ export class HighTexHandler {
       const categories = await CategoryService.getAll();
       return CategoryFormatService.list(categories);
     });
-    IPCMain.handle("hightex:category-format:update", async (event, categoryId: number, digest: string) => {
-      await CategoryFormatService.apply(categoryId, digest, categoryProgress(event.sender));
-      notifyCategoriesChanged();
-    });
-    IPCMain.handle("hightex:category-format:latest", async (event, categoryId: number, previous?: CategoryPackageIdentity) => {
-      if (!Number.isSafeInteger(categoryId) || categoryId < 1) throw Error("Invalid category ID");
-      return CategoryFormatService.latest(categoryId, previous, categoryProgress(event.sender));
-    });
-    IPCMain.handle("hightex:category-format:pending", (_event, categoryId: number, previous?: CategoryPackageIdentity) =>
-      CategoryFormatService.instanceCatalog.pending(categoryId, previous),
-    );
     IPCMain.handle("hightex:categories:refresh", async () => {
       const [directory, formats] = await Promise.allSettled([
         CategoryService.refresh(),

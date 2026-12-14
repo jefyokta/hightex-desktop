@@ -37,13 +37,14 @@ const pickerFormats = pickerOnly ? ["1.1.0", "1.2.0"].map((resourceVersion, inde
 const html = `<!doctype html><html><body style="margin:0"><main id="root"></main><script type="module">
 import React from 'react';
 import {createRoot} from 'react-dom/client';
-import {MemoryRouter,Routes,Route,useNavigate} from 'react-router-dom';
+import {createMemoryRouter,RouterProvider,MemoryRouter,Routes,Route,useNavigate} from 'react-router-dom';
 import {AppLayout} from '/src/layouts/app-layout.tsx';
 import {Dashboard} from '/src/pages/local.tsx';
 import {Citation} from '/src/pages/citation.tsx';
 import {Forms} from '/src/pages/forms.tsx';
 import {Settings} from '/src/pages/settings.tsx';
 import {Categories} from '/src/pages/categories.tsx';
+import {Profile} from '/src/pages/profile.tsx';
 import {Lecturers} from '/src/pages/lecturers.tsx';
 import {RemoteDocuments} from '/src/pages/remote.tsx';
 import {ConfirmProvider} from '/src/context/confrim-context.tsx';
@@ -61,14 +62,24 @@ window.addRelease=()=>GUIDE_RELEASES.push({version:'1.3.0',guides:[{...GUIDE_REL
 window.workspaceGuides=GUIDE_RELEASES[0].guides.filter(guide=>guide.scope==='workspace');
 window.workspaceSeen=Object.fromEntries(window.workspaceGuides.map(guide=>[guide.id,guide.revision]));
 import '/src/App.css';
-const listeners=new Set();const config={language:'id',theme:'light',export:{saveDialog:true,saveFolder:''},zotero:{enabled:false}};
-window.config={get:()=>config,ready:async()=>config,onChange:fn=>{listeners.add(fn);return()=>listeners.delete(fn)},set:async patch=>{Object.assign(config,patch);listeners.forEach(fn=>fn(config));return config}};
+const listeners=new Set();let config={language:'id',theme:'light',export:{saveDialog:true,saveFolder:''},zotero:{enabled:false}};
+window.config={get:()=>config,ready:async()=>config,onChange:fn=>{listeners.add(fn);return()=>listeners.delete(fn)},set:async patch=>{config={...config,...patch};listeners.forEach(fn=>fn(config));return config}};
 window.changeLanguage=language=>window.config.set({language});window.changeTheme=theme=>{document.documentElement.classList.toggle('dark',theme==='dark')};
-window.profileSaves=0;window.profile={get:async()=>emptyAuthorProfile(),set:async()=>{window.profileSaves++},picture:async()=>false};
+window.workspaces={
+  state:async()=>({activeId:'local',migrationComplete:true,profiles:[{id:'local',name:'Local',type:'local'}]}),
+  onChange:()=>()=>{},
+};
+window.application={setProfileDraftBusy:async()=>{}};
+window.profileSaves=0;window.profile={get:async()=>({...emptyAuthorProfile(),name:'Penulis',nim:'123'}),set:async()=>{window.profileSaves++},picture:async()=>false};
 window.opened=[];window.editor={open:async(id)=>{window.opened.push(id)},has:async()=>false};
 window.pdf=[];window.exports=[];window.cancelExport=false;
-window.ipcRenderer={invoke:async(channel,...args)=>{if(channel==='hightex:pdf'){window.pdf.push(args);return null}if(channel==='hightex:export'){window.exports.push(args[1]);return {canceled:window.cancelExport}}return []}};
+window.ipcRenderer={invoke:async(channel,...args)=>{if(channel==='hightex:export'){window.exports.push(args[1]);return {canceled:window.cancelExport}}return []}};
 window.hightex={version:async()=>'1.3.0',categories:async()=>[{id:1,name:'Skripsi',variant:'thesis',chapters:[{chapter:'1',title:'Pendahuluan'}]},{id:2,name:'Proposal',variant:'proposal',chapters:[{chapter:'1',title:'Pendahuluan'}]}],onPdfProgress:()=>()=>{}};
+window.editorPDFExperimental={
+  onProgress:()=>()=>{},
+  export:async snapshot=>{window.pdf.push([snapshot.documentId, snapshot.pages]);return null},
+};
+window.hightex.lecturers={list:async()=>({data:[]})};
 window.categoryUpdates=0;window.categoryUpdateFails=false;window.categoryRelease='1.0.0';window.categoryAdvertised=false;
 window.hightex.refreshCategories=async()=>{window.categoryUpdates++;if(window.categoryUpdateFails)throw Error('Offline');window.categoryAdvertised=true;return{directory:true,formats:true}};
 window.hightex.categoryFormats=async()=>[
@@ -104,10 +115,30 @@ window.licenseSources=[];window.file={getPath:async()=>'/fixture.hightex',openEx
 const db=HighTexDB.getInstance();await db.open();window.db=db;
 const titles=['Analisis kebutuhan sistem informasi akademik','Perancangan pengalaman pengguna perpustakaan digital','Evaluasi kualitas layanan administrasi kampus','Sistem rekomendasi buku dengan _collaborative filtering_','Analisis sentimen ulasan pengguna aplikasi','Penerapan machine learning untuk klasifikasi dokumen','Model pengelolaan arsip digital perguruan tinggi','Perancangan sistem informasi layanan mahasiswa berbasis web'];
 await db.documents.bulkPut(titles.map((title,index)=>({id:'doc'+index,title,altTitle:index===0?'Academic information systems':'',category:index%2?'2':'1',updatedAt:new Date(2026,9,index+1),keywords:{indonesian:index===2?['_aksesibilitas_']:[],english:[]},config:{},profile:{...emptyAuthorProfile(),name:'Penulis',nim:'123',cv:'original cv'}})));
+await db.chapters.put({id:'doc7.1',content:[{type:'heading',attrs:{id:'fixture-head',level:1},content:[{type:'text',text:'Pendahuluan'}]},{type:'paragraph',content:[{type:'text',text:'Contoh'}]}]});
 await db.cite.clear();await db.cite.put({key:'example',bib:'@book{example,title={Research methods},author={Jane Doe},year={2026}}'});
 const update=db.updateDocument.bind(db);window.failSave=false;db.updateDocument=async(...args)=>{if(window.failSave)throw Error('Fixture save failure');return update(...args)};
 function Probe(){window.navigate=useNavigate();return null}
-const root=createRoot(document.getElementById('root'));let mountId=0;window.mountWorkspace=()=>root.render(React.createElement(UserContext.Provider,{key:++mountId,value:{user:false,refresh:async()=>{}}},React.createElement(AuthModalProvider,null,React.createElement(TooltipProvider,null,React.createElement(MultiSelectProvider,null,React.createElement(ConfirmProvider,null,React.createElement(MemoryRouter,{initialEntries:['/dashboard']},React.createElement(Probe),React.createElement(Routes,null,React.createElement(Route,{element:React.createElement(AppLayout)},React.createElement(Route,{path:'/dashboard',element:React.createElement(Dashboard)}),React.createElement(Route,{path:'/dashboard/projects/local',element:React.createElement(Dashboard)}),React.createElement(Route,{path:'/dashboard/citation',element:React.createElement(Citation)}),React.createElement(Route,{path:'/dashboard/forms',element:React.createElement(Forms)}),React.createElement(Route,{path:'/dashboard/lecturers',element:React.createElement(Lecturers)}),React.createElement(Route,{path:'/settings',element:React.createElement(Settings)}),React.createElement(Route,{path:'/dashboard/categories',element:React.createElement(Categories)}),React.createElement(Route,{path:'/dashboard/projects/cloud',element:React.createElement(RemoteDocuments)})))),React.createElement(Toaster)))))));
+const root=createRoot(document.getElementById('root'));let mountId=0;let router;
+window.mountWorkspace=()=>{
+  router?.dispose();
+  router=createMemoryRouter([{
+    element:React.createElement(AppLayout),
+    children:[
+      {path:'/dashboard',Component:Dashboard},
+      {path:'/dashboard/projects/local',Component:Dashboard},
+      {path:'/dashboard/citation',Component:Citation},
+      {path:'/dashboard/forms',Component:Forms},
+      {path:'/profile',Component:Profile},
+      {path:'/dashboard/lecturers',Component:Lecturers},
+      {path:'/settings',Component:Settings},
+      {path:'/dashboard/categories',Component:Categories},
+      {path:'/dashboard/projects/cloud',Component:RemoteDocuments},
+    ],
+  }],{initialEntries:['/dashboard']});
+  window.navigate=to=>router.navigate(to);
+  root.render(React.createElement(ConfigContextProvider,null,React.createElement(UserContext.Provider,{key:++mountId,value:{user:false,refresh:async()=>{}}},React.createElement(AuthModalProvider,null,React.createElement(TooltipProvider,null,React.createElement(MultiSelectProvider,null,React.createElement(ConfirmProvider,null,React.createElement(RouterProvider,{router}),React.createElement(Toaster))))))));
+};
 if (${Boolean(process.env.HIGHTEX_SETTINGS_ONLY)}) {
  root.render(React.createElement(ConfigContextProvider,null,
    React.createElement(MemoryRouter,{initialEntries:['/settings']},
@@ -134,6 +165,15 @@ async function until(code) {
     await new Promise((resolve) => setTimeout(resolve, 40));
   }
 }
+async function remountWorkspace() {
+  // The previous router can still show the same five documents until React commits.
+  await execute(
+    "window.previousWorkspace=document.getElementById('workspace-content');window.mountWorkspace()",
+  );
+  await until(
+    `!window.previousWorkspace.isConnected && document.querySelectorAll('[data-document-id]').length===5`,
+  );
+}
 const clickText = (text) =>
   execute(
     `(()=>{const item=Array.from(document.querySelectorAll('button,[role=menuitem]')).find(item=>item.textContent.trim()===${JSON.stringify(text)} && !item.closest('[data-state=closed]'));if(!item)throw Error('Missing action '+${JSON.stringify(text)});item.click()})()`,
@@ -146,6 +186,13 @@ const advanceGuide = async (step, next = "Berikutnya") => {
   await until(
     `document.querySelector('[data-tour-panel][data-tour-step="${step}"]') && document.querySelector('[data-tour-highlight]')`,
   );
+};
+const chooseFilter = async (selector, label) => {
+  await execute(`document.querySelector('${selector}').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))`);
+  const option = `Array.from(document.querySelectorAll('[role=option]')).find(item => item.textContent.startsWith(${JSON.stringify(label)}))`;
+  await until(option);
+  await execute(`${option}.click()`);
+  await until("!document.querySelector('[role=listbox]')");
 };
 const setValue = (selector, value) =>
   execute(
@@ -221,8 +268,8 @@ app
     if (pickerOnly) {
       await until(`document.querySelectorAll('[data-document-id]').length===8`);
       await clickText("Dokumen baru");
-      await until(`document.querySelector('[role=dialog] select')`);
-      const picker = `document.querySelector('[role=dialog] select').selectedOptions[0].textContent`;
+      await until(`document.querySelector('[data-document-dialog] [role=combobox]')`);
+      const picker = `document.querySelector('[data-document-dialog] [role=combobox]').textContent`;
       assert.match(await execute(picker), /Pedoman KP · Kerja Praktek · Sistem Informasi/);
       await setValue("[role=dialog] textarea", "Draf format terpilih");
       await execute("window.useNextPickerFormat()");
@@ -232,7 +279,7 @@ app
       const saved = await execute(`db.documents.get(window.opened.at(-1)).then(doc=>doc.categoryFormat)`);
       assert.deepEqual(saved, pickerFormats[0].current.identity);
       await clickText("Dokumen baru");
-      await until(`document.querySelector('[role=dialog] select')`);
+      await until(`document.querySelector('[data-document-dialog] [role=combobox]')`);
       assert.match(await execute(picker), /^Pedoman KP Revisi ·/);
       console.log("PASS: HXC picker uses package metadata and pins the revision selected when opened.");
       return;
@@ -246,19 +293,33 @@ app
       await execute(`document.querySelector('a[href$="#settings-categories"]').click()`);
       await until(`${activeSettingsLink}==='#settings-categories'`);
       await execute(`document.querySelector('#settings-categories a').click()`);
-      await until(`document.querySelector('[data-category-page] nav li')`);
+      const categoryRow = id => `[data-category-id="${id}"]`;
+      const openCategoryDocuments = async id => {
+        await execute(`document.querySelector('${categoryRow(id)} [data-tour=category-documents]').click()`);
+        await until(`document.querySelector('[data-category-documents][data-state=open]')`);
+      };
+      const closeCategoryDocuments = async () => {
+        await execute(`document.querySelector('[data-category-documents] [data-slot=dialog-close]').click()`);
+        await until(`!document.querySelector('[data-category-documents]')`);
+      };
+      await until(`document.querySelectorAll('[data-category-page] [data-category-id]').length === 2`);
       assert.ok(await execute(`document.querySelector('[data-category-page]').textContent.includes('Bawaan · 1.0.0')`));
       assert.ok(await execute(`document.querySelector('[data-category-page] time[datetime="2024-01-12T00:00:00.000Z"]')`));
-      await until(`document.querySelector('[data-category-page]').textContent.includes('4 dokumen di workspace ini')`);
+      await until(`document.querySelector('${categoryRow(1)} [data-tour=category-documents]').textContent.includes('4 dokumen')`);
       const firstDoc = "Analisis kebutuhan sistem informasi akademik";
-      assert.ok(await execute(`document.querySelector('[data-category-page]').textContent.includes(${JSON.stringify(firstDoc)})`));
-      assert.equal(await execute(`document.querySelector('[data-category-page]').textContent.includes('Perancangan pengalaman pengguna perpustakaan digital')`), false);
+      const proposalDoc = "Perancangan pengalaman pengguna perpustakaan digital";
+      assert.equal(await execute(`document.querySelector('[data-category-page]').textContent.includes(${JSON.stringify(firstDoc)})`), false);
+      await openCategoryDocuments(1);
+      const modalContains = title => `document.querySelector('[data-category-documents]').textContent.includes(${JSON.stringify(title)})`;
+      assert.ok(await execute(modalContains(firstDoc)));
+      assert.equal(await execute(modalContains(proposalDoc)), false);
       await clickText(firstDoc);
       assert.deepEqual(await execute("window.opened"), ["doc0"]);
-      await execute(`document.querySelector('[data-category-page] nav a[href$="category=2"]').click()`);
-      await until(`document.querySelector('[data-category-page]').textContent.includes('Perancangan pengalaman pengguna perpustakaan digital')`);
-      await execute(`document.querySelector('[data-category-page] nav a[href$="category=1"]').click()`);
-      await until(`document.querySelector('[data-category-page]').textContent.includes(${JSON.stringify(firstDoc)})`);
+      await closeCategoryDocuments();
+      await openCategoryDocuments(2);
+      assert.ok(await execute(modalContains(proposalDoc)));
+      assert.equal(await execute(modalContains(firstDoc)), false);
+      await closeCategoryDocuments();
       await execute("window.categoryUpdateFails=true");
       await clickText("Periksa pembaruan");
       await until(`document.querySelector('[data-category-page] [role=alert]')`);
@@ -275,12 +336,13 @@ app
       await until(`document.querySelector('[data-category-page]').textContent.includes('Terpasang · 1.1.0')`);
       assert.ok(await execute(`document.querySelector('[data-category-page] time[datetime="2026-12-10T11:31:00.000Z"]')`));
       await execute(`db.documents.update('doc1', { category: '1' })`);
-      await until(`document.querySelector('[data-category-page]').textContent.includes('5 dokumen di workspace ini')`);
+      await until(`document.querySelector('${categoryRow(1)} [data-tour=category-documents]').textContent.includes('5 dokumen')`);
       win.setContentSize(710, 570);
-      await until(`document.querySelector('[data-category-page] select').getBoundingClientRect().height > 0`);
-      await setValue("[data-category-page] select", "2");
-      await until(`document.querySelector('[data-category-page] h2').textContent === 'Proposal'`);
-      assert.ok(await execute(`document.querySelector('[data-category-page]').textContent.includes('3 dokumen di workspace ini')`));
+      await execute(`document.querySelector('${categoryRow(2)} [data-tour=category-details]').click()`);
+      await until(`document.querySelector('${categoryRow(2)} [aria-current=true]') && document.querySelector('#category-name').textContent === 'Proposal'`);
+      await execute(`document.querySelector('${categoryRow(2)} [data-tour=category-details]').click()`);
+      assert.equal(await execute(`document.querySelector('#category-name').textContent`), "Proposal");
+      assert.ok(await execute(`document.querySelector('${categoryRow(2)}').textContent.includes('3 dokumen')`));
       await screenshot("categories-narrow");
       win.setContentSize(1360, 940);
       await execute(`window.navigate('/settings')`);
@@ -305,11 +367,10 @@ app
     await until(`document.querySelectorAll('[data-document-id]').length===8`);
     await execute("document.fonts.ready");
     await screenshot("workspace-desktop");
-    assert.ok(
-      await execute(
-        `Array.from(document.querySelectorAll('select')).every(item=>{const css=getComputedStyle(item);return parseFloat(css.paddingLeft)>=12&&parseFloat(css.paddingRight)>=36&&css.appearance==='none'})`,
-      ),
-    );
+    assert.ok(await execute(`!document.querySelector('button[aria-controls="workspace-rail"]')`));
+    assert.equal(await execute(`getComputedStyle(document.querySelector('#workspace-rail nav').parentElement).scrollbarWidth`), "none");
+    await until("document.querySelector('#workspace-rail').clientWidth >= 224");
+    assert.equal(await execute(`document.querySelectorAll('[data-tour=document-filters] [role=combobox]').length`), 2);
     assert.equal(
       await execute(
         `document.querySelector('[data-document-id=doc3] em').textContent`,
@@ -364,18 +425,18 @@ app
     );
     await clickText("Hapus filter");
     await until(`document.querySelectorAll('[data-document-id]').length===8`);
-    await setValue('select[aria-label="Kategori dokumen"]', "1");
+    await chooseFilter("[data-tour=document-category]", "Skripsi");
     assert.equal(
       await execute(
-        `document.querySelector('select[aria-label="Kategori dokumen"] option:checked').textContent`,
+        `document.querySelector('[data-tour=document-category]').textContent`,
       ),
       "Skripsi · Tugas Akhir",
     );
     await until(`document.querySelectorAll('[data-document-id]').length===4`);
-    await setValue('select[aria-label="Urutkan dokumen"]', "title");
+    await chooseFilter("[data-tour=document-sort]", "Judul A–Z");
     assert.deepEqual(await rows(), ["doc0", "doc4", "doc2", "doc6"]);
-    await setValue('select[aria-label="Kategori dokumen"]', "all");
-    await setValue('select[aria-label="Urutkan dokumen"]', "updated");
+    await chooseFilter("[data-tour=document-category]", "Semua kategori");
+    await chooseFilter("[data-tour=document-sort]", "Terakhir diperbarui");
     await menu("doc7");
     await until(`document.querySelector('[role=menu]')!==null`);
     await clickText("Ubah detail dokumen");
@@ -431,7 +492,7 @@ app
       true,
     );
     await setValue("[role=dialog] textarea", "Penelitian baru");
-    await setValue("[role=dialog] select", "2");
+    await chooseFilter("[data-document-dialog] [role=combobox]", "Proposal");
     await clickText("Buat & mulai menulis");
     await closeDialog();
     await until(`document.querySelectorAll('[data-document-id]').length===9`);
@@ -448,6 +509,7 @@ app
     await clickText("Ekspor PDF");
     await until("window.pdf.length===1");
     assert.equal(await execute("window.pdf[0][0]"), "doc7");
+    assert.ok(await execute("window.pdf[0][1] > 0"));
     await menu("doc2");
     await clickText("Ubah detail dokumen");
     await until(`document.querySelector('[role=dialog] em')!==null`);
@@ -458,7 +520,7 @@ app
     await clickText("Batal");
     await closeDialog();
     await clickText("Pilih dokumen");
-    await setValue('select[aria-label="Kategori dokumen"]', "1");
+    await chooseFilter("[data-tour=document-category]", "Skripsi");
     await until(`document.querySelectorAll('[data-document-id]').length===4`);
     await execute(
       `document.querySelector('[data-document-id] [role=checkbox]').focus()`,
@@ -536,7 +598,7 @@ app
     );
     await closeDialog();
     await until(
-      `document.querySelector('#workspace-content h1')?.textContent.includes('Formulir')`,
+      `document.querySelector('.workspace-topbar h1')?.textContent.includes('Formulir')`,
     );
     await execute(`window.navigate('/dashboard/citation')`);
     await until(`document.body.textContent.includes('Research methods')`);
@@ -604,7 +666,7 @@ app
     await setValue("input[type=search]", "Judul baru");
     await until(`document.querySelectorAll('[data-document-id]').length===1`);
     await execute(
-      `document.querySelector('select[aria-label="Urutkan dokumen"]').focus()`,
+      `document.querySelector('[data-tour=document-sort]').focus()`,
     );
     win.webContents.sendInputEvent({ type: "keyDown", keyCode: "Tab" });
     win.webContents.sendInputEvent({ type: "keyUp", keyCode: "Tab" });
@@ -663,19 +725,15 @@ app
       await execute("window.installation.seenGuides"),
       await execute("window.workspaceSeen"),
     );
-    await execute("window.mountWorkspace()");
-    await until(`document.querySelectorAll('[data-document-id]').length===5`);
-    await execute(
-      "new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))",
-    );
+    await remountWorkspace();
     assert.equal(
       await execute(`!!document.querySelector('[role=dialog]')`),
       false,
     );
 
-    await execute(`window.navigate('/settings')`);
+    await clickText("Pengaturan");
     await until(
-      `document.querySelector('#settings-categories a')`,
+      `document.querySelector('#settings-categories a') && document.querySelector('#settings-about [data-license-open]')`,
     );
     assert.ok(
       await execute(`document.body.textContent.includes('Jepi Okta Mipa')`),
@@ -727,7 +785,7 @@ app
     await until(`!document.querySelector('[data-license-dialog]')`);
     assert.equal(await execute("window.categoryUpdates"), 0);
     await execute(`document.querySelector('#settings-categories a').click()`);
-    await until(`document.querySelector('[data-category-page] button')`);
+    await until(`document.querySelector('.workspace-topbar [data-tour=category-check]')`);
     await execute("window.categoryUpdateFails=true");
     await clickText("Periksa pembaruan");
     await until(
@@ -825,11 +883,7 @@ app
       await execute(`window.installation.seenGuides['fixture-second']`),
       1,
     );
-    await execute("window.mountWorkspace()");
-    await until(`document.querySelectorAll('[data-document-id]').length===5`);
-    await execute(
-      "new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))",
-    );
+    await remountWorkspace();
     assert.equal(
       await execute(`!!document.querySelector('[role=dialog]')`),
       false,
@@ -842,7 +896,7 @@ app
       await execute(
         `Array.from(document.querySelector('[data-guide-announcement] select').options).slice(0,2).map(item=>item.textContent.trim())`,
       ),
-      ["Memformat tulisan", "Panel bab dan referensi"],
+      ["Memformat tulisan", "Panel sitasi dan dokumen"],
     );
     await setValue("[data-guide-announcement] select", "references");
     await clickText("Mulai panduan");
@@ -902,40 +956,32 @@ app
     );
     await clickText("Lanjut tur");
     await until(
+      `document.querySelector('[data-tour-panel][data-tour-step=forms-stage]')?.textContent.includes('B0/B1') && document.querySelector('[data-tour=forms-stage]')`,
+    );
+    await screenshot("release130-forms-stage");
+    await advanceGuide("forms-data");
+    await advanceGuide("forms-document");
+    await until(
       `document.querySelector('[data-tour-panel][data-tour-step=forms-document]') && document.querySelector('#forms-document') && document.querySelector('[data-tour-highlight]')`,
     );
-    assert.equal(
-      await execute(
-        `Array.from(document.querySelectorAll('[data-tour-panel] button')).find(button=>button.textContent.trim()==='Berikutnya').disabled`,
-      ),
-      true,
-    );
-    await execute(`document.querySelector('[data-tour-panel]').focus()`);
-    win.webContents.sendInputEvent({ type: "keyDown", keyCode: "Right" });
-    win.webContents.sendInputEvent({ type: "keyUp", keyCode: "Right" });
-    assert.equal(
-      await execute(
-        `document.querySelector('[data-tour-panel]').dataset.tourStep`,
-      ),
-      "forms-document",
-    );
+    await until(`document.querySelector('[data-tour-next]')?.textContent.trim()==='Lewati langkah'`);
+    await execute(`document.querySelector('[data-tour-next]').focus()`);
+    for (const [keyCode, step] of [["Right", "forms-selection"], ["Left", "forms-document"]]) {
+      win.webContents.sendInputEvent({ type: "keyDown", keyCode });
+      win.webContents.sendInputEvent({ type: "keyUp", keyCode });
+      await until(`document.querySelector('[data-tour-panel]').dataset.tourStep==='${step}'`);
+    }
     // The tour waits for the user's selection; it never chooses a document on their behalf.
     assert.equal(
       await execute(`document.querySelector('#forms-document').value`),
       "",
     );
-    await setValue("#forms-document", "doc7");
+    await chooseFilter("#forms-document", "Perancangan sistem informasi layanan mahasiswa berbasis web");
     await until(
-      `document.querySelector('[data-tour="forms-stage"]') && !Array.from(document.querySelectorAll('[data-tour-panel] button')).find(button=>button.textContent.trim()==='Berikutnya').disabled`,
+      `document.querySelector('[data-tour="forms-workspace"]') && document.querySelector('[data-tour-next]')?.textContent.trim()==='Berikutnya' `,
     );
-    await clickText("Berikutnya");
-    await until(
-      `document.querySelector('[data-tour-panel][data-tour-step=forms-stage]')?.textContent.includes('B0/B1')`,
-    );
-    await screenshot("release130-forms-stage");
     for (const step of [
       "forms-selection",
-      "forms-data",
       "forms-preview",
       "forms-export",
     ]) {
@@ -989,11 +1035,11 @@ app
     );
     assert.equal(
       await execute(`window.installation.seenGuides['form-generation']`),
-      1,
+      2,
     );
     assert.equal(
       await execute(`window.installation.seenGuides['lecturer-directory']`),
-      3,
+      4,
     );
     // No-document fallback remains usable on a narrow window.
     await execute(`window.db.documents.clear()`);
@@ -1001,6 +1047,9 @@ app
     await until(`document.querySelector('[data-guide-announcement] select')`);
     await setValue("[data-guide-announcement] select", "form-generation");
     await clickText("Mulai panduan");
+    await until(`document.querySelector('[data-tour-panel][data-tour-step=forms-stage]')`);
+    await advanceGuide("forms-data");
+    await advanceGuide("forms-document");
     await until(
       `document.querySelector('[data-tour="forms-empty"]') && document.querySelector('[data-tour-panel]')?.textContent.includes('Belum ada dokumen')`,
     );
@@ -1013,7 +1062,7 @@ app
     );
     assert.equal(
       await execute(
-        `Array.from(document.querySelectorAll('[data-tour-panel] button')).find(button=>button.textContent.trim()==='Berikutnya').disabled`,
+        `document.querySelector('[data-tour-next]:enabled')?.textContent.trim()==='Lewati langkah'`,
       ),
       true,
     );
@@ -1033,7 +1082,7 @@ app
       );
       assert.equal(
         await execute(
-          `Array.from(document.querySelectorAll('[data-tour-panel] button')).find(button=>button.textContent.trim()==='Berikutnya').disabled`,
+          `document.querySelector('[data-tour-next]:enabled')?.textContent.trim()==='Lewati langkah'`,
         ),
         true,
       );

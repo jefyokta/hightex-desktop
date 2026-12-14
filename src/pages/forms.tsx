@@ -1,410 +1,32 @@
-import { useIPC } from "@/hooks/use-ipc";
-import { useAppLanguage } from "@/hooks/use-app-language";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type Dispatch,
-  type SetStateAction,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { liveQuery } from "dexie";
 import { Link } from "react-router-dom";
-import { Download, FileStack, Loader2, RefreshCw } from "lucide-react";
-import { PageHeader } from "@/components/dashboard/page-header";
-import {
-  FormInputs,
-  type FormInputContext,
-} from "@/components/forms/form-inputs";
-import { formPackageProblems } from "@/forms/fields";
+import { Eye, FilePenLine, FileStack, Loader2 } from "lucide-react";
+import { useIPC } from "@/hooks/use-ipc";
+import { useAppLanguage } from "@/hooks/use-app-language";
+import { Page, PageNotice } from "@/components/dashboard/page";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { FormInputs } from "@/components/forms/form-inputs";
 import { FormDraftRecovery } from "@/components/forms/form-draft-recovery";
+import { FormDocumentPicker } from "@/components/forms/form-document-picker";
+import { FormWorkspace } from "@/components/forms/form-workspace";
+import { scrollToFormSection } from "@/components/forms/form-navigation";
 import { useFormDraft } from "@/forms/use-form-draft";
 import {
   emptyWorkspaceFormDraft,
   formDraftData,
-  formDraftSelection,
   updateFormDraft,
-  type WorkspaceFormDraft,
 } from "@/forms/draft";
-import { confirm } from "@/utils/confirm";
-import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/native-select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { HighTexDB } from "@/editor/storage/hightex-db";
-import { parseItalic } from "@/utils/parse-italic";
-import { t } from "@/utils/lang";
 import {
-  FORM_CATALOG,
-  buildFormSheets,
-  buildFormFiles,
-  defaultSelection,
   documentFormData,
-  formLabel,
-  formTitle,
   resolveFormData,
-  type FormCode,
-  type FormPrintInput,
-  type FormSelection,
   type FormStage,
 } from "@/forms/model";
+import { confirm } from "@/utils/confirm";
+import { Button } from "@/components/ui/button";
+import { HighTexDB } from "@/editor/storage/hightex-db";
+import { t } from "@/utils/lang";
 
-function PreviewFrame({
-  input,
-  index,
-}: {
-  input: FormPrintInput;
-  index: number;
-}) {
-  const frame = useRef<HTMLIFrameElement>(null);
-  const [request] = useState(() => crypto.randomUUID());
-  const [busy, setBusy] = useState(true);
-  const [error, setError] = useState("");
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    setBusy(true);
-    setError("");
-    const timeout = setTimeout(() => {
-      setBusy(false);
-      setError(t("forms.preview_failed"));
-    }, 120000);
-    const listener = (event: MessageEvent) => {
-      if (
-        event.source !== frame.current?.contentWindow ||
-        event.origin !== location.origin ||
-        event.data?.request !== request
-      )
-        return;
-      if (event.data.type === "forms:ready")
-        frame.current?.contentWindow?.postMessage(
-          { type: "forms:init", request, input, index },
-          location.origin,
-        );
-      if (event.data.type === "forms:rendered") {
-        clearTimeout(timeout);
-        setBusy(false);
-      }
-      if (event.data.type === "forms:error") {
-        clearTimeout(timeout);
-        setBusy(false);
-        setError(event.data.message);
-      }
-    };
-    window.addEventListener("message", listener);
-    return () => {
-      clearTimeout(timeout);
-      window.removeEventListener("message", listener);
-    };
-  }, [input, index, request, retry]);
-  return error ? (
-    <div role="alert" className="space-y-3 p-5 text-sm">
-      <p>{error}</p>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => setRetry((value) => value + 1)}
-      >
-        <RefreshCw />
-        {t("forms.retry")}
-      </Button>
-    </div>
-  ) : (
-    <div className="relative overflow-hidden">
-      {busy && (
-        <div
-          role="status"
-          className="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-background/85 text-xs"
-        >
-          <Loader2 className="size-4 animate-spin" />
-          {t("forms.rendering")}
-        </div>
-      )}
-      <iframe
-        key={retry}
-        ref={frame}
-        title={t("forms.original_preview")}
-        src={`/forms/print?request=${request}&retry=${retry}`}
-        className="block h-[68vh] min-h-96 w-full border-0"
-      />
-    </div>
-  );
-}
-function PDFPreview({ input }: { input: FormPrintInput }) {
-  const files = useMemo(() => buildFormFiles(input), [input]);
-  const [index, setIndex] = useState(0);
-  const [preview, setPreview] = useState({ input, index, revision: 0 });
-  const actualIndex = Math.min(index, files.length - 1);
-  useEffect(() => {
-    const timer = setTimeout(
-      () =>
-        setPreview((state) =>
-          state.input === input && state.index === actualIndex
-            ? state
-            : {
-                input,
-                index: actualIndex,
-                revision: state.revision + 1,
-              },
-        ),
-      250,
-    );
-    return () => clearTimeout(timer);
-  }, [input, actualIndex]);
-  return (
-    <div
-      className="overflow-hidden rounded-xl border bg-muted/25"
-      data-form-preview
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-        <span className="text-xs font-medium">
-          {t("forms.original_preview")}
-        </span>
-        {files.length > 1 && (
-          <NativeSelect
-            aria-label={t("forms.preview_sheet")}
-            value={actualIndex}
-            onChange={(event) => setIndex(Number(event.target.value))}
-            className="h-8 text-xs"
-          >
-            {files.map((file, i) => (
-              <option key={file.filename} value={i}>
-                {file.label}
-              </option>
-            ))}
-          </NativeSelect>
-        )}
-      </div>
-      <PreviewFrame
-        key={preview.revision}
-        input={preview.input}
-        index={preview.index}
-      />
-    </div>
-  );
-}
-function FormWorkspace({
-  document,
-  context,
-  draft,
-  setDraft,
-  busy,
-  setBusy,
-}: {
-  document: HighTexDocument;
-  context: FormInputContext;
-  draft: WorkspaceFormDraft;
-  setDraft: Dispatch<SetStateAction<WorkspaceFormDraft>>;
-  busy: boolean;
-  setBusy(busy: boolean): void;
-}) {
-  const [activeCode, setActiveCode] = useState<FormCode>("TA07");
-  const exporting = useRef(false);
-  const [message, setMessage] = useState("");
-  const { source, data } = context;
-  const selection = useMemo(() => formDraftSelection(draft), [draft]);
-  const forms = FORM_CATALOG.filter((form) =>
-    form.stages.includes(draft.stage),
-  );
-  const current = forms.some((form) => form.code === activeCode)
-    ? activeCode
-    : forms[0].code;
-  const input = useMemo<FormPrintInput>(
-    () => ({ documentId: document.id, stage: draft.stage, data, selection }),
-    [document.id, draft.stage, data, selection],
-  );
-  const preview = useMemo<FormPrintInput>(
-    () => ({ ...input, selection: [{ code: current }] }),
-    [input, current],
-  );
-  const sheets = buildFormSheets(input);
-  const problems = formPackageProblems(
-    data,
-    draft.stage,
-    selection.map((item) => item.code),
-  );
-  const invalid = problems.filter((item) => item.problem !== "missing");
-  const ready = Boolean(
-    source.name.trim() &&
-    source.nim.trim() &&
-    source.title.trim() &&
-    sheets.length &&
-    !draft.conflicts.length &&
-    !invalid.length,
-  );
-  const choose = (next: FormSelection[]) =>
-    setDraft((state) => ({
-      ...state,
-      values: {
-        ...state.values,
-        [`${state.stage}.choices`]: JSON.stringify(next),
-      },
-      conflicts: state.conflicts.filter(
-        (conflict) => conflict.field !== `${state.stage}.choices`,
-      ),
-    }));
-  const exportArchive = async () => {
-    if (exporting.current || !ready) return;
-    exporting.current = true;
-    setBusy(true);
-    setMessage("");
-    try {
-      const result = await useIPC("formPrint").formPrint.export(input);
-      if (result) setMessage(t("forms.zip_saved", { path: result.path }));
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : t("forms.export_failed"),
-      );
-    } finally {
-      exporting.current = false;
-      setBusy(false);
-    }
-  };
-  return (
-    <form
-      data-tour="forms-workspace"
-      className="space-y-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void exportArchive();
-      }}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-muted-foreground">
-            {t("forms.zip_count", { count: sheets.length })}
-          </span>
-          <Button
-            data-tour="forms-export"
-            type="submit"
-            disabled={!ready || busy}
-          >
-            {busy ? <Loader2 className="animate-spin" /> : <Download />}
-            {t(busy ? "forms.exporting" : "forms.download_zip")}
-          </Button>
-        </div>
-      </div>
-      {(invalid.length > 0 ||
-        !source.name.trim() ||
-        !source.nim.trim() ||
-        !source.title.trim() ||
-        !sheets.length) && (
-        <div
-          data-form-package-review
-          className="rounded-lg border p-3 text-xs"
-          role="status"
-        >
-          {invalid.length > 0 ? (
-            <p className="text-destructive">
-              {t("forms.data_fix_before_export")}:{" "}
-              {invalid.map((item) => item.field.label).join(", ")}
-            </p>
-          ) : (
-            <p>{t("forms.complete_identity")}</p>
-          )}
-        </div>
-      )}
-      <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <fieldset
-          data-tour="forms-selection"
-          disabled={busy}
-          className="min-w-0 rounded-xl border"
-        >
-          <div className="flex items-center justify-between border-b px-3 py-3">
-            <span className="text-xs font-semibold">
-              {t("forms.choose_forms")}
-            </span>
-            <div className="flex gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => choose(defaultSelection(draft.stage))}
-              >
-                {t("forms.all")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => choose([])}
-              >
-                {t("forms.clear")}
-              </Button>
-            </div>
-          </div>
-          <div className="divide-y">
-            {forms.map((form) => {
-              const selected = selection.some(
-                (item) => item.code === form.code,
-              );
-              return (
-                <div
-                  key={form.code}
-                  className={`relative flex items-center gap-2 px-3 ${current === form.code ? "bg-muted/50" : ""}`}
-                >
-                  <Checkbox
-                    checked={selected}
-                    aria-label={`${formLabel(form.code)} ${form.title}`}
-                    onCheckedChange={(checked) =>
-                      choose(
-                        checked
-                          ? [...selection, { code: form.code }]
-                          : selection.filter((item) => item.code !== form.code),
-                      )
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="min-w-0 flex-1 py-3 text-left"
-                    aria-pressed={current === form.code}
-                    data-view-form={form.code}
-                    onClick={() => setActiveCode(form.code)}
-                  >
-                    <span className="text-xs font-semibold">
-                      {formLabel(form.code)}
-                    </span>
-                    <span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">
-                      {form.title}
-                    </span>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-          <p className="border-t p-3 text-[11px] leading-relaxed text-muted-foreground">
-            {t("forms.zip_hint")}
-          </p>
-        </fieldset>
-        <div className="min-w-0 space-y-4">
-          <div>
-            <h2 className="text-sm font-semibold">
-              {formLabel(current)} · {formTitle(current)}
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              {t("forms.faculty_blank")}
-            </p>
-          </div>
-          {message && (
-            <p
-              role="status"
-              className="rounded-lg border p-3 text-xs break-words"
-            >
-              {message}
-            </p>
-          )}
-          <div data-tour="forms-preview">
-            {invalid.length ? (
-              <p className="rounded-lg border p-5 text-sm text-muted-foreground">
-                {t("forms.data_fix_before_export")}
-              </p>
-            ) : (
-              <PDFPreview input={preview} />
-            )}
-          </div>
-        </div>
-      </div>
-    </form>
-  );
-}
 export function Forms() {
   useAppLanguage();
   const {
@@ -417,12 +39,14 @@ export function Forms() {
   } = useFormDraft();
   const [busy, setBusy] = useState(false);
   const [documents, setDocuments] = useState<HighTexDocument[]>([]);
+  const [atPreview, setAtPreview] = useState(false);
   const [documentId, setDocumentId] = useState("");
   const [profile, setProfile] = useState<DocumentProfile>();
   const [profileFailed, setProfileFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
+
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -431,8 +55,8 @@ export function Forms() {
       setProfileFailed(false);
       void useIPC("profile")
         .profile?.get()
-        .then((profile) => {
-          if (active) setProfile(profile);
+        .then((nextProfile) => {
+          if (active) setProfile(nextProfile);
         })
         .catch(() => {
           if (active) setProfileFailed(true);
@@ -474,11 +98,39 @@ export function Forms() {
       offSession?.();
     };
   }, [retry]);
+
   const document = documents.find((doc) => doc.id === documentId);
+  const output = useRef<HTMLDivElement>(null);
+  const entry = useRef<HTMLFieldSetElement>(null);
+
+  useEffect(() => {
+    const section = output.current;
+    const panel = section?.closest("#workspace-content");
+    if (!section || !panel) {
+      setAtPreview(false);
+      return;
+    }
+    const update = () => {
+      const top =
+        section.getBoundingClientRect().top -
+        panel.getBoundingClientRect().top;
+      setAtPreview(top < panel.clientHeight / 3);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(panel);
+    if (section.parentElement) observer.observe(section.parentElement);
+    panel.addEventListener("scroll", update);
+    return () => {
+      observer.disconnect();
+      panel.removeEventListener("scroll", update);
+    };
+  }, [document?.id, loading, profileFailed, error]);
+
   const contexts = useMemo(() => {
     if (!draft) return;
     const intern = documents.find((doc) => doc.id === draft.values.internId);
-    const resolve = (stage: FormStage): FormInputContext => {
+    const resolve = (stage: FormStage) => {
       const source = documentFormData(document, intern, stage, profile);
       return {
         source,
@@ -487,37 +139,69 @@ export function Forms() {
     };
     return { proposal: resolve("proposal"), defense: resolve("defense") };
   }, [document, documents, draft, profile]);
+
   return (
-    <div className="space-y-6">
-      <PageHeader
-        eyebrow={t("workspace.tools")}
-        title={t("forms.title")}
-        description={t("forms.subtitle")}
-      />
+    <Page
+      tone="ink"
+      className="workspace-forms"
+      title={t("forms.title")}
+      description={
+        atPreview && draft
+          ? t(`forms.${draft.stage}`)
+          : t("forms.subtitle")
+      }
+      actions={
+        document &&
+        draft &&
+        contexts &&
+        profile &&
+        !profileFailed &&
+        !loading &&
+        !error && (
+          <Button
+            type="button"
+            variant={atPreview ? "secondary" : "default"}
+            className={atPreview ? undefined : "workspace-primary"}
+            disabled={busy}
+            data-form-view={atPreview ? "data" : "preview"}
+            onClick={() =>
+              scrollToFormSection(atPreview ? entry.current : output.current)
+            }
+          >
+            {atPreview ? <FilePenLine /> : <Eye />}
+            {t(atPreview ? "forms.data_title" : "forms.data_to_preview")}
+          </Button>
+        )
+      }
+    >
       {(draftFailed || saveFailed) && (
-        <div role="alert" className="rounded-lg border p-3 text-sm space-y-2">
-          <p>
-            {t(
-              draftFailed ? "forms.draft_load_failed" : "forms.storage_failed",
-            )}
-          </p>
-          {draftFailed && (
-            <Button variant="outline" onClick={retryDraft}>
-              {t("forms.retry")}
-            </Button>
-          )}
-        </div>
+        <PageNotice
+          tone="destructive"
+          action={
+            draftFailed ? (
+              <Button variant="secondary" onClick={retryDraft}>
+                {t("forms.retry")}
+              </Button>
+            ) : undefined
+          }
+        >
+          {t(draftFailed ? "forms.draft_load_failed" : "forms.storage_failed")}
+        </PageNotice>
       )}
       {profileFailed && (
-        <div role="alert" className="space-y-2 rounded-lg border p-3 text-sm">
-          <p>{t("forms.profile_load_failed")}</p>
-          <Button
-            variant="outline"
-            onClick={() => setRetry((value) => value + 1)}
-          >
-            {t("forms.retry")}
-          </Button>
-        </div>
+        <PageNotice
+          tone="destructive"
+          action={
+            <Button
+              variant="secondary"
+              onClick={() => setRetry((value) => value + 1)}
+            >
+              {t("forms.retry")}
+            </Button>
+          }
+        >
+          {t("forms.profile_load_failed")}
+        </PageNotice>
       )}
       {loading ? (
         <p
@@ -528,154 +212,168 @@ export function Forms() {
           {t("forms.loading")}
         </p>
       ) : error ? (
-        <div role="alert" className="space-y-3">
-          <p>{t("forms.load_failed")}</p>
-          <Button
-            onClick={() => setRetry((value) => value + 1)}
-            variant="outline"
-          >
-            {t("forms.retry")}
-          </Button>
-        </div>
+        <PageNotice
+          tone="destructive"
+          action={
+            <Button
+              onClick={() => setRetry((value) => value + 1)}
+              variant="secondary"
+            >
+              {t("forms.retry")}
+            </Button>
+          }
+        >
+          {t("forms.load_failed")}
+        </PageNotice>
       ) : (
         <>
-          <div className="space-y-2">
-            <label htmlFor="forms-document" className="text-xs font-medium">
-              {t("forms.document")}
-            </label>
-            <NativeSelect
-              id="forms-document"
-              value={documentId}
-              disabled={busy || documents.length === 0}
-              onChange={(event) => setDocumentId(event.target.value)}
-            >
-              <option value="">
-                {t(
-                  documents.length
-                    ? "forms.choose_document"
-                    : "forms.document_empty",
-                )}
-              </option>
-              {documents.map((doc) => (
-                <option key={doc.id} value={doc.id}>
-                  {parseItalic(doc.title)
-                    .map((part) => part.text)
-                    .join("")}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          {draft && contexts && profile && !profileFailed ? (
+          {draft &&
+          contexts &&
+          profile &&
+          !profileFailed ? (
             <>
-              <fieldset disabled={busy} className="min-w-0 space-y-5">
-                <div
-                  data-tour="forms-stage"
-                  className="flex w-fit rounded-lg bg-muted/50 p-1"
-                  role="group"
-                  aria-label={t("forms.stage")}
-                >
-                  {(["proposal", "defense"] as const).map((stage) => (
-                    <Button
-                      type="button"
-                      key={stage}
-                      disabled={busy}
-                      variant={draft.stage === stage ? "outline" : "ghost"}
-                      aria-pressed={draft.stage === stage}
-                      onClick={() => setDraft((state) => ({ ...state, stage }))}
-                    >
-                      {t(`forms.${stage}`)}
-                    </Button>
-                  ))}
-                </div>
-                <FormDraftRecovery
-                  draft={draft}
-                  legacy={legacy}
-                  documents={documents}
-                  onChange={setDraft}
-                />
-                <FormInputs
-                  onReset={() =>
-                    void (async () => {
-                      if (
-                        await confirm({
-                          title: t("forms.reset_confirm"),
-                          desc: t("forms.reset_hint"),
-                        })
-                      )
-                        setDraft((state) => ({
-                          ...emptyWorkspaceFormDraft(),
-                          stage: state.stage,
-                        }));
-                    })()
-                  }
-                  contexts={contexts}
-                  stage={draft.stage}
-                  documents={documents}
-                  selectedDocument={document}
-                  internId={draft.values.internId ?? ""}
-                  onInternChange={(internId) =>
-                    setDraft((state) => ({
-                      ...state,
-                      values: { ...state.values, internId },
-                      conflicts: state.conflicts.filter(
-                        (conflict) => conflict.field !== "internId",
-                      ),
-                    }))
-                  }
-                  onChange={(stage, next) =>
-                    setDraft((state) => ({
-                      ...updateFormDraft(
-                        { ...state, stage },
-                        contexts[stage].data,
-                        next,
-                      ),
-                      stage: state.stage,
-                    }))
-                  }
-                />
-              </fieldset>
-              <section id="forms-output" className="scroll-mt-5 space-y-4">
-                <h2 className="text-base font-semibold">
-                  {t("forms.data_output_title")}
-                </h2>
-                {document ? (
-                  <FormWorkspace
-                    document={document}
-                    context={contexts[draft.stage]}
-                    draft={draft}
-                    setDraft={setDraft}
-                    busy={busy}
-                    setBusy={setBusy}
+              <fieldset
+                ref={entry}
+                tabIndex={-1}
+                disabled={busy}
+                className="min-w-0"
+              >
+                <div className="grid min-w-0 items-end gap-4 sm:grid-cols-[minmax(0,1fr)_18rem] lg:gap-7">
+                  <FormDocumentPicker
+                    id="forms-document"
+                    documents={documents}
+                    value={documentId}
+                    disabled={busy}
+                    onChange={setDocumentId}
                   />
-                ) : (
-                  <div
-                    data-tour="forms-empty"
-                    className="space-y-3 rounded-xl border p-6 text-center"
-                  >
-                    <FileStack className="mx-auto size-8 text-muted-foreground" />
-                    <p className="text-sm text-muted-foreground">
-                      {t(
-                        documents.length
-                          ? "forms.start_hint"
-                          : "forms.no_documents",
-                      )}
-                    </p>
-                    {!documents.length && (
-                      <Button asChild variant="outline" size="sm">
-                        <Link to="/dashboard">
-                          {t("forms.browse_documents")}
-                        </Link>
-                      </Button>
-                    )}
+                  <div className="space-y-2">
+                    <span className="block text-xs font-medium">
+                      {t("forms.stage")}
+                    </span>
+                    <div
+                      data-tour="forms-stage"
+                      className="forms-stage-picker grid grid-cols-2 gap-1"
+                      role="group"
+                      aria-label={t("forms.stage")}
+                    >
+                      {(["proposal", "defense"] as const).map((stage) => (
+                        <Button
+                          type="button"
+                          key={stage}
+                          disabled={busy}
+                          variant="ghost"
+                          className="h-auto min-h-7 whitespace-normal px-2 py-1 text-xs"
+                          aria-pressed={draft.stage === stage}
+                          onClick={() =>
+                            setDraft((state) => ({ ...state, stage }))
+                          }
+                        >
+                          {t(`forms.${stage}`)}
+                        </Button>
+                      ))}
+                    </div>
                   </div>
+                </div>
+              </fieldset>
+              <div className="forms-desk space-y-6">
+                <fieldset
+                  tabIndex={-1}
+                  id="forms-data"
+                  disabled={busy}
+                  className="min-w-0 space-y-4"
+                >
+                  <FormDraftRecovery
+                    draft={draft}
+                    legacy={legacy}
+                    documents={documents}
+                    onChange={setDraft}
+                  />
+                  <FormInputs
+                    onReset={() =>
+                      void (async () => {
+                        if (
+                          await confirm({
+                            title: t("forms.reset_confirm"),
+                            desc: t("forms.reset_hint"),
+                          })
+                        ) {
+                          setDraft((state) => ({
+                            ...emptyWorkspaceFormDraft(),
+                            stage: state.stage,
+                          }));
+                        }
+                      })()
+                    }
+                    contexts={contexts}
+                    stage={draft.stage}
+                    documents={documents}
+                    selectedDocument={document}
+                    internId={draft.values.internId ?? ""}
+                    onInternChange={(internId) =>
+                      setDraft((state) => ({
+                        ...state,
+                        values: { ...state.values, internId },
+                        conflicts: state.conflicts.filter(
+                          (conflict) => conflict.field !== "internId",
+                        ),
+                      }))
+                    }
+                    onChange={(stage, next) =>
+                      setDraft((state) => ({
+                        ...updateFormDraft(
+                          { ...state, stage },
+                          contexts[stage].data,
+                          next,
+                        ),
+                        stage: state.stage,
+                      }))
+                    }
+                  />
+                </fieldset>
+                {document ? (
+                  <div
+                    ref={output}
+                    id="forms-output"
+                    tabIndex={-1}
+                    className="forms-output"
+                  >
+                    <FormWorkspace
+                      document={document}
+                      context={contexts[draft.stage]}
+                      draft={draft}
+                      setDraft={setDraft}
+                      busy={busy}
+                      setBusy={setBusy}
+                    />
+                  </div>
+                ) : (
+                  <EmptyState
+                    data-tour="forms-empty"
+                    compact
+                    icon={<FileStack className="size-5" />}
+                    title={t(
+                      documents.length
+                        ? "forms.start_hint"
+                        : "forms.no_documents",
+                    )}
+                    action={
+                      !documents.length ? (
+                        <Button asChild variant="secondary" size="sm">
+                          <Link to="/dashboard">
+                            {t("forms.browse_documents")}
+                          </Link>
+                        </Button>
+                      ) : undefined
+                    }
+                  />
                 )}
-              </section>
+              </div>
             </>
           ) : !profile && !profileFailed ? (
             <p role="status">{t("settings.profile.loading")}</p>
           ) : null}
         </>
       )}
-    </div>
+    </Page>
   );
 }

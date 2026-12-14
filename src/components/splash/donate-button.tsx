@@ -9,16 +9,17 @@ export function DonateButton() {
     try {
       const url = await useIPC("hightex").hightex.serverUrl("/support-us");
       await useIPC("file").file.openExternal(url);
-    } catch {
+    } catch (e){
+      console.log(e)
       toast.error(t("splash.donate.open_failed"));
     }
   };
 
   return (
     <Button
-      variant="outline"
+      variant="ghost"
       size="sm"
-      className="gap-2 rounded-lg border-[#6b8f71]/30 text-[#6b8f71] hover:bg-[#6b8f71]/10 hover:text-[#6b8f71] dark:text-[#9bb59e] dark:hover:text-[#9bb59e]"
+      className="gap-2 text-muted-foreground"
       onClick={() => void openDonation()}
       title={t("splash.donate.description")}
       aria-label={t("splash.donate.description")}

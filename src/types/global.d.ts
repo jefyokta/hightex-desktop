@@ -127,6 +127,7 @@ declare global {
     externalReferences: import("../../shared/external-reference").ExternalReferencesAPI;
     application: {
       readonly isDev: boolean;
+      restart(): Promise<void>;
       inspectElement(x: number, y: number): void;
       setProfileDraftBusy(busy: boolean): Promise<void>;
       readonly editorDocumentId?: string | null;
@@ -150,10 +151,13 @@ declare global {
     file: FileApi;
     editor: EditorAPI;
     hightex: HighTexCategoryAPI & {
+      inbox: InboxAPI;
       lecturers: LecturerDirectoryAPI;
       submission: {
         revisions: import("../../shared/guidance-contract").GuidanceAPI;
-        pdf(input: SnapshotPDFInput): Promise<{ path: string } | null>;
+        preview(request: string, input: SnapshotPDFInput): Promise<SnapshotPreviewResult>;
+        releasePreview(request: string): Promise<void>;
+        pdf(request: string): Promise<{ path: string } | SnapshotPreviewFailure | null>;
         advisor: AdvisorAPI;
         context(): Promise<SubmissionResult<ReviewSession>>;
         list(): Promise<SubmissionResult<SubmissionList>>;
@@ -372,7 +376,7 @@ declare global {
       targetRoute?: string,
     ): Promise<void>;
     openProfile(): Promise<void>;
-    openWorkspaceSection(section: "cloud" | "submissions"): Promise<void>;
+    openWorkspaceSection(section: "cloud" | "submissions" | "categories"): Promise<void>;
     has(documentId: string): Promise<boolean>;
     flush(documentId: string): Promise<void>;
     save(

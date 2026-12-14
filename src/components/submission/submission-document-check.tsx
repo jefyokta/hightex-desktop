@@ -202,7 +202,7 @@ export function SubmissionDocumentCheck({
     <div
       data-submission-document-check
       data-status={status}
-      className="mt-3 space-y-2 border-t pt-3"
+      className="mt-3 space-y-2 pt-1"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="status" className="text-xs text-muted-foreground">

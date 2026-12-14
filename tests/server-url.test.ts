@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
-import * as identity from "../electron/workspaces/identity";
+import { ServerEndpoint } from "../electron/url/server-endpoint";
 
 const fixture = (
   isPackaged: boolean,
@@ -13,7 +13,7 @@ const fixture = (
   const modules: Record<string, unknown> = {
     electron: { app: { isPackaged } },
     "dotenv/config": {},
-    "../workspaces/identity": identity,
+    "./server-endpoint": { ServerEndpoint },
     "../workspaces/runtime": {
       WorkspaceRuntime: {
         profile: workspaceServer

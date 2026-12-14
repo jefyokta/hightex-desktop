@@ -1,17 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { ArrowUpRight, Download, FileText, RefreshCw } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { ArrowUpRight, Download, FileStack, FileText, RefreshCw } from "lucide-react";
 import { liveQuery } from "dexie";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { Page, PageNotice } from "@/components/dashboard/page";
+import { EmptyState } from "@/components/dashboard/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardDescription } from "@/components/ui/card";
-import { NativeSelect } from "@/components/ui/native-select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { HighTexDB } from "@/editor/storage/hightex-db";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { useIPC } from "@/hooks/use-ipc";
-import { cn } from "@/lib/utils";
 import { t, type LocaleKey } from "@/utils/lang";
 import { ParsedItalic } from "@/utils/parse-italic";
 import { CategoryPackageTransfer } from "@/components/category/package-progress";
@@ -29,6 +35,7 @@ export function Categories() {
   const [packageProgress, setPackageProgress] = useState<CategoryPackageProgress>();
   const [result, setResult] = useState<{ message: LocaleKey; failed?: boolean; name?: string }>();
   const generation = useRef(0);
+  const changing = useRef(false);
 
   const load = useCallback(async () => {
     const revision = ++generation.current;
@@ -44,7 +51,9 @@ export function Categories() {
 
   useEffect(() => {
     void load();
-    const unsubscribe = useIPC("hightex").hightex.onCategoriesChanged?.(() => void load());
+    const unsubscribe = useIPC("hightex").hightex.onCategoriesChanged?.(() => {
+      if (!changing.current) void load();
+    });
     const offProgress = useIPC("hightex").hightex.onCategoryPackageProgress?.(setPackageProgress);
     const subscription = liveQuery(() => HighTexDB.getDocuments()).subscribe({
       next: (entries) => {
@@ -62,6 +71,7 @@ export function Categories() {
   }, [load]);
 
   const check = async () => {
+    changing.current = true;
     setBusy("checking");
     setResult(undefined);
     try {
@@ -74,12 +84,14 @@ export function Categories() {
     } catch {
       setResult({ message: "settings.categories.failed", failed: true });
     } finally {
+      changing.current = false;
       setBusy(undefined);
     }
   };
 
   const apply = async ({ category, update }: CategoryFormatListItem) => {
     if (!update) return;
+    changing.current = true;
     setBusy(category.id);
     setPackageProgress(undefined);
     setResult(undefined);
@@ -91,6 +103,7 @@ export function Categories() {
       await load();
       setResult({ message: "settings.categories.install_failed", failed: true, name: category.name });
     } finally {
+      changing.current = false;
       setPackageProgress(undefined);
       setBusy(undefined);
     }
@@ -103,141 +116,150 @@ export function Categories() {
     else byCategory.set(entry.category, [entry]);
   }
 
-  const selected = list?.find(({ category }) => String(category.id) === params.get("category")) ?? list?.[0];
+  const selected = list?.find(item => String(item.category.id) === params.get("category")) ?? list?.[0];
+  const selectCategory = (id: string) => {
+    if (id === String(selected?.category.id)) return;
+    const next = new URLSearchParams(params);
+    next.set("category", id);
+    setParams(next, { replace: true });
+  };
   const dateFormat = new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en", {
     dateStyle: "medium",
     timeStyle: "short",
   });
 
   return (
-    <div className="space-y-6" data-category-page>
-      <PageHeader
-        title={t("settings.categories.title")}
-        description={t("category_page.description")}
-        actions={
-          <Button variant="outline" disabled={busy !== undefined} onClick={() => void check()}>
-            <RefreshCw className={busy === "checking" ? "animate-spin" : undefined} />
-            {t(busy === "checking" ? "settings.categories.checking" : "settings.categories.check")}
-          </Button>
-        }
-      />
+    <Page
+      tone="ink"
+      data-category-page
+      title={t("settings.categories.title")}
+      description={t("category_page.description")}
+      actions={
+        <Button data-tour="category-check" className="workspace-primary" disabled={busy !== undefined} onClick={() => void check()}>
+          <RefreshCw className={busy === "checking" ? "animate-spin" : undefined} />
+          {t(busy === "checking" ? "settings.categories.checking" : "settings.categories.check")}
+        </Button>
+      }
+    >
       {result && (
-        <p role={result.failed ? "alert" : "status"} className={cn(
-          "rounded-lg border px-4 py-3 text-sm",
-          result.failed ? "border-destructive/40 text-destructive" : "text-muted-foreground",
-        )}>
+        <PageNotice tone={result.failed ? "destructive" : "success"}>
           {t(result.message, { name: result.name })}
-        </p>
+        </PageNotice>
       )}
-      {loadFailed && <p role="alert" className="text-sm text-destructive">{t("settings.categories.load_failed")}</p>}
+      {loadFailed && (
+        <PageNotice tone="destructive">
+          {t("settings.categories.load_failed")}
+        </PageNotice>
+      )}
       {!list && !loadFailed && <p role="status" className="text-sm text-muted-foreground">{t("common.loading")}</p>}
-      {list?.length === 0 && <p className="text-sm text-muted-foreground">{t("settings.categories.empty")}</p>}
-      {selected && list && (
-        <div className="grid items-start gap-5 lg:grid-cols-[14rem_minmax(0,1fr)]">
-          <NativeSelect
-            aria-label={t("settings.categories.title")}
-            value={String(selected.category.id)}
-            onChange={(event) => setParams({ category: event.target.value }, { replace: true })}
-            wrapperClassName="lg:hidden"
-          >
-            {list.map(({ category }) => (
-              <option key={category.id} value={category.id}>
-                {[category.name, t(`common.${category.variant}`), category.academicScope?.slug].filter(Boolean).join(" · ")}
-              </option>
-            ))}
-          </NativeSelect>
-          <nav aria-label={t("settings.categories.title")} className="hidden rounded-xl border bg-card p-1.5 lg:block">
-            <ul className="space-y-0.5">
-              {list.map(({ category, update }) => {
-                const active = category.id === selected.category.id;
+      {list?.length === 0 && (
+        <EmptyState compact title={t("settings.categories.empty")} />
+      )}
+      {list && selected && (
+        <div className="@container">
+          <div className="grid items-start gap-5 @2xl:grid-cols-[minmax(0,1fr)_17rem]">
+            <ul
+              className="workspace-list-box min-w-0 space-y-1 @max-2xl:max-h-[42vh] @max-2xl:overflow-y-auto"
+              aria-label={t("settings.categories.title")}
+            >
+              {list.map(item => {
+                const id = String(item.category.id);
                 return (
-                  <li key={category.id}>
-                    <Link
-                      to={{ search: `?category=${category.id}` }}
-                      replace
-                      aria-current={active ? "true" : undefined}
-                      className={cn(
-                        "flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
-                        active && "bg-muted",
-                      )}
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block break-words font-medium">{category.name}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {[t(`common.${category.variant}`), category.academicScope?.slug].filter(Boolean).join(" · ")}
-                        </span>
-                      </span>
-                      {documents && <span className="tabular-nums text-xs text-muted-foreground">{byCategory.get(String(category.id))?.length ?? 0}</span>}
-                      {update && <Download className="size-3.5 shrink-0 text-muted-foreground" aria-label={t("settings.categories.available", { version: update.resourceVersion })} />}
-                    </Link>
-                  </li>
+                  <CategoryRow
+                    key={id}
+                    item={item}
+                    selected={item === selected}
+                    onSelect={() => selectCategory(id)}
+                    documents={documents && (byCategory.get(id) ?? [])}
+                    documentsFailed={documentsFailed}
+                    busy={busy}
+                    packageProgress={packageProgress?.identity.digest === item.update?.digest ? packageProgress : undefined}
+                    onApply={() => void apply(item)}
+                  />
                 );
               })}
             </ul>
-          </nav>
-          <CategoryDetails
-            item={selected}
-            documents={documents && (byCategory.get(String(selected.category.id)) ?? [])}
-            documentsFailed={documentsFailed}
-            dateFormat={dateFormat}
-            busy={busy}
-            packageProgress={packageProgress?.identity.digest === selected.update?.digest ? packageProgress : undefined}
-            onApply={() => void apply(selected)}
-          />
+            <CategoryDetails item={selected} dateFormat={dateFormat} />
+          </div>
         </div>
       )}
-    </div>
+    </Page>
   );
 }
 
-function CategoryDetails({
-  item: { category, current, update, createdAt, directoryUpdatedAt },
+function CategoryRow({
+  item: { category, current, update },
+  selected,
+  onSelect,
   documents,
   documentsFailed,
-  dateFormat,
   busy,
   packageProgress,
   onApply,
 }: {
   item: CategoryFormatListItem;
+  selected: boolean;
+  onSelect: () => void;
   documents?: HighTexDocument[];
   documentsFailed: boolean;
-  dateFormat: Intl.DateTimeFormat;
   busy?: "checking" | number;
   packageProgress?: CategoryPackageProgress;
   onApply: () => void;
 }) {
-  const dates: { label: LocaleKey; value?: string }[] = [
-    { label: "category_page.created_at", value: createdAt },
-    { label: "category_page.directory_updated_at", value: directoryUpdatedAt },
-    { label: "category_page.format_updated_at", value: update ? update.publishedAt : current?.publishedAt },
-    { label: "category_page.downloaded_at", value: current?.downloadedAt },
-  ];
   const versions = current
     ? t(current.bundled ? "settings.categories.bundled" : "settings.categories.current", { version: current.identity.resourceVersion })
     : t("settings.categories.directory");
   const minimum = update?.minDesktopVersion;
   const requiresDesktopUpdate = minimum && !CategoryDesktopVersion.supports(minimum);
 
+  const variant = t(`common.${category.variant}`);
+  const scope = category.academicScope;
+
   return (
-    <div className="min-w-0 space-y-5">
-      <Card>
-        <CardHeader className="gap-3 sm:flex sm:justify-between">
-          <div className="min-w-0 space-y-1">
-            <p className="text-xs text-muted-foreground">{t(`common.${category.variant}`)}</p>
-            <h2 className="break-words text-xl font-semibold">{category.name}</h2>
-            {category.academicScope && (
-              <p className="text-sm text-muted-foreground">
-                {category.academicScope.studyProgram} · {category.academicScope.institution}
-              </p>
-            )}
-            {category.description && <CardDescription>{category.description}</CardDescription>}
-          </div>
+    <li
+      data-category-id={category.id}
+      className={`@container rounded-lg transition-colors ${selected ? "bg-background" : "hover:bg-muted"}`}
+    >
+      <div className="flex flex-col @lg:flex-row @lg:items-center">
+        <h2 className="min-w-0 flex-1">
+          <button
+            type="button"
+            data-tour="category-details"
+            aria-current={selected ? "true" : undefined}
+            aria-controls="category-details"
+            onClick={onSelect}
+            className="group flex w-full items-center gap-3 rounded-lg p-3 text-left"
+          >
+            <span className="workspace-row-art grid" aria-hidden="true">
+              <FileStack className="size-5" />
+            </span>
+            <span className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+              <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span className="text-base font-semibold group-hover:underline">{category.name}</span>
+                {category.name !== variant && <span className="text-xs text-muted-foreground">{variant}</span>}
+              </span>
+              {scope && (
+                <span className="block text-sm text-muted-foreground">
+                  {scope.studyProgram} · {scope.institution}
+                </span>
+              )}
+              <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span>{versions}</span>
+                {update && <span className="workspace-highlight font-semibold">{t("settings.categories.available", { version: update.resourceVersion })}</span>}
+              </span>
+            </span>
+          </button>
+        </h2>
+        <div className="flex flex-wrap items-center gap-2 pb-3 pr-3 pl-16 @lg:justify-end @lg:pb-0 @lg:pl-0">
+          <CategoryDocuments
+            category={category}
+            documents={documents}
+            failed={documentsFailed}
+          />
           {requiresDesktopUpdate ? <CategoryDesktopUpdateButton /> : update && (
             <Button
               size="sm"
-              variant="outline"
-              className="w-fit shrink-0"
+              className="workspace-primary w-fit shrink-0 rounded-full"
               disabled={busy !== undefined}
               onClick={onApply}
               aria-label={t("settings.categories.install_named", { name: category.name, version: update.resourceVersion })}
@@ -246,76 +268,152 @@ function CategoryDetails({
               {t(busy === category.id ? "settings.categories.installing" : "settings.categories.install")}
             </Button>
           )}
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {requiresDesktopUpdate && (
-            <p className="text-sm text-muted-foreground">
-              {t("category_page.desktop_update_required", { version: minimum })}
-            </p>
-          )}
-          {busy === category.id && packageProgress && (
-            <div className="rounded-lg bg-muted/60 p-3">
-              <CategoryPackageTransfer progress={packageProgress} />
+        </div>
+      </div>
+      {requiresDesktopUpdate && (
+        <p className="px-3 pb-3 text-sm text-muted-foreground">
+          {t("category_page.desktop_update_required", { version: minimum })}
+        </p>
+      )}
+      {busy === category.id && packageProgress && (
+        <div className="px-3 pb-3">
+          <CategoryPackageTransfer progress={packageProgress} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+function CategoryDetails({
+  item: { category, current, update, createdAt, directoryUpdatedAt },
+  dateFormat,
+}: {
+  item: CategoryFormatListItem;
+  dateFormat: Intl.DateTimeFormat;
+}) {
+  const variant = t(`common.${category.variant}`);
+  const dates: { label: LocaleKey; value?: string }[] = [
+    { label: "category_page.created_at", value: createdAt },
+    { label: "category_page.directory_updated_at", value: directoryUpdatedAt },
+    { label: "category_page.format_updated_at", value: update ? update.publishedAt : current?.publishedAt },
+    { label: "category_page.downloaded_at", value: current?.downloadedAt },
+  ];
+
+  return (
+    <aside
+      id="category-details"
+      aria-labelledby="category-name"
+      className="workspace-category-details min-w-0 space-y-5 rounded-xl p-5 [overflow-wrap:anywhere] @2xl:sticky @2xl:top-0"
+    >
+      <header className="space-y-1.5" aria-live="polite">
+        {category.name !== variant && <p className="workspace-eyebrow">{variant}</p>}
+        <h2 id="category-name" className="workspace-highlight text-xl font-semibold tracking-tight">{category.name}</h2>
+        {category.academicScope && (
+          <p className="text-xs text-muted-foreground">{category.academicScope.slug}</p>
+        )}
+      </header>
+      {category.description && (
+        <p className="text-sm leading-relaxed">{category.description}</p>
+      )}
+      <dl className="grid grid-cols-2 gap-4 @2xl:grid-cols-1">
+        {dates.map(({ label, value }) => {
+          const date = value ? new Date(value) : undefined;
+          return (
+            <div key={label} className="min-w-0 break-words">
+              <dt className="text-[11px] text-muted-foreground">{t(label)}</dt>
+              <dd className="mt-1 text-sm font-medium">
+                {date && Number.isFinite(date.getTime())
+                  ? <time dateTime={date.toISOString()}>{dateFormat.format(date)}</time>
+                  : t(label === "category_page.downloaded_at" && current?.bundled
+                    ? "category_page.included" : "category_page.date_unavailable")}
+              </dd>
             </div>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="outline">{versions}</Badge>
-            {update && <Badge variant="secondary">{t("settings.categories.available", { version: update.resourceVersion })}</Badge>}
-          </div>
-          <dl className="grid gap-x-5 gap-y-4 border-t pt-4 sm:grid-cols-2">
-            {dates.map(({ label, value }) => {
-              const date = value ? new Date(value) : undefined;
-              return (
-                <div key={label}>
-                  <dt className="text-xs text-muted-foreground">{t(label)}</dt>
-                  <dd className="mt-1 text-sm">
-                    {date && Number.isFinite(date.getTime())
-                      ? <time dateTime={date.toISOString()}>{dateFormat.format(date)}</time>
-                      : t(label === "category_page.downloaded_at" && current?.bundled
-                        ? "category_page.included" : "category_page.date_unavailable")}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <h2 className="text-base font-semibold">{t("category_page.documents")}</h2>
-          {documents && <CardDescription>{t("category_page.document_count", { count: documents.length })}</CardDescription>}
-        </CardHeader>
-        <CardContent>
-          {documentsFailed ? (
+          );
+        })}
+      </dl>
+    </aside>
+  );
+}
+
+function CategoryDocuments({
+  category,
+  documents,
+  failed,
+}: {
+  category: CategoryFormatListItem["category"];
+  documents?: HighTexDocument[];
+  failed: boolean;
+}) {
+  const label = documents && !failed
+    ? t("category_page.document_count", { count: documents.length })
+    : t("category_page.view_documents");
+  const title = [...new Set([
+    category.name,
+    t(`common.${category.variant}`),
+    category.academicScope?.slug,
+  ])].filter(Boolean).join(" · ");
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button
+          type="button"
+          data-tour="category-documents"
+          variant="secondary"
+          size="sm"
+          aria-label={`${label} · ${title}`}
+        >
+          <FileText />
+          {label}
+        </Button>
+      </DialogTrigger>
+      <DialogContent data-category-documents className="grid-rows-[auto_minmax(0,1fr)] max-h-[85vh] sm:max-w-xl">
+        <DialogHeader className="pr-8">
+          <DialogTitle>{t("category_page.documents")}</DialogTitle>
+          <DialogDescription className="[overflow-wrap:anywhere]">
+            {title}{documents && !failed && ` · ${label}`}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="min-h-0 overflow-y-auto overscroll-contain p-1">
+          {failed ? (
             <p role="alert" className="text-destructive">{t("category_page.documents_failed")}</p>
           ) : !documents ? (
             <p role="status" className="text-muted-foreground">{t("common.loading")}</p>
           ) : documents.length === 0 ? (
-            <p className="text-muted-foreground">{t("category_page.no_documents")}</p>
+            <EmptyState compact title={t("category_page.no_documents")} />
           ) : (
-            <ul className="divide-y border-t">
-              {[...documents].sort((left, right) =>
-                Number(right.updatedAt ?? 0) - Number(left.updatedAt ?? 0),
-              ).map((doc) => (
-                <li key={doc.id}>
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-3 rounded-md px-2 py-3 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-                    onClick={() => void useIPC("editor").editor.open(doc.id, doc.file).catch(() => toast.error(t("dashboard.action_failed")))}
-                  >
-                    <FileText className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1 break-words">
-                      <ParsedItalic text={doc.title || t("common.untitled_document")} />
-                      {doc.parentId && <span className="block text-xs text-muted-foreground">{doc.branchName || t("editor.branches.branch")}</span>}
-                    </span>
-                    <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <DocumentList documents={documents} />
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DocumentList({ documents }: { documents: HighTexDocument[] }) {
+  const recent = [...documents].sort((left, right) =>
+    Number(right.updatedAt ?? 0) - Number(left.updatedAt ?? 0),
+  );
+  return (
+    <ul className="space-y-1">
+      {recent.map((doc) => (
+        <li key={doc.id}>
+          <button
+            type="button"
+            className="workspace-list-row flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left text-sm font-medium"
+            onClick={() => void useIPC("editor").editor.open(doc.id, doc.file).catch(() => toast.error(t("dashboard.action_failed")))}
+          >
+            <span className="workspace-row-art grid" aria-hidden="true">
+              <FileText className="size-4" />
+            </span>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              <ParsedItalic text={doc.title || t("common.untitled_document")} />
+              {doc.parentId && <span className="mt-0.5 block break-words text-xs text-muted-foreground">{doc.branchName || t("editor.branches.branch")}</span>}
+            </span>
+            {doc.categoryFormat && <Badge variant="secondary">{doc.categoryFormat.resourceVersion}</Badge>}
+            <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

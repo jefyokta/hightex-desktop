@@ -1,3 +1,14 @@
+/** Archived abstracts use language codes. Revision suffixes belong to stored history. */
+export function archiveChapterId(id: string) {
+  return id === "id" ? "abstract" : id === "en" ? "abstract-en" : id;
+}
+
+export function authoredChapterIds(chapters: readonly { id: string; content: readonly unknown[] }[]) {
+  return chapters
+    .filter(({ id, content }) => content.length > 0 && !id.includes("."))
+    .map(({ id }) => archiveChapterId(id));
+}
+
 // Extensions supported by the desktop editor and snapshot viewer.
 export const supportedNodes = new Set([
   "doc",

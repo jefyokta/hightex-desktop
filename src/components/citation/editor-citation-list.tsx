@@ -20,6 +20,7 @@ import type { SaveReference } from "@/utils/reference-edit";
 
 interface Props {
   citations: CiteUtils[];
+  compact?: boolean;
   onEdit?(citation: CiteUtils): void;
   onSave?: SaveReference;
   usage?: ReferenceUsageView;
@@ -31,6 +32,7 @@ type CopyStyle = "narrative" | "parenthetical";
 // Keep author-form keystrokes from reformatting every bibliography entry.
 export const EditorCitationList = memo(function EditorCitationList({
   citations,
+  compact = false,
   onEdit,
   onSave,
   usage,
@@ -40,11 +42,12 @@ export const EditorCitationList = memo(function EditorCitationList({
   return (
     <CitationPages citations={citations}>
       {(page) => (
-        <div className="space-y-4">
+        <div className={compact ? "space-y-1" : "space-y-5"}>
           {page.map((citation) => (
             <CitationCard
               key={citation.getId()}
               citation={citation}
+              compact={compact}
               onEdit={onEdit}
               onSave={onSave}
               usage={usage}
@@ -58,6 +61,7 @@ export const EditorCitationList = memo(function EditorCitationList({
 });
 
 function CitationCard({
+  compact,
   citation,
   onEdit,
   onSave,
@@ -71,9 +75,9 @@ function CitationCard({
     () => ({
       title: citation.getTitle(),
       author: citation.toCiteA(),
-      bibliography: formatCitationBibliography(citation),
+      bibliography: compact ? null : formatCitationBibliography(citation),
     }),
-    [citation],
+    [citation, compact],
   );
 
   const copy = async (style: CopyStyle) => {
@@ -90,23 +94,45 @@ function CitationCard({
     }
   };
 
+  const title = presentation.title || t("editor.expandable.citation.untitled");
+  const summary = (
+    <>
+      <span className="line-clamp-2">{title}</span>
+      <span className="mt-1 block text-xs font-normal text-muted-foreground">
+        {presentation.author}
+      </span>
+    </>
+  );
+
   return (
     <article
       data-citation-key={citation.getId()}
-      className="rounded-2xl border bg-background p-4 transition hover:bg-muted/20"
+      className={compact ? "writing-reference" : "px-1 py-1 [overflow-wrap:anywhere]"}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold">
-            {presentation.title || t("editor.expandable.citation.untitled")}
-          </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {presentation.author}
-          </p>
-        </div>
+      <div className="flex items-start justify-between gap-2">
+        <h2 className="min-w-0 flex-1 text-sm font-semibold leading-snug">
+          {compact ? (
+            <ReferenceViewer
+              citation={citation}
+              usage={usage}
+              onSave={onSave}
+              editorActions={{ onEdit, onNavigateUsage }}
+            >
+              <button
+                type="button"
+                className="block w-full text-left"
+                title={title}
+                aria-label={t("citation.viewer.view") + " · " + title}
+              >
+                {summary}
+              </button>
+            </ReferenceViewer>
+          ) : summary}
+        </h2>
         <div className="flex shrink-0 items-center">
           <Button
-            size="sm"
+            size={compact ? "icon-sm" : "sm"}
+            title={t("editor.expandable.citation.copy_cite_a")}
             variant="outline"
             className="rounded-r-none border-r-0 text-[11px]"
             onClick={() => void copy("narrative")}
@@ -116,11 +142,13 @@ function CitationCard({
             ) : (
               <Copy className="size-3" />
             )}
-            {t(
-              copied
-                ? "editor.expandable.citation.copied"
-                : "editor.expandable.citation.copy",
-            )}
+            <span className={compact ? "sr-only" : undefined} aria-live="polite">
+              {t(
+                copied
+                  ? "editor.expandable.citation.copied"
+                  : "editor.expandable.citation.copy",
+              )}
+            </span>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -144,31 +172,35 @@ function CitationCard({
           </DropdownMenu>
         </div>
       </div>
-      <div className="mt-4 rounded-xl border bg-muted/30 p-3">
-        <p className="wrap-break-word whitespace-pre-wrap text-xs leading-6">
-          {presentation.bibliography}
-        </p>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <ReferenceViewer citation={citation} usage={usage} onSave={onSave} />
-        {onEdit && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onEdit(citation)}
-            className="h-auto px-0 text-xs text-muted-foreground hover:bg-transparent hover:text-foreground"
-          >
-            <Pencil className="size-3" />
-            {t("editor.expandable.citation.edit_authors")}
-          </Button>
-        )}
-      </div>
-      <CitationUsage
-        referenceKey={citation.getId()}
-        usage={usage}
-        onNavigate={onNavigateUsage}
-      />
+      {!compact && (
+        <>
+          <div className="mt-2">
+            <p className="wrap-break-word whitespace-pre-wrap text-xs leading-5">
+              {presentation.bibliography}
+            </p>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <ReferenceViewer citation={citation} usage={usage} onSave={onSave} />
+            {onEdit && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => onEdit(citation)}
+                className="h-auto px-0 text-xs text-muted-foreground hover:bg-transparent hover:text-foreground"
+              >
+                <Pencil className="size-3" />
+                {t("editor.expandable.citation.edit_authors")}
+              </Button>
+            )}
+          </div>
+          <CitationUsage
+            referenceKey={citation.getId()}
+            usage={usage}
+            onNavigate={onNavigateUsage}
+          />
+        </>
+      )}
     </article>
   );
 }

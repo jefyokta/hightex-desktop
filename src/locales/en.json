@@ -1,4 +1,43 @@
 {
+  "inbox": {
+    "actions": {
+      "submission": "Open submission",
+      "review": "Open review",
+      "revisions": "View revisions",
+      "announcement": "Read announcement"
+    },
+    "unread_count": "{count} unread",
+    "title": "Notifications",
+    "badge": "Notifications, {count} unread",
+    "all": "All",
+    "guidance": "Supervision",
+    "hightex": "HighTex",
+    "history": "View all notifications",
+    "description": "Supervision updates and HighTex announcements, newest first.",
+    "mark_all": "Mark all as read",
+    "refresh": "Refresh",
+    "more": "Load more",
+    "unread": "Unread",
+    "empty": "No notifications yet",
+    "offline": "Offline. Only the last saved summaries are available.",
+    "failed": "Notifications unavailable. Refresh to try again.",
+    "unavailable": "Notifications require a cloud workspace on a supported server.",
+    "announcement": "HighTex announcement",
+    "created": "New submission for review",
+    "assigned": "A submission was assigned to you",
+    "reviewing": "Your advisor started reviewing your submission",
+    "reviewed": "Your advisor completed the review",
+    "comment": "Your advisor added a comment",
+    "revision": "Your advisor requested a revision",
+    "reopened": "Your advisor reopened a revision",
+    "reply": "New reply to a revision",
+    "ready": "A revision is ready for review",
+    "resolved": "Your advisor marked a revision as resolved",
+    "guide_name": "Cloud notifications",
+    "guide_summary": "Find supervision updates and HighTex announcements.",
+    "guide_open": "Open the bell to see recent notifications. Opening the list leaves them unread.",
+    "guide_filter": "Choose Supervision for submission activity or HighTex for announcements. Select a notification to open its details."
+  },
   "submission_check": {
     "scope": "Academic guideline compliance has not been checked.",
     "partial": "Content check finished; submission revisions could not be checked.",
@@ -89,9 +128,12 @@
 
   "workspace_profiles": {
     "title": "Workspaces",
-    "description": "Each workspace keeps its documents and cloud account separate.",
+    "description": "Keep documents and cloud accounts separate for each role.",
     "create_title": "Create a workspace",
     "create_description": "Choose a name and whether to connect this workspace to a HighTex account.",
+    "other": "Other workspaces",
+    "restart_hint": "Switching workspaces restarts HighTex.",
+    "switching": "Switching to {name}…",
     "profiles_title": "Your workspaces",
     "profiles_description": "Each account can be connected to one workspace. Cloud workspaces cannot be changed back to Local.",
     "active": "Active workspace",
@@ -135,6 +177,7 @@
     "step_destinations": "Destinations",
     "step_transfer": "Transfer",
     "migration_failed": "Migration could not finish",
+    "preparation_failed": "Could not read the previous data",
     "destinations_title": "Where your documents go",
     "destinations_description": "Review the data assigned to each workspace before starting. The original library stays backed up.",
     "destination_counts": "{documents} documents · {branches} branches · {assets} assets · {forms} form drafts",
@@ -171,7 +214,7 @@
   },
   "settings": {
     "title": "Settings",
-    "subtitle": "Manage your application preferences",
+    "subtitle": "Tune the app to the way you work.",
     "appearance": "Appearance",
     "appearance.description": "Theme and visual preferences",
     "language": "Language",
@@ -193,7 +236,9 @@
     "data": {
       "clear_cache": {
         "label": "Clear Cache",
-        "description": "Remove temporary stored data",
+        "description": "Remove temporary data and unused chapters or images",
+        "confirm": "Clear the cache?",
+        "warning": "Unused chapters and images will be permanently deleted. This cannot be undone.",
         "progress": {
           "clean_unused": "Cleaning unused data",
           "start": "Cleaning: 0/{chaptersCount} chapters, 0/{imagesCount} images",
@@ -203,6 +248,8 @@
         }
       },
       "clear_data": {
+        "warning": "All local documents in the active workspace will be permanently deleted.",
+        "action": "Delete all documents",
         "label": "Clear Data",
         "description": "Delete all of your documents",
         "confirm": "Are you sure you want to delete all documents?",
@@ -218,7 +265,9 @@
       "reset_action": "Reset",
       "config": {
         "label": "Config",
-        "description": "Reseting all of your application config"
+        "description": "Reset all application settings to their defaults",
+        "confirm": "Reset the configuration?",
+        "warning": "All application settings will return to their defaults."
       },
       "unused_citations": {
         "action": "Delete unused",
@@ -356,7 +405,7 @@
     },
     "categories": {
       "title": "Document categories",
-      "description": "See which format new documents will use. Downloaded revisions are available offline. Existing documents keep their saved revisions.",
+      "description": "See which format new documents will use. Downloaded revisions are available offline. Reload open documents when you are ready.",
       "check": "Check for updates",
       "checking": "Checking…",
       "checked": "The category list and available versions are up to date.",
@@ -372,11 +421,12 @@
       "install": "Update",
       "install_named": "Update {name} to {version}",
       "installing": "Updating…",
-      "installed": "The new format for {name} is ready for new documents.",
+      "installed": "The format for {name} is installed. Open documents can now be reloaded.",
       "install_failed": "Could not install the format for {name}. Check for updates and try again."
     }
   },
   "common": {
+    "confirm": "Confirm",
     "light": "Light",
     "dark": "Dark",
     "system": "System",
@@ -423,10 +473,21 @@
     "desktop_update_required": "This format requires HighTex Desktop {version} or later. Update the app to continue.",
     "format_conflict": "Format {version} could not be applied to this document. Your draft is safe. Contact your category administrator.",
     "export_update_required": "Reopen this document to apply format {version}, then export it again.",
-    "update_ready": "Format {version} is available for this document.",
-    "apply_and_reopen": "Save draft and update",
+    "update_ready": "Reload this document with format {version}?",
+    "apply_and_reopen": "Save draft and reload",
+    "defer": "Later",
+    "change_title": "Change document category?",
+    "change_description": "The category will change immediately to {name}. Matching chapters keep their content. Undo cannot reverse the change after the editor reloads.",
+    "change_add": "New empty chapters — {chapters}.",
+    "change_remove": "These sections and their contents will be deleted from the draft — {chapters}.",
+    "change_delete": "Change and delete sections",
+    "change_apply": "Change category",
+    "change_in_editor": "This document is open. Change the category in editor settings.",
+    "change_retry": "The document changed. Review the changes and try again.",
+    "updater_main": "Continue the update in the main HighTex window.",
+    "change_file": "For .hightex files, change the category in editor settings and save the file.",
     "flush_failed": "The draft could not be saved. Try updating again.",
-    "description": "See which documents use each format in this workspace and check for updates.",
+    "description": "Manage format versions and check for updates by category.",
     "open": "Open categories",
     "created_at": "Category created",
     "directory_updated_at": "Category details updated",
@@ -435,14 +496,15 @@
     "date_unavailable": "Date unavailable",
     "included": "Included with the app",
     "documents": "Documents using this category",
-    "document_count": "{count} in this workspace",
+    "view_documents": "View documents",
+    "document_count": "Documents ({count})",
     "no_documents": "No documents use this category yet.",
     "documents_failed": "Local documents could not be loaded."
   },
   "dashboard": {
     "loading": "Loading HighTex...",
     "your_documents": "Your documents",
-    "documents_subtitle": "Pick up where you left off, or make room for a new idea.",
+    "documents_subtitle": "Continue your latest draft or start something new.",
     "new": "New",
     "create_empty": "Create Empty",
     "import_from_file": "Import from file",
@@ -450,11 +512,16 @@
     "no_documents": "Create your first document or bring an existing .hightex file into your workspace.",
     "new_document": "New document",
     "continue_writing": "Continue writing",
+    "overview": "Workspace overview",
+    "summary_documents": "Documents",
+    "summary_library": "Library",
+    "by_source": "By source",
+    "summary": "Summary",
     "continue_document": "Continue writing: {title}",
     "opening_document": "Opening document…",
     "edit_document": "Edit document details",
-    "edit_description": "Update the document title, category and keywords in one place.",
-    "create_description": "Give your document a title and choose its writing template.",
+    "edit_description": "Update the document details and writing format.",
+    "create_description": "Choose a category to set the format and chapter structure.",
     "document_title": "Document title",
     "title_placeholder": "What are you writing about?",
     "category": "Document category",
@@ -466,12 +533,12 @@
     "keywords_id": "Indonesian keywords",
     "keywords_en": "English keywords",
     "remove_keyword": "Remove keyword {keyword}",
-    "keyword_placeholder": "Type a keyword, then press Enter",
+    "keyword_placeholder": "Type and press Enter",
     "add_keyword": "Add keyword",
     "save_changes": "Save changes",
     "saving": "Saving…",
     "create_document": "Create & start writing",
-    "save_failed": "Unable to save. Your changes are still here; please try again.",
+    "save_failed": "Unable to save. Your changes are still here. Please try again.",
     "select_document": "Select {title}",
     "updated": "Updated {date}",
     "open_document": "Open {title}",
@@ -480,7 +547,8 @@
     "delete_branch": "Delete branch {name}",
     "versions_count": "{count} versions",
     "versions_dialog_title": "Versions of {title}",
-    "versions_dialog_description": "Open a branch or delete it.",
+    "versions_dialog_description": "Choose a version to continue writing.",
+    "versions_empty": "No other versions of this document remain.",
     "export_hightex": "Export .hightex",
     "export_pdf": "Export PDF",
     "export_watermark": "Export PDF with watermark",
@@ -491,6 +559,7 @@
     "open_folder": "Show in folder",
     "filters": "Search and organize documents",
     "search": "Search titles or keywords…",
+    "search_placeholder": "Search documents…",
     "sort": "Sort documents",
     "all_categories": "All categories",
     "sort_updated": "Recently updated",
@@ -500,6 +569,9 @@
     "select_visible": "Select visible",
     "deselect_visible": "Deselect visible",
     "result_count": "{count} of {total} documents",
+    "group_today": "Today",
+    "group_week": "Past 7 days",
+    "group_older": "Earlier",
     "select": "Select documents",
     "empty_title": "A new idea starts here",
     "no_results": "No matching documents",
@@ -563,17 +635,30 @@
       "description": "Open the HighTex support page in your browser",
       "open_failed": "Unable to open the HighTex support page. Please try again."
     },
+    "preview": {
+      "chapter": "CHAPTER III",
+      "title": "Research Methodology"
+    },
     "github": {
       "description": "Enjoy HighTex? Give us a star on GitHub to support the project.",
       "star": "Star on GitHub",
       "open_failed": "Unable to open GitHub. Please try again."
-    },
-    "preview": {
-      "cover_title": "Your thesis title",
-      "author": "Author name",
-      "cover_label": "HighTex cover template",
-      "cover_detail": "The same layout as your PDF"
     }
+  },
+  "route_error": {
+    "title": "You shouldn't be here.",
+    "eyebrow": "HIGH TEX / NAVIGATION",
+    "status": "ROUTE INTERRUPTED",
+    "description": "This path led somewhere unexpected. Head back home, or restart HighTex and find your way from the beginning.",
+    "actions": "Error page actions",
+    "home": "Back to home",
+    "restart": "Restart application",
+    "restarting": "Restarting application…",
+    "restart_failed": "The application could not be restarted. Please try again.",
+    "footer": "A SMALL DETOUR. NOTHING LOST.",
+    "lost": "SIGNAL LOST",
+    "origin": "ORIGIN",
+    "destination": "UNKNOWN DESTINATION"
   },
   "present": {
     "title": "Presentation Planner",
@@ -588,7 +673,14 @@
     "join_failed": "Failed to join sharing",
     "type_advising": "Advising",
     "type_proposal_seminar": "Proposal Seminar",
-    "type_final_defense": "Final Defense"
+    "type_final_defense": "Final Defense",
+    "pick_document": "Choose a document",
+    "documents_ready": "{count} documents ready to share",
+    "search_documents": "Search documents…",
+    "no_match": "No documents match.",
+    "session_setup": "Session setup",
+    "start_session": "Start session",
+    "invitation_hint": "Invitation codes appear after the session starts. To join another session, use Join."
   },
   "lecturers": {
     "choose": "Choose a lecturer…",
@@ -664,6 +756,12 @@
     }
   },
   "forms": {
+    "fit_page": "Fit page",
+    "fit_width": "Fit width",
+    "administration": "Administrative details",
+    "optional_empty": "{count} blank optional fields",
+    "missing_profile": "Add your name and student ID to your profile to download forms.",
+    "missing_title": "Add a document title to download forms.",
     "title": "Forms Generation",
     "subtitle": "Choose a document and stage, then download your form package.",
     "coming_soon": "Coming soon",
@@ -782,6 +880,7 @@
     "session_type": "Session type",
     "address": "Address",
     "invitation_codes": "Invitation codes",
+    "comments_tab": "Comments",
     "display_name": "Display name...",
     "save_name": "Save",
     "wants_you_to_see": "wants you to see",
@@ -792,13 +891,25 @@
     "comment_placeholder": "Write a comment...",
     "participants": "{count} participants",
     "leave_session": "Leave session",
-    "back": "Back"
+    "back": "Back",
+    "role_host": "Host",
+    "role_anonymous": "Anonymous",
+    "role_leader": "Leader",
+    "role_main_advisor": "Main Advisor",
+    "role_second_advisor": "Second Advisor",
+    "role_member_1": "Member 1",
+    "role_member_2": "Member 2",
+    "status_connected": "Connected",
+    "status_connecting": "Connecting…",
+    "status_disconnected": "Disconnected",
+    "comment_locked": "Only invited participants can comment."
   },
   "language": {
     "english": "English",
     "indonesian": "Bahasa Indonesia"
   },
   "profile": {
+    "advisors_title": "Advisors",
     "edit_cv": "Edit CV",
     "back_to_profile": "Back to Profile",
     "cv_saved": "Workspace CV and photo saved.",
@@ -939,6 +1050,11 @@
       "figure_table": "Figure table",
       "copy_reference": "Copy reference",
       "delete": "Delete",
+      "toolbar_previous": "Previous tools",
+      "toolbar_next": "Next tools",
+      "document_tab": "Document",
+      "toolbar_sidebar": "Editor sidebar",
+      "toolbar_formatting": "Formatting tools",
       "toolbar_back": "Back",
       "toolbar_undo": "Undo",
       "toolbar_redo": "Redo",
@@ -1096,6 +1212,7 @@
       "name_exists_description": "Choose a different branch name."
     },
     "save": {
+      "retry": "Retry",
       "local": "Local changes",
       "modified": "Not saved to file",
       "file_saved": "Matches the saved version",
@@ -1167,27 +1284,32 @@
         "header": "List of chapters in this document"
       },
       "setting": {
-        "title": "Document Setting",
+        "title": "Document settings",
+        "details": "Details",
+        "program_head": "Head of study program",
+        "dean": "Dean",
+        "cloud_source": "Cloud · Read only",
+        "open_profile": "Open profile",
         "unsaved": "Unsaved",
         "saving": "Saving...",
         "save": "Save",
         "document": "Document",
         "title_label": "Title",
-        "alt_title": "Alt Title",
+        "alt_title": "Alternative title",
         "category": "Category",
         "select_category": "Select category",
         "keywords": "Keywords",
         "indonesian": "Indonesian",
         "english": "English",
         "thesis_examination_committee": "Thesis Examination Committee",
-        "leaded_by": "Leaded By",
-        "primary_examiner_name": "Primary Examiner Name",
-        "secondary_examiner_name": "Secondary Examiner Name",
-        "thesis_dates": "Date(s) in your Thesis document",
+        "leaded_by": "Committee chair",
+        "primary_examiner_name": "Primary examiner",
+        "secondary_examiner_name": "Secondary examiner",
+        "thesis_dates": "Document dates",
         "consent_date": "Consent Date",
         "validity_date": "Validity Date",
         "statement_date": "Statement Date",
-        "intern_document_info": "Intern Document Info",
+        "intern_document_info": "Internship details",
         "onsite_location": "Onsite Location",
         "internship_advisor_name": "Internship Advisor Name",
         "internship_advisor_nip": "Internship Advisor NIP",
@@ -1299,8 +1421,8 @@
     "login_description": "Connect your cloud workspace to access remote documents",
     "offline": "You are offline",
     "loading_workspace": "Loading remote workspace...",
-    "title": "Remote Documents",
-    "subtitle": "Sync your cloud workspace and manage remote document state.",
+    "title": "Cloud documents",
+    "subtitle": "Save a local document and manage its cloud versions.",
     "override_local": "Override Local",
     "pulling_document": "Pulling document...",
     "pull_canceled": "Pull canceled",
@@ -1338,6 +1460,7 @@
     "unimplemented_desc": "This feature is currently unavailable, planning for next updates",
     "history": "History",
     "refresh": "Refresh",
+    "guide": "How to save and submit a document",
     "guide_select": "1. Choose a document",
     "guide_select_description": "Your local document stays on this device.",
     "guide_save": "2. Save a version",
@@ -1351,12 +1474,13 @@
     "stored_in_cloud": "Stored in cloud",
     "no_note": "No note",
     "linked_to": "Linked to",
-    "no_cloud_version": "No cloud version yet. Save your document below to get started.",
+    "no_cloud_version": "Choose a local document and save its first cloud version.",
     "cloud_status_unavailable": "Cloud status is unavailable. Connect to the internet and reload.",
     "cloud_version_unavailable": "The cloud version is unavailable or no longer stored.",
     "update_local_copy": "Update local copy",
     "download_document": "Download document",
     "download_copy": "Download as a copy",
+    "copy_detail": "Copy {label}",
     "technical_details": "Technical details",
     "server_id": "Server ID",
     "local_id": "Local ID",
@@ -1487,6 +1611,8 @@
     "attachment": "Attachment"
   },
   "split": {
+    "choose_pdf": "Choose PDF",
+    "no_file": "No file selected",
     "ensure_signed_stammped": "Ensure it's signed and stammped",
     "title": "Split Your Document",
     "subtitle": "Separate supporting pages from your thesis document before publishing it to the repository.",
@@ -1552,6 +1678,8 @@
       "failed": "The external reference could not be processed."
     },
     "viewer": {
+      "details_tab": "Details",
+      "usage_tab": "Usage",
       "add_editor": "Add editor",
       "remove_editor": "Remove editor",
       "saved": "Reference updated.",
@@ -1606,25 +1734,35 @@
       "open_failed": "The source could not be opened. Please try again."
     },
     "page_range": "{from}–{to} of {total} citations",
+    "count": "{count} citations",
     "previous_page": "Previous",
     "next_page": "Next",
     "search_hint": "Search title, author, year, DOI or reference key",
     "local_source": "Local",
     "in_use": "This citation is used in a document and cannot be deleted.",
     "title": "Citation Library",
-    "subtitle": "Manage bibliography references and import directly from Zotero.",
+    "subtitle": "Manage references, or import straight from Zotero and BibTeX.",
+    "library": "References",
+    "add_reference": "Add reference",
+    "filter_all": "All",
+    "filter_used": "Cited",
+    "filter_unused": "Uncited",
+    "cleanup_scope": "Cleanup checks the whole workspace, including references outside your search results.",
+    "fetch_doi": "Fetch BibTeX from DOI",
+    "library_title": "Library overview",
+    "library_hint": "References in this library are available to every document in the active workspace.",
     "actions": "Bibliography Actions",
     "add": "Add Citation",
     "import_zotero": "Import from Zotero",
     "loading": "Loading citations...",
     "search": "Search from {count} citations...",
     "empty": "No citations available.",
-    "import_title": "Import Citation",
-    "import_description": "Paste BibTeX content or upload a .bib file.",
+    "import_title": "Add reference",
+    "import_description": "Paste BibTeX, upload a .bib file, or fetch data from a DOI link.",
     "bibtex_content": "BibTeX Content",
     "upload_bib": "Upload .bib",
     "bibtex_placeholder": "@article{...}",
-    "validation_description": "Only valid citations with title, year, and author/editor are imported.",
+    "validation_description": "Each entry needs a title, year, and author or editor.",
     "doi_placeholder": "From DOI link",
     "import": "Import citations",
     "copy": "Copy citation",
@@ -1673,7 +1811,12 @@
   },
   "snapshots": {
     "title": "Snapshots",
-    "description": "Saved sharing sessions. Open one to inspect the rendered document and comments.",
+    "count": "{count} saved snapshots",
+    "description": "Saved sharing sessions. Open one to review the document and comments.",
+    "timeline_title": "Snapshot timeline",
+    "latest": "Latest",
+    "archive_title": "Snapshot archive",
+    "archive_hint": "Snapshots are stored locally. Open one to review the document and comments without touching the original document.",
     "refresh": "Refresh",
     "loading": "Loading snapshots...",
     "empty": "No snapshots saved yet.",
@@ -1701,7 +1844,7 @@
   },
   "recovery": {
     "title": "Recovery",
-    "description": "Local changes preserved as branches when a file was reloaded. Open a branch to continue editing, or save it as a separate file.",
+    "description": "When a file reloads, HighTex keeps local changes as a separate version. Open it to continue writing or save it as a new file.",
     "empty": "No recovery copies",
     "empty_description": "If a local draft needs to be preserved, its copy will appear here.",
     "local_document": "Local document without a source file",
@@ -1749,13 +1892,16 @@
     "open_settings": "Open Profile in main window"
   },
   "submission_review": {
+    "reload_format": "New format available. Reload preview",
+    "preview_format_changed": "Archive format {original}. Preview and PDF use {version}.",
     "preview_format_version": "Preview uses category format {version}.",
-    "title": "Submissions",
-    "description": "Read the submitted version of a document.",
+    "title": "Review requests",
+    "description": "Send documents to your advisor and track reviews.",
     "full_document": "Full document",
     "layout": "Layout",
     "back": "Back to submissions",
     "read_only": "Read only",
+    "review_dialog_description": "Review status, comments and revision requests for this submission.",
     "download": "Download .hightex",
     "snapshot_label": "Submission #{id} · file verified",
     "local_label": "Local file preview · not a server submission",
@@ -1772,7 +1918,7 @@
     "refresh": "Refresh",
     "offline": "Connect to the internet to access submissions. You can still read a local .hightex file.",
     "advisor_queue": "Submissions and revisions to review",
-    "student_history": "Submission history for your document.",
+    "student_history": "Submission history",
     "empty": "No submissions to display.",
     "open_snapshot": "Read snapshot",
     "errors": {
@@ -1808,6 +1954,8 @@
     "archive_purged": "The archive file has been removed. Review history and comments remain available."
   },
   "submission_student": {
+    "history_shortcut": "History",
+    "refresh_setup": "Reload documents and advisors",
     "readiness": {
       "blocked": "Before you can submit",
       "ready": "Ready to save and submit for review.",
@@ -1823,6 +1971,10 @@
     "description": "Send a saved version of a local document linked to your cloud slot.",
     "document": "Document",
     "choose_document": "Choose a local document",
+    "setup": "Set up submission",
+    "setup_title": "Submission setup",
+    "setup_description": "Choose the document and advisor, then review how this submission is stored before sending it.",
+    "setup_done": "Done",
     "link_first": "Link the document through cloud synchronization first.",
     "open_cloud": "Open cloud documents",
     "submit": "Save and submit for review",
@@ -1885,6 +2037,8 @@
     "missing": "The server author record is incomplete. Update it through the academic data administrator; cloud author fields cannot be filled manually."
   },
   "submission_advisor": {
+    "search_students": "Search by name or NIM",
+    "no_matches": "No matching students.",
     "students": "Advised students",
     "students_description": "Choose a student to open their document submission history.",
     "no_students": "No active advised students.",
@@ -1918,6 +2072,10 @@
     "waiting": "Complete sign-in in your browser. The transaction is valid for 5 minutes.",
     "exchanging": "Verifying sign-in…",
     "cancel": "Cancel browser sign-in",
+    "register_prompt": "No account yet?",
+    "register": "Create an account",
+    "recover": "Forgot password?",
+    "open_site_failed": "Could not open the HighTex website. Try again.",
     "logout_unconfirmed": "Signed out locally. Server token revocation could not be confirmed.",
     "errors": {
       "request_failed": "Unable to reach the server. Try again.",
@@ -2045,6 +2203,7 @@
     "offline_login": "You’re offline. Saved documents remain available; sign in when online to use cloud actions.",
     "offline_ready": "Your local documents are available offline.",
     "skip_content": "Skip to content",
+    "hide_navigation": "Hide navigation",
     "open_navigation": "Open navigation",
     "library": "Reference library",
     "soon_description": "Forms generation is being prepared. You can keep writing and exporting your documents.",
@@ -2101,8 +2260,8 @@
         "description": "Add BibTeX or import from a local Zotero library in References. Your library stays available when you write; local writing does not require a cloud account."
       },
       "chapters": {
-        "title": "Move between chapters without losing your place",
-        "description": "Use the previous and next arrows to move through chapters in document order. The active chapter name appears in the middle. The next step shows how to pick a chapter directly."
+        "title": "Browse document sections",
+        "description": "Use the arrows to move between sections in the order defined by the document category, including automatically generated pages."
       },
       "exports": {
         "title": "Details and exports are in the action menu",
@@ -2152,7 +2311,7 @@
       },
       "chapters": {
         "name": "Navigate chapters",
-        "summary": "Use chapter arrows, Mod+number from the schema, or Mod+0 for the appendix."
+        "summary": "Use the arrows or find sections and headings with ⌘ K or Ctrl K."
       },
       "formatting": {
         "name": "Format your writing",
@@ -2199,13 +2358,14 @@
         "steps": {
           "metadata": {
             "title": "Complete the document details",
-            "description": "Document settings contain Indonesian and English titles, category and author details. Wrap foreign terms in an Indonesian title with underscores to display italics. Use the panel Save button after editing. Academic details supplied by the cloud may be locked to the server data.",
+            "description": "Enter the title and alternate title, then save the changes in this panel. Edit author details in the workspace profile. Profile changes apply to every document in that workspace.",
             "example": "Analisis _machine learning_ untuk klasifikasi dokumen"
           },
           "keywords": {
             "title": "Add keywords to the abstract",
-            "description": "At the end of the Indonesian abstract, enter a keyword then press Enter or comma. Each language supports up to five keywords; use × to remove one. Wrap foreign terms in Indonesian keywords with underscores. Enter English keywords in the Abstract section; they display as written.",
-            "example": "_machine learning_"
+            "description": "Click the keywords line on the abstract page to open the editor. Add up to five keywords with Enter or a comma, then select Save. Repeat on the other language’s abstract page.",
+            "example": "_machine learning_",
+            "fallback": "Open Abstrak or Abstract in document settings. If the page includes a keywords line, click it to edit."
           }
         }
       },
@@ -2251,11 +2411,11 @@
         "steps": {
           "citation_library": {
             "title": "Prepare sources in your reference library",
-            "description": "Add BibTeX or import Zotero sources in this panel. Search for a source; Copy copies a citation you can paste into the text. A source stored only in the library does not yet belong to the document bibliography."
+            "description": "Add BibTeX or import from Zotero. Find a source and insert a citation in your text. Saving a source alone does not add it to the bibliography."
           },
           "cite_in_text": {
             "title": "Insert HighTex citations in your text",
-            "description": "Place the cursor after a sourced statement, type @ or #, and choose its reference. You can also paste a citation copied from the library. Author names and years entered as ordinary text are not recognized as HighTex citations.",
+            "description": "Type @ or # and choose a source. The category determines whether you see an author and year or a number such as [1]. Manually typed numbers do not link to the bibliography.",
             "example": "@\n#"
           },
           "bibliography": {
@@ -2310,11 +2470,15 @@
           },
           "preview": {
             "title": "Review your writing in the editor",
-            "description": "Check heading numbers, figures, tables and references directly in the editor. With pagination enabled, also check page breaks while writing. Use the chapter picker to open other sections."
+            "description": "Check page breaks, figure and table numbers, and references as you write. Use the section picker to review other pages before exporting."
           },
           "pdf": {
             "title": "Export PDF after reviewing the result",
             "description": "Use Export PDF to create a file ready to read or share. Wait for the process to finish and choose a save location if prompted. Keep the .hightex file so the document remains editable."
+          },
+          "versions": {
+            "title": "Check storage and versions",
+            "description": "Open the arrow beside Save and choose Storage and versions. Local autosave, the .hightex file, cloud versions and submissions are separate. Open Recovery to find local drafts kept when reloading a file."
           }
         }
       }
@@ -2334,7 +2498,7 @@
         },
         "selection": {
           "title": "Select the forms to download",
-          "description": "Check the forms to include in the ZIP. Click a title to preview it without changing its checkbox."
+          "description": "Open “Go to preview and download”. Check the forms to include in the ZIP. Click a title to preview it without changing its checkbox."
         },
         "data": {
           "title": "Review all data in one panel",
@@ -2376,14 +2540,14 @@
       },
       "documentProfile": {
         "name": "Workspace author profile",
-        "summary": "Every document uses the active workspace author profile. Make profile changes on the Profile page.",
+        "summary": "Check the author and academic details used by this document.",
         "source": {
-          "title": "Profile details come from this workspace",
-          "description": "This document shows the active workspace profile. Use Edit in Profile to change author details, CV, photo, advisors, or committee."
+          "title": "Open the workspace profile",
+          "description": "Open profile takes you to the main window. Workspace changes apply to local documents. Cloud documents use academic data from the server."
         },
         "profile": {
-          "title": "Author details are read-only here",
-          "description": "All author and lecturer details use the active workspace profile. Internship settings remain part of the document."
+          "title": "View author details",
+          "description": "Select the author's name to see advisors and examiners. For cloud documents, the dialog also lists the program head and dean."
         },
         "defaults": {
           "title": "Profile changes are shared",
@@ -2401,8 +2565,8 @@
         "name": "Manage workspaces and author profile",
         "summary": "Create separate Local and Cloud workspaces, then manage the author identity and CV for each one.",
         "list": {
-          "title": "Workspaces keep data separate",
-          "description": "Each workspace has its own documents, data, and account binding. The active badge shows which workspace is open."
+          "title": "Keep workspaces separate",
+          "description": "The Active label marks your current workspace. Each workspace has its own documents and author profile."
         },
         "create": {
           "title": "Create or switch workspaces",
@@ -2415,6 +2579,11 @@
         "cv": {
           "title": "Edit the shared CV and photo",
           "description": "CV and photo are managed separately from workspace setup. Cloud changes are sent only when you save; Local changes stay on this device."
+        },
+        "menu": {
+          "title": "Active workspace",
+          "description": "Select the workspace name at the bottom of the sidebar to open your profile, switch workspaces or manage them. Switching restarts HighTex.",
+          "compact": "Open the sidebar if collapsed. At the bottom, select the workspace name or Manage workspaces to see your workspaces."
         }
       },
       "forms": {
@@ -2468,11 +2637,11 @@
       "documents": {
         "create": {
           "title": "Create a document from a category",
-          "description": "Choose Create document, select a category and enter a title. The category determines the chapter structure. The document uses the active workspace profile."
+          "description": "Choose New document, select a category and enter a title. The category determines the chapter structure. The document uses the active workspace profile."
         },
         "import": {
           "title": "Import an existing archive",
-          "description": "Use Import to select a .hightex file containing chapters, references and assets. Imported documents use the active workspace profile. If its document ID already exists, choose how to handle the conflict."
+          "description": "Use Import from file to select a .hightex file containing chapters, references and assets. Imported documents use the active workspace profile. If its document ID already exists, choose how to handle the conflict."
         },
         "open": {
           "title": "Continue writing",
@@ -2501,7 +2670,7 @@
       "references": {
         "bibtex": {
           "title": "Add BibTeX references",
-          "description": "Open Add, then paste BibTeX or select a file. Each reference has a citation key, such as methods2026, which you use when inserting citations in the editor.",
+          "description": "Open Add reference, then paste BibTeX or select a file. Each reference has a citation key, such as methods2026, which you use when inserting citations in the editor.",
           "example": "@book{methods2026,\n  title={Research Methods},\n  author={Author Name},\n  year={2026}\n}"
         },
         "zotero": {
@@ -2510,11 +2679,11 @@
         },
         "search": {
           "title": "Find a reference",
-          "description": "Search the information shown in the list, such as citation keys, titles or authors. Clear the search if a newly imported reference is missing from view."
+          "description": "Search by title, author, year, DOI or reference key. Check the usage filter if a reference is missing."
         },
         "library": {
           "title": "Review and use references",
-          "description": "Check each reference key and title. The copy button copies its reference text. To cite it in your writing, open the editor References panel and select its citation key.",
+          "description": "Click a title to view or edit its details. Use Copy to copy citation text. To cite a source, select it from the References panel in the editor.",
           "empty": "No references are visible. Clear the search, add BibTeX or import from Zotero, then review the results here."
         }
       },
@@ -2535,13 +2704,13 @@
       "navigation": {
         "jump": {
           "title": "Jump through the chapter list",
-          "description": "Click the chapter name in the toolbar or press Mod+K to open the chapter picker. Search for a chapter or heading and select it to jump directly to that section.",
-          "example": "Mod + 1 … 9 → main chapter\nMod = ⌘ on macOS, Ctrl on Windows/Linux"
+          "description": "Open the section picker with ⌘ K on Mac or Ctrl K on Windows and Linux. Search for a section or heading and press Enter to open it.",
+          "example": "↑ ↓  Select    Enter  Open    Esc  Close"
         },
         "appendix": {
           "title": "Open the appendices",
-          "description": "Appendices have their own section after the main chapters. Open it from the list, then use headings to separate individual appendices.",
-          "example": "Mod + 0 → appendices\nMod + N → next chapter"
+          "description": "If your category includes an appendix, find it in the picker. Use headings to separate multiple appendices within that section.",
+          "example": "Appendix A · Questionnaire\nAppendix B · Supporting data"
         }
       },
       "sidebar": {
@@ -2566,19 +2735,107 @@
         "name": "Page view",
         "summary": "Write and export using the same page layout.",
         "settings": {
-          "title": "Write directly on document pages",
-          "description": "The editor displays document pages while writing. Use the toolbar to export PDF from the same layout."
+          "title": "Write directly on the page",
+          "description": "HighTex adjusts page breaks as you write. A toolbar indicator appears while the layout updates or needs attention."
         },
         "opt_in": {
-          "title": "Editor pages and PDF",
-          "description": "Page breaks and numbering follow the document composition. Check page status before exporting PDF.",
-          "fallback": "Open a chapter to view document pages and their status."
+          "title": "Export the whole document",
+          "description": "Use the PDF button to export the whole document, including sections outside the current chapter. Wait for the export to finish before opening the file."
         },
         "feedback": {
           "title": "Report a layout issue",
-          "description": "Use issue reporting to describe layout or editing problems. Review or copy the draft before sending; document content and screenshots are not attached automatically.",
-          "fallback": "Issue reporting is available in page status and editor settings. Nothing is reported automatically."
+          "description": "Open editor settings to report a layout issue. Describe the affected section and review the draft before sending it."
         }
+      }
+    },
+    "release1100": {
+      "categories": {
+        "name": "Document categories",
+        "summary": "Check format versions and the documents using them.",
+        "details": {
+          "title": "Identify the format",
+          "description": "Select a category to see its variant, version and dates. Check the study program and institution when listed."
+        },
+        "documents": {
+          "title": "Check affected documents",
+          "description": "Click the document count in a category row to see the documents using it in this workspace."
+        },
+        "update": {
+          "title": "Check for format updates",
+          "description": "Check for updates and compare the available version with the installed one. Update HighTex first if prompted."
+        },
+        "empty": "If the category list is empty, connect to the internet and check for updates."
+      },
+      "cloud": {
+        "name": "Cloud documents and supervision",
+        "summary": "Save a document version and find submissions for your role.",
+        "version": {
+          "title": "Check the cloud version",
+          "description": "Each account has one cloud document slot. Check the title and save time before updating a local copy. Open History for previous versions."
+        },
+        "save": {
+          "title": "Save from this device",
+          "description": "When online, select a local document and optionally add a note. Review warnings before saving because a different document can replace the cloud slot contents."
+        },
+        "submit": {
+          "title": "Submissions and supervision",
+          "description": "Students can select a document and advisor. Close the editor and check the recipient before sending. Advisors can open the student list to review supervision history."
+        },
+        "login": "Sign in to HighTex in a cloud workspace while online to view and save document versions.",
+        "unavailable": "Make sure you are signed in and online. Once loaded, this page shows submissions for your account role."
+      },
+      "preferences": {
+        "name": "Appearance and integrations",
+        "summary": "Customize the editor and set up Zotero.",
+        "theme": {
+          "title": "Choose a theme",
+          "description": "Choose light, dark or the system theme. Dark mode darkens the editor paper while PDF pages stay white."
+        },
+        "editor": {
+          "title": "Customize writing aids",
+          "description": "Adjust spell checking, scrollbars, alias hints and guides for resizing tables."
+        },
+        "zotero": {
+          "title": "Connect Zotero",
+          "description": "Open the illustrated guide to enable local access in Zotero. Enable the HighTex integration and keep Zotero running when importing references."
+        }
+      },
+      "format": {
+        "name": "Document format and structure",
+        "summary": "Review generated pages and the impact of switching categories.",
+        "sections": {
+          "title": "Review generated pages",
+          "description": "Use the picker to view available sections such as the cover, contents or bibliography. To correct a generated page, edit its source, such as the title, headings or citations."
+        },
+        "change": {
+          "title": "Review chapter changes",
+          "description": "Review the changes before approving a new category. Added chapters start empty. Confirming removes the chapters marked for deletion and their contents."
+        }
+      },
+      "lecturers": {
+        "name": "Lecturer directory",
+        "summary": "Add lecturers and filter the directory by source.",
+        "add": {
+          "title": "Build your directory",
+          "description": "Add a lecturer by name and NIP or NIK. For multiple lecturers, choose Import JSON and check the sample JSON format in the dialog before selecting a file."
+        },
+        "search": {
+          "title": "Check the data source",
+          "description": "Search by name or NIP. Use the source filter to distinguish manual entries from file imports and cloud records."
+        }
+      },
+      "snapshots": {
+        "name": "Sharing session snapshots",
+        "summary": "Revisit documents and comments from saved sessions.",
+        "refresh": {
+          "title": "Find saved sessions",
+          "description": "This page lists saved sharing sessions. Select Refresh to reload the list if a session is missing."
+        },
+        "open": {
+          "title": "Review session comments",
+          "description": "Select a session title to open the document and its comments. Check the title and time before deleting a snapshot as its comments will also be removed."
+        },
+        "empty": "When a snapshot is available, select its title to view the document and saved comments."
       }
     }
   },

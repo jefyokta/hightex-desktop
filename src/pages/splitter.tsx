@@ -1,12 +1,11 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { useAppLanguage } from "@/hooks/use-app-language";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { Page } from "@/components/dashboard/page";
 import { FileText, FileUp, Library } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { Job, ProgressJob } from "@/components/splitter/progress";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
@@ -71,21 +70,53 @@ const translate = (
   return value;
 };
 
+function PdfField({
+  label,
+  file,
+  onSelect,
+}: {
+  label: string;
+  file: File | null;
+  onSelect(file: File): void;
+}) {
+  return (
+    <label className="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg bg-background p-1.5 pr-3 text-sm focus-within:outline-2 focus-within:outline-ring">
+      <input
+        type="file"
+        accept="application/pdf"
+        aria-label={label}
+        className="sr-only"
+        onChange={(event) => {
+          const selected = event.currentTarget.files?.[0];
+          if (selected) onSelect(selected);
+        }}
+      />
+      <span className="flex shrink-0 items-center gap-2 rounded-md bg-secondary px-3 py-1.5 text-xs font-medium hover:bg-accent">
+        <FileUp className="size-4" />
+        {t("split.choose_pdf")}
+      </span>
+      <span className="truncate text-xs text-muted-foreground" title={file?.name}>
+        {file?.name ?? t("split.no_file")}
+      </span>
+    </label>
+  );
+}
+
 const documents = [
   {
     key: "statement",
-    title: t("split.statement.title"),
-    description: t("split.ensure_signed"),
+    title: "split.statement.title",
+    description: "split.ensure_signed",
   },
   {
     key: "approval",
-    title: t("split.approval.title"),
-    description: t("split.ensure_signed"),
+    title: "split.approval.title",
+    description: "split.ensure_signed",
   },
   {
     key: "plagiarism",
-    title: t("split.plagiarism.title"),
-    description: t("split.ensure_signed_stamped"),
+    title: "split.plagiarism.title",
+    description: "split.ensure_signed_stamped",
   },
 ] as const;
 
@@ -364,29 +395,28 @@ export const Splitter = () => {
   }, [inputs]);
 
   return (
-    <div className="max-w-4xl space-y-6">
-      <PageHeader
-        eyebrow={t("workspace.tools")}
-        title={t("split.title")}
-        description={t("split.subtitle")}
-      />
-
-      <div className="space-y-6 rounded-2xl border bg-card p-6 shadow-sm">
-        <div className="rounded-xl border p-5">
+    <Page
+      tone="lime"
+      width="reading"
+      title={t("split.title")}
+      description={t("split.subtitle")}
+    >
+      <div className="space-y-5">
+        <div className="workspace-tint p-5 sm:p-6">
           <div className="flex items-start gap-3">
-            <div className="rounded-lg bg-primary/10 p-2">
-              <FileText className="h-5 w-5 text-primary" />
-            </div>
+            <span className="grid h-6 w-5 shrink-0 place-items-center text-muted-foreground" aria-hidden="true">
+              <FileText className="size-5" />
+            </span>
 
-            <div className="flex-1">
-              <h3 className="font-medium">{t("split.main_document.title")}</h3>
+            <div className="min-w-0 flex-1">
+              <h3 className="workspace-highlight font-medium">{t("split.main_document.title")}</h3>
 
               <p className="mt-1 text-sm text-muted-foreground">
                 {t("split.main_document.description")}
               </p>
 
               <RadioGroup
-                className="mt-5 flex gap-6"
+                className="mt-5 flex flex-wrap gap-x-6 gap-y-3"
                 value={inputs.doc.type}
                 onValueChange={(value: "pdf" | "hightex") =>
                   setInputs((previous) => ({
@@ -428,18 +458,13 @@ export const Splitter = () => {
 
               {inputs.doc.type === "pdf" ? (
                 <div className="mt-5">
-                  <Input
-                    type="file"
-                    accept="application/pdf"
-                    onChange={(event) =>
-                      setInputs((previous) => ({
-                        ...previous,
-                        doc: {
-                          type: "pdf",
-                          file: event.target.files?.[0] ?? null,
-                        },
-                      }))
-                    }
+                  <PdfField
+                    label={t("split.main_document.title")}
+                    file={inputs.doc.file}
+                    onSelect={(file) => setInputs((previous) => ({
+                      ...previous,
+                      doc: { type: "pdf", file },
+                    }))}
                   />
                 </div>
               ) : (
@@ -461,7 +486,7 @@ export const Splitter = () => {
                       }));
                     }}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue
                         placeholder={t("split.main_document.select")}
                       />
@@ -484,33 +509,34 @@ export const Splitter = () => {
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="workspace-card space-y-2 p-4 sm:p-5">
           {documents.map((document) => (
-            <div key={document.key} className="rounded-xl border p-5">
-              <div className="flex items-start gap-3">
-                <div className="rounded-lg bg-primary/10 p-2">
-                  <FileText className="h-5 w-5 text-primary" />
-                </div>
+            <div
+              key={document.key}
+              className="flex flex-wrap items-start gap-3 py-3"
+            >
+              <div className="flex min-w-0 flex-1 items-start gap-3">
+                <span className="grid h-6 w-5 shrink-0 place-items-center text-muted-foreground" aria-hidden="true">
+                  <FileText className="size-5" />
+                </span>
 
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <h3 className="font-medium">
-                    <ParsedItalic text={document.title} />
+                    <ParsedItalic text={t(document.title)} />
                   </h3>
 
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {document.description}
+                    {t(document.description)}
                   </p>
 
                   <div className="mt-4">
-                    <Input
-                      type="file"
-                      accept="application/pdf"
-                      onChange={(event) =>
-                        setInputs((previous) => ({
-                          ...previous,
-                          [document.key]: event.target.files?.[0] ?? null,
-                        }))
-                      }
+                    <PdfField
+                      label={t(document.title)}
+                      file={inputs[document.key]}
+                      onSelect={(file) => setInputs((previous) => ({
+                        ...previous,
+                        [document.key]: file,
+                      }))}
                     />
                   </div>
                 </div>
@@ -548,7 +574,7 @@ export const Splitter = () => {
           onProgress={setProgress}
         />
 
-        <div className="my-4 flex h-11 items-center justify-center overflow-hidden rounded-2xl border px-3 text-xs">
+        <div className="my-4 flex h-11 items-center justify-center overflow-hidden rounded-xl bg-muted px-3 text-xs">
           <p
             className={cn(
               "text-center transition-all duration-300 ease-in-out",
@@ -566,6 +592,7 @@ export const Splitter = () => {
 
         <div className="flex justify-end">
           <Button
+            className="workspace-primary"
             onClick={async () => {
               setStarted(true);
               setProgress(undefined);
@@ -577,6 +604,6 @@ export const Splitter = () => {
           </Button>
         </div>
       </div>
-    </div>
+    </Page>
   );
 };

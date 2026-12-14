@@ -18,7 +18,7 @@ import { ServerUrl } from "../electron/url/server-url";
 import { categoryFixture, categoryFixtureFiles } from "./helpers/category-archive.cjs";
 
 const identity = { categoryId: 12, resourceVersion: "0.1.0" };
-const manifest = {
+const manifest: CategoryPackageManifest & { format: string; schemaVersion: number } = {
   format: "hightex-category",
   schemaVersion: 1,
   ...identity,
@@ -69,7 +69,7 @@ async function categoryService(catalog: CategoryFormatCatalog, database: Databas
       "../database/models/category-format-catalog": await catalogModel(database),
       "../../src/document-engine/category": { CategoryFormat },
       "../concerns/has-storage": { HasStorage: class {} },
-        "../url/server-url": { ServerUrl: { instance: new ServerUrl("https://catalog.test") } },
+      "../url/server-url": { ServerUrl: { instance: new ServerUrl("https://catalog.test") } },
       "./logger-service": {},
       "./category-format-catalog": { CategoryFormatCatalog },
       "./category-package-store": { CategoryPackageStore },
@@ -258,7 +258,8 @@ test("catalog checks advertise updates while applied versions stay available off
       });
     };
     const store = new CategoryPackageStore(root);
-    const createCatalog = () => new CategoryFormatCatalog(endpoint, store, cache, () => {}, request);
+    const changed: number[] = [];
+    const createCatalog = () => new CategoryFormatCatalog(endpoint, store, cache, () => {}, request, (id) => changed.push(id));
     const catalog = createCatalog();
     await catalog.check();
     expect(catalog.advertised()).toEqual([releases.a]);
@@ -309,6 +310,9 @@ test("catalog checks advertise updates while applied versions stay available off
     expect(await catalog.read(pinB.digest, pinB)).toEqual(b);
 
     latestOnly = true;
+    changed.length = 0;
+    await catalog.hold(10, pinA);
+    await catalog.hold(20, pinA);
     cached = { releases: [releases.a], applied: [pinA] };
     directory = [releases.b];
     await catalog.check();
@@ -316,6 +320,12 @@ test("catalog checks advertise updates while applied versions stay available off
     const latest = await catalog.latest(pinA.categoryId, pinA, pinA, () => {});
     expect(latest).toEqual({ status: "ready", identity: pinB });
     expect(await catalog.available(pinB.categoryId)).toEqual(pinB);
+    expect(changed).toEqual([pinA.categoryId, pinB.categoryId]);
+    expect(await catalog.read(pinA.digest, pinA)).toEqual(a);
+    await catalog.hold(10, pinB);
+    expect(await store.read(pinA.digest)).toEqual(a);
+    expect(catalog.pending(pinA.categoryId, pinA)?.digest).toBe(pinB.digest);
+    await catalog.hold(20);
     await expect(store.read(pinA.digest)).rejects.toThrow();
     await expect(catalog.read(pinA.digest, pinA)).rejects.toThrow("has been replaced");
     expect(await catalog.latest(pinB.categoryId, { ...pinB, resourceVersion: "2.0.0" }, pinA, () => {}))

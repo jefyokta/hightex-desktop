@@ -42,10 +42,16 @@ async function until(code) {
 }
 const welcome =
   "document.querySelector('[data-workspace-welcome][data-state=open]')";
-const changeLanguage = (language) =>
-  execute(
-    `(()=>{const select=document.querySelector('#workspace-welcome-language');select.value=${JSON.stringify(language)};select.dispatchEvent(new Event('change',{bubbles:true}))})()`,
-  );
+const changeLanguage = async (language) => {
+  await execute(`document.querySelector('#workspace-welcome-language').dispatchEvent(
+    new KeyboardEvent('keydown', {key:'ArrowDown', bubbles:true, cancelable:true})
+  )`);
+  const label = language === "id" ? "Bahasa Indonesia" : "English";
+  const option = `Array.from(document.querySelectorAll('[role=option]')).find(el => el.textContent.trim() === ${JSON.stringify(label)})`;
+  await until(option);
+  await execute(`${option}.click()`);
+  await until("!document.querySelector('[role=listbox]')");
+};
 async function settled() {
   await execute(
     "new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))",

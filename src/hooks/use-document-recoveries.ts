@@ -1,5 +1,5 @@
 import { useIPC } from "@/hooks/use-ipc";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { liveQuery } from "dexie";
 import { toast } from "sonner";
 import { documentRecoveries } from "@/editor/document/files/recoveries";
@@ -12,12 +12,15 @@ export function useDocumentRecoveries(
   sourceDocumentId?: string,
   enabled = true,
 ) {
-  const [documents, setDocuments] = useState<RecoveryDocument[]>([]);
+  const [documents, setDocuments] = useState<RecoveryDocument[]>();
+  const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string>();
   const pending = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    setDocuments(undefined);
+    setError("");
     if (!enabled) return;
     const subscription = liveQuery(() =>
       documentRecoveries.list(sourceDocumentId),
@@ -30,7 +33,7 @@ export function useDocumentRecoveries(
         setError(error instanceof Error ? error.message : String(error)),
     });
     return () => subscription.unsubscribe();
-  }, [sourceDocumentId, enabled]);
+  }, [sourceDocumentId, enabled, attempt]);
 
   const run = async (
     id: string,
@@ -63,5 +66,14 @@ export function useDocumentRecoveries(
       if (!result.canceled) toast.success(t("recovery.exported"));
     });
 
-  return { documents, error, busy, open, remove, saveCopy };
+  return {
+    documents: documents ?? [],
+    loading: enabled && !documents && !error,
+    retry: () => setAttempt((value) => value + 1),
+    error,
+    busy,
+    open,
+    remove,
+    saveCopy,
+  };
 }

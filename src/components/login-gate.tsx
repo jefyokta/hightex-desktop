@@ -18,6 +18,7 @@ export const LoginGate = ({ compact = false }: { compact?: boolean }) => {
       "local";
   return (
     <section
+      data-tour="login-gate"
       className={`mx-auto flex max-w-xl flex-col items-center justify-center px-5 text-center ${compact ? "py-5" : "min-h-[55vh] py-12"}`}
     >
       <span className="workspace-brand-icon flex size-16 items-center justify-center rounded-2xl">

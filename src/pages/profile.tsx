@@ -1,15 +1,8 @@
 import { Link } from "react-router-dom";
-import { FileText, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { DefaultProfileSection } from "@/components/default-profile-section";
 import { CloudAccountSummary } from "@/components/cloud-account-summary";
-import { PageHeader } from "@/components/dashboard/page-header";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Page } from "@/components/dashboard/page";
 import { Button } from "@/components/ui/button";
 import { t } from "@/utils/lang";
 import { useWorkspaces } from "@/hooks/use-workspaces";
@@ -22,40 +15,29 @@ export const Profile = () => {
   );
   const draft = useProfileDraft();
   return (
-    <>
-      <PageHeader
-        eyebrow={active?.name}
-        title={t("profile.title")}
-        description={t("profile.description")}
-      />
+    <Page
+      tone="ink"
+      className="workspace-profile"
+      title={t("profile.title")}
+      description={t("profile.description")}
+      actions={
+        <Button asChild className="workspace-primary">
+          <Link data-profile-cv-link to="/profile/cv">
+            <Pencil className="size-4" />
+            {t("profile.edit_cv")}
+          </Link>
+        </Button>
+      }
+    >
       {active?.type === "local" ? (
         <DefaultProfileSection
           onDirtyChange={draft.onDirtyChange}
           onBusyChange={draft.onBusyChange}
         />
       ) : active?.type === "cloud" ? (
-        <CloudAccountSummary />
+        <CloudAccountSummary email={active.accountEmail} />
       ) : null}
-      <Card data-profile-cv-link>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="size-4" />
-            {t("document_profile.cv_title")}
-          </CardTitle>
-          <CardDescription>
-            {t("document_profile.cv_description")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button asChild variant="outline">
-            <Link to="/profile/cv">
-              <Pencil className="size-4" />
-              {t("profile.edit_cv")}
-            </Link>
-          </Button>
-        </CardContent>
-      </Card>
       {draft.guard}
-    </>
+    </Page>
   );
 };

@@ -1,3 +1,5 @@
+import { useId } from "react";
+import { GraduationCap } from "lucide-react";
 import { AdvisorFields } from "@/components/advisor-fields";
 import { CommitteeFields } from "@/components/committee-fields";
 import { Input } from "@/components/ui/input";
@@ -15,48 +17,37 @@ export function ProfileFields({
   onChange(patch: Partial<Profile>): void;
   disabled?: boolean;
 }) {
+  const id = useId();
   return (
     <>
-      <div data-tour="default-profile-identity" className="space-y-6">
-        <div className="grid w-full grid-cols-2 items-center gap-4">
-          <div className="space-y-0.5">
-            <Label>{t("settings.profile.name.label")}</Label>
-            <p className="text-xs text-muted-foreground">
-              {t("settings.profile.name.description")}
+      <div data-tour="default-profile-identity" className="profile-fields">
+        {(["name", "nim"] as const).map(field => (
+          <div key={field} className="min-w-0 space-y-1.5">
+            <Label htmlFor={id + field}>{t(`settings.profile.${field}.label`)}</Label>
+            <Input
+              id={id + field}
+              value={profile[field]}
+              disabled={disabled}
+              aria-describedby={id + field + "-hint"}
+              onChange={event => onChange({ [field]: event.target.value })}
+            />
+            <p id={id + field + "-hint"} className="text-xs text-muted-foreground">
+              {t(`settings.profile.${field}.description`)}
             </p>
           </div>
-          <Input
-            value={profile.name}
-            disabled={disabled}
-            onChange={(event) => onChange({ name: event.target.value })}
-          />
-        </div>
-
-        <div className="grid w-full grid-cols-2 items-center gap-4">
-          <div className="space-y-0.5">
-            <Label>{t("settings.profile.nim.label")}</Label>
-            <p className="text-xs text-muted-foreground">
-              {t("settings.profile.nim.description")}
-            </p>
-          </div>
-          <Input
-            value={profile.nim}
-            disabled={disabled}
-            onChange={(event) => onChange({ nim: event.target.value })}
-          />
-        </div>
+        ))}
       </div>
-
-      <AdvisorFields
-        profile={profile}
-        readOnly={disabled}
-        onChange={onChange}
-      />
-      <CommitteeFields
-        value={profile.committee}
-        disabled={disabled}
-        onChange={(committee) => onChange({ committee })}
-      />
+      <div className="profile-academics">
+        <section>
+          <h2><GraduationCap aria-hidden />{t("profile.advisors_title")}</h2>
+          <AdvisorFields profile={profile} readOnly={disabled} onChange={onChange} />
+        </section>
+        <CommitteeFields
+          value={profile.committee}
+          disabled={disabled}
+          onChange={committee => onChange({ committee })}
+        />
+      </div>
     </>
   );
 }

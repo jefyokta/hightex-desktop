@@ -121,6 +121,7 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
           <button
             type="button"
             data-pagination-status
+            data-ui-tone={failed ? "danger" : diagnostics.length ? "warning" : "info"}
             data-editor-layout-status={
               failed ? "error" : working ? "working" : "warning"
             }

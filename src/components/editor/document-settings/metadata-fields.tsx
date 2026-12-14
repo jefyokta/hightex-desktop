@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/select";
 import type { DocumentSettingsPatch } from "@/hooks/use-document-settings";
 import { t } from "@/utils/lang";
-import { SettingsField, SettingsSection } from "./fields";
+import { SettingsField } from "./fields";
 
 export function DocumentMetadataFields({
   value,
@@ -19,13 +19,13 @@ export function DocumentMetadataFields({
   onCategoryChange,
 }: {
   value: Pick<HighTexDocument, "title" | "altTitle" | "category">;
-  categories: Category[];
+  categories: CategoryFormatListItem[];
   onChange(patch: DocumentSettingsPatch): void;
   onCategoryChange(category: string): void;
 }) {
   const categoryId = useId();
   return (
-    <SettingsSection title={t("editor.expandable.setting.document")}>
+    <div className="space-y-3 pb-3">
       <SettingsField
         label={t("editor.expandable.setting.title_label")}
         value={value.title ?? ""}
@@ -36,27 +36,29 @@ export function DocumentMetadataFields({
         value={value.altTitle ?? ""}
         onChange={(altTitle) => onChange({ altTitle })}
       />
-      <div className="space-y-2">
+      <div className="space-y-1">
         <Label htmlFor={categoryId} className="text-xs text-muted-foreground">
           {t("editor.expandable.setting.category")}
         </Label>
         <Select value={value.category} onValueChange={onCategoryChange}>
-          <SelectTrigger id={categoryId} className="mt-1 w-full">
+          <SelectTrigger data-tour="editor-category" id={categoryId} className="w-full">
             <SelectValue
               placeholder={t("editor.expandable.setting.select_category")}
             />
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              {categories.map((category) => (
+              {categories.map(({ category, current, update }) => (
                 <SelectItem key={category.id} value={String(category.id)}>
-                  {category.name} · {t(`common.${category.variant}`)}
+                  {[category.name, t(`common.${category.variant}`), category.academicScope?.studyProgram,
+                    category.academicScope?.institution, update?.resourceVersion ?? current?.identity.resourceVersion]
+                    .filter(Boolean).join(" · ")}
                 </SelectItem>
               ))}
             </SelectGroup>
           </SelectContent>
         </Select>
       </div>
-    </SettingsSection>
+    </div>
   );
 }

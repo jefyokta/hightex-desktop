@@ -54,8 +54,11 @@ _todo.md
 
 hightex-files/
 
-# Local assistant instructions
-/AGENTS.md
+/*.md
+!/README.md
+!/README.id.md
+!/CREDITS.md
+!/CONTRIBUTING.md
 docs/contributors/development.md
 
 docs/releases

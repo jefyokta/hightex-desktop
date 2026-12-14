@@ -2,14 +2,13 @@ import { useIPC } from "@/hooks/use-ipc";
 import { useEffect, useState } from "react";
 import { Save } from "lucide-react";
 import { toast } from "sonner";
-import { ProfileCVPage } from "./profile-cv-page";
+import { WorkspaceCVPage } from "./workspace-cv-page";
 import { Button } from "./ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "./ui/card";
 import { sanitizeCvHtml } from "@/utils/sanitize-cv-html";
 import { toWebPBlob } from "@/utils/images-to-webp";
@@ -80,14 +79,11 @@ export function LocalCVEditor({
   };
   return (
     <Card>
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <CardTitle>{t("document_profile.cv_title")}</CardTitle>
-          <CardDescription id="workspace-cv-hint">
-            {t("document_profile.cv_description")} {t("cloud_cv.hint")}
-          </CardDescription>
-        </div>
-        <div className="flex items-center gap-2">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+        <CardDescription id="workspace-cv-hint" className="min-w-48 flex-1">
+          {t("cloud_cv.hint")}
+        </CardDescription>
+        <div className="flex flex-wrap items-center gap-2">
           {picture && (
             <Button
               variant="ghost"
@@ -101,6 +97,7 @@ export function LocalCVEditor({
             </Button>
           )}
           <Button
+            className="workspace-primary"
             data-tour="workspace-cv-save"
             disabled={!dirty || busy}
             onClick={() =>
@@ -128,7 +125,7 @@ export function LocalCVEditor({
             </Button>
           </div>
         ) : (
-          <ProfileCVPage
+          <WorkspaceCVPage
             id="workspace-cv"
             value={cv}
             picture={picture}

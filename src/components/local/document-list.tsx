@@ -1,6 +1,6 @@
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { useIPC } from "@/hooks/use-ipc";
-import { NativeSelect } from "@/components/ui/native-select";
+import { ListFilter } from "@/components/dashboard/list-filter";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Download,
@@ -12,7 +12,7 @@ import {
   SlidersHorizontal,
   Trash2,
   X,
-  CheckSquare2,
+  ListChecks,
   History,
   ArrowRight,
   FileText,
@@ -29,7 +29,8 @@ import {
 import { toast } from "sonner";
 import { Row } from "./rows";
 import { DocumentDialog, type DocumentMetadata } from "./document-dialog";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { Page } from "@/components/dashboard/page";
+import { EmptyState } from "@/components/dashboard/empty-state";
 import { useMultiSelect } from "@/hooks/use-multi-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,9 +45,10 @@ import { ParsedItalic } from "@/utils/parse-italic";
 
 interface Props {
   primaryAction?: ReactNode;
+  notice?: ReactNode;
   onCompareSubmission?: (document: HighTexDocument) => void;
   documents: HighTexDocument[];
-  categories: Category[];
+  categories: CategoryFormatSummary[];
   formats: CategoryFormatListItem[];
   onSave: (
     id: string,
@@ -66,6 +68,7 @@ type DocumentDialogState =
 
 export const DocumentList = ({
   primaryAction,
+  notice,
   onCompareSubmission,
   documents,
   categories,
@@ -98,12 +101,44 @@ export const DocumentList = ({
   );
   const resume = useMemo(() => recentDocuments(documents)[0], [documents]);
   const showNextWork = !selectMode && !query.trim() && category === "all";
+  const highlightCreate = !showNextWork || !primaryAction;
   const resumeTitle = resume?.title?.trim() || t("common.untitled_document");
+  const resumeCategory = resume
+    ? categories.find((item) => String(item.id) === String(resume.category))
+    : undefined;
   const recoveries = documents.filter((document) => document.recovery).length;
   const visible = useMemo(
     () => filterDocuments(listedDocuments, query, category, sort),
     [listedDocuments, query, category, sort],
   );
+  const grouped = useMemo(() => {
+    if (sort !== "updated") {
+      return [{ key: "all", label: undefined as string | undefined, documents: visible }];
+    }
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const weekStart = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const buckets: {
+      key: string;
+      label: string | undefined;
+      documents: HighTexDocument[];
+    }[] = [
+      { key: "today", label: t("dashboard.group_today"), documents: [] },
+      { key: "week", label: t("dashboard.group_week"), documents: [] },
+      { key: "older", label: t("dashboard.group_older"), documents: [] },
+    ];
+    for (const doc of visible) {
+      const time = doc.updatedAt ? new Date(doc.updatedAt).getTime() : 0;
+      if (Number.isFinite(time) && time >= startOfToday.getTime()) {
+        buckets[0].documents.push(doc);
+      } else if (Number.isFinite(time) && time >= weekStart) {
+        buckets[1].documents.push(doc);
+      } else {
+        buckets[2].documents.push(doc);
+      }
+    }
+    return buckets.filter((bucket) => bucket.documents.length > 0);
+  }, [visible, sort]);
   const mainDocuments = listedDocuments.filter((doc) => !doc.parentId);
   const validSelection = selected.filter((id) =>
     mainDocuments.some((doc) => doc.id === id),
@@ -195,7 +230,7 @@ export const DocumentList = ({
         </div>
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           size="sm"
           disabled={busy || !validSelection.length}
           onClick={() =>
@@ -244,78 +279,48 @@ export const DocumentList = ({
   );
 
   return (
-    <div className="space-y-7">
-      <PageHeader
-        eyebrow={t("workspace.tagline")}
-        title={t("dashboard.your_documents")}
-        description={t("dashboard.documents_subtitle")}
-        actions={
-          <>
-            {showNextWork && primaryAction}
-            {recoveries > 0 && (
-              <Button variant="outline" onClick={() => setRecoveryOpen(true)}>
-                <History />
-                {t("recovery.title")}
-                <span className="rounded-md bg-muted px-1.5 text-[11px] tabular-nums">
-                  {recoveries}
-                </span>
-              </Button>
-            )}
+    <Page
+      tone="ink"
+      title={t("dashboard.your_documents")}
+      description={t("dashboard.documents_subtitle")}
+      actions={
+        <>
+          {showNextWork && primaryAction}
+          {recoveries > 0 && (
             <Button
-              variant="outline"
-              data-tour="document-import"
-              disabled={busy}
-              onClick={() => importRef.current?.click()}
+              variant="secondary"
+              onClick={() => setRecoveryOpen(true)}
             >
-              <Import />
-              {t("dashboard.import_from_file")}
+              <History />
+              {t("recovery.title")}
+              <span className="rounded-full bg-[var(--input)] px-1.5 text-[11px] tabular-nums">
+                {recoveries}
+              </span>
             </Button>
-            <Button
-              className={showNextWork && primaryAction ? undefined : "workspace-primary"}
-              variant={showNextWork && primaryAction ? "outline" : "default"}
-              data-tour="document-create"
-              disabled={busy}
-              onClick={() => setDialog({ kind: "new", formats })}
-            >
-              <FilePlus2 />
-              {t("dashboard.new_document")}
-            </Button>
-          </>
-        }
-      />
-      {showNextWork && !primaryAction && resume && (
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="workspace-brand-icon grid size-9 shrink-0 place-items-center rounded-lg" aria-hidden="true">
-              <FileText className="size-4" />
-            </span>
-            <p
-              data-document-resume-title
-              title={resumeTitle}
-              className="min-w-0 truncate text-sm font-medium"
-            >
-              <ParsedItalic text={resumeTitle} />
-            </p>
-          </div>
+          )}
           <Button
-            type="button"
-            data-document-resume={resume.id}
-            aria-label={opening ? t("dashboard.opening_document") : t("dashboard.continue_document", { title: resumeTitle })}
-            aria-busy={opening}
+            variant="secondary"
+            data-tour="document-import"
             disabled={busy}
-            variant="outline"
-            className="w-full gap-2 sm:w-auto sm:min-w-44"
-            onClick={openRecent}
+            onClick={() => importRef.current?.click()}
           >
-            {opening ? t("dashboard.opening_document") : t("dashboard.continue_writing")}
-            {opening ? (
-              <Loader2 aria-hidden="true" className="motion-safe:animate-spin" />
-            ) : (
-              <ArrowRight aria-hidden="true" />
-            )}
+            <Import />
+            {t("dashboard.import_from_file")}
           </Button>
-        </div>
-      )}
+          <Button
+            className={highlightCreate ? "workspace-primary" : undefined}
+            variant={highlightCreate ? "default" : "secondary"}
+            data-tour="document-create"
+            disabled={busy}
+            onClick={() => setDialog({ kind: "new", formats })}
+          >
+            <FilePlus2 />
+            {t("dashboard.new_document")}
+          </Button>
+        </>
+      }
+    >
+      {notice}
       <RecoveryDialog open={recoveryOpen} onOpenChange={setRecoveryOpen} />
       <input
         ref={importRef}
@@ -325,173 +330,237 @@ export const DocumentList = ({
         disabled={busy}
         onChange={(event) => void run(() => onImport(event))}
       />
-      {documents.length > 0 && (
-        <section
-          data-tour="document-filters"
-          className="space-y-4"
-          aria-label={t("dashboard.filters")}
-        >
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" />
-              <Input
-                type="search"
-                data-tour="document-search"
-                value={query}
+      <div className={documents.length ? "grid min-w-0 items-start gap-3 xl:gap-6 xl:grid-cols-[minmax(0,1fr)_16rem]" : undefined}>
+        {documents.length > 0 && (
+          <aside className="min-w-0 space-y-2 xl:col-start-2 xl:row-start-1 xl:sticky xl:top-0">
+            <section
+              data-tour="document-filters"
+              className="workspace-filters flex flex-wrap items-center gap-2 pt-1.5 xl:flex-col xl:items-stretch xl:gap-3 xl:pt-2"
+              aria-label={t("dashboard.filters")}
+            >
+              <h2 className="workspace-highlight hidden text-sm font-semibold xl:block">{t("dashboard.filters")}</h2>
+              <div className="relative min-w-0 grow basis-44 xl:basis-auto">
+                <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+                <Input
+                  type="search"
+                  data-tour="document-search"
+                  value={query}
+                  disabled={busy}
+                  onChange={(event) => setQuery(event.target.value)}
+                  aria-label={t("dashboard.search")}
+                  title={t("dashboard.search")}
+                  placeholder={t("dashboard.search_placeholder")}
+                  className="h-9 rounded-md border-0 bg-muted pr-4 pl-9 focus-visible:ring-2"
+                />
+              </div>
+              <div className="flex min-w-0 grow flex-wrap items-center gap-2 xl:flex-col xl:items-stretch xl:gap-3">
+                <div className="min-w-36 flex-1">
+                  <ListFilter
+                    tour="document-category"
+                    label={t("dashboard.category")}
+                    disabled={busy}
+                    value={category}
+                    onChange={setCategory}
+                    options={[
+                      { value: "all", label: t("dashboard.all_categories") },
+                      ...formats.map(({ category: item }) => ({
+                        value: String(item.id),
+                        label: [...new Set([item.name, t(`common.${item.variant}`), item.academicScope?.slug])].filter(Boolean).join(" · "),
+                      })),
+                    ]}
+                  />
+                </div>
+                <div className="min-w-44 flex-1">
+                  <ListFilter<DocumentSort>
+                    tour="document-sort"
+                    label={t("dashboard.sort")}
+                    disabled={busy}
+                    value={sort}
+                    onChange={setSort}
+                    options={[
+                      { value: "updated", label: t("dashboard.sort_updated") },
+                      { value: "title", label: t("dashboard.sort_title") },
+                      { value: "oldest", label: t("dashboard.sort_oldest") },
+                    ]}
+                  />
+                </div>
+                {!selectMode && (
+                  <Button
+                    variant="ghost"
+                    data-tour="document-select"
+                    size="sm"
+                    className="shrink-0 justify-start sm:justify-center"
+                    disabled={busy || !visible.length}
+                    onClick={() => {
+                      clear();
+                      setSelectMode(true);
+                    }}
+                  >
+                    <ListChecks />
+                    {t("dashboard.select")}
+                  </Button>
+                )}
+              </div>
+              <p role="status" className="w-full text-xs tabular-nums text-muted-foreground">
+                {t("dashboard.result_count", { count: visible.length, total: mainDocuments.length })}
+              </p>
+            </section>
+            {showNextWork && !primaryAction && resume && (
+              <button
+                type="button"
+                data-document-resume={resume.id}
+                aria-label={opening ? t("dashboard.opening_document") : t("dashboard.continue_document", { title: resumeTitle })}
+                aria-busy={opening}
                 disabled={busy}
-                onChange={(event) => setQuery(event.target.value)}
-                aria-label={t("dashboard.search")}
-                placeholder={t("dashboard.search")}
-                className="h-10 rounded-xl bg-background pr-3 pl-10"
+                className="workspace-resume flex w-full bg-(--workspace-contrast)! items-center gap-2 rounded-lg px-3 py-3 xl:gap-4 xl:p-4 text-left transition-colors disabled:opacity-60"
+                onClick={openRecent}
+              >
+                <span className="workspace-resume-art" aria-hidden="true">
+                  <FileText className="size-5" />
+                </span>
+                <span className="flex min-w-0 flex-1 items-baseline gap-2 xl:block">
+                  <span className="block shrink-0  text-xs font-semibold text-background xl:mb-1">
+                    {opening ? t("dashboard.opening_document") : t("dashboard.continue_writing")}
+                  </span>
+                  <span data-document-resume-title title={resumeTitle} className="min-w-0 text-(--workspace-brand) text-sm font-semibold wrap-anywhere max-xl:truncate xl:line-clamp-2">
+                    <ParsedItalic text={resumeTitle} />
+                  </span>
+                  <span className="mt-1 hidden  flex-wrap gap-2 text-xs  xl:flex text-background opacity-45 font-xs">
+                    {resumeCategory ? (
+                      <>
+                        <span className="font-medium">
+                          {resumeCategory.name}
+                        </span>
+                        {resumeCategory.variant && resumeCategory.name !== t(`common.${resumeCategory.variant}`) && (
+                          <span className="font-medium">
+                            {t(`common.${resumeCategory.variant}`)}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span>{t("dashboard.unavailable_category")}</span>
+                    )}
+                  </span>
+                </span>
+                <span className="workspace-resume-play text-background!" aria-hidden="true">
+                  {opening ? (
+                    <Loader2 className="size-4 motion-safe:animate-spin" />
+                  ) : (
+                    <ArrowRight className="size-4" />
+                  )}
+                </span>
+              </button>
+            )}
+          </aside>
+        )}
+        <div className="min-w-0 space-y-4 xl:col-start-1 xl:row-start-1">
+          {selectMode && (
+            <div
+              data-tour="document-selection"
+              className="workspace-card flex flex-wrap items-center justify-between gap-3 p-3"
+            >
+              {busy && <Loader2 className="size-4 animate-spin" />}
+              {selectionActions}
+            </div>
+          )}
+          {listedDocuments.length === 0 ? (
+            <div data-tour="document-empty">
+              <EmptyState
+                className="min-h-[45vh]"
+                icon={<FileStack className="size-6" />}
+                title={t("dashboard.empty_title")}
+                description={t("dashboard.no_documents")}
+                action={
+                  <>
+                    <Button
+                      className="workspace-primary"
+                      onClick={() => setDialog({ kind: "new", formats })}
+                    >
+                      <FilePlus2 />
+                      {t("dashboard.new_document")}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => importRef.current?.click()}
+                    >
+                      {t("dashboard.import_from_file")}
+                    </Button>
+                  </>
+                }
               />
             </div>
-            <div className="flex gap-2">
-              <NativeSelect
-                data-tour="document-category"
-                aria-label={t("dashboard.category")}
-                disabled={busy}
-                value={category}
-                onChange={(event) => setCategory(event.target.value)}
-                wrapperClassName="min-w-0 flex-1 sm:w-44 sm:max-w-44"
-                className="rounded-xl text-xs"
-              >
-                <option value="all">{t("dashboard.all_categories")}</option>
-                {categories.map((item) => (
-                  <option key={item.id} value={String(item.id)}>
-                    {item.name} · {t(`common.${item.variant}`)}
-                  </option>
-                ))}
-              </NativeSelect>
-              <NativeSelect
-                data-tour="document-sort"
-                aria-label={t("dashboard.sort")}
-                disabled={busy}
-                value={sort}
-                onChange={(event) =>
-                  setSort(event.target.value as DocumentSort)
+          ) : visible.length === 0 ? (
+            <div data-tour="document-no-results">
+              <EmptyState
+                compact
+                icon={<SlidersHorizontal className="size-5" />}
+                title={t("dashboard.no_results")}
+                description={t("dashboard.try_filters")}
+                action={
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setQuery("");
+                      setCategory("all");
+                    }}
+                  >
+                    {t("dashboard.clear_filters")}
+                  </Button>
                 }
-                wrapperClassName="min-w-0 flex-1 sm:w-44 sm:max-w-44"
-                className="rounded-xl text-xs"
-              >
-                <option value="updated">{t("dashboard.sort_updated")}</option>
-                <option value="title">{t("dashboard.sort_title")}</option>
-                <option value="oldest">{t("dashboard.sort_oldest")}</option>
-              </NativeSelect>
+              />
             </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-muted-foreground" role="status">
-              {t("dashboard.result_count", {
-                count: visible.length,
-                total: mainDocuments.length,
-              })}
-            </p>
-            {!selectMode && (
-              <Button
-                variant="ghost"
-                data-tour="document-select"
-                size="sm"
-                disabled={busy || !visible.length}
-                onClick={() => {
-                  clear();
-                  setSelectMode(true);
-                }}
-              >
-                <CheckSquare2 />
-                {t("dashboard.select")}
-              </Button>
-            )}
-          </div>
-        </section>
-      )}
-      {selectMode && (
-        <div
-          data-tour="document-selection"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/40 p-3"
-        >
-          {busy && <Loader2 className="size-4 animate-spin" />}
-          {selectionActions}
-        </div>
-      )}
-      {listedDocuments.length === 0 ? (
-        <div
-          data-tour="document-empty"
-          className="flex min-h-[45vh] flex-col items-center justify-center  px-6 py-16 text-center"
-        >
-          <span className="workspace-brand-icon mb-5 flex size-14 items-center justify-center rounded-2xl">
-            <FileStack className="size-6" />
-          </span>
-          <h2 className="text-lg font-semibold">
-            {t("dashboard.empty_title")}
-          </h2>
-          <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-            {t("dashboard.no_documents")}
+          ) : (
+            <div className="space-y-4">
+              {grouped.map((group) => (
+                <section key={group.key} className="workspace-list-box space-y-1.5">
+                  {group.label && (
+                    <div className="flex items-center gap-2 px-2">
+                      <h2 className="text-base font-semibold ms-1 mt-1">
+                        {group.label} 
+                      </h2>
+                      <span className="text-xs tabular-nums text-muted-foreground">
+                        {group.documents.length}
+                      </span>
+                    </div>
+                  )}
+                  <div
+                    className="workspace-document-list @container/list"
+                    aria-label={t("dashboard.your_documents")}
+                  >
+                    {group.documents.map((doc) => (
+                      <div
+                        key={doc.id}
+                        className="min-w-0"
+                      >
+                        <Row
+                          doc={doc}
+                          branches={documents.filter(
+                            (branch) => branch.parentId === doc.id,
+                          )}
+                          categories={categories}
+                          selected={validSelection.includes(doc.id)}
+                          selectMode={selectMode}
+                          disabled={busy}
+                          onSelect={() => toggleSelect(doc.id)}
+                          onEdit={() => setDialog({ kind: "edit", document: doc })}
+                          onDelete={onDelete}
+                          onExport={onExport}
+                          onCompareSubmission={
+                            onCompareSubmission ? () => onCompareSubmission(doc) : undefined
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+          <p className="flex items-center justify-center gap-2 pt-1 text-center text-[11px] text-muted-foreground">
+            {t("workspace.offline_ready")}
           </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-2">
-            <Button
-              className="workspace-primary"
-              onClick={() => setDialog({ kind: "new", formats })}
-            >
-              <FilePlus2 />
-              {t("dashboard.new_document")}
-            </Button>
-            <Button variant="ghost" onClick={() => importRef.current?.click()}>
-              {t("dashboard.import_from_file")}
-            </Button>
-          </div>
         </div>
-      ) : visible.length === 0 ? (
-        <div
-          data-tour="document-no-results"
-          className="flex min-h-64 flex-col items-center justify-center  p-8 text-center"
-        >
-          <SlidersHorizontal className="mb-4 size-6 text-muted-foreground" />
-          <h2 className="font-medium">{t("dashboard.no_results")}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {t("dashboard.try_filters")}
-          </p>
-          <Button
-            variant="outline"
-            className="mt-5"
-            onClick={() => {
-              setQuery("");
-              setCategory("all");
-            }}
-          >
-            {t("dashboard.clear_filters")}
-          </Button>
-        </div>
-      ) : (
-        <div
-          className="overflow-hidden border-t border-border/60"
-          aria-label={t("dashboard.your_documents")}
-        >
-          {visible.map((doc) => (
-            <Row
-              key={doc.id}
-              doc={doc}
-              branches={documents.filter(
-                (branch) => branch.parentId === doc.id,
-              )}
-              categories={categories}
-              selected={validSelection.includes(doc.id)}
-              selectMode={selectMode}
-              disabled={busy}
-              onSelect={() => toggleSelect(doc.id)}
-              onEdit={() => setDialog({ kind: "edit", document: doc })}
-              onDelete={onDelete}
-              onExport={onExport}
-              onCompareSubmission={
-                onCompareSubmission ? () => onCompareSubmission(doc) : undefined
-              }
-            />
-          ))}
-        </div>
-      )}
-      <p className="flex items-center justify-center gap-2 text-center text-[11px] text-muted-foreground">
-        <span className="size-1 rounded-full bg-foreground/40" />
-        {t("workspace.offline_ready")}
-      </p>
+      </div>
       {dialog && (
         <DocumentDialog
           key={dialog.kind === "new" ? "new" : dialog.document.id}
@@ -502,7 +571,7 @@ export const DocumentList = ({
                 dialog.document)
           }
           categories={categories}
-          formats={dialog.kind === "new" ? dialog.formats : undefined}
+          formats={dialog.kind === "new" ? dialog.formats : formats}
           onClose={() => setDialog(null)}
           onSave={async (metadata, original) => {
             if (dialog.kind === "edit") return onSave(dialog.document.id, metadata, original);
@@ -512,6 +581,6 @@ export const DocumentList = ({
           }}
         />
       )}
-    </div>
+    </Page>
   );
 };

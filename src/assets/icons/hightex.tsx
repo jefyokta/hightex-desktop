@@ -134,9 +134,9 @@ export default function HighTexLogo({
       <path
         className="hx-part hx-t-stem"
         d="M348.86639 203.38483h28.300369v182.46278h-28.300369z"
-        fill="#6b8f71"
+        fill="#2d5e44"
         fillOpacity={0}
-        stroke="#6b8f71"
+        stroke="#2d5e44"
         strokeWidth={3}
         strokeLinejoin="bevel"
         pathLength={1}
@@ -146,9 +146,9 @@ export default function HighTexLogo({
       <path
         className="hx-part hx-h-bar"
         d="M230.62639 248.90343h71.58007v40.670494h-71.58007z"
-        fill="#6b8f71"
+        fill="#2d5e44"
         fillOpacity={0}
-        stroke="#6b8f71"
+        stroke="#2d5e44"
         strokeWidth={3}
         strokeLinejoin="bevel"
         pathLength={1}
@@ -194,9 +194,9 @@ export default function HighTexLogo({
       <path
         className="hx-part hx-t-bar"
         d="M278.9996 149.66742h151.29424v40.26379h-151.29424z"
-        fill="#6b8f71"
+        fill="#2d5e44"
         fillOpacity={0}
-        stroke="#6b8f71"
+        stroke="#2d5e44"
         strokeWidth={3}
         strokeLinejoin="bevel"
         pathLength={1}

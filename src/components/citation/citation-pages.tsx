@@ -32,7 +32,7 @@ export function CitationPages({
       {citations.length > size && (
         <nav
           aria-label={t("citation.title")}
-          className="flex flex-wrap items-center justify-between gap-2 border-t py-3"
+          className="mt-1 flex flex-wrap items-center justify-between gap-2 py-3"
         >
           <span role="status" className="text-xs text-muted-foreground">
             {t("citation.page_range", {

@@ -21,7 +21,40 @@ export class CategoryFormatCatalog {
     private readonly cache: CategoryCatalogCache,
     private readonly onRefreshError: (error: unknown) => void,
     private readonly request: (url: URL, options: RequestInit) => Promise<Response> = fetch,
+    private readonly onChanged?: (categoryId: number) => void,
   ) {}
+
+  private readonly windows = new Map<number, CategoryPackageIdentity>();
+  private readonly retired = new Set<string>();
+
+  async hold(windowId: number, pin?: CategoryPackageIdentity) {
+    const previous = this.windows.get(windowId);
+    if (pin) {
+      if (!CategoryFormatCatalog.isIdentity(pin)) throw Error("Invalid HXC pin");
+      this.windows.set(windowId, pin);
+    } else {
+      this.windows.delete(windowId);
+    }
+    if (previous && this.retired.has(previous.digest)) await this.retire(previous.digest);
+  }
+
+  categoryFor(windowId: number) {
+    return this.windows.get(windowId)?.categoryId;
+  }
+
+  private retained(digest: string) {
+    return Array.from(this.windows.values()).some((pin) => pin.digest === digest);
+  }
+
+  private async retire(digest: string) {
+    if (this.retained(digest)) {
+      this.retired.add(digest);
+      return;
+    }
+    this.retired.delete(digest);
+    if (!this.cached().applied.some((entry) => entry.digest === digest))
+      await this.packages.remove(digest).catch(this.onRefreshError);
+  }
 
   check() {
     return this.refreshing ??= this.refresh().finally(() => {
@@ -138,7 +171,9 @@ export class CategoryFormatCatalog {
   pending(categoryId: number, previous?: CategoryPackageIdentity) {
     const state = this.cached();
     if (!state.latestOnly) return undefined;
-    const release = state.releases.find((entry) => entry.categoryId === categoryId);
+    const release = [...state.releases, ...state.applied]
+      .filter((entry) => entry.categoryId === categoryId)
+      .sort((a, b) => CategoryFormatCatalog.compare(b, a))[0];
     if (release && (!previous || CategoryFormatCatalog.compare(release, previous) > 0)) {
       const { resourceVersion, digest, minDesktopVersion } = release;
       return { categoryId, resourceVersion, digest, ...(minDesktopVersion && { minDesktopVersion }) };
@@ -200,8 +235,8 @@ export class CategoryFormatCatalog {
         { ...pin, publishedAt, ...(minDesktopVersion && { minDesktopVersion }) },
       ],
     });
-    if (state.latestOnly && superseded)
-      await this.packages.remove(superseded.digest).catch(this.onRefreshError);
+    if (state.latestOnly && superseded) await this.retire(superseded.digest);
+    this.onChanged?.(categoryId);
   }
 
   async available(categoryId: number): Promise<CategoryPackageIdentity | undefined> {
@@ -299,7 +334,7 @@ export class CategoryFormatCatalog {
 
   private assertReadable(identity: CategoryPackageIdentity) {
     const state = this.cached();
-    if (!state.latestOnly) return;
+    if (!state.latestOnly || this.retained(identity.digest)) return;
     const hasReplacement = [...state.applied, ...state.releases].some((entry) =>
       entry.categoryId === identity.categoryId &&
       entry.digest !== identity.digest &&
@@ -394,6 +429,11 @@ export class CategoryFormatCatalog {
         latestOnly,
         ...(layoutBaselines && { layoutBaselines }),
       });
+      for (const release of current)
+        if (previousByCategory.get(release.categoryId)?.digest !== release.digest)
+          this.onChanged?.(release.categoryId);
+      for (const id of previousByCategory.keys())
+        if (!active.has(id)) this.onChanged?.(id);
     } catch (error) {
       this.onRefreshError(error);
       throw error;

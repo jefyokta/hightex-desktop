@@ -58,13 +58,13 @@ test("page view announcement keeps its identity and acknowledges the current per
     "experimental-editor-pagination",
   ]);
   expect(guideAcknowledgments(plan)).toEqual([
-    { id: "experimental-editor-pagination", revision: 2 },
+    { id: "experimental-editor-pagination", revision: 3 },
   ]);
   expect(
     guidePlan(
       status({
         currentVersion: "1.5.0",
-        seenGuides: { ...seenGuides, "experimental-editor-pagination": 2 },
+        seenGuides: { ...seenGuides, "experimental-editor-pagination": 3 },
       }),
       "editor",
     ),
@@ -426,4 +426,34 @@ test("expanded baseline guides return once for users who saw their shorter revis
     "chapter-navigation",
     "editor-sidebar",
   ]);
+});
+
+test("category and preferences guides are shared, cloud actions stay in cloud workspaces", () => {
+  const current = status({ currentVersion: "1.10.0" });
+  for (const type of ["cloud", "local"] as const) {
+    const plan = guidePlan(current, "workspace", true, GUIDE_RELEASES, type)!;
+    const ids = plan.guides.map(({ id }) => id);
+    expect(ids).toContain("category-catalog");
+    expect(ids).toContain("workspace-preferences");
+    expect(ids.includes("cloud-documents")).toBe(type === "cloud");
+    expect(ids.includes("lecturer-directory")).toBe(type === "local");
+  }
+});
+
+test("returning editors see revised guides once and keep the rest acknowledged", () => {
+  const currentVersion = "1.10.0";
+  const seenGuides = Object.fromEntries(
+    availableGuides("1.5.0", "editor").map(({ id, revision }) => [id, revision]),
+  );
+  seenGuides["experimental-editor-pagination"] = 2;
+  seenGuides["editor-review-save"] = 2;
+  const plan = guidePlan(status({ currentVersion, seenGuides }), "editor")!;
+  expect(plan.guides.map(({ id }) => id)).toEqual([
+    "document-category",
+    "experimental-editor-pagination",
+    "editor-review-save",
+  ]);
+  for (const { id, revision } of guideAcknowledgments(plan))
+    seenGuides[id] = revision;
+  expect(guidePlan(status({ currentVersion, seenGuides }), "editor")).toBeNull();
 });

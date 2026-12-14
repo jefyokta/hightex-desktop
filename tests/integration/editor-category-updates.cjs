@@ -51,7 +51,8 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
         window.originalCategoryDocument=JSON.stringify(await db.documents.get('fixture'));
         window.originalCategoryChapters=JSON.stringify(await db.chapters.toArray());
         window.categoryListeners=new Set();
-        window.hightex.onCategoriesChanged=callback=>{categoryListeners.add(callback);return()=>categoryListeners.delete(callback)};
+        window.hightex.holdCategoryFormat=async pin=>{window.heldCategory=pin};
+        window.hightex.onCategoryFormatChanged=callback=>{categoryListeners.add(callback);return()=>categoryListeners.delete(callback)};
         window.hightex.pendingCategoryFormat=async(_category,previous)=>window.categoryRevision.identity.digest!==previous?.digest
           ?window.categoryRevision.identity:undefined;
         window.mountApplication('/document/fixture/1');
@@ -78,10 +79,20 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
         window.categoryPackages.set(identity.digest,bytes);
         for(const callback of categoryListeners)callback();
       `);
-      await until(`[...document.querySelectorAll('button')].some(button=>button.textContent==='Save draft and update')`);
+      await until(`[...document.querySelectorAll('button')].some(button=>button.textContent==='Save draft and reload')`);
+      await execute(`
+        [...document.querySelectorAll('button')].find(button=>button.textContent==='Later').click();
+        navigate('/document/fixture/2');
+      `);
+      await until(`applicationEditor?.isEditable&&applicationChapter()==='fixture.2'`);
+      assert.equal(await execute(`return heldCategory.digest`), digest);
+      await execute(`navigate('/document/fixture/1')`);
+      await until(`applicationEditor?.isEditable&&applicationChapter()==='fixture.1'`);
+      await execute(`[...document.querySelectorAll('button')].find(button=>button.textContent==='Format version 1.1.0').click()`);
+      await until(`[...document.querySelectorAll('button')].some(button=>button.textContent==='Save draft and reload')`);
       await execute(`
         applicationEditor.commands.insertContent('CATEGORYUPDATEBUFFER ');
-        [...document.querySelectorAll('button')].find(button=>button.textContent==='Save draft and update').click();
+        [...document.querySelectorAll('button')].find(button=>button.textContent==='Save draft and reload').click();
       `);
       await until(`applicationEditor?.isEditable &&
         (await db.documents.get('fixture')).categoryFormat?.digest===${JSON.stringify(updatedDigest)}`);
@@ -107,6 +118,7 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
           frame.remove();
         }
       `);
+      assert.equal(await execute(`return heldCategory.digest`), updatedDigest);
       assert.deepEqual(colors, { editor: "rgb(18, 52, 86)", pdf: "rgb(18, 52, 86)" });
       report.documentStyle = colors;
       await execute(`
@@ -139,6 +151,8 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
         {id:2,name:'Internship',variant:'intern',chapters:[{chapter:'1',title:'Chapter one'},{chapter:'3',title:'Internship only'}]},
         {id:3,name:'Proposal',variant:'proposal',chapters:[{chapter:'1',title:'Chapter one'},{chapter:'4',title:'Proposal only'}]}];
       window.hightex.categories=async()=>structuredClone(fixtureCategories);
+      window.hightex.category=async id=>fixtureCategories.find(item=>String(item.id)===id);
+      window.hightex.categoryFormats=async()=>structuredClone(fixtureCategories).map(category=>({category}));
       window.categoryListeners=new Set();window.hightex.onCategoriesChanged=callback=>{categoryListeners.add(callback);return()=>categoryListeners.delete(callback)};
       const h=(id,text)=>({type:'heading',attrs:{id,level:1},content:[{type:'text',text}]});
       await db.documents.update('fixture',{title:'INITIALTITLE',altTitle:'Initial English',config:{
@@ -161,11 +175,18 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
       const {Document}=await import('/src/editor/document/index.ts');
       const {mountDocumentSettingsProbe}=await import('/tests/helpers/document-settings-probe.tsx');
       window.staleCategoryDocument=Document.fromSnapshot(await db.documents.get('fixture'),fixtureCategories[0]);
-      window.releaseSettings=mountDocumentSettingsProbe('fixture',settings=>window.categorySettings=settings);
+      window.releaseSettings=mountDocumentSettingsProbe('fixture',()=>window.applicationEditor,settings=>window.categorySettings=settings);
       applicationEditor.commands.insertContent('UNDOMARKER ');await waitSaved();
       window.categoryBefore={editor:applicationEditor,source:JSON.stringify(applicationEditor.getJSON()),selection:JSON.stringify(applicationEditor.state.selection.toJSON()),history:JSON.stringify(historyDepth(applicationEditor)),chapters:JSON.stringify(await db.chapters.toArray())};
     `);
     await until(`categorySettings?.document&&!categorySettings.dirty`);
+    const decide = async (accept) => {
+      await until(`document.querySelector('[role=dialog]')?.textContent.includes('Change document category?')`);
+      const text = await execute(`return document.querySelector('[role=dialog]').textContent`);
+      await execute(`[...document.querySelectorAll('[role=dialog] button')].find(button=>button.textContent===${JSON.stringify(accept ? "Change and delete sections" : "Cancel")}).click()`);
+      await until(`!categorySettings.saving && !document.querySelector('[role=dialog]')`);
+      return text;
+    };
     if (process.env.HIGHTEX_CATEGORY_CATALOG_ONLY) {
       await execute(`
         fixtureCategories[0].variant='intern';fixtureCategories[0].chapters=[fixtureCategories[0].chapters[0],fixtureCategories[1].chapters[1]];
@@ -270,10 +291,16 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
       await run(
         `const input=document.querySelector('[role=dialog] form textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'MAINEDITTITLE');input.dispatchEvent(new Event('input',{bubbles:true}))`,
       );
-      await execute(`categorySettings.selectCategory('2')`);
+      await execute(`void categorySettings.selectCategory('2')`);
+      assert.match(await decide(false), /Thesis only/);
+      assert.equal(await execute(`return categoryBefore.chapters===JSON.stringify(await db.chapters.toArray())`), true);
+      await execute(`void categorySettings.selectCategory('2')`);
+      await decide(true);
+      await until(`applicationEditor?.isEditable && applicationChapter()==='fixture.1'`);
+      assert.equal(await execute(`return !!(await db.chapters.get('fixture.2'))`), false);
       await until(`categorySettings.document.category==='2'`);
       await execute(`await categorySettings.save()`);
-      await wait(`document.querySelector('[role=dialog] select')?.value==='2'`);
+      await wait(`document.querySelector('[data-document-dialog] [role=combobox]')?.value==='2'`);
       assert.equal(
         await run(
           `return document.querySelector('[role=dialog] form textarea').value`,
@@ -284,13 +311,11 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
       await wait(`!document.querySelector('[role=dialog]')`);
       report.mainDetails =
         await execute(`const data=await db.documents.get('fixture');return {title:data.title,category:data.category,
-        sameEditor:categoryBefore.editor===applicationEditor,source:categoryBefore.source===JSON.stringify(applicationEditor.getJSON()),history:categoryBefore.history===JSON.stringify(historyDepth(applicationEditor)),errors};`);
+        source:categoryBefore.source===JSON.stringify(applicationEditor.getJSON()),errors};`);
       assert.deepEqual(report.mainDetails, {
         title: "MAINEDITTITLE",
         category: "2",
-        sameEditor: true,
         source: true,
-        history: true,
         errors: [],
       });
       await until(
@@ -404,7 +429,9 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
     report.internship.pdf = internFile;
     save();
     // The settings owner changes back out of Internship without discarding its saved details.
-    await execute(`categorySettings.selectCategory('3')`);
+    await execute(`void categorySettings.selectCategory('3')`);
+    await decide(true);
+    await until(`applicationEditor?.isEditable && applicationChapter()==='fixture.1'`);
     await until(
       `categorySettings.document.category==='3'&&!categorySettings.isIntern`,
     );
@@ -435,7 +462,7 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
       internFieldsHidden: true,
     };
     save();
-    // Keep a chapter that becomes excluded available to edit, with its undo state intact.
+    // Cancelling removal of the active chapter keeps its editor, selection and history.
     await execute(`window.navigate('/document/fixture/presentation')`);
     await until(
       `applicationEditor?.isEditable&&applicationChapter()==='fixture.presentation'&&!document.querySelector('[data-editor-pdf-export]')?.disabled`,
@@ -443,18 +470,15 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
     await execute(
       `window.excludedBefore={editor:applicationEditor,source:JSON.stringify(applicationEditor.getJSON()),history:JSON.stringify(historyDepth(applicationEditor))};categorySettings.selectCategory('2')`,
     );
-    await until(`categorySettings.document.category==='2'`);
-    await execute(`await categorySettings.save()`);
-    await until(
-      `(await import('/src/editor/pagination/state.ts')).paginationKey.getState(applicationEditor.state).numbering?.excluded===true`,
-    );
+    assert.match(await decide(false), /presentation/);
+    await until(`categorySettings.document.category==='3' && applicationEditor?.isEditable`);
     report.excluded =
       await execute(`return {sameEditor:excludedBefore.editor===applicationEditor,source:excludedBefore.source===JSON.stringify(applicationEditor.getJSON()),
       history:excludedBefore.history===JSON.stringify(historyDepth(applicationEditor)),hint:document.querySelector('[data-document-numbering-status]')?.textContent,errors}`);
     assert.equal(report.excluded.sameEditor, true);
     assert.equal(report.excluded.source, true);
     assert.equal(report.excluded.history, true);
-    assert.ok(report.excluded.hint.includes("outside the selected category"));
+    assert.equal(await execute(`return !!(await db.chapters.get("fixture.presentation"))`), true);
     assert.deepEqual(report.excluded.errors, []);
     await execute(`releaseSettings()`);
     report.complete = true;

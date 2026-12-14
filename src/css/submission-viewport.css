@@ -1,0 +1,28 @@
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
+  height: auto !important;
+  overflow: visible !important;
+  background: #e7e9ed !important;
+}
+
+.editor-pdf-projection {
+  width: max-content;
+  min-width: 100%;
+  padding-block: 16px;
+}
+
+[data-print-viewport] {
+  position: relative;
+  overflow: hidden;
+  background: white;
+  color: black;
+  font: 12pt/1.5 "Times New Roman", serif;
+  margin-inline: auto;
+  box-shadow: 0 1px 5px #11182722;
+}
+
+[data-print-viewport] + [data-print-viewport] { margin-top: 16px; }
+[data-page-chrome] { position: absolute; left: 0; pointer-events: none; }
+.indicator [data-page-chrome] { outline: 2px dashed #6585ae; outline-offset: -2px; }
+.indicator :is(.tiptap, .document-template-viewport) { outline: 1px dashed #6585ae; }

@@ -38,6 +38,7 @@
         "test:integration:editor-finding-cancellation": "env -u ELECTRON_RUN_AS_NODE HIGHTEX_FINDING_CANCELLATION=1 electron tests/integration/editor-pagination.cjs",
         "test:integration:editor-finding-transport": "env -u ELECTRON_RUN_AS_NODE electron tests/integration/editor-finding-transport.cjs",
         "test:integration:macos-candidate": "bun tests/integration/macos-candidate-smoke.integration.ts",
+        "test:integration:route-error": "env -u ELECTRON_RUN_AS_NODE electron tests/integration/route-error.cjs",
         "test:integration:todo-ux": "bun tests/integration/todo-ux.integration.ts",
         "test:integration:student-next-work": "bun tests/integration/student-next-work.integration.ts",
         "test:integration:continue-writing": "bun tests/integration/continue-writing.integration.ts",

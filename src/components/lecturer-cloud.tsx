@@ -34,12 +34,13 @@ function LecturerWebDownload() {
   const [failed, setFailed] = useState(false);
   return (
     <div
-      className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1"
       data-lecturer-web-download
     >
       <Button
         type="button"
-        variant="ghost"
+        variant="secondary"
+        size="sm"
         disabled={!online || busy}
         onClick={() => {
           setBusy(true);
@@ -54,7 +55,7 @@ function LecturerWebDownload() {
         {t("lecturers.web_download")}
       </Button>
       <p
-        className="max-w-xl text-xs leading-relaxed text-muted-foreground"
+        className="min-w-0 max-w-xl flex-[1_1_16rem] text-xs leading-relaxed text-muted-foreground"
         role={failed ? "alert" : "status"}
       >
         {t(
@@ -119,12 +120,13 @@ function AuthenticatedLecturerCloudButton({ disabled }: { disabled: boolean }) {
   const needsLogin = !user || error === "not_authenticated";
   return (
     <div
-      className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1"
       data-lecturer-cloud
     >
       <Button
         type="button"
-        variant="ghost"
+        variant="secondary"
+        size="sm"
         className="shrink-0"
         disabled={disabled || busy || !online || loginPending}
         onClick={() => {
@@ -145,7 +147,7 @@ function AuthenticatedLecturerCloudButton({ disabled }: { disabled: boolean }) {
         )}
       </Button>
       <p
-        className="max-w-xl text-xs leading-relaxed text-muted-foreground"
+        className="min-w-0 max-w-xl flex-[1_1_16rem] text-xs leading-relaxed text-muted-foreground"
         role={error ? "alert" : "status"}
       >
         {error
