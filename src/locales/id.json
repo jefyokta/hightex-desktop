@@ -1087,6 +1087,8 @@
       "toolbar_previous": "Alat sebelumnya",
       "toolbar_next": "Alat berikutnya",
       "document_tab": "Dokumen",
+      "abstract_id_link": "Abstrak (ID)",
+      "abstract_en_link": "Abstrak (EN)",
       "toolbar_sidebar": "Panel samping editor",
       "toolbar_formatting": "Alat pemformatan",
       "toolbar_back": "Kembali",

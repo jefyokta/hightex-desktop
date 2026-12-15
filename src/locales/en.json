@@ -1087,6 +1087,8 @@
       "toolbar_previous": "Previous tools",
       "toolbar_next": "Next tools",
       "document_tab": "Document",
+      "abstract_id_link": "Abstract (ID)",
+      "abstract_en_link": "Abstract (EN)",
       "toolbar_sidebar": "Editor sidebar",
       "toolbar_formatting": "Formatting tools",
       "toolbar_back": "Back",

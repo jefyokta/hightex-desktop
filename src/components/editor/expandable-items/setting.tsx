@@ -77,10 +77,14 @@ export function Setting() {
           </p>
           <div className="flex gap-2">
             <Button size="sm" variant="outline" asChild>
-              <Link to={`/document/${id}/abstract`}>Abstrak</Link>
+              <Link to={`/document/${id}/abstract`}>
+                {t("editor.inline.abstract_id_link")}
+              </Link>
             </Button>
             <Button size="sm" variant="outline" asChild>
-              <Link to={`/document/${id}/abstract-en`}>Abstract</Link>
+              <Link to={`/document/${id}/abstract-en`}>
+                {t("editor.inline.abstract_en_link")}
+              </Link>
             </Button>
           </div>
         </SettingsSection>
