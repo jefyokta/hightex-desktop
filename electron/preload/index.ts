@@ -185,6 +185,11 @@ contextBridge.exposeInMainWorld("hightex", {
     acknowledgeProfileSetup: () =>
       ipcRenderer.invoke("hightex:onboarding:profile-acknowledge"),
   },
+  startupUpdates: {
+    status: () => ipcRenderer.invoke("hightex:startup-updates:status"),
+    acknowledge: () =>
+      ipcRenderer.invoke("hightex:startup-updates:acknowledge"),
+  },
   inbox: {
     page: (query) => ipcRenderer.invoke("inbox:page", query),
     read: (id) => ipcRenderer.invoke("inbox:read", id),

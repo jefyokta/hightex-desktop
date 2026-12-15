@@ -31,6 +31,7 @@ import { ServerUrl } from "../url/server-url";
 import { FormArchiveService } from "../service/form-archive-service";
 import { EditorPDFExperimentalHandlers } from "./editor-pdf-experimental-handlers";
 import { guidanceService } from "../service/guidance-service";
+import { startupUpdatesService } from "../service/startup-updates-service";
 import type {
   CreateRevision,
   GuidanceTarget,
@@ -244,8 +245,23 @@ export class HighTexHandler {
         send("Checking session", 10);
         await ServerService.request("/me").catch(() => null);
         send("Checking categories update", 50);
-        await CategoryService.refresh();
-        void CategoryFormatService.instanceCatalog.check().catch(() => {});
+        const categories = await CategoryService.refresh();
+        let formats: CategoryFormatListItem[] | undefined;
+        let formatsChecked = false;
+        try {
+          await CategoryFormatService.instanceCatalog.check();
+          formatsChecked = true;
+          formats = await CategoryFormatService.list(categories);
+        } catch (error) {
+          formatsChecked = false;
+          LoggerService.write(error, "hightex:prefetch:formats");
+        }
+        startupUpdatesService.observe({
+          status: firstInstalled(),
+          version: app.getVersion(),
+          categories,
+          ...(formatsChecked && formats ? { formats } : {}),
+        });
         send("Loading documents", 65);
         await ServerService.request("/document").catch(() => null);
 
@@ -287,6 +303,12 @@ export class HighTexHandler {
     IPCMain.handle("hightex:onboarding:status", () => firstInstalled());
     IPCMain.handle("hightex:onboarding:acknowledge", (_event, guides) =>
       acknowledgeGuides(guides),
+    );
+    IPCMain.handle("hightex:startup-updates:status", () =>
+      startupUpdatesService.status(),
+    );
+    IPCMain.handle("hightex:startup-updates:acknowledge", () =>
+      startupUpdatesService.acknowledge(),
     );
     IPCMain.handle("hightex:onboarding:profile-acknowledge", () =>
       acknowledgeProfileSetup(),

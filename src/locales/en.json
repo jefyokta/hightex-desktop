@@ -645,6 +645,17 @@
       "open_failed": "Unable to open GitHub. Please try again."
     }
   },
+  "startup_updates": {
+    "eyebrow": "HIGH TEX / UPDATED",
+    "title": "Your workspace is up to date.",
+    "app_updated": "HighTex was updated to version {version}.",
+    "categories_updated": "Your category directory or writing formats changed.",
+    "update_categories": "Review category updates",
+    "update_app": "Check app updates",
+    "continue": "Continue",
+    "continuing": "Continuing…",
+    "acknowledge_error": "Unable to save this update acknowledgement. Please try again."
+  },
   "route_error": {
     "title": "You shouldn't be here.",
     "eyebrow": "HIGH TEX / NAVIGATION",
@@ -2183,7 +2194,7 @@
     "navigation_description": "Navigate documents, references and writing tools.",
     "primary": "Main navigation",
     "home": "Back to the welcome screen",
-    "documents": "Local documents",
+    "documents": "Documents",
     "citations": "References",
     "cloud": "Cloud",
     "cloud_documents": "Cloud documents",

@@ -202,6 +202,10 @@ declare global {
         acknowledge(guides: GuideAcknowledgment[]): Promise<OnboardingStatus>;
         acknowledgeProfileSetup(): Promise<OnboardingStatus>;
       };
+      startupUpdates: {
+        status(): Promise<StartupUpdatesStatus>;
+        acknowledge(): Promise<StartupUpdatesStatus>;
+      };
       reportError(payload: {
         title: string;
         description: string;

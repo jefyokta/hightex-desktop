@@ -1,6 +1,7 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { useEffect, useRef, useState } from "react";
 import { CategoryEmpty } from "@/exception/categories-empty";
+import { ShouldReport } from "@/exception/should-report";
 
 type StartupPhase = "preparing" | "ready" | "local";
 
@@ -10,15 +11,16 @@ export function useSplashStartup(online: boolean) {
   );
   const [progress, setProgress] = useState(0);
   const [version, setVersion] = useState("");
+  const [startupUpdates, setStartupUpdates] = useState<StartupUpdatesStatus>({
+    pending: false,
+  });
   const preparation = useRef<Promise<boolean> | null>(null);
   const metadata = useRef<Promise<[string, Category[]]> | null>(null);
 
   useEffect(() => {
     let active = true;
     metadata.current ??= Promise.all([
-      useIPC("hightex")
-        .hightex.version()
-        .catch(() => ""),
+      useIPC("hightex").hightex.version(),
       useIPC("hightex").hightex.categories(),
     ]);
     void metadata.current
@@ -53,13 +55,34 @@ export function useSplashStartup(online: boolean) {
       useIPC("hightex").hightex.prefetch(),
     );
     void preparation.current
-      .then((success) => {
+      .then(async (success) => {
         if (!active) return;
         if (success) setProgress(100);
-        setPhase(success ? "ready" : "local");
+        if (!success) {
+          setPhase("local");
+          return;
+        }
+        try {
+          setStartupUpdates(
+            await useIPC("hightex").hightex.startupUpdates.status(),
+          );
+          setPhase("ready");
+        } catch (error) {
+          window.dispatchEvent(
+            new ErrorEvent("error", {
+              error: new ShouldReport(
+                "Unable to load startup update status.",
+                error,
+              ),
+            }),
+          );
+          setPhase("ready");
+        }
       })
-      .catch(() => {
-        if (active) setPhase("local");
+      .catch((error: unknown) => {
+        if (!active) return;
+        window.dispatchEvent(new ErrorEvent("error", { error }));
+        setPhase("local");
       });
     return () => {
       active = false;
@@ -67,5 +90,5 @@ export function useSplashStartup(online: boolean) {
     };
   }, [online]);
 
-  return { phase, progress, version };
+  return { phase, progress, version, startupUpdates };
 }

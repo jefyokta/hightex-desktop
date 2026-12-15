@@ -65,6 +65,9 @@ function fixture(
       },
     },
     "dotenv/config": {},
+    "../service/cloud-inbox": {
+      cloudInbox: { attach() {}, stop() {} },
+    },
     "electron-store": class {
       get() {
         return [];

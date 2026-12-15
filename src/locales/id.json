@@ -645,6 +645,17 @@
       "open_failed": "GitHub belum bisa dibuka. Silakan coba lagi."
     }
   },
+  "startup_updates": {
+    "eyebrow": "HIGH TEX / DIPERBARUI",
+    "title": "Workspace Anda sudah diperbarui.",
+    "app_updated": "HighTex diperbarui ke versi {version}.",
+    "categories_updated": "Direktori kategori atau format penulisan mengalami perubahan.",
+    "update_categories": "Tinjau pembaruan kategori",
+    "update_app": "Periksa pembaruan aplikasi",
+    "continue": "Lanjutkan",
+    "continuing": "Melanjutkan…",
+    "acknowledge_error": "Pengakuan pembaruan belum dapat disimpan. Silakan coba lagi."
+  },
   "route_error": {
     "title": "Kamu seharusnya tidak berada di sini.",
     "eyebrow": "HIGH TEX / NAVIGASI",
@@ -2183,7 +2194,7 @@
     "navigation_description": "Buka dokumen, referensi, dan alat bantu menulis.",
     "primary": "Navigasi utama",
     "home": "Kembali ke halaman sambutan",
-    "documents": "Dokumen lokal",
+    "documents": "Dokumen",
     "citations": "Referensi",
     "cloud": "Cloud",
     "cloud_documents": "Dokumen cloud",

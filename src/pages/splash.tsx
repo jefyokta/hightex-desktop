@@ -17,6 +17,7 @@ import { DonateButton } from "@/components/splash/donate-button";
 import { SplashViewport } from "@/components/splash/viewport";
 import { t } from "@/utils/lang";
 import HighTexLogo from "@/assets/icons/hightex";
+import { StartupUpdates } from "@/pages/startup-updates";
 import "@/css/splash.css";
 
 const thanks = [
@@ -31,10 +32,42 @@ export const Splash = () => {
   const navigate = useNavigate();
   const { user } = useUser();
   const online = useOnline();
-  const { phase, progress, version } = useSplashStartup(online);
+  const { phase, progress, version, startupUpdates } = useSplashStartup(online);
   const reducedMotion = useReducedMotion();
   const [loggingOut, setLoggingOut] = useState(false);
   const preparing = phase === "preparing";
+  if (startupUpdates.pending) {
+    return <StartupUpdates status={startupUpdates} />;
+  }
+  if (preparing) {
+    return (
+      <SplashViewport>
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xl font-bold tracking-tight">
+            <HighTexLogo size={40} replayOnClick={false} />
+            <span>HighTex</span>
+          </div>
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Cloud className="size-4" />
+            {t("splash.online")}
+          </span>
+        </header>
+        <main className="flex min-h-[430px] items-center">
+          <div>
+            <h1 className="text-3xl font-semibold">
+              {t("splash.preparing")}
+            </h1>
+            <progress
+              aria-label={t("splash.getting_ready")}
+              className="splash-progress mt-6"
+              value={progress}
+              max={100}
+            />
+          </div>
+        </main>
+      </SplashViewport>
+    );
+  }
 
   const logout = async () => {
     setLoggingOut(true);
