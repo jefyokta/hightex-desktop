@@ -3,7 +3,7 @@
     "private": true,
     "license": "GPL-3.0-only",
     "description": "A desktop thesis editor built for HighTex.",
-    "version": "1.11.0",
+    "version": "1.11.1",
     "type": "module",
     "author": {
         "name": "Jepi Okta Mipa",
