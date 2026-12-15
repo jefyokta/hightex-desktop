@@ -592,7 +592,8 @@ body:has(.workspace-shell) :is([data-slot="dialog-content"], [data-slot="popover
   background: var(--accent);
 }
 .workspace [aria-invalid="true"]:is(input,textarea,button) { outline: 2px dashed var(--destructive); }
-.workspace [role="alert"]:not(.workspace-notice), .writing-sidebar [role="alert"] {
+.workspace [role="alert"]:not(.workspace-notice):not([data-slot="alert"]),
+.writing-sidebar [role="alert"]:not([data-slot="alert"]) {
   border-inline-start: 3px solid currentColor;
   padding-inline-start: 12px;
 }
@@ -993,7 +994,40 @@ body:has([data-editor-shell]) [data-slot="dialog-content"] [data-slot="switch"][
   background-color: var(--workspace-success-soft);
   color: var(--workspace-success);
 }
-[data-slot="alert"][data-ui-tone] {
-  border-color: transparent;
+[data-slot="alert"][data-ui-tone="danger"] {
+  --alert-accent: var(--workspace-danger);
 }
-[data-ui-tone] > [data-slot="alert-description"] { color: inherit; }
+[data-slot="alert"][data-ui-tone="warning"] {
+  --alert-accent: var(--workspace-warning);
+}
+[data-slot="alert"][data-ui-tone="info"] {
+  --alert-accent: var(--workspace-info);
+}
+[data-slot="alert"][data-ui-tone="success"] {
+  --alert-accent: var(--workspace-success);
+}
+.dark [data-slot="alert"][data-ui-tone="danger"] {
+  background-color: #392320;
+}
+.dark [data-slot="alert"][data-ui-tone="warning"] {
+  background-color: #352c18;
+}
+.dark [data-slot="alert"][data-ui-tone="info"] {
+  background-color: #1e2f41;
+}
+.dark [data-slot="alert"][data-ui-tone="success"] {
+  background-color: #203324;
+}
+[data-slot="alert"][data-ui-tone] {
+  border-color: color-mix(in oklab, var(--alert-accent) 26%, var(--border));
+  color: var(--foreground);
+}
+[data-slot="alert"][data-ui-tone] > [data-slot="alert-title"] {
+  color: var(--foreground);
+}
+[data-slot="alert"][data-ui-tone] > [data-slot="alert-description"] {
+  color: var(--muted-foreground);
+}
+[data-slot="alert"][data-ui-tone] > svg {
+  color: var(--alert-accent);
+}

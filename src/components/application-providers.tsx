@@ -53,12 +53,7 @@ export function ApplicationProviders({
                   </LogoutModalProvider>
                 </AuthModalProvider>
               </UserProvider>
-              <Toaster
-                position="bottom-right"
-                theme={theme}
-                richColors
-                className="flex justify-between toasta"
-              />
+              <Toaster position="bottom-right" theme={theme} />
             </TooltipProvider>
           </MultiSelectProvider>
         </AskProvider>
