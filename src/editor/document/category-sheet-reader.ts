@@ -14,23 +14,30 @@ export class CategorySheetReader {
   private revision = new AbortController();
   private shared?: Promise<ReadonlyMap<string, CategorySheetView>>;
   private readonly independent = new Map<string, Promise<CategorySheetView | undefined>>();
+  private readonly changed: () => void;
 
   constructor(
     private readonly owner: Document,
     private readonly format: CategoryFormat,
     changed: () => void,
   ) {
-    const invalidate = () => {
-      this.clear();
-      this.revision = new AbortController();
-      changed();
-    };
+    this.changed = changed;
     this.ready = observeDocumentSources(
-      [owner.id], invalidate, this.lifetime.signal, { ignoreFileMetadata: true },
+      [owner.id], () => this.invalidate(), this.lifetime.signal, { ignoreFileMetadata: true },
     ).ready;
     void this.ready.catch(() => {});
-    this.theme = new MutationObserver(invalidate);
+    this.theme = new MutationObserver(() => this.invalidate());
     this.theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  refresh() {
+    this.invalidate();
+  }
+
+  private invalidate() {
+    this.clear();
+    this.revision = new AbortController();
+    this.changed();
   }
 
   async read(id: string): Promise<CategorySheetView | undefined> {

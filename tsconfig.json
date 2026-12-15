@@ -43,6 +43,6 @@
     "sharable-types/pull-response.d.ts",
     "sharable-types/push-response.d.ts"
   ],
-  "exclude": ["electron/plugins/plugin-example.ts"],
+  "exclude": ["electron/plugins/plugin-example.ts","tests/*"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

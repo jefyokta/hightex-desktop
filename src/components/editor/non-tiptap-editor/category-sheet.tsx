@@ -169,7 +169,13 @@ export function CategorySheet({ chapter, section }: { chapter: Chapter; section:
         <LoadingDocument sectionTitle={chapter.title} />
       ) : null}
       <div ref={host} aria-busy={busy} className="flex flex-col items-center gap-6" onClick={followLink} onKeyDown={openFieldWithKeyboard} />
-      {editingField && <DocumentFieldEditor field={editingField} onClose={() => setEditingField(undefined)} />}
+      {editingField && (
+        <DocumentFieldEditor
+          field={editingField}
+          onClose={() => setEditingField(undefined)}
+          onRefresh={() => source?.reader.refresh()}
+        />
+      )}
     </section>
   );
 }
