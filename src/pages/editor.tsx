@@ -633,7 +633,6 @@ const EditorComponent = ({
     alive.current = true;
     return () => {
       alive.current = false;
-      clearTimeout(commitTimer.current);
       removeListeners.current?.();
       if (editor) Manager.emit("destroy", { editor });
       setEditor((current) => (current === editor ? null : current));
