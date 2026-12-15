@@ -105,6 +105,8 @@ const DocumentEditor: React.FC = () => {
   const [loadError, setLoadError] = useState("");
   const [formatUnavailable, setFormatUnavailable] = useState<CategoryPackageUnavailable>();
   const [packageProgress, setPackageProgress] = useState<CategoryPackageProgress>();
+  const [formatCheckFailed, setFormatCheckFailed] = useState(false);
+  const [formatCheckRetry, setFormatCheckRetry] = useState(0);
   const session = useRef<{ id: string; format?: CategoryPackageIdentity }>();
   const [deferred, setDeferred] = useState<string>();
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -187,14 +189,27 @@ const DocumentEditor: React.FC = () => {
 
   useEffect(() => {
     setPendingFormat(undefined);
+    setFormatCheckFailed(false);
+  }, [observedCategory, observedFormat, version]);
+
+  useEffect(() => {
     if (!observedCategory || version) return;
     const api = useIPC("hightex").hightex;
     let revision = 0;
     const check = () => {
       const request = ++revision;
-      void api.pendingCategoryFormat?.(observedCategory, observedFormat).then((pending) => {
-        if (request === revision) setPendingFormat(pending);
-      }).catch(console.error);
+      const pending = api.pendingCategoryFormat?.(observedCategory, observedFormat);
+      if (!pending) {
+        if (request === revision) setFormatCheckFailed(true);
+        return;
+      }
+      void pending.then((available) => {
+        if (request !== revision) return;
+        setPendingFormat(available);
+        setFormatCheckFailed(false);
+      }).catch(() => {
+        if (request === revision) setFormatCheckFailed(true);
+      });
     };
     const unsubscribe = api.onCategoryFormatChanged?.(check) ?? api.onCategoriesChanged?.(check);
     check();
@@ -202,7 +217,7 @@ const DocumentEditor: React.FC = () => {
       revision++;
       unsubscribe?.();
     };
-  }, [observedCategory, observedFormat, version]);
+  }, [observedCategory, observedFormat, version, formatCheckRetry]);
 
   const applyFormat = async () => {
     if (!id || applyingFormat || editor?.view.composing) return;
@@ -414,6 +429,21 @@ const DocumentEditor: React.FC = () => {
           className="flex flex-col items-center py-3 space-y-2 px-5"
         >
           {currentChapter && id && <DocumentProfileNotice documentId={id} />}
+          {currentChapter && formatCheckFailed && (
+            <Alert variant="destructive" className="w-full max-w-[21cm]">
+              <AlertTitle>{t("category_page.pending_check_failed")}</AlertTitle>
+              <AlertDescription className="flex items-center justify-between gap-3">
+                <span>{t("category_page.pending_check_failed_description")}</span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setFormatCheckRetry((attempt) => attempt + 1)}
+                >
+                  {t("dashboard.retry")}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
           {currentChapter && pendingFormat && pendingFormat.digest === deferred && (
             <Button size="sm" variant="ghost" onClick={() => setDeferred(undefined)}>
               {t("dashboard.format_version", { version: pendingFormat.resourceVersion })}

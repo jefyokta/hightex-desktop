@@ -471,6 +471,8 @@
   "category_page": {
     "downloading": "Downloading format {version}…",
     "verifying": "Verifying format {version}…",
+    "pending_check_failed": "Could not check for format updates.",
+    "pending_check_failed_description": "You can retry here or check Categories later.",
     "open_failed": "Document format unavailable",
     "open_failed_description": "This document requires format {version}. Check your connection and try again.",
     "format_older": "This document requires format {version} or later. Check for category updates and try again.",

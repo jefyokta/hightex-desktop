@@ -471,6 +471,8 @@
   "category_page": {
     "downloading": "Mengunduh format {version}…",
     "verifying": "Memeriksa paket format {version}…",
+    "pending_check_failed": "Pembaruan format belum dapat diperiksa.",
+    "pending_check_failed_description": "Coba lagi di sini atau periksa halaman Kategori nanti.",
     "open_failed": "Format dokumen belum tersedia",
     "open_failed_description": "Dokumen ini membutuhkan format {version}. Periksa koneksi lalu coba lagi.",
     "format_older": "Dokumen ini membutuhkan format {version} atau yang lebih baru. Periksa pembaruan kategori lalu coba lagi.",
