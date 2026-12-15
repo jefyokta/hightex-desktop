@@ -78,6 +78,8 @@ export const NavBar: React.FC<{ findReplace?: React.ReactNode }> = ({
       isGrid: ctx.editor?.isActive("grid") ?? false,
       isImage: ctx.editor?.isActive("imageFigure"),
       isMath: ctx.editor?.isActive("blockMath") ?? false,
+      canUndo: ctx.editor?.can().undo() ?? false,
+      canRedo: ctx.editor?.can().redo() ?? false,
     }),
   });
 
@@ -156,11 +158,13 @@ export const NavBar: React.FC<{ findReplace?: React.ReactNode }> = ({
               <Button
                 title={t("editor.inline.toolbar_undo")}
                 icon={Undo2}
+                disabled={!state?.canUndo}
                 onClick={() => editor.chain().focus().undo().run()}
               />
               <Button
                 title={t("editor.inline.toolbar_redo")}
                 icon={Redo2}
+                disabled={!state?.canRedo}
                 onClick={() => editor.chain().focus().redo().run()}
               />
             </ButtonGroup>
