@@ -208,12 +208,14 @@ account; do not place credentials or tokens in test output.
 ### Local macOS candidate
 
 After an authorized local macOS build, point the opt-in smoke runner at the
-explicit ARM64 candidate bundle. It reads the bundle's `1.9.0-rc.N` version and
-expects the compiled Vite main entry; it fails before startup if those assumptions change.
+explicit ARM64 candidate bundle. It requires a semantic `X.Y.Z-rc.N` bundle
+version and the compiled Vite main entry; it fails before startup if those assumptions change.
 
 ```sh
-bun run test:integration:macos-candidate --app release/1.9.0-rc.2-local/mac-arm64/HighTex.app
-bun run test:integration:macos-candidate --app release/1.9.0-rc.2-local/mac-arm64/HighTex.app --pdf
+HIGHTEX_MODE=production bun scripts/create-category-snapshot.ts .installer-categories.local
+CSC_IDENTITY_AUTO_DISCOVERY=false bun run build:mac -- --config.extraMetadata.version=1.11.0-rc.1 --config.directories.output=release/1.11.0-rc.1-local
+bun run test:integration:macos-candidate --app release/1.11.0-rc.1-local/mac-arm64/HighTex.app
+bun run test:integration:macos-candidate --app release/1.11.0-rc.1-local/mac-arm64/HighTex.app --pdf
 ```
 
 Run these sequentially. The first command checks packaged startup/preload, a real

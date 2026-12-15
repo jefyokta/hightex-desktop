@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-### Candidate 1.9.0 preparation
+### Candidate 1.11.0 preparation
 
 - Prevent navigation-only empty-chapter normalization from creating repeated recovery copies; retain intentional edits and undo restoration.
 - Share empty-chapter source normalization between the editor and immutable capture.
@@ -35,6 +35,8 @@ All notable changes to this project will be documented in this file.
 - Keep one Export button in the toolbar, move export progress/cancellation into a blocking modal, and show background layout work as a small toolbar indicator.
 - Offer concise document error notifications with source/retry actions and separate details; preserve unexpected-error causes and explicit reporting.
 - Track the desktop dependency lockfile and use the same pinned Bun runtime and frozen installs in test/release workflows.
+- Show a startup notice for newly installed app versions and category-format updates.
+- Refresh the desktop editor and local document list surfaces with responsive controls.
 
 This is unreleased work. Web revisions require the companion server update.
 The replacement PDF path remains experimental. See [testing and verification](docs/contributors/testing.md)
@@ -42,7 +44,7 @@ and [workflow compatibility](docs/contributors/guidance-revisions.md) for verifi
 limits and deployment requirements. Local macOS ARM64 candidate smoke checks
 cover save/reopen/recovery and a native PDF fixture; other platform/distribution
 checks and broader PDF acceptance remain open. See the
-[1.9.0 release checklist](docs/contributors/releases.md).
+[1.11.0 release checklist](docs/contributors/releases.md).
 
 ### ♻️ Refactor
 

@@ -2,6 +2,7 @@
     "name": "hightex-desktop",
     "private": true,
     "license": "GPL-3.0-only",
+    "description": "A desktop thesis editor built for HighTex.",
     "version": "1.10.0",
     "type": "module",
     "author": {

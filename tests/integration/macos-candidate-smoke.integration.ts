@@ -47,7 +47,7 @@ const versionResult = spawnSync(
 );
 assert.equal(versionResult.status, 0);
 const expectedVersion = versionResult.stdout.trim();
-assert.match(expectedVersion, /^1\.9\.0-rc\.\d+$/);
+assert.match(expectedVersion, /^\d+\.\d+\.\d+-rc\.\d+$/);
 const archive = path.join(bundle, "Contents/Resources/app.asar");
 const entry = extractFile(archive, "dist-electron/index.js").toString();
 const mainChunkMatch = /import\s+"\.\/(index-[^"]+\.js)"/.exec(entry);

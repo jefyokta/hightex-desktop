@@ -1,17 +1,16 @@
-# Preparing HighTex 1.9.0
+# Preparing HighTex 1.11.0
 
-The 1.9.0 scope is frozen around the document/recovery fixes, rendered document
-comparison, revision workflows, clearer save/export UI and development tooling
-listed in [CHANGELOG](../../CHANGELOG.md). Milestone labels, sample-document
-training, paginated comparison, additional study programs and guideline-specific
-requirements remain follow-up work. Performance/retention work retains its
-existing deferred scope.
+The 1.11.0 candidate includes the category-format catalog/document integration,
+desktop UI updates, startup update notices, and the unreleased changes listed in
+[CHANGELOG](../../CHANGELOG.md). The replacement PDF path remains experimental;
+the legacy path stays intact. Performance/retention work retains its existing
+deferred scope.
 
 ## Version and release owner
 
-Source remains at 1.8.1 until the release operation. Local macOS test artifacts use
-an `extraMetadata` version override (`1.9.0-rc.2`), so they do not advance the source
-version. `bun create-release.ts --minor` calculates 1.9.0 from 1.8.1 and performs
+Source remains at 1.10.0 until the release operation. Local macOS test artifacts use
+an `extraMetadata` version override (`1.11.0-rc.1`), so they do not advance the source
+version. `bun create-release.ts --minor` calculates 1.11.0 from 1.10.0 and performs
 the owning version commit, annotated tag and push. It also fetches and may merge
 the current branch into main. Run it only when those release actions are intended;
 it is not a build or preview command. Manually advancing the version beforehand
@@ -27,15 +26,21 @@ local. The generated category backup is rebuilt by the existing release workflow
 
 | Check         | Current evidence and remaining work                                                                                                                                                                                                                                                                                 |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Type checking | Local final type-check passed for rc.2. Validate the final committed revision in CI.                                                                                                                                                                                                                                |
-| Unit tests    | The preparation run had 925 passes and four failures: three stale recovery-name expectations and one denied local port bind. Updated recovery tests passed 42/42; the isolated loopback retry passed with local-listen permission. This is not a claim of a single final 929-test pass.                             |
-| Dependencies  | Commit the approved Bun lockfile snapshot. Test/release jobs pin Bun 1.3.14 and use frozen installs. A temporary manifest/lockfile check passed with that runtime; it did not reinstall normal workspace dependencies.                                                                                              |
-| macOS ARM64   | Local rc.2 bundle smoke passed startup, import/edit/save, guarded reopen, process restart, dated recovery and native PDF fixture export. DMG/ZIP integrity and ad-hoc signature verification passed.                                                                                                                |
-| PDF scope     | The fixture retained source/archive bytes and selectable text. Earlier rc.1 layout-pending timeouts remain unexplained; a later ready diagnostic and rc.2 pass do not establish a fix. Full page-break/content-extent/corpus acceptance remains open. The replacement stays experimental and legacy remains intact. |
-| UI            | Scoped browser checks cover title/usage confirmation, modal lock/cancel, expected source/details actions, unexpected error causes and word highlights. Final-owner evidence is five groups plus two focused presentation groups, not a full final default browser run. User acceptance remains open.                |
-| Distribution  | Real installation/upgrade, OS deep links, updater and the chosen macOS signing/notarization flow remain to be verified. Local packages are ad-hoc test artifacts.                                                                                                                                                   |
-| Platforms     | macOS Intel, Windows and Linux packages have not been verified by this work. The existing release workflow builds all three OS families; review that matrix before triggering a release limited to one platform.                                                                                                    |
+| Type checking | `bun run build:mac` completed its `tsc` step on the current candidate. Recheck the final committed revision in hosted CI.                                                                                                                                                                                           |
+| Unit tests    | `bun test` passed 977 tests across 157 files on the current working tree before the release-doc and smoke-version updates. The updated packaged smoke runner passed on the rebuilt candidate.                                                                                                                        |
+| Dependencies  | With Bun 1.3.14, `bun install --frozen-lockfile --ignore-scripts` passed against the restored lockfile. The lockfile must be committed with the release changes.                                                                                                                                                     |
+| Installer data| The configured production API snapshot generated successfully; six HXC packages were validated and included with the offline category directory. This read-only API fetch is not a direct server filesystem-permissions probe.                                                                                      |
+| macOS ARM64   | The local 1.11.0-rc.1 ARM64 package built. Isolated packaged startup/edit/save/reopen/recovery and PDF-fixture smoke tests passed; the core editor/recovery/PDF screenshots were inspected. These are fixture checks, not broad UI acceptance.                                                                       |
+| PDF scope     | The fixture retained source/archive bytes and selectable text. Full page-break/content-extent/corpus acceptance remains open. The replacement stays experimental and legacy remains intact.                                                                                                                          |
+| UI            | Packaged screenshots cover core editor, recovery and PDF states. Manual acceptance of the changed library, splash, category and other UI surfaces remains open.                                                                                                                                                       |
+| Distribution  | No valid Developer ID Application identity was available; the local package is unsigned/ad-hoc test output. Signing/notarization, installation/upgrade, OS deep links and updater remain unverified.                                                                                                               |
+| Platforms     | Only macOS ARM64 was built locally. macOS Intel, Windows and Linux remain unverified; the existing release workflow builds all three OS families.                                                                                                                                                                   |
 | Hosted CI     | Workflow definitions are prepared; local results do not establish a hosted run on the final commits.                                                                                                                                                                                                                |
+
+Build output also reports CSS nesting target warnings, a large renderer chunk,
+and a mixed static/dynamic import for the experimental PDF service. The build
+completes, but these warnings remain visible for follow-up rather than being
+treated as release validation.
 
 Use [testing](./testing.md) for the owning commands and fixture boundaries. Do not
 rerun unrelated historical native suites or turn layout test oracles into
