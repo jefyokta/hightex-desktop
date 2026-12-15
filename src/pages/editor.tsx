@@ -609,7 +609,6 @@ const EditorComponent = ({
     onContentError: async (props) => {
       contentError.current = true;
       setLoadFailed(true);
-      console.log(props.editor.getJSON(), props.error);
       props.editor.setEditable(false);
       await useIPC("hightex").hightex.saveContentError({
         content: props.editor.getJSON(),
