@@ -168,8 +168,8 @@ export class DocumentFileSource {
 
   private async recover(stored: HighTexDocument, bytes: Uint8Array) {
     const recovery = await documentRecoveries.preserve(stored, bytes);
-    toast.info(t("open_file.recovery_saved"), {
-      description: recovery.branchName,
+    toast.info(t("open_file.recovery_branch"), {
+      description: t("open_file.recovery_saved"),
       action: {
         label: t("open_file.open_recovery"),
         onClick: () => useIPC("editor").editor.open(recovery.id),

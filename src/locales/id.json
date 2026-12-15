@@ -1895,7 +1895,7 @@
     "source_unavailable": "File sumber tidak dapat dibaca. Membuka autosave lokal.",
     "source_identity_changed": "File sumber sekarang milik dokumen lain. Buka file tersebut secara langsung.",
     "recovery_branch": "Pemulihan autosave",
-    "recovery_saved": "Autosave sebelumnya disimpan sebagai branch pemulihan. Dokumen dibuka dari file.",
+    "recovery_saved": "Autosave lama dipertahankan; dokumen dibuka dari file.",
     "open_recovery": "Buka pemulihan",
     "copy_title": "{title} (Salinan)",
     "importing": "Mengimpor dokumen...",

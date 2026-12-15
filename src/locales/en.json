@@ -1895,7 +1895,7 @@
     "source_unavailable": "The source file could not be read. Opening the local autosave.",
     "source_identity_changed": "The source file now belongs to another document. Open that file directly.",
     "recovery_branch": "Autosave recovery",
-    "recovery_saved": "The previous autosave was preserved as a recovery branch. The document was opened from its file.",
+    "recovery_saved": "Previous autosave preserved; document opened from file.",
     "open_recovery": "Open recovery",
     "copy_title": "{title} (Copy)",
     "importing": "Importing document...",
