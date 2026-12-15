@@ -1,10 +1,15 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { BookOpenText, Braces, PanelLeftClose, PanelLeftOpen, Settings2 } from "lucide-react";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { type SidebarTab, tabs, useExpandableSidebar } from "@/hooks/use-expandable-sidebar";
 import { t } from "@/utils/lang";
 
 const panels = Object.keys(tabs) as SidebarTab[];
+const icons = {
+  citation: BookOpenText,
+  setting: Settings2,
+  variabl: Braces,
+} satisfies Record<SidebarTab, typeof BookOpenText>;
 
 export const ExpandableSideBar = () => {
   useAppLanguage();
@@ -91,28 +96,35 @@ export const ExpandableSideBar = () => {
       {(open || mounted) && (
         <aside ref={panel} id="writing-panel" aria-label={label}>
           <div className="writing-tabs" role="group" aria-label={label}>
-            {panels.map(key => (
-              <button
-                type="button"
-                key={key}
-                ref={content === key ? activeTab : undefined}
-                data-tour={`editor-tab-${key}`}
-                aria-pressed={content === key}
-                aria-label={t(tabs[key].name)}
-                title={t(tabs[key].name)}
-                onKeyDown={event => {
-                  const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-                  if (!step) return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  const index = (panels.indexOf(key) + step + panels.length) % panels.length;
-                  event.currentTarget.parentElement?.querySelectorAll("button")[index]?.focus();
-                }}
-                onClick={() => setContent(key)}
-              >
-                {key === "setting" ? t("editor.inline.document_tab") : t(tabs[key].name)}
-              </button>
-            ))}
+            {panels.map((key) => {
+              const Icon = icons[key];
+              const name = key === "setting"
+                ? t("editor.inline.document_tab")
+                : t(tabs[key].name);
+              return (
+                <button
+                  type="button"
+                  key={key}
+                  ref={content === key ? activeTab : undefined}
+                  data-tour={`editor-tab-${key}`}
+                  aria-pressed={content === key}
+                  aria-label={name}
+                  title={name}
+                  onKeyDown={event => {
+                    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+                    if (!step) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const index = (panels.indexOf(key) + step + panels.length) % panels.length;
+                    event.currentTarget.parentElement?.querySelectorAll("button")[index]?.focus();
+                  }}
+                  onClick={() => setContent(key)}
+                >
+                  <Icon aria-hidden="true" />
+                  <span>{name}</span>
+                </button>
+              );
+            })}
           </div>
           <div key={content} className="writing-tab-body">
             {tabs[content].element}
