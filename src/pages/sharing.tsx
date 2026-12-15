@@ -282,7 +282,7 @@ export const Present = () => {
               <div
                 role="group"
                 aria-label={t("present.pick_document")}
-                className="has-scrollbar mt-3 grid max-h-[32dvh] gap-1 overflow-y-auto p-1 lg:max-h-[max(14rem,calc(100dvh-20rem))]"
+                className="mt-3 grid gap-1 p-1"
               >
                 {visibleDocs.map((doc) => {
                   const isSelected = selected?.id === doc.id;

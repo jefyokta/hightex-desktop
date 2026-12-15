@@ -21,19 +21,19 @@ export const ZoomUI = ({
         <button
           tabIndex={visible ? 0 : -1}
           onClick={onZoomOut}
-          className="text-sm px-2.5 py-1 rounded-lg text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+          className="text-sm px-2.5 py-1 rounded-lg text-muted-foreground hover:bg-(--tool-hover) hover:text-foreground transition-colors"
         >
           −
         </button>
 
-        <div className="text-xs w-12 text-center text-neutral-600 dark:text-neutral-400">
+        <div className="text-xs w-12 text-center tabular-nums text-muted-foreground">
           {Math.round(zoom * 100)}%
         </div>
 
         <button
           tabIndex={visible ? 0 : -1}
           onClick={onZoomIn}
-          className="text-sm px-2.5 py-1 rounded-lg text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+          className="text-sm px-2.5 py-1 rounded-lg text-muted-foreground hover:bg-(--tool-hover) hover:text-foreground transition-colors"
         >
           +
         </button>

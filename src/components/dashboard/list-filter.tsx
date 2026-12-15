@@ -5,12 +5,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 type ListFilterProps<Value extends string> = {
   id?: string;
   label: string;
   tour?: string;
   describedBy?: string;
+  className?: string;
   disabled?: boolean;
   value: Value;
   options: { value: Value; label: string }[];
@@ -22,6 +24,7 @@ export function ListFilter<Value extends string>({
   label,
   tour,
   describedBy,
+  className,
   disabled,
   value,
   options,
@@ -45,7 +48,7 @@ export function ListFilter<Value extends string>({
         aria-describedby={describedBy}
         title={selected?.label}
         data-tour={tour}
-        className="w-full min-w-0 data-[size=default]:h-9"
+        className={cn("w-full min-w-0 data-[size=default]:h-9", className)}
       >
         <SelectValue>
           <span className="truncate">{selected?.label}</span>

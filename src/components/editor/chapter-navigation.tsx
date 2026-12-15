@@ -43,7 +43,7 @@ export const ChapterNavigation = () => {
               disabled={!canBack}
               onClick={back}
               aria-label={previousLabel}
-              className="text-neutral-500 dark:text-neutral-400"
+              className="text-muted-foreground"
             >
               <ChevronLeft aria-hidden="true" />
             </Button>
@@ -60,7 +60,7 @@ export const ChapterNavigation = () => {
               disabled={!canNext}
               onClick={next}
               aria-label={nextLabel}
-              className="text-neutral-500 dark:text-neutral-400"
+              className="text-muted-foreground"
             >
               <ChevronRight aria-hidden="true" />
             </Button>

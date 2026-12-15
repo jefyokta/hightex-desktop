@@ -3,9 +3,11 @@ import { useIPC } from "@/hooks/use-ipc";
 import { ListFilter } from "@/components/dashboard/list-filter";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
+  ArrowRight,
   Download,
   FilePlus2,
   FileStack,
+  FileText,
   Import,
   Loader2,
   Search,
@@ -14,8 +16,6 @@ import {
   X,
   ListChecks,
   History,
-  ArrowRight,
-  FileText,
 } from "lucide-react";
 import {
   useId,
@@ -40,8 +40,8 @@ import {
   recentDocuments,
   type DocumentSort,
 } from "@/utils/document-list";
-import { RecoveryDialog } from "./recovery-dialog";
 import { ParsedItalic } from "@/utils/parse-italic";
+import { RecoveryDialog } from "./recovery-dialog";
 
 interface Props {
   primaryAction?: ReactNode;
@@ -101,6 +101,7 @@ export const DocumentList = ({
   );
   const resume = useMemo(() => recentDocuments(documents)[0], [documents]);
   const showNextWork = !selectMode && !query.trim() && category === "all";
+  const showResume = showNextWork && !primaryAction && Boolean(resume);
   const highlightCreate = !showNextWork || !primaryAction;
   const resumeTitle = resume?.title?.trim() || t("common.untitled_document");
   const resumeCategory = resume
@@ -164,7 +165,6 @@ export const DocumentList = ({
       setBusy(false);
     }
   };
-
   const openRecent = () => {
     if (!resume) return;
     void run(async () => {
@@ -190,10 +190,13 @@ export const DocumentList = ({
 
   const selectionActions = (
     <>
-      <span className="text-sm font-medium" role="status">
+      <span
+        className="order-1 mr-auto text-sm font-medium sm:mr-0"
+        role="status"
+      >
         {t("dashboard.selected_count", { count: validSelection.length })}
       </span>
-      <div className="flex flex-wrap gap-2">
+      <div className="order-3 flex w-full flex-wrap items-center gap-2 sm:order-2 sm:ml-auto sm:w-auto">
         <div className="flex items-center gap-2 px-1">
           <Checkbox
             id={selectVisibleId}
@@ -264,17 +267,18 @@ export const DocumentList = ({
           <Trash2 />
           {t("dashboard.delete")}
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          disabled={busy}
-          aria-label={t("common.cancel")}
-          onClick={cancelSelection}
-        >
-          <X />
-        </Button>
       </div>
+      <Button
+        type="button"
+        variant="secondary"
+        size="icon-sm"
+        className="order-2 sm:order-3"
+        disabled={busy}
+        aria-label={t("common.cancel")}
+        onClick={cancelSelection}
+      >
+        <X />
+      </Button>
     </>
   );
 
@@ -293,7 +297,7 @@ export const DocumentList = ({
             >
               <History />
               {t("recovery.title")}
-              <span className="rounded-full bg-[var(--input)] px-1.5 text-[11px] tabular-nums">
+              <span className="rounded-full bg-input px-1.5 text-[11px] tabular-nums">
                 {recoveries}
               </span>
             </Button>
@@ -330,66 +334,74 @@ export const DocumentList = ({
         disabled={busy}
         onChange={(event) => void run(() => onImport(event))}
       />
-      <div className={documents.length ? "grid min-w-0 items-start gap-3 xl:gap-6 xl:grid-cols-[minmax(0,1fr)_16rem]" : undefined}>
+      <section className="workspace-library min-w-0">
         {documents.length > 0 && (
-          <aside className="min-w-0 space-y-2 xl:col-start-2 xl:row-start-1 xl:sticky xl:top-0">
+          <div className="sticky top-0 z-10 bg-background pb-3">
             <section
               data-tour="document-filters"
-              className="workspace-filters flex flex-wrap items-center gap-2 pt-1.5 xl:flex-col xl:items-stretch xl:gap-3 xl:pt-2"
+              className="workspace-filters space-y-2"
               aria-label={t("dashboard.filters")}
             >
-              <h2 className="workspace-highlight hidden text-sm font-semibold xl:block">{t("dashboard.filters")}</h2>
-              <div className="relative min-w-0 grow basis-44 xl:basis-auto">
-                <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
-                <Input
-                  type="search"
-                  data-tour="document-search"
-                  value={query}
-                  disabled={busy}
-                  onChange={(event) => setQuery(event.target.value)}
-                  aria-label={t("dashboard.search")}
-                  title={t("dashboard.search")}
-                  placeholder={t("dashboard.search_placeholder")}
-                  className="h-9 rounded-md border-0 bg-muted pr-4 pl-9 focus-visible:ring-2"
-                />
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative min-w-0 flex-auto basis-64 sm:basis-80">
+                  <Search className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" />
+                  <Input
+                    type="search"
+                    data-tour="document-search"
+                    value={query}
+                    disabled={busy}
+                    onChange={(event) => setQuery(event.target.value)}
+                    aria-label={t("dashboard.search")}
+                    title={t("dashboard.search")}
+                    placeholder={t("dashboard.search_placeholder")}
+                    className="h-10 pr-4 pl-10"
+                  />
+                </div>
+                <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+                  <div className="min-w-0 sm:w-48">
+                    <ListFilter
+                      tour="document-category"
+                      label={t("dashboard.category")}
+                      disabled={busy}
+                      value={category}
+                      onChange={setCategory}
+                      className="data-[size=default]:h-10"
+                      options={[
+                        { value: "all", label: t("dashboard.all_categories") },
+                        ...formats.map(({ category: item }) => ({
+                          value: String(item.id),
+                          label: [...new Set([item.name, t(`common.${item.variant}`), item.academicScope?.slug])].filter(Boolean).join(" · "),
+                        })),
+                      ]}
+                    />
+                  </div>
+                  <div className="min-w-0 sm:w-44">
+                    <ListFilter<DocumentSort>
+                      tour="document-sort"
+                      label={t("dashboard.sort")}
+                      disabled={busy}
+                      value={sort}
+                      onChange={setSort}
+                      className="data-[size=default]:h-10"
+                      options={[
+                        { value: "updated", label: t("dashboard.sort_updated") },
+                        { value: "title", label: t("dashboard.sort_title") },
+                        { value: "oldest", label: t("dashboard.sort_oldest") },
+                      ]}
+                    />
+                  </div>
+                </div>
               </div>
-              <div className="flex min-w-0 grow flex-wrap items-center gap-2 xl:flex-col xl:items-stretch xl:gap-3">
-                <div className="min-w-36 flex-1">
-                  <ListFilter
-                    tour="document-category"
-                    label={t("dashboard.category")}
-                    disabled={busy}
-                    value={category}
-                    onChange={setCategory}
-                    options={[
-                      { value: "all", label: t("dashboard.all_categories") },
-                      ...formats.map(({ category: item }) => ({
-                        value: String(item.id),
-                        label: [...new Set([item.name, t(`common.${item.variant}`), item.academicScope?.slug])].filter(Boolean).join(" · "),
-                      })),
-                    ]}
-                  />
-                </div>
-                <div className="min-w-44 flex-1">
-                  <ListFilter<DocumentSort>
-                    tour="document-sort"
-                    label={t("dashboard.sort")}
-                    disabled={busy}
-                    value={sort}
-                    onChange={setSort}
-                    options={[
-                      { value: "updated", label: t("dashboard.sort_updated") },
-                      { value: "title", label: t("dashboard.sort_title") },
-                      { value: "oldest", label: t("dashboard.sort_oldest") },
-                    ]}
-                  />
-                </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p role="status" className="text-xs tabular-nums text-muted-foreground">
+                  {t("dashboard.result_count", { count: visible.length, total: mainDocuments.length })}
+                </p>
                 {!selectMode && (
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     data-tour="document-select"
                     size="sm"
-                    className="shrink-0 justify-start sm:justify-center"
+                    className="shrink-0"
                     disabled={busy || !visible.length}
                     onClick={() => {
                       clear();
@@ -401,67 +413,79 @@ export const DocumentList = ({
                   </Button>
                 )}
               </div>
-              <p role="status" className="w-full text-xs tabular-nums text-muted-foreground">
-                {t("dashboard.result_count", { count: visible.length, total: mainDocuments.length })}
-              </p>
             </section>
-            {showNextWork && !primaryAction && resume && (
-              <button
-                type="button"
-                data-document-resume={resume.id}
-                aria-label={opening ? t("dashboard.opening_document") : t("dashboard.continue_document", { title: resumeTitle })}
-                aria-busy={opening}
-                disabled={busy}
-                className="workspace-resume flex w-full bg-(--workspace-contrast)! items-center gap-2 rounded-lg px-3 py-3 xl:gap-4 xl:p-4 text-left transition-colors disabled:opacity-60"
-                onClick={openRecent}
-              >
-                <span className="workspace-resume-art" aria-hidden="true">
-                  <FileText className="size-5" />
-                </span>
-                <span className="flex min-w-0 flex-1 items-baseline gap-2 xl:block">
-                  <span className="block shrink-0  text-xs font-semibold text-background xl:mb-1">
-                    {opening ? t("dashboard.opening_document") : t("dashboard.continue_writing")}
-                  </span>
-                  <span data-document-resume-title title={resumeTitle} className="min-w-0 text-(--workspace-brand) text-sm font-semibold wrap-anywhere max-xl:truncate xl:line-clamp-2">
-                    <ParsedItalic text={resumeTitle} />
-                  </span>
-                  <span className="mt-1 hidden  flex-wrap gap-2 text-xs  xl:flex text-background opacity-45 font-xs">
-                    {resumeCategory ? (
-                      <>
-                        <span className="font-medium">
-                          {resumeCategory.name}
-                        </span>
-                        {resumeCategory.variant && resumeCategory.name !== t(`common.${resumeCategory.variant}`) && (
-                          <span className="font-medium">
-                            {t(`common.${resumeCategory.variant}`)}
-                          </span>
-                        )}
-                      </>
-                    ) : (
-                      <span>{t("dashboard.unavailable_category")}</span>
-                    )}
-                  </span>
-                </span>
-                <span className="workspace-resume-play text-background!" aria-hidden="true">
-                  {opening ? (
-                    <Loader2 className="size-4 motion-safe:animate-spin" />
-                  ) : (
-                    <ArrowRight className="size-4" />
-                  )}
-                </span>
-              </button>
-            )}
-          </aside>
+          </div>
         )}
-        <div className="min-w-0 space-y-4 xl:col-start-1 xl:row-start-1">
+        <div className="min-w-0 space-y-4">
           {selectMode && (
             <div
               data-tour="document-selection"
-              className="workspace-card flex flex-wrap items-center justify-between gap-3 p-3"
+              className="workspace-card flex flex-wrap items-center gap-2 p-3"
             >
-              {busy && <Loader2 className="size-4 animate-spin" />}
+              {busy && <Loader2 className="order-4 size-4 animate-spin" />}
               {selectionActions}
             </div>
+          )}
+          {showResume && resume && (
+            <section
+              aria-label={t("dashboard.continue_writing")}
+              className="flex flex-col gap-3 rounded-xl bg-(--workspace-soft) p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pr-3"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className="grid size-10 shrink-0 place-items-center rounded-lg bg-background text-(--workspace-brand-text)"
+                  aria-hidden="true"
+                >
+                  <FileText className="size-4" />
+                </span>
+                <div className="min-w-0 space-y-0.5">
+                  <p
+                    data-document-resume-title
+                    title={resumeTitle}
+                    className="line-clamp-2 text-sm leading-snug font-semibold wrap-anywhere"
+                  >
+                    <ParsedItalic text={resumeTitle} />
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {resumeCategory ? (
+                      [
+                        resumeCategory.name,
+                        resumeCategory.variant &&
+                        resumeCategory.name !== t(`common.${resumeCategory.variant}`)
+                          ? t(`common.${resumeCategory.variant}`)
+                          : undefined,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")
+                    ) : (
+                      t("dashboard.unavailable_category")
+                    )}
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                data-document-resume={resume.id}
+                aria-label={
+                  opening
+                    ? t("dashboard.opening_document")
+                    : t("dashboard.continue_document", { title: resumeTitle })
+                }
+                aria-busy={opening}
+                disabled={busy}
+                className="workspace-primary w-full shrink-0 gap-2 sm:w-auto sm:min-w-40"
+                onClick={openRecent}
+              >
+                {opening
+                  ? t("dashboard.opening_document")
+                  : t("dashboard.continue_writing")}
+                {opening ? (
+                  <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
+                ) : (
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                )}
+              </Button>
+            </section>
           )}
           {listedDocuments.length === 0 ? (
             <div data-tour="document-empty">
@@ -510,57 +534,50 @@ export const DocumentList = ({
               />
             </div>
           ) : (
-            <div className="space-y-4">
+            <div
+              className="workspace-list-box space-y-3"
+              aria-label={t("dashboard.your_documents")}
+            >
               {grouped.map((group) => (
-                <section key={group.key} className="workspace-list-box space-y-1.5">
+                <section key={group.key} className="space-y-1">
                   {group.label && (
-                    <div className="flex items-center gap-2 px-2">
-                      <h2 className="text-base font-semibold ms-1 mt-1">
-                        {group.label} 
-                      </h2>
+                    <div className="flex items-baseline gap-2 px-2 pt-1.5 pb-1">
+                      <h2 className="workspace-eyebrow">{group.label}</h2>
                       <span className="text-xs tabular-nums text-muted-foreground">
                         {group.documents.length}
                       </span>
                     </div>
                   )}
-                  <div
-                    className="workspace-document-list @container/list"
-                    aria-label={t("dashboard.your_documents")}
-                  >
-                    {group.documents.map((doc) => (
-                      <div
-                        key={doc.id}
-                        className="min-w-0"
-                      >
-                        <Row
-                          doc={doc}
-                          branches={documents.filter(
-                            (branch) => branch.parentId === doc.id,
-                          )}
-                          categories={categories}
-                          selected={validSelection.includes(doc.id)}
-                          selectMode={selectMode}
-                          disabled={busy}
-                          onSelect={() => toggleSelect(doc.id)}
-                          onEdit={() => setDialog({ kind: "edit", document: doc })}
-                          onDelete={onDelete}
-                          onExport={onExport}
-                          onCompareSubmission={
-                            onCompareSubmission ? () => onCompareSubmission(doc) : undefined
-                          }
-                        />
-                      </div>
-                    ))}
-                  </div>
+                  {group.documents.map((doc) => (
+                    <div key={doc.id} className="min-w-0">
+                      <Row
+                        doc={doc}
+                        branches={documents.filter(
+                          (branch) => branch.parentId === doc.id,
+                        )}
+                        categories={categories}
+                        selected={validSelection.includes(doc.id)}
+                        selectMode={selectMode}
+                        disabled={busy}
+                        onSelect={() => toggleSelect(doc.id)}
+                        onEdit={() => setDialog({ kind: "edit", document: doc })}
+                        onDelete={onDelete}
+                        onExport={onExport}
+                        onCompareSubmission={
+                          onCompareSubmission ? () => onCompareSubmission(doc) : undefined
+                        }
+                      />
+                    </div>
+                  ))}
                 </section>
               ))}
             </div>
           )}
-          <p className="flex items-center justify-center gap-2 pt-1 text-center text-[11px] text-muted-foreground">
+          <p className="px-1 text-xs text-muted-foreground">
             {t("workspace.offline_ready")}
           </p>
         </div>
-      </div>
+      </section>
       {dialog && (
         <DocumentDialog
           key={dialog.kind === "new" ? "new" : dialog.document.id}

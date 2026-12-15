@@ -58,7 +58,7 @@ export const MacosEditorHead = () => {
   return (
     <div
       data-editor-titlebar
-      className="relative z-[2200] flex h-14 shrink-0 select-none items-center justify-center px-24 writing-context"
+      className="relative z-[2200] flex h-10 shrink-0 select-none items-center justify-center px-24 writing-context"
     >
       <div data-editor-window-title className="min-w-0 truncate text-sm font-medium text-foreground" title={doc?.title}>
         <ParsedItalic text={doc?.title ?? ""} />

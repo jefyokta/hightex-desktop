@@ -1,7 +1,8 @@
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { Disclosure } from "@/components/ui/disclosure";
-import { useMemo, useState, type ReactNode } from "react";
-import { Ban, Loader2, RotateCcw, ScanText, X } from "lucide-react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { Tabs } from "radix-ui";
+import { ArrowUpRight, CircleCheck, Loader2, RotateCcw, ScanText, X } from "lucide-react";
 import { textOf } from "@/utils/text-of";
 import {
   plugins,
@@ -33,133 +34,92 @@ function groupByChapter(issues: PunctuationIssue[]) {
   return [...groups.values()];
 }
 
-const Badge = ({ children }: { children: ReactNode }) => (
-  <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-medium text-destructive">
-    {children}
-  </span>
-);
-
-const Section = ({
-  title,
-  count,
+function Finding({
+  diagnostic,
+  onSelect,
   children,
 }: {
-  title: string;
-  count: number;
+  diagnostic?: ScanDiagnostic;
+  onSelect(diagnostic: ScanDiagnostic): void;
   children: ReactNode;
-}) => (
-  <section className="space-y-2">
-    <h3 className="flex items-center justify-between px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-      {title}
-      <span>{count}</span>
-    </h3>
-    {children}
-  </section>
-);
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        disabled={!diagnostic}
+        onClick={() => diagnostic && onSelect(diagnostic)}
+        className="group flex w-full items-start gap-2 rounded-lg px-3 py-2.5 text-left text-xs transition-colors enabled:hover:bg-accent focus-visible:bg-accent"
+      >
+        <span className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
+          {children}
+        </span>
+        {diagnostic && (
+          <ArrowUpRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground" />
+        )}
+      </button>
+    </li>
+  );
+}
 
-const ChapterGroup = ({
+function ChapterGroup({
   chapter,
   issues,
   diagnostics,
+  onSelect,
+  initial,
 }: {
   chapter: PunctuationIssue["chapter"];
   issues: PunctuationIssue[];
   diagnostics: Map<string, ScanDiagnostic>;
-}) => (
-  <Disclosure
-    className="rounded-lg border"
-    triggerClassName="px-3 py-2 text-xs"
-    label={
-      <span className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate font-medium">
-          {chapter.title}
+  onSelect(diagnostic: ScanDiagnostic): void;
+  initial: boolean;
+}) {
+  const [open, setOpen] = useState(initial);
+  return (
+    <Disclosure
+      open={open}
+      onOpenChange={setOpen}
+      triggerClassName="px-3 py-2 text-xs hover:bg-accent hover:text-foreground"
+      label={
+        <span className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 truncate font-semibold" title={chapter.title}>
+            {chapter.title}
+          </span>
+          <span className="tabular-nums text-muted-foreground">{issues.length}</span>
         </span>
-        <Badge>{issues.length}</Badge>
-      </span>
-    }
-  >
-    <ul className="divide-y border-t">
-      {issues.map((issue, i) => (
-        <PunctuationRow
-          key={i}
-          issue={issue}
-          diagnostic={diagnostics.get(
-            diagnosticLocationKey({
+      }
+    >
+      {open && (
+        <ul className="py-1">
+          {issues.map((issue, index) => {
+            const key = diagnosticLocationKey({
               pluginId: "punctuation",
-              chapterId: issue.chapter.id,
+              chapterId: chapter.id,
               path: issue.path,
               range: issue.range,
-            }),
-          )}
-        />
-      ))}
-    </ul>
-  </Disclosure>
-);
-
-const PunctuationRow = ({
-  issue,
-  diagnostic,
-}: {
-  issue: PunctuationIssue;
-  diagnostic?: ScanDiagnostic;
-}) => {
-  const navigate = useScannerNavigation();
-
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={() => diagnostic && navigate(diagnostic)}
-        disabled={!diagnostic}
-        className="block w-full cursor-pointer space-y-1.5 px-3 py-2 text-left text-xs hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-      >
-        <span className="flex items-baseline justify-between gap-2">
-          <span>{issue.message}</span>
-          <span className="shrink-0 text-muted-foreground">
-            Par. {issue.paragraph}
-          </span>
-        </span>
-        <span className="block wrap-break-word rounded bg-muted px-2 py-1.5 font-mono leading-relaxed">
-          <span className="text-muted-foreground">{issue.excerpt.before}</span>
-          <mark className="rounded bg-destructive/20 px-0.5 text-destructive">
-            {visible(issue.excerpt.match)}
-          </mark>
-          <span className="text-muted-foreground">{issue.excerpt.after}</span>
-        </span>
-      </button>
-    </li>
+            });
+            return (
+              <Finding key={index} diagnostic={diagnostics.get(key)} onSelect={onSelect}>
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="font-medium">{issue.message}</span>
+                  <span className="shrink-0 text-muted-foreground">Par. {issue.paragraph}</span>
+                </span>
+                <span className="block leading-relaxed text-muted-foreground">
+                  {issue.excerpt.before}
+                  <mark data-ui-tone="warning" className="rounded px-1 font-mono font-bold">
+                    {visible(issue.excerpt.match)}
+                  </mark>
+                  {issue.excerpt.after}
+                </span>
+              </Finding>
+            );
+          })}
+        </ul>
+      )}
+    </Disclosure>
   );
-};
-
-const FigureRow = ({
-  kind,
-  label,
-  text,
-  diagnostic,
-}: {
-  kind: string;
-  label: string;
-  text: ReactNode;
-  diagnostic?: ScanDiagnostic;
-}) => {
-  const navigate = useScannerNavigation();
-  return (
-    <li>
-      <button
-        type="button"
-        disabled={!diagnostic}
-        className="flex w-full cursor-pointer gap-2 px-3 py-2 text-left text-xs hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-        onClick={() => diagnostic && navigate(diagnostic)}
-      >
-        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-muted-foreground">
-          {kind} {label}
-        </span>
-        <span className="line-clamp-2 min-w-0">{text}</span>
-      </button>
-    </li>
-  );
-};
+}
 
 const ProgressBar = ({
   done,
@@ -177,9 +137,15 @@ const ProgressBar = ({
         {done}/{total}
       </span>
     </div>
-    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuenow={done}
+      aria-valuemax={total}
+      className="h-1 overflow-hidden rounded-full bg-accent"
+    >
       <div
-        className="h-full rounded-full bg-foreground transition-[width] duration-300"
+        className="h-full rounded-full bg-(--workspace-brand) motion-safe:transition-[width]"
         style={{ width: `${total ? (done / total) * 100 : 0}%` }}
       />
     </div>
@@ -188,7 +154,10 @@ const ProgressBar = ({
 
 export const Scanner = () => {
   const [expand, setExpand] = useState(false);
-  useAppLanguage();
+  const language = useAppLanguage();
+  const launcher = useRef<HTMLButtonElement>(null);
+  const action = useRef<HTMLButtonElement>(null);
+  const navigate = useScannerNavigation();
   const {
     run,
     cancel,
@@ -206,27 +175,30 @@ export const Scanner = () => {
   );
 
   const figures = results["unreferenced-figures"];
-  const punctuation = results.punctuation ?? [];
-  const chapters = groupByChapter(punctuation);
+  const punctuationCount = results.punctuation?.length ?? 0;
+  const chapters = useMemo(
+    () => groupByChapter(results.punctuation ?? []),
+    [results.punctuation],
+  );
 
   const figureRows = useMemo(() => {
     if (!figures) return [];
     return [
       ...figures.images.map((graph) => ({
         graph,
-        kind: "Gambar",
+        kind: t("usage.image"),
         label: graph.numbering,
-        text: textOf(graph.text) || "(tanpa caption)",
+        text: textOf(graph.text) || t("editor.inline.untitled"),
       })),
       ...figures.tables.map((graph) => ({
         graph,
-        kind: "Tabel",
+        kind: t("usage.table"),
         label: graph.numbering,
-        text: textOf(graph.text) || "(tanpa caption)",
+        text: textOf(graph.text) || t("editor.inline.untitled"),
       })),
       ...figures.equations.map((graph) => ({
         graph,
-        kind: "Persamaan",
+        kind: t("usage.equation"),
         label: graph.numbering,
         text: <code>{graph.latex}</code>,
       })),
@@ -237,151 +209,180 @@ export const Scanner = () => {
         text: textOf(graph.text) || t("editor.inline.untitled"),
       })),
     ];
-  }, [figures]);
+  }, [figures, language]);
   const figureCount = figureRows.length;
-  const total = punctuation.length + figureCount;
+  const total = punctuationCount + figureCount;
   const scanning = status === "scanning";
 
-  if (!expand) {
-    return (
+  const summary = {
+    idle: t("editor.inline.scanner_idle"),
+    scanning: t("editor.inline.scanner_scanning"),
+    done: total
+      ? t("editor.inline.scanner_findings", { count: total })
+      : t("editor.inline.scanner_no_issues"),
+    cancelled: t("editor.inline.scanner_cancelled", { count: total }),
+    failed: t("editor.inline.scanner_failed", { count: total }),
+  }[status];
+
+  const select = (diagnostic: ScanDiagnostic) => {
+    setExpand(false);
+    void navigate(diagnostic);
+  };
+
+  const toggle = (open: boolean) => {
+    setExpand(open);
+    requestAnimationFrame(() => (open ? action : launcher).current?.focus());
+  };
+
+  const hasBoth = punctuationCount > 0 && figureCount > 0;
+  const ScanIcon = status === "idle" ? ScanText : RotateCcw;
+
+  return (
+    <div className="writing-context writing-scanner fixed right-5 bottom-5 z-40">
       <button
-        onClick={() => setExpand(true)}
+        ref={launcher}
+        type="button"
+        hidden={expand}
+        onClick={() => toggle(true)}
+        aria-expanded={expand}
         aria-label={t("editor.inline.open_scanner")}
-        className="fixed bottom-5 right-5 flex h-10 w-10 items-center justify-center rounded-lg bg-background transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+        aria-description={summary}
+        title={t("editor.inline.open_scanner")}
+        className="relative grid size-10 place-items-center rounded-xl bg-(--workspace-contrast) text-(--workspace-contrast-ink) transition-colors hover:bg-(--workspace-brand) hover:text-(--workspace-brand-ink)"
       >
         {scanning ? (
-          <Loader2 size={16} className="animate-spin" />
+          <Loader2 size={18} className="motion-safe:animate-spin" />
         ) : (
-          <ScanText size={16} />
+          <ScanText size={18} />
         )}
         {!scanning && total > 0 && (
-          <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-foreground px-1 text-center text-[10px] text-background">
+          <span className="absolute -top-1.5 -right-1.5 min-w-5 rounded-full bg-(--workspace-brand) px-1 text-center text-xs leading-5 font-semibold text-(--workspace-brand-ink)">
             {total}
           </span>
         )}
       </button>
-    );
-  }
 
-  return (
-    <div className="fixed bottom-5 right-5 flex max-h-[75vh] w-96 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-lg bg-muted">
-      <header className="flex items-center justify-between border-b px-4 py-3">
-        <div>
-          <h2 className="text-sm font-semibold">
-            {t("editor.inline.scanner")}
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            {status === "idle" && t("editor.inline.scanner_idle")}
-            {scanning && t("editor.inline.scanner_scanning")}
-            {status === "done" &&
-              (total
-                ? t("editor.inline.scanner_findings", { count: total })
-                : t("editor.inline.scanner_no_issues"))}
-            {status === "cancelled" &&
-              t("editor.inline.scanner_cancelled", { count: total })}
-            {status === "failed" &&
-              t("editor.inline.scanner_failed", { count: total })}
-          </p>
-        </div>
-        <button
-          onClick={() => setExpand(false)}
-          aria-label={t("editor.inline.close")}
-          className="rounded p-1 hover:bg-muted"
-        >
-          <X size={16} />
-        </button>
-      </header>
+      <section
+        hidden={!expand}
+        aria-label={t("editor.inline.scanner")}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            toggle(false);
+          }
+        }}
+        className="flex max-h-[min(70dvh,34rem)] w-96 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl text-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
+      >
+        <header className="flex shrink-0 items-center gap-2 p-3 pl-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold">{t("editor.inline.scanner")}</h2>
+            <p role="status" className="mt-0.5 text-xs text-muted-foreground">
+              {status === "done" && !total && (
+                <CircleCheck aria-hidden className="mr-1 inline size-3.5 text-(--workspace-success)" />
+              )}
+              {summary}
+            </p>
+          </div>
+          <button
+            ref={action}
+            type="button"
+            onClick={scanning ? cancel : run}
+            className="scanner-action flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors"
+            data-primary={!scanning && !hasBoth}
+          >
+            {!scanning && <ScanIcon size={14} />}
+            {scanning
+              ? t("editor.inline.cancel")
+              : status === "idle"
+                ? t("editor.inline.start_scan")
+                : t("editor.inline.scanner_rescan")}
+          </button>
+          <button
+            type="button"
+            onClick={() => toggle(false)}
+            aria-label={t("editor.inline.close")}
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            <X size={16} />
+          </button>
+        </header>
 
-      <div className="space-y-3 border-b px-4 py-3">
         {scanning && (
-          <ProgressBar
-            done={completed}
-            total={plugins.length}
-            label={current ?? t("editor.inline.scanner_preparing")}
-          />
+          <div className="px-4 pb-4">
+            <ProgressBar
+              done={completed}
+              total={plugins.length}
+              label={current ?? t("editor.inline.scanner_preparing")}
+            />
+          </div>
+        )}
+        {errors.length > 0 && (
+          <div role="alert" className="max-h-28 shrink-0 space-y-1 overflow-y-auto px-3 pb-3">
+            {errors.map((error, index) => (
+              <p key={index} data-ui-tone="danger" className="rounded-md p-2 text-xs [overflow-wrap:anywhere]">
+                {error.id !== "*" && <b>{error.id}: </b>}
+                {error.message}
+              </p>
+            ))}
+          </div>
         )}
 
-        {scanning ? (
-          <button
-            onClick={cancel}
-            className="flex w-full items-center justify-center gap-2 rounded-md border py-2 text-xs hover:bg-muted"
+        {!scanning && total > 0 && (
+          <Tabs.Root
+            defaultValue={punctuationCount ? "punctuation" : "figures"}
+            className="flex min-h-0 flex-col gap-2 px-2 pb-2 data-[multiple=true]:h-96"
+            data-multiple={hasBoth}
           >
-            <Ban size={14} /> {t("editor.inline.cancel")}
-          </button>
-        ) : (
-          <button
-            onClick={run}
-            className="flex w-full items-center justify-center gap-2 rounded-md bg-foreground py-2 text-xs text-background hover:opacity-90"
-          >
-            {status === "idle" ? (
-              <ScanText size={14} />
+            {hasBoth ? (
+              <Tabs.List aria-label={summary} className="flex gap-1">
+                <Tabs.Trigger value="punctuation">
+                  {t("editor.inline.punctuation")} <span>{punctuationCount}</span>
+                </Tabs.Trigger>
+                <Tabs.Trigger value="figures">
+                  {t("editor.inline.unreferenced")} <span>{figureCount}</span>
+                </Tabs.Trigger>
+              </Tabs.List>
             ) : (
-              <RotateCcw size={14} />
+              <h3 className="px-2 text-xs font-medium">
+                {t(punctuationCount ? "editor.inline.punctuation" : "editor.inline.unreferenced")}
+              </h3>
             )}
-            {status === "idle"
-              ? t("editor.inline.start_scan")
-              : t("editor.inline.scanner_rescan")}
-          </button>
-        )}
-      </div>
-
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
-        {errors.map((er, i) => (
-          <p
-            key={i}
-            className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive"
-          >
-            {er.id !== "*" && <b>{er.id}: </b>}
-            {er.message}
-          </p>
-        ))}
-
-        {figureCount > 0 && (
-          <Section title={t("editor.inline.unreferenced")} count={figureCount}>
-            <ul className="divide-y rounded-lg border">
-              {figureRows.map(({ graph, kind, label, text }) => (
-                <FigureRow
-                  key={graph.chapterId + ":" + graph.path.join(".")}
-                  diagnostic={diagnosticIndex.get(
-                    diagnosticLocationKey({
-                      pluginId: "unreferenced-figures",
-                      chapterId: graph.chapterId,
-                      path: graph.path,
-                    }),
-                  )}
-                  kind={kind}
-                  label={label}
-                  text={text}
-                />
-              ))}
-            </ul>
-          </Section>
-        )}
-
-        {chapters.length > 0 && (
-          <Section
-            title={t("editor.inline.punctuation")}
-            count={punctuation.length}
-          >
-            <div className="space-y-2">
-              {chapters.map(({ chapter, issues }) => (
+            <Tabs.Content
+              value="punctuation"
+              aria-label={t("editor.inline.punctuation")}
+              className="space-y-1"
+            >
+              {chapters.map(({ chapter, issues }, index) => (
                 <ChapterGroup
                   key={chapter.id}
                   chapter={chapter}
                   issues={issues}
                   diagnostics={diagnosticIndex}
+                  onSelect={select}
+                  initial={index === 0}
                 />
               ))}
-            </div>
-          </Section>
+            </Tabs.Content>
+            <Tabs.Content value="figures" aria-label={t("editor.inline.unreferenced")}>
+              <ul>
+                {figureRows.map(({ graph, kind, label, text }) => {
+                  const key = diagnosticLocationKey({
+                    pluginId: "unreferenced-figures",
+                    chapterId: graph.chapterId,
+                    path: graph.path,
+                  });
+                  return (
+                    <Finding key={key} diagnostic={diagnosticIndex.get(key)} onSelect={select}>
+                      <span className="block font-medium">{kind} {label}</span>
+                      <span className="line-clamp-2 text-muted-foreground">{text}</span>
+                    </Finding>
+                  );
+                })}
+              </ul>
+            </Tabs.Content>
+          </Tabs.Root>
         )}
-
-        {status === "idle" && (
-          <p className="py-6 text-center text-xs text-muted-foreground">
-            {t("editor.inline.scanner_empty")}
-          </p>
-        )}
-      </div>
+      </section>
     </div>
   );
 };

@@ -81,6 +81,17 @@ export const Row = ({
   const category = categories.find(
     (item) => String(item.id) === String(doc.category),
   );
+  const categoryLabel = category
+    ? [
+        category.name,
+        category.variant &&
+        category.name !== t(`common.${category.variant}`)
+          ? t(`common.${category.variant}`)
+          : undefined,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : t("dashboard.unavailable_category");
   const date = doc.updatedAt ? new Date(doc.updatedAt) : undefined;
   const updatedAt =
     date && Number.isFinite(date.getTime())
@@ -96,21 +107,25 @@ export const Row = ({
       <article
         data-document-id={doc.id}
         data-selected={selectMode && selected}
-        className="workspace-document workspace-list-row group flex min-h-[60px] items-center gap-3 rounded-lg px-2 py-2.5"
+        className="workspace-document workspace-list-row group flex min-h-[60px] items-center gap-3 rounded-lg px-3 py-2.5"
       >
         {selectMode ? (
           <Checkbox
+            className="shrink-0"
             checked={selected}
             disabled={disabled}
             onCheckedChange={onSelect}
             aria-label={t("dashboard.select_document", { title: doc.title })}
           />
         ) : (
-          <span className="workspace-row-art hidden @lg/list:grid" aria-hidden="true">
+          <span
+            className="workspace-row-art grid"
+            aria-hidden="true"
+          >
             <FileText className="size-4" />
           </span>
         )}
-        <div className="workspace-document-details min-w-0 flex-1">
+        <div className="min-w-0 flex-1">
           <button
             type="button"
             disabled={disabled || busy}
@@ -121,50 +136,41 @@ export const Row = ({
             }
             data-tour="document-open"
             title={doc.title}
-            className="workspace-document-title line-clamp-2 min-w-0 text-left [overflow-wrap:anywhere] text-sm font-medium leading-snug transition-colors outline-none focus-visible:underline disabled:opacity-60"
+            className="workspace-document-title line-clamp-2 min-w-0 max-w-full text-left [overflow-wrap:anywhere] text-sm font-semibold leading-relaxed transition-colors outline-none focus-visible:underline disabled:opacity-60"
           >
             <ParsedItalic text={doc.title || t("common.untitled_document")} />
           </button>
-          <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
-            <span>{category?.name ?? t("dashboard.unavailable_category")}</span>
-            {category?.variant && category.name !== t(`common.${category.variant}`) && (
-              <span className="ml-2 @4xl/list:ml-0 @4xl/list:block">
-                {t(`common.${category.variant}`)}
-              </span>
-            )}
-          </div>
-          <span className="workspace-document-date text-xs tabular-nums text-muted-foreground">
-            {date ? t("dashboard.updated", { date: updatedAt }) : updatedAt}
-          </span>
-          {!selectMode && branches.length > 0 && (
-            <div className="col-start-1">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+            <span>{categoryLabel}</span>
+            <span className="workspace-document-date tabular-nums">
+              {date ? t("dashboard.updated", { date: updatedAt }) : updatedAt}
+            </span>
+            {!selectMode && branches.length > 0 && (
               <Button
                 type="button"
-                variant="ghost"
+                variant="secondary"
                 size="sm"
                 disabled={busy || disabled}
                 aria-haspopup="dialog"
                 aria-label={t("dashboard.versions_count", {
                   count: branches.length,
                 })}
-                className="-ml-1.5 h-6 gap-1.5 px-1.5 text-xs text-muted-foreground"
+                className="-my-1 h-6 min-h-0 gap-1 rounded-md px-1.5 text-xs font-normal text-muted-foreground"
                 onClick={() => setBranchesOpen(true)}
               >
                 <GitBranch className="size-3.5" />
                 {t("dashboard.versions_count", { count: branches.length })}
               </Button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
         {!selectMode && (
-          <div
-            className="flex shrink-0 items-center gap-1"
-          >
+          <div className="flex shrink-0 items-center gap-0.5">
             <Button
               type="button"
-              variant="ghost"
-              size="icon"
-              className="workspace-row-play"
+              variant="secondary"
+              size="icon-sm"
+              className="workspace-row-play rounded-full"
               disabled={busy || disabled}
               aria-label={t("dashboard.open_document", { title: doc.title })}
               title={t("dashboard.open")}
@@ -173,7 +179,7 @@ export const Row = ({
               }
             >
               {busy ? (
-                <Loader2 className="size-4 animate-spin" />
+                <Loader2 className="size-4 motion-safe:animate-spin" />
               ) : (
                 <ArrowUpRight className="size-4" />
               )}
@@ -184,8 +190,9 @@ export const Row = ({
               <DropdownMenuTrigger asChild>
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="icon"
+                  variant="secondary"
+                  size="icon-sm"
+                  className="rounded-full"
                   disabled={busy || disabled}
                   data-tour="document-actions"
                   ref={pdfRequest.exportButton}
@@ -283,7 +290,7 @@ export const Row = ({
                 </Button>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="secondary"
                   size="icon-sm"
                   disabled={busy || disabled}
                   aria-label={t("dashboard.delete_branch", {

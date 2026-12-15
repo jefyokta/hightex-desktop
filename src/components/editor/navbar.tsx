@@ -84,17 +84,19 @@ export const NavBar: React.FC<{ findReplace?: React.ReactNode }> = ({
   if (!editor || chapter?.frozen) {
     return (
       <div className="writing-tools writing-tools-readonly">
-        <ChapterNavigation />
-        {chapter && !chapter.getVersion() && CategoryEditorNavigation.sheetId(chapter) && (
-          <Button
-            title={t("editor.expandable.setting.title")}
-            icon={Settings}
-            onClick={() => {
-              setContent("setting");
-              setOpen(!open || content !== "setting");
-            }}
-          />
-        )}
+        <ButtonGroup>
+          <ChapterNavigation />
+          {chapter && !chapter.getVersion() && CategoryEditorNavigation.sheetId(chapter) && (
+            <Button
+              title={t("editor.expandable.setting.title")}
+              icon={Settings}
+              onClick={() => {
+                setContent("setting");
+                setOpen(!open || content !== "setting");
+              }}
+            />
+          )}
+        </ButtonGroup>
         <div className="writing-tool-group writing-file-actions">
           <PaginationStatus editor={editor} />
           <DocumentPDFToolbarButton />
@@ -143,7 +145,7 @@ export const NavBar: React.FC<{ findReplace?: React.ReactNode }> = ({
                     : t("editor.branches.title")
                 }
                 data-tour="branch-manager-trigger"
-                className="flex h-8 max-w-40 items-center gap-1.5 rounded-md px-2 text-xs text-neutral-700 transition hover:bg-neutral-200 dark:text-neutral-200 dark:hover:bg-neutral-700"
+                className="flex h-8 max-w-40 items-center gap-1.5 rounded-md px-2 text-xs transition-colors"
                 onClick={() => setOpenBranchDialog(true)}
               >
                 <GitBranch className="size-3.5 shrink-0" />

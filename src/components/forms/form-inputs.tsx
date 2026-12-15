@@ -263,7 +263,7 @@ export function FormInputs({
           <Disclosure
             open={reviewOpen}
             onOpenChange={setReviewOpen}
-            contentClassName="mt-1 max-h-44 overflow-y-auto p-1"
+            contentClassName="mt-1 p-1"
             triggerClassName="bg-muted px-4 py-3 text-xs font-medium hover:bg-accent hover:text-foreground"
             label={t("forms.optional_empty", { count: optional.length })}
           >

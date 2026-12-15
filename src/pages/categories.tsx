@@ -159,7 +159,7 @@ export function Categories() {
         <div className="@container">
           <div className="grid items-start gap-5 @2xl:grid-cols-[minmax(0,1fr)_17rem]">
             <ul
-              className="workspace-list-box min-w-0 space-y-1 @max-2xl:max-h-[42vh] @max-2xl:overflow-y-auto"
+              className="workspace-list-box min-w-0 space-y-1"
               aria-label={t("settings.categories.title")}
             >
               {list.map(item => {
@@ -303,7 +303,7 @@ function CategoryDetails({
     <aside
       id="category-details"
       aria-labelledby="category-name"
-      className="workspace-category-details min-w-0 space-y-5 rounded-xl p-5 [overflow-wrap:anywhere] @2xl:sticky @2xl:top-0"
+      className="workspace-category-details min-w-0 space-y-5 rounded-xl p-5 [overflow-wrap:anywhere]"
     >
       <header className="space-y-1.5" aria-live="polite">
         {category.name !== variant && <p className="workspace-eyebrow">{variant}</p>}

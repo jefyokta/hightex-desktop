@@ -172,7 +172,7 @@ const RemoteDocumentsContent = ({ online }: { online: boolean }) => {
               </div>
             </Disclosure>
           </div>
-          <div className="min-w-0 space-y-4 min-[1100px]:sticky min-[1100px]:top-0">
+          <div className="min-w-0 space-y-4">
             <CloudVersionCard
               current={current}
               linkedDocument={cloud.linkedDocument}

@@ -39,10 +39,8 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
             aria-label={title}
             disabled={disabled}
             className={cn(
-              "flex h-8 w-8 items-center justify-center rounded-md p-1 text-neutral-700 transition disabled:cursor-not-allowed disabled:opacity-40 dark:text-neutral-200",
-              active &&
-                "bg-neutral-900/10 text-neutral-900 dark:bg-white/15 dark:text-white",
-              handleHover && "hover:bg-neutral-200 dark:hover:bg-neutral-700",
+              "flex size-8 items-center justify-center rounded-md p-1 transition disabled:cursor-not-allowed disabled:opacity-40",
+              handleHover && "hover:bg-(--tool-hover)",
               className,
             )}
             {...props}

@@ -165,7 +165,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
         >
           {/* Search Row */}
           <div className="flex items-center gap-1.5">
-            <Search className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 shrink-0" />
+            <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
 
             <input
               ref={searchInputRef}
@@ -179,11 +179,11 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                 flex-1 min-w-0
                 bg-transparent
                 text-[13px]
-                text-neutral-800 dark:text-neutral-200
-                placeholder:text-neutral-400 dark:placeholder:text-neutral-600
+                text-foreground
+                placeholder:text-muted-foreground
                 outline-none
                 border-b border-transparent
-                focus:border-neutral-300 dark:focus:border-neutral-600
+                focus:border-border
                 transition-colors
                 py-1 px-1
               "
@@ -192,7 +192,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
             {/* Match counter */}
             {searchTerm && (
               <span
-                className="text-[11px] text-neutral-500 dark:text-neutral-400 whitespace-nowrap tabular-nums px-1"
+                className="text-[11px] text-muted-foreground whitespace-nowrap tabular-nums px-1"
                 aria-live="polite"
               >
                 {resultCount > 0
@@ -258,8 +258,8 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                 transition={{ duration: 0.15, ease: "easeInOut" }}
                 className="overflow-hidden"
               >
-                <div className="flex items-center gap-1.5 pt-1 border-t border-neutral-100 dark:border-neutral-800">
-                  <Replace className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 shrink-0" />
+                <div className="flex items-center gap-1.5 pt-1 border-t border-border">
+                  <Replace className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
 
                   <input
                     type="text"
@@ -272,11 +272,11 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                       flex-1 min-w-0
                       bg-transparent
                       text-[13px]
-                      text-neutral-800 dark:text-neutral-200
-                      placeholder:text-neutral-400 dark:placeholder:text-neutral-600
+                      text-foreground
+                      placeholder:text-muted-foreground
                       outline-none
                       border-b border-transparent
-                      focus:border-neutral-300 dark:focus:border-neutral-600
+                      focus:border-border
                       transition-colors
                       py-1 px-1
                     "
@@ -329,8 +329,8 @@ const BarButton: React.FC<{
             disabled:opacity-30 disabled:cursor-not-allowed
             ${
               active
-                ? "bg-neutral-200 dark:bg-neutral-700 text-neutral-900 dark:text-white"
-                : "text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-700 dark:hover:text-neutral-200"
+                ? "bg-(--workspace-selection) text-(--workspace-selection-ink)"
+                : "text-muted-foreground hover:bg-(--tool-hover) hover:text-foreground"
             }
           `}
         >

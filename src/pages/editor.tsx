@@ -392,7 +392,7 @@ const DocumentEditor: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-0 min-w-0 flex-1 overflow-hidden bg-neutral-100 dark:bg-black">
+    <div className="editor-desk min-h-0 min-w-0 flex-1 overflow-hidden">
       <div
         className={`w-full overflow-scroll h-full justify-between pt-4 ${config?.editor.scrollBar && "has-scrollbar"}`}
         id="main-scroll"

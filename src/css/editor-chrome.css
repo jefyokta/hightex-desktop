@@ -1,9 +1,12 @@
 /* Sibling controls only. Never put UI tokens on the editor or page ancestors. */
+.editor-desk {
+  background: light-dark(#e6e8eb, #090909);
+}
 .writing-tools,
 .writing-sidebar,
 .writing-context {
   --tool-face: var(--background);
-  --tool-hover: var(--muted);
+  --tool-hover: var(--accent);
   --tool-ink: var(--foreground);
   --tool-selected: var(--workspace-brand);
   --tool-focus: var(--ring);
@@ -65,11 +68,16 @@
   gap: 2px;
   align-self: center;
 }
+.writing-tools-row > .writing-tool-group,
+.writing-tools-readonly > .writing-tool-group,
+.writing-groups {
+  background: var(--workspace-soft);
+  border-radius: var(--workspace-radius);
+  padding: 3px;
+}
 .writing-groups {
   gap: 12px;
   margin-inline: auto;
-  background: var(--workspace-soft);
-  border-radius: var(--workspace-radius);
 }
 .writing-strip { position: relative; flex: 1 1 auto; min-width: 0; }
 .writing-scrollport {
@@ -80,7 +88,7 @@
 .writing-scroll:not([hidden]) {
   position: absolute;
   z-index: 1;
-  inset-block: 0;
+  inset-block: 3px;
   width: 24px;
   display: grid;
   place-items: center;
@@ -122,12 +130,7 @@
 .writing-file-actions [data-writing-save] { margin-left: 6px; }
 .writing-tools [data-chapter-picker-trigger] {
   color: var(--foreground);
-  background: var(--workspace-soft);
   font-weight: 600;
-}
-.writing-tools [data-tour="chapter-navigation"] {
-  background: var(--workspace-soft);
-  border-radius: var(--workspace-radius);
 }
 .writing-tools [data-chapter-picker-trigger] > svg { color: var(--workspace-brand-text); }
 .writing-tools [data-chapter-picker-trigger] kbd {
@@ -413,4 +416,55 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .writing-tools, .writing-sidebar, .writing-context { --tool-motion: 0s; }
+}
+
+/* Keep the scanner independent of the document scrollport. */
+.writing-context.writing-scanner { background: transparent; }
+.writing-scanner > section {
+  background: light-dark(var(--muted), var(--workspace-soft));
+}
+.writing-scanner :is(button, [role="tabpanel"]):focus-visible {
+  outline: 2px solid var(--tool-focus);
+  outline-offset: -2px;
+}
+.writing-scanner .scanner-action {
+  background: var(--workspace-selection);
+  color: var(--workspace-selection-ink);
+}
+.writing-scanner .scanner-action:hover {
+  background: var(--foreground);
+  color: var(--background);
+}
+.writing-scanner .scanner-action[data-primary="true"] {
+  background: var(--workspace-brand);
+  color: var(--workspace-brand-ink);
+}
+.writing-scanner .scanner-action[data-primary="true"]:hover {
+  background: var(--workspace-brand-hover);
+}
+.writing-scanner [role="tab"] {
+  flex: 1 1 auto;
+  border-radius: var(--workspace-radius);
+  padding: 8px;
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  transition: background-color var(--tool-motion), color var(--tool-motion);
+}
+.writing-scanner [role="tab"] span { margin-inline-start: 4px; font-weight: 600; }
+.writing-scanner [role="tab"]:hover { background: var(--accent); color: var(--foreground); }
+.writing-scanner [role="tab"][aria-selected="true"] {
+  background: var(--tool-selected);
+  color: var(--workspace-brand-ink);
+  font-weight: 600;
+}
+.writing-scanner :is([aria-selected="true"], [data-primary="true"]):focus-visible {
+  outline-color: currentColor;
+}
+.writing-scanner [role="tabpanel"] {
+  flex-grow: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 0;
 }
