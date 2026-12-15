@@ -18,7 +18,7 @@ import { SettingsSection } from "../document-settings/fields";
 export function Setting() {
   useAppLanguage();
   const { id } = useParams();
-  const settings = useDocumentSettings(id);
+  const settings = useDocumentSettings();
   const { document, dirty, saving, academic } = settings;
   if (!document) return null;
 

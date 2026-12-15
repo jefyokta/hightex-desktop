@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Chapter } from "@/editor/chapter";
 import { CategorySheetReader } from "@/editor/document/category-sheet-reader";
@@ -15,6 +15,7 @@ import { LoadingDocument } from "@/components/editor/loading-document";
 import { AbbrevationList } from "./abbreviation-list";
 import { t } from "@/utils/lang";
 import { useAppLanguage } from "@/hooks/use-app-language";
+import { DocumentFieldEditor, isEditableHxcSource } from "./hxc-field-editor";
 
 export function CategorySheet({ chapter, section }: { chapter: Chapter; section: string }) {
   useAppLanguage();
@@ -30,6 +31,7 @@ export function CategorySheet({ chapter, section }: { chapter: Chapter; section:
     view?: CategorySheetView;
     error?: string;
   }>();
+  const [editingField, setEditingField] = useState<{ anchor: HTMLElement; key: string; source: string; type: CategoryField["type"] }>();
   const current = result?.section === section && result.source.reader === source?.reader
     ? result : undefined;
   const busy = !current || current.source !== source;
@@ -42,8 +44,19 @@ export function CategorySheet({ chapter, section }: { chapter: Chapter; section:
     const element = host.current;
     const pages = view?.pages.map((page) => page.cloneNode(true)) ?? [];
     element?.replaceChildren(...pages);
+    element?.querySelectorAll<HTMLElement>("[data-hxc-field][data-hxc-source]").forEach((field) => {
+      if (chapter.getVersion() || !isEditableHxcSource(field.dataset.hxcSource ?? "")) return;
+      field.tabIndex = 0;
+      field.setAttribute("role", "button");
+      field.setAttribute("aria-haspopup", "dialog");
+      field.title = field.dataset.hxcSource ?? "";
+      field.classList.add("cursor-pointer", "rounded-sm", "focus-visible:outline", "focus-visible:outline-2", "focus-visible:outline-primary");
+    });
     return () => element?.replaceChildren();
   }, [view]);
+  useEffect(() => {
+    if (editingField && !editingField.anchor.isConnected) setEditingField(undefined);
+  }, [editingField, view]);
   useChapterScroll(chapter.getId(), ready, host, !target);
   useChapterResume(chapter, ready);
   useLayoutEffect(() => {
@@ -79,20 +92,48 @@ export function CategorySheet({ chapter, section }: { chapter: Chapter; section:
   }, [format, section, source]);
 
   function followLink(event: MouseEvent<HTMLDivElement>) {
-    if (!(event.target instanceof Element)) return;
-    const href = event.target.closest("a")?.getAttribute("href");
-    if (!href?.startsWith("#")) return;
-    event.preventDefault();
-    const id = documentLinkTarget(href);
-    if (!id) return;
-    const target = view?.destinations.get(id);
+    const target = event.target instanceof Element
+      ? event.target
+      : event.target instanceof Node
+        ? event.target.parentElement
+        : null;
     if (!target) return;
-    if (target === chapter.getChapter()) {
-      host.current?.querySelector(`#${CSS.escape(id)}`)?.scrollIntoView({ block: "start" });
-    } else {
-      setParams([id]);
-      navigate(editorChapterPath(owner.id, target, chapter.getVersion()));
+    const field = target.closest<HTMLElement>("[data-hxc-field][data-hxc-source]");
+    const sourcePath = field?.dataset.hxcSource;
+    if (field && !chapter.getVersion() && sourcePath && isEditableHxcSource(sourcePath)) {
+      event.preventDefault();
+      setEditingField({ anchor: field, key: field.dataset.hxcField!, source: sourcePath, type: field.dataset.hxcType as CategoryField["type"] });
+      return;
     }
+    const href = target.closest("a")?.getAttribute("href");
+    if (href?.startsWith("#")) {
+      event.preventDefault();
+      const id = documentLinkTarget(href);
+      if (!id) return;
+      const target = view?.destinations.get(id);
+      if (!target) return;
+      if (target === chapter.getChapter()) {
+        host.current?.querySelector(`#${CSS.escape(id)}`)?.scrollIntoView({ block: "start" });
+      } else {
+        setParams([id]);
+        navigate(editorChapterPath(owner.id, target, chapter.getVersion()));
+      }
+      return;
+    }
+  }
+
+  function openFieldWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
+    if (!["Enter", " "].includes(event.key)) return;
+    const target = event.target instanceof Element
+      ? event.target
+      : event.target instanceof Node
+        ? event.target.parentElement
+        : null;
+    const field = target?.closest<HTMLElement>("[data-hxc-field][data-hxc-source]");
+    const sourcePath = field?.dataset.hxcSource;
+    if (!field || chapter.getVersion() || !sourcePath || !isEditableHxcSource(sourcePath)) return;
+    event.preventDefault();
+    setEditingField({ anchor: field, key: field.dataset.hxcField!, source: sourcePath, type: field.dataset.hxcType as CategoryField["type"] });
   }
 
   return (
@@ -127,7 +168,8 @@ export function CategorySheet({ chapter, section }: { chapter: Chapter; section:
       ) : busy && !ready ? (
         <LoadingDocument sectionTitle={chapter.title} />
       ) : null}
-      <div ref={host} aria-busy={busy} className="flex flex-col items-center gap-6" onClick={followLink} />
+      <div ref={host} aria-busy={busy} className="flex flex-col items-center gap-6" onClick={followLink} onKeyDown={openFieldWithKeyboard} />
+      {editingField && <DocumentFieldEditor field={editingField} onClose={() => setEditingField(undefined)} />}
     </section>
   );
 }

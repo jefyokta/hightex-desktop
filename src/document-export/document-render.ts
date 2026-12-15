@@ -46,7 +46,10 @@ export class DocumentRenderSession {
   private disposed = false;
   private started = false;
 
-  constructor(readonly input: DocumentExportInput) {
+  constructor(
+    readonly input: DocumentExportInput,
+    private readonly options: { editableFields?: boolean } = {},
+  ) {
     this.output.className = "editor-pdf-pages";
     this.output.style.cssText = "position:absolute;left:-100000px;top:0";
     document.body.append(this.output);
@@ -108,7 +111,7 @@ export class DocumentRenderSession {
       ? { ...input.model, cslCitations: format.documentCitations(input.model, fields) }
       : input.model;
     if (format) {
-      this.presentation = format.templates(fields, document, categoryLegacyCitationRenderer);
+      this.presentation = format.templates(fields, document, categoryLegacyCitationRenderer, this.options);
       await this.presentation.embedAssets("images");
       signal.throwIfAborted();
     }

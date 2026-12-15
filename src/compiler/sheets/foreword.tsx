@@ -22,7 +22,13 @@ export const Foreword = () => {
             <td style={{ width: "5cm" }}></td>
             <td style={{ textAlign: "right" }}>
               Pekanbaru,{" "}
-              {formatDate(document.getDocument().config.statementDate)}
+              <span
+                data-hxc-field="statementDate"
+                data-hxc-source="document.config.statementDate"
+                data-hxc-type="date"
+              >
+                {formatDate(document.getDocument().config.statementDate)}
+              </span>
             </td>
           </tr>
           <tr>

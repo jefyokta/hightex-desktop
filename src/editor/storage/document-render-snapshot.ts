@@ -1,5 +1,6 @@
 import { readDocumentSnapshot } from "./document-snapshot";
 import { abortable } from "@/utils/abortable";
+import { documentDrafts } from "@/editor/document-drafts";
 import {
   getWorkspaceAuthorProfile,
   resolveAuthorProfile,
@@ -9,8 +10,14 @@ import {
 export async function readDocumentRenderSnapshot(
   documentId: string,
   signal: AbortSignal,
+  { includeDraft = false }: { includeDraft?: boolean } = {},
 ) {
-  const snapshot = await abortable(readDocumentSnapshot(documentId), signal);
+  const pending = includeDraft ? documentDrafts.get(documentId) : undefined;
+  const snapshot = await abortable(readDocumentSnapshot(documentId, {
+    draft: pending?.document,
+    draftOriginal: pending?.original,
+    keywords: includeDraft,
+  }), signal);
   const profile = await abortable(getWorkspaceAuthorProfile(), signal);
   snapshot.document = {
     ...snapshot.document,

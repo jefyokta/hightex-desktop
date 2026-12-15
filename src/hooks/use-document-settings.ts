@@ -8,7 +8,7 @@ import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { t } from "@/utils/lang";
 import { useCurrentEditor } from "./use-editor";
 import { useIPC } from "@/hooks/use-ipc";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, createElement, type PropsWithChildren, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { HighTexDB } from "@/editor/storage/hightex-db";
 import { documentDrafts, previewDocumentDraft } from "@/editor/document-drafts";
 import { liveQuery, type Subscription } from "dexie";
@@ -24,13 +24,52 @@ export type DocumentSettingsPatch = Partial<
   Pick<HighTexDocument, "title" | "altTitle">
 >;
 
+function withDocumentSource(
+  document: HighTexDocument,
+  source: string,
+  value: unknown,
+): HighTexDocument | undefined {
+  const parts = source.split(".");
+  if (parts[0] !== "document" || parts.some((part) => !/^[A-Za-z][A-Za-z0-9]*$/.test(part))) return;
+  if (parts[1] === "title" && parts.length === 2 && typeof value === "string")
+    return { ...document, title: value };
+  if (parts[1] === "altTitle" && parts.length === 2 && typeof value === "string")
+    return { ...document, altTitle: value };
+  if (
+    parts[1] === "keywords" &&
+    parts.length === 3 &&
+    (parts[2] === "english" || parts[2] === "indonesian") &&
+    Array.isArray(value) &&
+    value.every((item) => typeof item === "string")
+  ) {
+    const language = parts[2];
+    return {
+      ...document,
+      keywords: { ...document.keywords, [language]: value as string[] },
+    };
+  }
+  if (parts[1] !== "config" || parts.length < 3) return;
+  const config = structuredClone(document.config) as Record<string, unknown>;
+  let target = config;
+  for (const part of parts.slice(2, -1)) {
+    const child = target[part];
+    if (child == null) target[part] = {};
+    else if (typeof child === "object" && !Array.isArray(child))
+      target[part] = structuredClone(child);
+    else return;
+    target = target[part] as Record<string, unknown>;
+  }
+  target[parts[parts.length - 1]] = value;
+  return { ...document, config: config as HighTexConfig };
+}
+
 interface SettingsDraft {
   document: HighTexDocument;
   original: HighTexDocument;
 }
 
 /** Own settings drafts and subscriptions; views never write document records directly. */
-export function useDocumentSettings(documentId?: string) {
+function useDocumentSettingsState(documentId?: string, active = true) {
   const { editor } = useCurrentEditor();
   const db = HighTexDB.getInstance();
   const [draft, setDraft] = useState<SettingsDraft>();
@@ -43,61 +82,77 @@ export function useDocumentSettings(documentId?: string) {
   const cloudLocked = useRef(false);
 
   useEffect(() => {
-    if (!documentId) return;
+    if (!active || !documentId) return;
     let mounted = true;
     let profileRevision = 0;
     let documentRevision = 0;
     let subscription: Subscription | undefined;
 
-    const load = async () => {
-      const status = await refreshCloudAcademic(documentId);
-      cloudLocked.current = status.locked;
-      const available = await useIPC("hightex").hightex.categoryFormats().catch(() => {
-        if (mounted) toast.error(t("dashboard.categories_failed"));
-        return [];
-      });
-      if (!mounted) return;
-      setCategories(available);
-      setAcademic(status);
-      subscription = liveQuery(() => db.documents.get(documentId)).subscribe({
-        next: (stored) => {
-          const revision = ++documentRevision;
-          if (!stored) return;
-          const commit = (
-            profile?: Awaited<ReturnType<typeof getWorkspaceAuthorProfile>>,
-          ) => {
-            if (!mounted || revision !== documentRevision) return;
-            const document: HighTexDocument = {
-              ...stored,
-              authorProfileMode: "workspace",
-              profile: cloudLocked.current
-                ? stored.profile
-                : resolveAuthorProfile(stored, profile),
-            };
-            setDraft((current) => ({
-              document: previewDocumentDraft(
-                document,
-                current?.document,
-                current?.original,
-              ),
-              original: document,
-            }));
-          };
-          if (cloudLocked.current) {
-            commit();
-            return;
-          }
-          void getWorkspaceAuthorProfile()
-            .then(commit)
-            .catch((error) => {
-              console.error("Could not refresh document settings", error);
-              commit();
-            });
-        },
-        error: (error) =>
-          console.error("Could not observe document settings", error),
-      });
+    const commitStoredDocument = (stored: HighTexDocument | undefined) => {
+      const revision = ++documentRevision;
+      if (!stored) return;
+      const commit = (
+        profile?: Awaited<ReturnType<typeof getWorkspaceAuthorProfile>>,
+      ) => {
+        if (!mounted || revision !== documentRevision) return;
+        const document: HighTexDocument = {
+          ...stored,
+          authorProfileMode: "workspace",
+          profile: cloudLocked.current
+            ? stored.profile
+            : resolveAuthorProfile(stored, profile),
+        };
+        setDraft((current) => ({
+          document: previewDocumentDraft(
+            document,
+            current?.document,
+            current?.original,
+            { keywords: true },
+          ),
+          original: document,
+        }));
+      };
+      if (cloudLocked.current) {
+        commit();
+        return;
+      }
+      // Populate the local document immediately; the workspace profile can
+      // enrich the settings draft when its separate IPC read completes.
+      commit();
+      void getWorkspaceAuthorProfile()
+        .then(commit)
+        .catch((error) => {
+          console.error("Could not refresh document settings", error);
+          commit();
+        });
     };
+
+    // The document's local IndexedDB record is available offline. Do not make
+    // opening the sidebar depend on cloud academic or category requests.
+    subscription = liveQuery(() => db.documents.get(documentId)).subscribe({
+      next: commitStoredDocument,
+      error: (error) =>
+        console.error("Could not observe document settings", error),
+    });
+
+    void refreshCloudAcademic(documentId)
+      .then(async (status) => {
+        if (!mounted) return;
+        cloudLocked.current = status.locked;
+        setAcademic(status);
+        commitStoredDocument(await db.documents.get(documentId));
+      })
+      .catch((error) =>
+        console.error("Could not refresh document academic settings", error),
+      );
+
+    void useIPC("hightex").hightex.categoryFormats()
+      .then((available) => {
+        if (mounted) setCategories(available);
+      })
+      .catch(() => {
+        if (mounted) toast.error(t("dashboard.categories_failed"));
+      });
 
     const refreshProfile = () => {
       if (cloudLocked.current) return;
@@ -126,7 +181,6 @@ export function useDocumentSettings(documentId?: string) {
         );
     };
 
-    void load();
     const offProfile = useIPC("profile").profile.onChange?.(refreshProfile);
     const offSession = useIPC("session").session.onChange?.(refreshProfile);
     const offCategories = useIPC("hightex").hightex.onCategoriesChanged?.(
@@ -149,7 +203,7 @@ export function useDocumentSettings(documentId?: string) {
       offSession?.();
       offCategories?.();
     };
-  }, [db, documentId]);
+  }, [active, db, documentId]);
 
   const document =
     draft && draft.document.id === documentId ? draft.document : undefined;
@@ -159,7 +213,7 @@ export function useDocumentSettings(documentId?: string) {
 
   const persistDraft = useCallback(async () => {
     if (!document) return;
-    const saved = await db.updateDocumentDraft(document, draft?.original);
+    const saved = await db.updateDocumentDraft(document, draft?.original, { keywords: true });
     let profile: Awaited<
       ReturnType<typeof getWorkspaceAuthorProfile>
     > | undefined;
@@ -247,6 +301,27 @@ export function useDocumentSettings(documentId?: string) {
     );
   };
 
+  const saveSource = async (source: string, value: unknown) => {
+    if (!document || !draft?.original) throw Error("Document settings are unavailable");
+    const changed = withDocumentSource(draft.original, source, value);
+    if (!changed) throw Error("This document field cannot be updated");
+    const saved = await db.updateDocumentDraft(changed, draft.original, {
+      keywords: true,
+    });
+    setDraft((current) => {
+      if (!current || current.document.id !== saved.id) return current;
+      return {
+        document: previewDocumentDraft(
+          saved,
+          current.document,
+          current.original,
+          { keywords: true },
+        ),
+        original: saved,
+      };
+    });
+  };
+
   const selectCategory = async (category: string) => {
     const selection = categories.find((item) => String(item.category.id) === category);
     if (!document || !selection || document.category === category || saving) return;
@@ -286,6 +361,21 @@ export function useDocumentSettings(documentId?: string) {
     save,
     update,
     updateConfig,
+    saveSource,
     selectCategory,
   };
+}
+
+type DocumentSettings = ReturnType<typeof useDocumentSettingsState>;
+const DocumentSettingsContext = createContext<DocumentSettings | undefined>(undefined);
+
+export function DocumentSettingsProvider({ documentId, children }: PropsWithChildren<{ documentId?: string }>) {
+  const settings = useDocumentSettingsState(documentId);
+  return createElement(DocumentSettingsContext.Provider, { value: settings }, children);
+}
+
+export function useDocumentSettings(documentId?: string) {
+  const settings = useContext(DocumentSettingsContext);
+  const standalone = useDocumentSettingsState(documentId, !settings);
+  return settings ?? standalone;
 }

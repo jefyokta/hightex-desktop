@@ -24,6 +24,8 @@ export class CategoryTemplates {
     private readonly values: Readonly<Record<string, unknown>>,
     private readonly owner: globalThis.Document,
     private readonly citationRenderer?: CategoryLegacyCitationRenderer,
+    private readonly fieldDetails: Readonly<Record<string, { value: unknown; source?: string; editableSource?: string; type: CategoryField["type"]; editorType: CategoryField["type"]; format?: CategoryField["format"] }>> = {},
+    private readonly editableFields = false,
   ) {}
 
   private scalar(value: unknown): string {
@@ -53,6 +55,15 @@ export class CategoryTemplates {
     if (!Object.prototype.hasOwnProperty.call(this.values, key))
       throw new CategoryPackageError(path, `unknown field ${key}`);
     return this.values[key];
+  }
+
+  private markField(element: HTMLElement, key: string) {
+    const field = this.fieldDetails[key];
+    if (!this.editableFields || !field?.editableSource) return;
+    element.dataset.hxcField = key;
+    element.dataset.hxcSource = field.editableSource;
+    element.dataset.hxcType = field.editorType;
+    if (field.format) element.dataset.hxcFormat = field.format;
   }
 
   private asset(path: string) {
@@ -176,9 +187,33 @@ export class CategoryTemplates {
       }
     }
     const walk = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    while (walk.nextNode()) {
-      const text = walk.currentNode;
-      text.textContent = text.textContent?.replace(/\{\{([\w-]+)\}\}/g, (_, key: string) => this.scalar(this.binding(key, path))) ?? "";
+    // Keep a stable list before replacing editable placeholders. Replacing the
+    // TreeWalker current node detaches it from the root and can stop traversal,
+    // leaving later {{field}} values in the rendered template.
+    const textNodes: Text[] = [];
+    while (walk.nextNode()) textNodes.push(walk.currentNode as Text);
+    for (const text of textNodes) {
+      const sourceText = text.textContent ?? "";
+      if (!sourceText.includes("{{")) continue;
+      if (!this.editableFields) {
+        text.textContent = sourceText.replace(/\{\{([\w-]+)\}\}/g, (_, key: string) => this.scalar(this.binding(key, path)));
+        continue;
+      }
+      const expression = /\{\{([\w-]+)\}\}/g;
+      const fragment = doc.createDocumentFragment();
+      let offset = 0;
+      for (const match of sourceText.matchAll(expression)) {
+        const index = match.index ?? 0;
+        fragment.append(doc.createTextNode(sourceText.slice(offset, index)));
+        const key = match[1];
+        const value = doc.createElement("span");
+        value.textContent = this.scalar(this.binding(key, path));
+        this.markField(value, key);
+        fragment.append(value);
+        offset = index + match[0].length;
+      }
+      fragment.append(doc.createTextNode(sourceText.slice(offset)));
+      text.parentNode?.replaceChild(fragment, text);
     }
     const supplied = new Set<string>();
     let content: HTMLElement | undefined;
@@ -196,7 +231,22 @@ export class CategoryTemplates {
         this.insertSlot(element, slots[key]);
       } else {
         const value = this.binding(key, path);
-        this.insertSlot(element, this.fieldNodes(format, value, path));
+        const nodes = this.fieldNodes(format, value, path);
+        if (this.editableFields && this.fieldDetails[key]?.editableSource) {
+          if (element instanceof HTMLTemplateElement) {
+            const marked = nodes.map((node) => {
+              const target = node instanceof HTMLElement ? node : doc.createElement("span");
+              if (target !== node) target.append(node);
+              this.markField(target, key);
+              return target;
+            });
+            element.replaceWith(...marked);
+          } else {
+            element.removeAttribute("data-hxc-slot");
+            element.replaceChildren(...nodes);
+            this.markField(element, key);
+          }
+        } else this.insertSlot(element, nodes);
       }
     }
     for (const key of Object.keys(slots))

@@ -9,6 +9,8 @@ import {
 import type { Editor } from "@tiptap/core";
 import { liveQuery } from "dexie";
 import type { Chapter } from "@/editor/chapter/chapter";
+import { Manager } from "@/editor/manager";
+import { documentDrafts, previewDocumentDraft } from "@/editor/document-drafts";
 import { Storage } from "@/editor/storage";
 import { Document as DocumentContext } from "@/editor/document";
 import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
@@ -26,6 +28,11 @@ import type { SectionCompositionDefinition } from "../../../shared/section-layou
 import { sameSectionComposition } from "../../../shared/section-layout";
 import "@/css/document-template.css";
 import { KeywordEditor } from "./keyword-editor";
+import {
+  DocumentFieldEditor,
+  isEditableHxcSource,
+  type EditableDocumentField,
+} from "./non-tiptap-editor/hxc-field-editor";
 import { t } from "@/utils/lang";
 import { useAppLanguage } from "@/hooks/use-app-language";
 
@@ -44,10 +51,12 @@ export function SectionCompositionEditor({
   useAppLanguage();
   const host = useRef<HTMLDivElement>(null),
     body = useRef<HTMLDivElement>(null);
+  const refreshComposition = useRef<(() => void) | undefined>(undefined);
   const [definition, setDefinition] = useState<SectionCompositionDefinition>();
   const [pending, setPending] = useState(true);
   const [error, setError] = useState("");
   const [keywordAnchor, setKeywordAnchor] = useState<HTMLElement>();
+  const [editingField, setEditingField] = useState<EditableDocumentField>();
   useEffect(() => {
     setDefinition(undefined);
     setError("");
@@ -59,10 +68,16 @@ export function SectionCompositionEditor({
     const refresh = async (input?: HighTexDocument) => {
       const current = ++generation;
       try {
-        const data =
+        const stored =
           input ??
           (await Storage.instance.getDocument(chapter.getDocumentId()));
-        if (!data) throw Error("Section source is unavailable");
+        if (!stored) throw Error("Section source is unavailable");
+        const draft = documentDrafts.get(chapter.getDocumentId());
+        const data = draft
+          ? previewDocumentDraft(stored, draft.document, draft.original, {
+              keywords: true,
+            })
+          : stored;
         const [profile, format] = await Promise.all([
           resolveWorkspaceDocumentProfile(data),
           DocumentCategoryFormat.readCustom(data, chapter.document.categoryFormat),
@@ -106,6 +121,7 @@ export function SectionCompositionEditor({
         if (alive && current === generation) setPending(false);
       }
     };
+    refreshComposition.current = () => { void refresh(); };
     const subscription = liveQuery(() =>
       Storage.instance.getDocument(chapter.getDocumentId()),
     ).subscribe({
@@ -122,6 +138,12 @@ export function SectionCompositionEditor({
     };
     const offProfile = useIPC("profile").profile?.onChange?.(identityChanged),
       offSession = useIPC("session").session?.onChange?.(identityChanged);
+    const offDraft = Manager.app.on(
+      "document:draft-changed",
+      ({ documentId }) => {
+        if (documentId === chapter.getDocumentId()) void refresh();
+      },
+    );
     const offCategories = useIPC("hightex").hightex.onCategoriesChanged?.(
       () => {
         void refresh();
@@ -130,12 +152,52 @@ export function SectionCompositionEditor({
     return () => {
       alive = false;
       generation++;
+      refreshComposition.current = undefined;
       subscription.unsubscribe();
       offProfile?.();
       offSession?.();
+      offDraft();
       offCategories?.();
     };
   }, [chapter, editor, enabled]);
+
+  useLayoutEffect(() => {
+    const root = host.current;
+    if (!root) return;
+    const openField = (event: Event) => {
+      const target = event.target instanceof Element
+        ? event.target
+        : event.target instanceof Node
+          ? event.target.parentElement
+          : null;
+      const field = target?.closest<HTMLElement>(
+        "[data-hxc-field][data-hxc-source]",
+      );
+      const source = field?.dataset.hxcSource;
+      if (
+        !field ||
+        chapter.getVersion() ||
+        !source ||
+        !isEditableHxcSource(source)
+      ) return;
+      event.preventDefault();
+      setEditingField({
+        anchor: field,
+        key: field.dataset.hxcField!,
+        source,
+        type: field.dataset.hxcType as CategoryField["type"],
+      });
+    };
+    const openFieldWithKeyboard = (event: KeyboardEvent) => {
+      if (event.key === "Enter" || event.key === " ") openField(event);
+    };
+    root.addEventListener("click", openField, true);
+    root.addEventListener("keydown", openFieldWithKeyboard, true);
+    return () => {
+      root.removeEventListener("click", openField, true);
+      root.removeEventListener("keydown", openFieldWithKeyboard, true);
+    };
+  }, [chapter]);
 
   useLayoutEffect(() => {
     if (!host.current || !body.current || !editor || editor.isDestroyed) return;
@@ -162,6 +224,23 @@ export function SectionCompositionEditor({
             }
           };
         }
+        shell.element
+          .querySelectorAll<HTMLElement>("[data-hxc-field][data-hxc-source]")
+          .forEach((field) => {
+            const source = field.dataset.hxcSource ?? "";
+            if (chapter.getVersion() || !isEditableHxcSource(source)) return;
+            field.tabIndex = 0;
+            field.setAttribute("role", "button");
+            field.setAttribute("aria-haspopup", "dialog");
+            field.title = source;
+            field.classList.add(
+              "cursor-pointer",
+              "rounded-sm",
+              "focus-visible:outline",
+              "focus-visible:outline-2",
+              "focus-visible:outline-primary",
+            );
+          });
       }
       editor.view.dom.dispatchEvent(new Event("section-composition-change"));
     } catch (cause) {
@@ -171,6 +250,7 @@ export function SectionCompositionEditor({
       if (host.current && body.current) host.current.prepend(body.current);
       shell?.element.remove();
       setKeywordAnchor(undefined);
+      setEditingField(undefined);
     };
   }, [definition, enabled, editor, error, pending]);
 
@@ -196,6 +276,13 @@ export function SectionCompositionEditor({
           }
           anchor={keywordAnchor}
           onClose={() => setKeywordAnchor(undefined)}
+        />
+      )}
+      {editingField && (
+        <DocumentFieldEditor
+          field={editingField}
+          onClose={() => setEditingField(undefined)}
+          onRefresh={() => refreshComposition.current?.()}
         />
       )}
     </div>

@@ -49,11 +49,14 @@ export class CategorySheetReader {
   }
 
   private async start(signal: AbortSignal) {
-    const input = await prepareDocumentExport(this.owner, signal, { includeBundled: true });
+    const input = await prepareDocumentExport(this.owner, signal, {
+      includeBundled: true,
+      includeDraft: !this.owner.getVersion(),
+    });
     signal.throwIfAborted();
     if (input.format?.identity.digest !== this.format.identity.digest)
       throw new DOMException("Category revision changed", "AbortError");
-    return new DocumentRenderSession(input);
+    return new DocumentRenderSession(input, { editableFields: true });
   }
 
   private async readDocument(signal: AbortSignal) {

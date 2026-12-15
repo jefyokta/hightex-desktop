@@ -967,6 +967,15 @@
       "empty": "Belum ada kata kunci.",
       "on_paper": "Edit kata kunci langsung di lembar abstrak."
     },
+    "hxc_field": {
+      "profile_scope": "Ini profil workspace. Menyimpannya memperbarui semua dokumen yang memakai profil ini.",
+      "profile_readonly": "Profil workspace ini tidak bisa diedit di sini. Beralih ke profil lokal untuk mengubahnya.",
+      "enabled": "Aktif",
+      "save": "Simpan",
+      "save_profile": "Simpan profil",
+      "date_saved": "Tanggal tersimpan. Perbarui lembar agar perubahan terlihat.",
+      "refresh": "Perbarui tampilan"
+    },
     "pagination": {
       "pdf_action": "Ekspor PDF",
       "error_title": "Tata letak perlu diperiksa",

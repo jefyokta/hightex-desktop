@@ -967,6 +967,15 @@
       "empty": "No keywords yet.",
       "on_paper": "Edit keywords directly on the abstract page."
     },
+    "hxc_field": {
+      "profile_scope": "This is your workspace profile. Saving it updates every document that uses this profile.",
+      "profile_readonly": "This workspace profile is read-only here. Switch to a local workspace profile to edit it.",
+      "enabled": "Enabled",
+      "save": "Save",
+      "save_profile": "Save profile",
+      "date_saved": "Date saved. Refresh the sheet to show the change.",
+      "refresh": "Refresh view"
+    },
     "pagination": {
       "pdf_action": "Export PDF",
       "error_title": "Layout needs attention",

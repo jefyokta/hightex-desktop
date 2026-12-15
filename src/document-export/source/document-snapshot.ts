@@ -11,10 +11,11 @@ export async function readExportDocument(
   documentId: string,
   signal: AbortSignal,
   version?: string,
+  includeDraft = false,
 ) {
   // Export cancels its wait, never the document's queued autosave.
   await abortable(Storage.instance.waitForDocument(documentId), signal);
-  const snapshot = await readDocumentRenderSnapshot(documentId, signal);
+  const snapshot = await readDocumentRenderSnapshot(documentId, signal, { includeDraft });
   // Archives retain every revision; one PDF contains only its selected revision.
   const suffix = version ? `.${version}` : "";
   snapshot.chapters = snapshot.chapters.filter((chapter) => {

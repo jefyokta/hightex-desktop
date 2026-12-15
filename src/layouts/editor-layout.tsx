@@ -10,22 +10,26 @@ import { AliasSlave } from "@/slaves/alias-slave";
 import { EditorNavigatorSlave } from "@/slaves/editor-navigator";
 import { EditorFlushSlave } from "@/slaves/editor-flush";
 
-import { Outlet } from "react-router-dom";
+import { Outlet, useParams } from "react-router-dom";
+import { DocumentSettingsProvider } from "@/hooks/use-document-settings";
 
 export const EditorLayout: React.FC = () => {
+  const { id } = useParams();
   return (
     <ParamsContextProvider>
       <EditorChrome>
         <GraphContextProvider>
           <EditorProvider>
-            <ExpandableSideBarContextProvider>
-              <div className="flex h-full w-full ">
-                <ExpandableSideBar />
-                <AliasSlave />
-                <Outlet />
-              </div>
-              <EditorGuide />
-            </ExpandableSideBarContextProvider>
+            <DocumentSettingsProvider documentId={id}>
+              <ExpandableSideBarContextProvider>
+                <div className="flex h-full w-full ">
+                  <ExpandableSideBar />
+                  <AliasSlave />
+                  <Outlet />
+                </div>
+                <EditorGuide />
+              </ExpandableSideBarContextProvider>
+            </DocumentSettingsProvider>
             <EditorNavigatorSlave />
             <EditorFlushSlave />
             <Scanner />

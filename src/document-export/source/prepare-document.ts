@@ -12,7 +12,7 @@ import { HighTexDB } from "../../editor/storage/hightex-db";
 export async function prepareDocumentExport(
   source: Document | string,
   signal: AbortSignal,
-  { preview, includeBundled = false }: { preview?: CategoryFormat; includeBundled?: boolean } = {},
+  { preview, includeBundled = false, includeDraft = false }: { preview?: CategoryFormat; includeBundled?: boolean; includeDraft?: boolean } = {},
 ): Promise<DocumentExportInput> {
   const appearance = document.documentElement.className;
   const version = typeof source === "string" ? undefined : source.getVersion();
@@ -27,6 +27,7 @@ export async function prepareDocumentExport(
     typeof source === "string" ? source : source.id,
     signal,
     version,
+    includeDraft,
   );
   if (preview && String(preview.category.id) !== data.category)
     throw Error("HXC preview does not match this document");

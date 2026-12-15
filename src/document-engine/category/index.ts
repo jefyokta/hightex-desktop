@@ -122,8 +122,11 @@ export class CategoryFormat {
     data: CategoryDocumentFields,
     owner: Document,
     citationRenderer?: CategoryLegacyCitationRenderer,
+    options: { editableFields?: boolean } = {},
   ): CategoryTemplates {
-    const values = new CategoryFieldResolver(this.definition, data).resolve();
-    return new CategoryTemplates(this, values, owner, citationRenderer);
+    const resolver = new CategoryFieldResolver(this.definition, data);
+    const details = resolver.resolveDetails();
+    const values = Object.fromEntries(Object.entries(details).map(([key, item]) => [key, item.value]));
+    return new CategoryTemplates(this, values, owner, citationRenderer, details, options.editableFields);
   }
 }
