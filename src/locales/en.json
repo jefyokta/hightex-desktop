@@ -418,11 +418,15 @@
       "current": "Installed · {version}",
       "directory": "Directory format",
       "available": "{version} available",
+      "update_all": "Update all",
       "install": "Update",
       "install_named": "Update {name} to {version}",
       "installing": "Updating…",
       "installed": "The format for {name} is installed. Open documents can now be reloaded.",
-      "install_failed": "Could not install the format for {name}. Check for updates and try again."
+      "install_failed": "Could not install the format for {name}. Check for updates and try again.",
+      "updated_all": "All available category formats are installed. Open documents can now be reloaded.",
+      "update_all_partial": "Updated the other formats. These failed: {name}. You can retry them individually.",
+      "update_all_failed": "Could not update these formats: {name}. Check for updates and try again."
     }
   },
   "common": {

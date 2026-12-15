@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowUpRight, Download, FileStack, FileText, RefreshCw } from "lucide-react";
+import {
+  ArrowUpRight,
+  Download,
+  FileStack,
+  FileText,
+  Loader2,
+  RefreshCw,
+} from "lucide-react";
 import { liveQuery } from "dexie";
 import { toast } from "sonner";
 import { Page, PageNotice } from "@/components/dashboard/page";
@@ -32,6 +39,7 @@ export function Categories() {
   const [documentsFailed, setDocumentsFailed] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<"checking" | number>();
+  const [updatingAll, setUpdatingAll] = useState(false);
   const [packageProgress, setPackageProgress] = useState<CategoryPackageProgress>();
   const [result, setResult] = useState<{ message: LocaleKey; failed?: boolean; name?: string }>();
   const generation = useRef(0);
@@ -109,6 +117,57 @@ export function Categories() {
     }
   };
 
+  const updates = list?.filter((item) => item.update) ?? [];
+  const applicableUpdates = updates.filter(
+    ({ update }) =>
+      !update?.minDesktopVersion ||
+      CategoryDesktopVersion.supports(update.minDesktopVersion),
+  );
+
+  const applyAll = async () => {
+    if (changing.current || !applicableUpdates.length) return;
+    changing.current = true;
+    setUpdatingAll(true);
+    setResult(undefined);
+    const installed: string[] = [];
+    const failed: string[] = [];
+    try {
+      for (const { category, update } of applicableUpdates) {
+        if (!update) continue;
+        setBusy(category.id);
+        setPackageProgress(undefined);
+        try {
+          await useIPC("hightex").hightex.updateCategoryFormat(
+            category.id,
+            update.digest,
+          );
+          installed.push(category.name);
+        } catch {
+          failed.push(category.name);
+        } finally {
+          setBusy(undefined);
+        }
+      }
+      await load();
+      if (failed.length) {
+        setResult({
+          message: installed.length
+            ? "settings.categories.update_all_partial"
+            : "settings.categories.update_all_failed",
+          failed: true,
+          name: failed.join(", "),
+        });
+      } else {
+        setResult({ message: "settings.categories.updated_all" });
+      }
+    } finally {
+      changing.current = false;
+      setBusy(undefined);
+      setUpdatingAll(false);
+      setPackageProgress(undefined);
+    }
+  };
+
   const byCategory = new Map<string, HighTexDocument[]>();
   for (const entry of documents ?? []) {
     const group = byCategory.get(entry.category);
@@ -135,10 +194,34 @@ export function Categories() {
       title={t("settings.categories.title")}
       description={t("category_page.description")}
       actions={
-        <Button data-tour="category-check" className="workspace-primary" disabled={busy !== undefined} onClick={() => void check()}>
-          <RefreshCw className={busy === "checking" ? "animate-spin" : undefined} />
-          {t(busy === "checking" ? "settings.categories.checking" : "settings.categories.check")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {applicableUpdates.length > 0 && (
+            <Button
+              className="workspace-primary"
+              disabled={busy !== undefined || updatingAll}
+              onClick={() => void applyAll()}
+            >
+              {updatingAll ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <Download />
+              )}
+              {t(updatingAll
+                ? "settings.categories.installing"
+                : "settings.categories.update_all")}
+            </Button>
+          )}
+          <Button
+            data-tour="category-check"
+            variant={applicableUpdates.length ? "secondary" : "default"}
+            className={applicableUpdates.length ? undefined : "workspace-primary"}
+            disabled={busy !== undefined || updatingAll}
+            onClick={() => void check()}
+          >
+            <RefreshCw className={busy === "checking" ? "animate-spin" : undefined} />
+            {t(busy === "checking" ? "settings.categories.checking" : "settings.categories.check")}
+          </Button>
+        </div>
       }
     >
       {result && (
@@ -173,6 +256,7 @@ export function Categories() {
                     documents={documents && (byCategory.get(id) ?? [])}
                     documentsFailed={documentsFailed}
                     busy={busy}
+                    updatingAll={updatingAll}
                     packageProgress={packageProgress?.identity.digest === item.update?.digest ? packageProgress : undefined}
                     onApply={() => void apply(item)}
                   />
@@ -194,6 +278,7 @@ function CategoryRow({
   documents,
   documentsFailed,
   busy,
+  updatingAll,
   packageProgress,
   onApply,
 }: {
@@ -203,6 +288,7 @@ function CategoryRow({
   documents?: HighTexDocument[];
   documentsFailed: boolean;
   busy?: "checking" | number;
+  updatingAll: boolean;
   packageProgress?: CategoryPackageProgress;
   onApply: () => void;
 }) {
@@ -260,7 +346,7 @@ function CategoryRow({
             <Button
               size="sm"
               className="workspace-primary w-fit shrink-0 rounded-full"
-              disabled={busy !== undefined}
+              disabled={busy !== undefined || updatingAll}
               onClick={onApply}
               aria-label={t("settings.categories.install_named", { name: category.name, version: update.resourceVersion })}
             >

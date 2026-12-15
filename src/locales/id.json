@@ -418,11 +418,15 @@
       "current": "Terpasang · {version}",
       "directory": "Format direktori",
       "available": "{version} tersedia",
+      "update_all": "Perbarui semua",
       "install": "Perbarui",
       "install_named": "Perbarui {name} ke {version}",
       "installing": "Memperbarui…",
       "installed": "Format {name} terpasang. Dokumen yang terbuka bisa dimuat ulang.",
-      "install_failed": "Format {name} gagal dipasang. Periksa pembaruan lalu coba lagi."
+      "install_failed": "Format {name} gagal dipasang. Periksa pembaruan lalu coba lagi.",
+      "updated_all": "Semua format kategori yang tersedia sudah terpasang. Dokumen yang terbuka bisa dimuat ulang.",
+      "update_all_partial": "Format lain berhasil diperbarui. Gagal diperbarui: {name}. Kamu bisa mencoba lagi satu per satu.",
+      "update_all_failed": "Format ini gagal diperbarui: {name}. Periksa pembaruan lalu coba lagi."
     }
   },
   "common": {
