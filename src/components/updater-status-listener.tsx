@@ -40,6 +40,15 @@ export function UpdaterStatusListener() {
       }
     };
     return api.onStatus(async (event) => {
+      // Startup availability is presented on the pre-Splash screen.
+      if (document.querySelector("[data-startup-update-gate]")) return;
+      if (
+        !event.manual &&
+        window.location.pathname === "/" &&
+        (event.status === "checking" ||
+          event.status === "available" ||
+          event.status === "not-available")
+      ) return;
       switch (event.status) {
         case "disabled":
           if (event.manual)

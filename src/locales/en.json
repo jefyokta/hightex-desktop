@@ -656,6 +656,23 @@
     "continuing": "Continuing…",
     "acknowledge_error": "Unable to save this update acknowledgement. Please try again."
   },
+  "startup_available_updates": {
+    "title": "Updates are ready.",
+    "complete": "You're ready to go.",
+    "description": "HighTex found updates for your app or writing formats. Apply the updates you want now, or continue and do this later.",
+    "app_title": "HighTex desktop",
+    "app_version": "Installed {current} · Available {available}",
+    "categories_title": "{count} category updates",
+    "category_version": "{current} → {available}",
+    "update_categories": "Update all categories",
+    "download_progress_size": "{transferred} MB of {total} MB",
+    "update_app_first": "Update HighTex before installing these formats.",
+    "later": "Later",
+    "continue": "Continue to HighTex",
+    "app_check_failed": "Could not check for app updates. You can continue and check again later.",
+    "category_check_failed": "Could not check category updates. You can continue and check again later.",
+    "category_failed": "Could not update: {categories}. You can retry from Categories."
+  },
   "route_error": {
     "title": "You shouldn't be here.",
     "eyebrow": "HIGH TEX / NAVIGATION",

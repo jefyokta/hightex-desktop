@@ -269,11 +269,16 @@ export class HighTexHandler {
         await new Promise((r) => setTimeout(r, 150));
 
         send("done", 100);
-        return true;
+        return {
+          ready: true,
+          ...(formatsChecked && formats
+            ? { categoryUpdates: formats.filter((item) => item.update) }
+            : {}),
+        } satisfies StartupPrefetchResult;
       } catch (err) {
         LoggerService.write(err, "hightex:prefetch");
         send("error", 0);
-        return false;
+        return { ready: false } satisfies StartupPrefetchResult;
       }
     });
 

@@ -452,7 +452,7 @@ contextBridge.exposeInMainWorld("dialog", {
 } satisfies Window["dialog"]);
 
 contextBridge.exposeInMainWorld("updater", {
-  check: () => ipcRenderer.invoke("updater:check"),
+  check: (manual = true) => ipcRenderer.invoke("updater:check", manual),
   install: () => ipcRenderer.invoke("updater:install"),
   onStatus: (cb) => {
     const handler = (_: any, status: UpdaterStatus) => {

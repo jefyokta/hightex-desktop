@@ -656,6 +656,23 @@
     "continuing": "Melanjutkan…",
     "acknowledge_error": "Pengakuan pembaruan belum dapat disimpan. Silakan coba lagi."
   },
+  "startup_available_updates": {
+    "title": "Pembaruan tersedia.",
+    "complete": "HighTex siap digunakan.",
+    "description": "HighTex menemukan pembaruan untuk aplikasi atau format penulisan. Terapkan pembaruan yang diinginkan sekarang, atau lanjutkan dan lakukan nanti.",
+    "app_title": "HighTex Desktop",
+    "app_version": "Terpasang {current} · Tersedia {available}",
+    "categories_title": "{count} pembaruan kategori",
+    "category_version": "{current} → {available}",
+    "update_categories": "Perbarui semua kategori",
+    "download_progress_size": "{transferred} MB dari {total} MB",
+    "update_app_first": "Perbarui HighTex sebelum memasang format ini.",
+    "later": "Nanti",
+    "continue": "Lanjut ke HighTex",
+    "app_check_failed": "Pembaruan aplikasi belum dapat diperiksa. Kamu bisa lanjut dan memeriksanya nanti.",
+    "category_check_failed": "Pembaruan kategori belum dapat diperiksa. Kamu bisa lanjut dan memeriksanya nanti.",
+    "category_failed": "Gagal memperbarui: {categories}. Kamu bisa mencoba lagi dari halaman Kategori."
+  },
   "route_error": {
     "title": "Kamu seharusnya tidak berada di sini.",
     "eyebrow": "HIGH TEX / NAVIGASI",

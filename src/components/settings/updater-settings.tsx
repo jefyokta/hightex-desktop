@@ -31,7 +31,7 @@ export function UpdaterSettings() {
         variant="secondary"
         size="sm"
         disabled={!canCheck}
-        onClick={check}
+        onClick={() => void check()}
         className="gap-2 rounded-full"
       >
         <RefreshCw

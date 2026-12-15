@@ -6,4 +6,9 @@ declare global {
     app?: { from: string | null; to: string };
     categories?: boolean;
   }
+
+  interface StartupPrefetchResult {
+    ready: boolean;
+    categoryUpdates?: CategoryFormatListItem[];
+  }
 }

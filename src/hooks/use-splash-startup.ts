@@ -4,6 +4,15 @@ import { CategoryEmpty } from "@/exception/categories-empty";
 import { ShouldReport } from "@/exception/should-report";
 
 type StartupPhase = "preparing" | "ready" | "local";
+export interface StartupUpdateAvailability {
+  app: UpdaterStatus;
+  categories: CategoryFormatListItem[] | null;
+}
+
+interface StartupCheckResult {
+  app: UpdaterStatus;
+  prefetch: StartupPrefetchResult;
+}
 
 export function useSplashStartup(online: boolean) {
   const [phase, setPhase] = useState<StartupPhase>(() =>
@@ -14,7 +23,9 @@ export function useSplashStartup(online: boolean) {
   const [startupUpdates, setStartupUpdates] = useState<StartupUpdatesStatus>({
     pending: false,
   });
-  const preparation = useRef<Promise<boolean> | null>(null);
+  const [availableUpdates, setAvailableUpdates] =
+    useState<StartupUpdateAvailability | null>(null);
+  const preparation = useRef<Promise<StartupCheckResult> | null>(null);
   const metadata = useRef<Promise<[string, Category[]]> | null>(null);
 
   useEffect(() => {
@@ -41,6 +52,7 @@ export function useSplashStartup(online: boolean) {
     let active = true;
     if (!online || !navigator.onLine) {
       preparation.current = null;
+      setAvailableUpdates(null);
       setPhase("local");
       return;
     }
@@ -51,22 +63,33 @@ export function useSplashStartup(online: boolean) {
       setProgress(Math.max(0, Math.min(100, data.progress ?? 0)));
     });
     // Reuse the same request when StrictMode replays the mount effect.
-    preparation.current ??= Promise.resolve().then(() =>
-      useIPC("hightex").hightex.prefetch(),
-    );
+    if (!preparation.current) {
+      const appCheck = useIPC("updater").updater?.check(false).catch((error) => ({
+        status: "error",
+        message: error instanceof Error ? error.message : "App update check failed.",
+        manual: false,
+      } satisfies UpdaterStatus)) ??
+        Promise.resolve({
+          status: "disabled",
+          reason: "Auto updater is unavailable.",
+          manual: false,
+        } satisfies UpdaterStatus);
+      const prefetch = useIPC("hightex").hightex.prefetch().catch(() => ({
+        ready: false,
+      } satisfies StartupPrefetchResult));
+      preparation.current = Promise.all([prefetch, appCheck]).then(
+        ([prefetchResult, app]) => ({ prefetch: prefetchResult, app }),
+      );
+    }
     void preparation.current
-      .then(async (success) => {
+      .then(async ({ prefetch, app }) => {
         if (!active) return;
-        if (success) setProgress(100);
-        if (!success) {
-          setPhase("local");
-          return;
-        }
+        if (prefetch.ready) setProgress(100);
+        setAvailableUpdates({ app, categories: prefetch.categoryUpdates ?? null });
         try {
           setStartupUpdates(
             await useIPC("hightex").hightex.startupUpdates.status(),
           );
-          setPhase("ready");
         } catch (error) {
           window.dispatchEvent(
             new ErrorEvent("error", {
@@ -76,8 +99,8 @@ export function useSplashStartup(online: boolean) {
               ),
             }),
           );
-          setPhase("ready");
         }
+        setPhase(prefetch.ready ? "ready" : "local");
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -90,5 +113,5 @@ export function useSplashStartup(online: boolean) {
     };
   }, [online]);
 
-  return { phase, progress, version, startupUpdates };
+  return { phase, progress, version, startupUpdates, availableUpdates };
 }

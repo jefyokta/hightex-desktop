@@ -181,7 +181,7 @@ declare global {
         }): Promise<SubmissionResult<SubmissionSnapshot>>;
       };
       document(): Promise<{ document: HighTexDocument }>;
-      prefetch(): Promise<boolean>;
+      prefetch(): Promise<StartupPrefetchResult>;
       onPrefetchProgress(
         cb: (data: { status: string; progress?: number }) => void,
       ): () => void;
@@ -234,7 +234,7 @@ declare global {
       selectFolder(): Promise<string | undefined>;
     };
     updater: {
-      check(): Promise<UpdaterStatus>;
+      check(manual?: boolean): Promise<UpdaterStatus>;
       install(): Promise<{
         ok: boolean;
         cancelled?: boolean;

@@ -17,13 +17,13 @@ export function useAppUpdater() {
     [],
   );
 
-  const check = async () => {
+  const check = async (manual = true) => {
     setChecking(true);
     try {
-      const result = await useIPC("updater").updater?.check();
+      const result = await useIPC("updater").updater?.check(manual);
       if (result) setStatus(result);
     } catch {
-      setStatus({ status: "error", manual: true, message: t("settings.updater.check_failed") });
+      setStatus({ status: "error", manual, message: t("settings.updater.check_failed") });
     } finally {
       setChecking(false);
     }

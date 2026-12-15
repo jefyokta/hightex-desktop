@@ -18,6 +18,7 @@ import { SplashViewport } from "@/components/splash/viewport";
 import { t } from "@/utils/lang";
 import HighTexLogo from "@/assets/icons/hightex";
 import { StartupUpdates } from "@/pages/startup-updates";
+import { StartupAvailableUpdates } from "@/pages/startup-available-updates";
 import "@/css/splash.css";
 
 const thanks = [
@@ -32,11 +33,32 @@ export const Splash = () => {
   const navigate = useNavigate();
   const { user } = useUser();
   const online = useOnline();
-  const { phase, progress, version, startupUpdates } = useSplashStartup(online);
+  const {
+    phase,
+    progress,
+    version,
+    startupUpdates,
+    availableUpdates,
+  } = useSplashStartup(online);
   const reducedMotion = useReducedMotion();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [startupUpdatesDeferred, setStartupUpdatesDeferred] = useState(false);
   const preparing = phase === "preparing";
-  if (startupUpdates.pending) {
+  const hasAvailableUpdates = Boolean(
+    availableUpdates &&
+      (availableUpdates.app.status === "available" ||
+        (availableUpdates.categories?.length ?? 0) > 0),
+  );
+  if (hasAvailableUpdates && !startupUpdatesDeferred) {
+    return (
+      <StartupAvailableUpdates
+        availability={availableUpdates!}
+        appVersion={version}
+        onContinue={() => setStartupUpdatesDeferred(true)}
+      />
+    );
+  }
+  if (startupUpdates.pending && !startupUpdatesDeferred) {
     return <StartupUpdates status={startupUpdates} />;
   }
   if (preparing) {

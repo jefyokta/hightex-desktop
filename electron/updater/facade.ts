@@ -69,7 +69,9 @@ export class UpdaterFacade {
       });
     });
     app.on("quit", () => this.platform.didQuit());
-    IPCMain.handle("updater:check", () => this.check(true));
+    IPCMain.handle("updater:check", (_event, manual: unknown = true) =>
+      this.check(manual === true),
+    );
     IPCMain.handle("updater:status", () => this.status);
     IPCMain.handle("updater:download", () => this.download());
     IPCMain.handle("updater:install", (event) => {

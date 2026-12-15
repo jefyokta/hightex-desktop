@@ -470,7 +470,6 @@ export class Application {
     for (const url of this.pendingLinks.splice(0))
       await this.handleDeepLink(url);
     this.fileOpen?.flush();
-    if (!WorkspaceRuntime.migrating) this.updater.check();
   }
 
   public async prepareCliMode() {

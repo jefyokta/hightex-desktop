@@ -18,7 +18,7 @@ export function CategoryDesktopUpdateButton() {
   };
   return (
     <div className="space-y-1">
-      <Button size="sm" variant="outline" disabled={!canCheck} onClick={check}>
+      <Button size="sm" variant="outline" disabled={!canCheck} onClick={() => void check()}>
         {t("settings.updater.check")}
       </Button>
       <p role="status" className="text-xs text-muted-foreground">{message()}</p>
