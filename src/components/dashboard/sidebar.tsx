@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
 import { enUS, id as indonesian } from "date-fns/locale";
+import { toast } from "sonner";
 import { ParsedItalic } from "@/utils/parse-italic";
 import { t } from "@/utils/lang";
 import { WorkspaceMenu } from "./workspace-menu";
@@ -172,7 +173,16 @@ export const Sidebar = ({
                     key={doc.id}
                     title={doc.title}
                     onClick={() => {
-                      useIPC("editor").editor.open(doc.id, doc.file);
+                      void useIPC("editor")
+                        .editor.open(doc.id, doc.file)
+                        .catch((error: unknown) =>
+                          toast.error(t("open_file.open_failed"), {
+                            description:
+                              error instanceof Error
+                                ? error.message
+                                : String(error),
+                          }),
+                        );
                       onNavigate?.();
                     }}
                     className="workspace-list-row flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left"
