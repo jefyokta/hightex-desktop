@@ -62,7 +62,7 @@ export function previewDocumentDraft(
           draft.config,
         ) as HighTexConfig)
       : draft.config,
-    // The sidebar does not own keywords. The main details dialog edits each language explicitly.
+    // Keywords join the shared document draft only for editors that opt into them.
     keywords: options.keywords
       ? {
           indonesian:

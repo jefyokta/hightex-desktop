@@ -28,39 +28,28 @@ directory can still use v2.
 Opening a `.hightex` routes its document ID and path to `EditorWindow`. An already
 open editor is focused without replacing its draft or changing its active file.
 For a new editor session, `DocumentFileSource` reads the source before mounting the
-editable chapter. Chapter navigation reuses that session and never reloads the
-archive over live editing. Documents without a source path and historical versions
-keep their existing storage flow.
+editable chapter. If that ID already exists, IndexedDB remains authoritative; the
+archive is only a comparison and save baseline. If the ID is new, the archive is
+imported once into IndexedDB. Chapter navigation reuses that session. Documents
+without a source path and historical versions keep their existing storage flow.
 
-Before installing the source, a differing local autosave is preserved as a local
-branch with the original authored title, its own asset ownership and no source
-file path. Its localized recovery label belongs to `branchName`, so it does not
-enter covers, exported titles or filenames. Recoveries of an existing branch are
-siblings under the same main document. The notification offers an action to open
-the branch. It also appears in **Recovery** in the dashboard and editor save menu,
-with its source path and creation time, and in the document's branch list.
-Recoveries can be opened, exported through a save dialog, or deleted through the
-existing confirmation flow. Older standalone recovery copies remain accessible.
+Opening an existing document never creates an automatic recovery branch. Older
+recovery copies remain available in **Recovery** in the dashboard and editor save
+menu; they can be opened, exported through a save dialog, or deleted through the
+existing confirmation flow. **Use file version** in a save conflict is explicit:
+after its warning, the file replaces the IndexedDB draft and the editor reloads
+without creating a recovery branch. Save a copy first to keep both.
 
-Recovery checks and installation share the draft write transaction: repeated or
-concurrent preservation of the same source revision reuses an unchanged recovery.
-The stored post-import revision detects edits after asset/reference remapping;
-an edited recovery is retained and a new branch receives a distinct name. A failed
-installation rolls back the complete branch. Once the file version is installed,
-a new recovery records that normalized parent's revision through the existing
-branch owner, retaining its normal comparison and merge conflict handling.
-The file is never rewritten by opening it. A missing or unreadable source falls
-back to the existing autosave with a warning. An invalid archive or a source whose
-document ID changed leaves the draft intact and shows a retryable opening error.
-
-`FileBaselines` records the last normalized/saved content revision in the
-existing `file` table. Without a recorded revision, differing older autosaves are
-conservatively recovered. File fingerprints and normalized editor fingerprints
-remain separate in `EditorWindow`: asset ID remapping and editor normalization do
-not cause a save prompt on a clean reopen, while changes to the source file remain
-detectable. Save uses the existing atomic file write and then records the exact
-saved revision. Workspace author identity and cached cloud academic ownership
-retain their existing policies.
+The file is never rewritten by opening it. A missing, unreadable, invalid, or
+identity-mismatched source leaves an existing IndexedDB document open and marks
+the file unavailable. A new document still requires a valid archive to import.
+`FileBaselines` records the source file's content revision in the existing `file`
+table; Save status reports whether the local draft differs from the file. File
+fingerprints and normalized editor fingerprints remain separate in `EditorWindow`:
+asset ID remapping and editor normalization do not cause a save prompt on a clean
+reopen, while source changes remain detectable. Save uses the existing atomic file
+write and then records the exact saved revision. Workspace author identity and
+cached cloud academic ownership retain their existing policies.
 
 The save button has a menu for **Save As** (`Ctrl/Cmd+Shift+S`) and **Locate source
 file**. Save As writes the same document ID to a selected path and makes it the
@@ -70,19 +59,19 @@ Canceling or failing a write preserves the current binding.
 File moves are not tracked automatically. The missing-source notification offers
 Locate source file, which is also available from the save menu. The selected
 archive must have the same document ID. Reconnecting changes the file binding and
-carries its recovery baseline forward without importing over the live editor or
-marking current edits as saved. If Save discovers that the active file is missing,
+compares the local draft against the selected archive without importing it. If
+Save discovers that the active file is missing,
 it asks for a destination instead of silently recreating the old path. These
 actions are available while viewing generated/static sections as well.
 
 Before replacing an active file, `DocumentFileService` compares its current archive
 revision with the version opened or last saved. A changed file offers three native
 window-modal choices: save a separate copy, use the file version, or keep editing.
-The copy path must differ from the source. Loading the file flushes the latest
-editor and settings draft first, then reopens the renderer through the file-first
-flow; any differing autosave is recovered before installation. The same behavior
-applies to Save from the toolbar and Save while closing the editor. Reload waits
-until the close guard completes and unlocks before replacing the renderer.
+The copy path must differ from the source. Using the file flushes the latest
+editor and settings draft first, replaces the IndexedDB draft from the archive,
+and reopens the renderer. No recovery branch is created. The same behavior applies
+to Save from the toolbar and Save while closing the editor. Reload waits until the
+close guard completes and unlocks before replacing the renderer.
 
 The destination revision is checked again after writing the temporary file and
 before renaming it. This detects changes during serialization/writing; it is not an

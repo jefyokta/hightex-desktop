@@ -42,7 +42,7 @@ export const EditorFlushSlave = () => {
       const source =
         !editor || editor.state.doc === initialContent
           ? await documentFiles.initialized(id, buffer)
-          : undefined;
+          : documentFiles.fileBaseline(id);
       await documentSaving.start(id, buffer);
       await useIPC("editor").editor.ready(buffer, source);
     })().catch((error) => {

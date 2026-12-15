@@ -41,6 +41,45 @@ test("document normalization repairs unopened chapters, preserves first targets 
   ).toEqual(result);
 });
 
+test("schema identity defaults assign and persistable IDs to legacy nodes without attrs", () => {
+  const chapter = {
+    id: "doc.1",
+    content: [
+      { type: "imageFigure", attrs: { figureId: "legacy-figure" } },
+      { type: "blockMath", attrs: { latex: "x^2" } },
+      {
+        type: "paragraph",
+        attrs: { shouldUnique: false },
+        content: [{ type: "text", text: "No identity" }],
+      },
+    ],
+  };
+  const identityTypes = new Map([
+    ["doc.1", new Set(["imageFigure", "blockMath", "paragraph"])],
+  ]);
+  let serial = 0;
+  const normalized = normalizeDocumentIdentities(
+    [chapter],
+    () => String(++serial),
+    identityTypes,
+  );
+  const content = normalized[0].content;
+  expect(typeof content[0].attrs?.id).toBe("string");
+  expect(content[0].attrs?.figureId).toBe("legacy-figure");
+  expect(typeof content[1].attrs?.id).toBe("string");
+  expect(content[1].attrs?.latex).toBe("x^2");
+  expect(content[2].attrs?.id).toBeUndefined();
+  expect(
+    normalizeDocumentIdentities(
+      normalized,
+      () => {
+        throw Error("Persisted IDs must not rotate on the next warm");
+      },
+      identityTypes,
+    ),
+  ).toEqual(normalized);
+});
+
 test("replacement allocation cannot steal an ID from a later node or another chapter", () => {
   const suffixes = ["future", "other", "free"];
   const allocator = new NodeIdentityAllocator(

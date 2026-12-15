@@ -1,11 +1,15 @@
 import { HighTexDB } from "../storage/hightex-db";
-import { identityNodes } from "../extensions/uuid/identity";
+import {
+  identityNodes,
+  type IdentityEnabledNodeTypes,
+} from "../extensions/uuid/identity";
 import { normalizeDocumentIdentities } from "./normalize-identities";
 
 /** Document-local reservations; database maintenance runs only before editing starts. */
 export class DocumentIdentities {
   private readonly chapters = new Map<string, Set<string>>();
   private readonly counts = new Map<string, number>();
+  private identityEnabledTypes?: IdentityEnabledNodeTypes;
 
   constructor(private readonly db = HighTexDB.getInstance()) {}
 
@@ -48,14 +52,21 @@ export class DocumentIdentities {
       this.remember(
         chapter.id,
         Array.from(
-          identityNodes(chapter.content),
+          identityNodes(
+            chapter.content,
+            this.identityEnabledTypes?.get(chapter.id),
+          ),
           (node) => node.attrs?.id,
         ).filter((id): id is string => typeof id === "string" && Boolean(id)),
       );
     }
   }
 
-  async prepare(documentId: string, chapterIds: string[]) {
+  async prepare(
+    documentId: string,
+    chapterIds: string[],
+    identityEnabledTypes: IdentityEnabledNodeTypes,
+  ) {
     const result = await this.db.transaction(
       "rw",
       this.db.documents,
@@ -64,7 +75,11 @@ export class DocumentIdentities {
         const stored = (await this.db.chapters.bulkGet(chapterIds)).filter(
           (chapter) => chapter !== undefined,
         );
-        const chapters = normalizeDocumentIdentities(stored);
+        const chapters = normalizeDocumentIdentities(
+          stored,
+          undefined,
+          identityEnabledTypes,
+        );
         const changed = chapters.filter(
           (chapter, index) =>
             JSON.stringify(chapter.content) !==
@@ -77,18 +92,25 @@ export class DocumentIdentities {
         return { chapters, repaired: changed.length };
       },
     );
-    this.adopt(result.chapters);
+    this.identityEnabledTypes = identityEnabledTypes;
+    this.adopt(result.chapters, identityEnabledTypes);
     return result.repaired;
   }
 
-  private adopt(chapters: HighTexChapter[]) {
+  private adopt(
+    chapters: HighTexChapter[],
+    identityEnabledTypes = this.identityEnabledTypes,
+  ) {
     this.chapters.clear();
     this.counts.clear();
     for (const chapter of chapters)
       this.remember(
         chapter.id,
         Array.from(
-          identityNodes(chapter.content),
+          identityNodes(
+            chapter.content,
+            identityEnabledTypes?.get(chapter.id),
+          ),
           (node) => node.attrs?.id,
         ).filter((id): id is string => typeof id === "string" && Boolean(id)),
       );

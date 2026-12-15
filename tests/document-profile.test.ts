@@ -167,6 +167,63 @@ test("metadata scheme refresh keeps the live document owner and existing identit
   expect(await captureDraft(db, data.id)).toEqual(before);
 });
 
+test("editing warm persists schema-default IDs and their reference graph before returning", async () => {
+  const id = "warm-reference-ids";
+  await db.documents.put(makeDocument(id));
+  await db.chapters.put({
+    id: `${id}.1`,
+    content: [
+      {
+        type: "heading",
+        attrs: { level: 2 },
+        content: [{ type: "text", text: "Legacy heading" }],
+      },
+      {
+        type: "imageFigure",
+        attrs: { figureId: "legacy-figure" },
+        content: [
+          { type: "image", attrs: { src: "legacy-image" } },
+          { type: "figcaption", content: [{ type: "text", text: "Legacy image" }] },
+        ],
+      },
+      {
+        type: "figureTable",
+        attrs: { figureId: "legacy-table" },
+        content: [
+          { type: "figcaption", content: [{ type: "text", text: "Legacy table" }] },
+          { type: "table", content: [] },
+        ],
+      },
+      { type: "blockMath", attrs: { latex: "x^2" } },
+    ],
+  });
+
+  const warm = async () =>
+    new Document(id).warm({ activate: false, forEditing: true });
+  const document = await warm();
+  const stored = (await db.chapters.get(`${id}.1`))!;
+  const graph = (await db.chapterGraphs.get(`${id}.1`))!;
+  const targetIds = stored.content.map((node) => node.attrs?.id);
+  try {
+    expect(targetIds.every((targetId) => typeof targetId === "string" && targetId.length > 0)).toBe(true);
+    expect(graph.data.headings.map(({ id: targetId }) => targetId)).toContain(targetIds[0]);
+    expect(graph.data.images.map(({ id: targetId }) => targetId)).toContain(targetIds[1]);
+    expect(graph.data.tables.map(({ id: targetId }) => targetId)).toContain(targetIds[2]);
+    expect(graph.data.equations.map(({ id: targetId }) => targetId)).toContain(targetIds[3]);
+    expect(document.chapters.find((chapter) => chapter.getId() === `${id}.1`)?.graph.data).toEqual(graph.data);
+  } finally {
+    document.destroy();
+  }
+
+  const reopened = await warm();
+  try {
+    expect((await db.chapters.get(`${id}.1`))?.content.map((node) => node.attrs?.id)).toEqual(targetIds);
+    expect((await db.chapterGraphs.get(`${id}.1`))?.data).toEqual(graph.data);
+  } finally {
+    reopened.destroy();
+  }
+});
+
 describe("file-backed opening", () => {
   let source: Uint8Array;
   let reads: number;
@@ -257,7 +314,7 @@ describe("file-backed opening", () => {
     }
   });
 
-  test("disk wins while a different autosave is recoverable with its assets", async () => {
+  test("IndexedDB remains authoritative when its draft differs from the file", async () => {
     const id = await storedFile();
     const files = new DocumentFileSource();
     await files.saved(id, source);
@@ -290,44 +347,31 @@ describe("file-backed opening", () => {
     await db.setVar("location", "Draft location", id);
 
     await files.load(id);
-    expect((await db.documents.get(id))?.title).toBe(`Document ${id}`);
+    expect((await db.documents.get(id))?.title).toBe("Unsaved title");
     expect(
       (await db.chapters.get(`${id}.1`))?.content[0].content?.[0].text,
-    ).toBe("From disk");
-    const recovery = (await db.documents.toArray()).find(
-      (document) => document.id !== id,
-    )!;
-    expect(recovery.title).toBe("Unsaved title");
-    expect(recovery.parentId).toBe(id);
-    expect(recovery.branchName).toMatch(
-      /^Autosave recovery · \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}$/,
-    );
-    expect(recovery.parentRevision).toStartWith("document-v1:");
-    expect(recovery.file).toBeUndefined();
-    const recovered = parseHighTexV2(
-      (await new Exporter(recovery.id).buildExport()).buffer,
-    );
-    expect(
-      recovered.chapters.find((chapter) => chapter.id === "1")?.content[0]
-        .content?.[0].text,
     ).toBe("Unsaved paragraph");
-    expect(Object.values(recovered.references)).toContain(
-      "@book{draft,title={Draft}}",
-    );
-    expect(
-      new TextDecoder().decode(Object.values(recovered.images)[0].bytes),
-    ).toBe("original pixels");
-    expect(await db.getAliases(recovery.id)).toContainEqual({
+    expect(await db.documents.count()).toBe(1);
+    expect(await db.cite.get("draft-cite")).toMatchObject({
+      bib: "@book{draft,title={Draft}}",
+    });
+    expect(await db.images.get("draft-image")).toMatchObject({
+      documentId: id,
+    });
+    expect(await db.getAliases(id)).toContainEqual({
       key: "API",
       value: "Draft abbreviation",
     });
-    expect(recovered.variables).toContainEqual({
-      name: "location",
-      value: "Draft location",
-    });
+    expect(await db.getVar("location", id)).toBe("Draft location");
+    const sourceBaseline = await files.initialized(
+      id,
+      (await new Exporter(id).buildExport()).buffer,
+    );
+    expect(sourceBaseline).toEqual(source);
+    expect((await files.status(id)).modified).toBe(true);
   });
 
-  test("autosave recovery is a mergeable branch of the installed file without changing its title", async () => {
+  test("reopening a file-backed branch keeps its local draft without creating a branch", async () => {
     const id = await storedFile();
     const files = new DocumentFileSource();
     await files.saved(id, source);
@@ -341,21 +385,14 @@ describe("file-backed opening", () => {
       ],
     });
     await files.load(id);
-    const [main, branch] = await listDocumentBranches(id);
+    const [main] = await listDocumentBranches(id);
     expect(main.id).toBe(id);
-    expect(branch.title).toBe(main.title);
-    expect(branch.branchName).toMatch(
-      /^Autosave recovery · \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}$/,
-    );
-    const archive = parseHighTexV2(
-      (await new Exporter(branch.id).buildExport()).buffer,
-    );
-    expect(archive.document.title).toBe(main.title);
-    await mergeDocumentBranch(branch.id);
+    expect((await db.documents.get(id))?.branchName).toBeUndefined();
     expect(
       JSON.stringify((await db.chapters.get(`${id}.1`))?.content),
     ).toContain("Recovered body");
     expect((await db.documents.get(id))?.file).toBe("/source.hightex");
+    expect(await db.documents.count()).toBe(1);
   });
 
   test("autosave recovery reuses concurrent identical drafts but retains edits to an existing recovery", async () => {
@@ -394,7 +431,7 @@ describe("file-backed opening", () => {
     expect(await captureDraft(db, id)).toEqual(before);
   });
 
-  test("autosave recovery failure rolls back the branch and leaves the unsaved source intact", async () => {
+  test("opening a differing file does not try to copy the local draft into a recovery branch", async () => {
     const id = await storedFile();
     await db.cite.put({
       key: "recovery-failure",
@@ -417,9 +454,7 @@ describe("file-backed opening", () => {
     };
     db.cite.hook("creating", failWrite);
     try {
-      await expect(new DocumentFileSource().load(id)).rejects.toThrow(
-        "Recovery reference write failed",
-      );
+      await new DocumentFileSource().load(id);
       expect(await captureDraft(db, id)).toEqual(before);
       expect(await db.documents.count()).toBe(1);
       expect(await db.cite.count()).toBe(1);
@@ -428,7 +463,7 @@ describe("file-backed opening", () => {
     }
   });
 
-  test("autosave recovery of a file-backed branch stays under the main document and keeps merge conflicts", async () => {
+  test("opening a file-backed branch preserves its local draft without creating a recovery branch", async () => {
     const id = await storedFile();
     const main = { ...makeDocument("main"), title: "Main title" };
     await db.documents.put(main);
@@ -456,22 +491,15 @@ describe("file-backed opening", () => {
       ],
     });
     await files.load(id);
-    const recovery = (await new DocumentRecoveries().list(id))[0];
-    expect(recovery.title).toBe("Branch title");
-    expect(recovery.parentId).toBe(main.id);
+    expect(await new DocumentRecoveries().list(id)).toEqual([]);
     expect((await db.documents.get(id))?.branchName).toBe("Existing branch");
     expect(
-      (await listDocumentBranches(id)).map((document) => document.id),
-    ).toContain(recovery.id);
-    await db.documents.update(main.id, { title: "Changed main" });
-    await expect(mergeDocumentBranch(recovery.id)).rejects.toThrow();
-    expect(
-      JSON.stringify((await db.chapters.get(`${recovery.id}.1`))?.content),
+      JSON.stringify((await db.chapters.get(`${id}.1`))?.content),
     ).toContain("Branch draft");
-    expect((await db.documents.get(main.id))?.title).toBe("Changed main");
+    expect((await db.documents.get(main.id))?.title).toBe("Main title");
   });
 
-  test("navigation reuses the load and a clean reopening does not create recovery copies", async () => {
+  test("navigation reuses the load and reopening keeps the local database draft", async () => {
     const id = await storedFile();
     const files = new DocumentFileSource();
     await Promise.all([files.load(id), files.load(id)]);
@@ -490,10 +518,13 @@ describe("file-backed opening", () => {
     expect(await db.documents.count()).toBe(1);
     expect(
       (await db.chapters.get(`${id}.1`))?.content[0].content?.[0].text,
-    ).toBe("From disk");
+    ).toBeUndefined();
+    expect((await db.chapters.get(`${id}.1`))?.content[0].attrs?.normalized).toBe(
+      true,
+    );
   });
 
-  test("reopening after chapter initialization preserves clean recovery baselines and later edits", async () => {
+  test("reopening after chapter initialization preserves the local draft without recovery copies", async () => {
     const id = await storedFile();
     for (let iteration = 0; iteration < 3; iteration++) {
       const files = new DocumentFileSource();
@@ -515,15 +546,15 @@ describe("file-backed opening", () => {
         id,
         (await new Exporter(id).buildExport()).buffer,
       );
-      expect((await files.status(id)).modified).toBe(false);
+      // Persisted schema-default IDs are part of the local draft until saved
+      // back to the linked archive.
+      expect((await files.status(id)).modified).toBe(true);
       expect(await new DocumentRecoveries().list(id)).toEqual([]);
     }
     await db.documents.update(id, { title: "Intentional unsaved title" });
     await new DocumentFileSource().load(id);
-    const recovery = await new DocumentRecoveries().list(id);
-    expect(recovery).toHaveLength(1);
-    expect(recovery[0].title).toBe("Intentional unsaved title");
-    expect((await db.documents.get(id))?.title).toBe(`Document ${id}`);
+    expect(await new DocumentRecoveries().list(id)).toEqual([]);
+    expect((await db.documents.get(id))?.title).toBe("Intentional unsaved title");
   });
 
   test("reference count stays bounded across repeated file open and save round trips", async () => {
@@ -547,7 +578,9 @@ describe("file-backed opening", () => {
       await files.load(id);
       source = (await new Exporter(id).buildExport()).buffer;
       await files.saved(id, source);
-      expect(await db.cite.count()).toBe(2);
+      // The existing IndexedDB record is authoritative; opening its linked
+      // archive must not import another copy of its bibliography.
+      expect(await db.cite.count()).toBe(1);
       const chapter = await db.chapters.get(`${id}.1`);
       const key = chapter!.content[0].content![0].attrs!.cite;
       expect((await db.cite.get(key))?.bib).toBe(bib);
@@ -555,7 +588,7 @@ describe("file-backed opening", () => {
     expect(await db.documents.count()).toBe(1);
   });
 
-  test("recovery retains citation bytes when a reopened source has a different bibliography", async () => {
+  test("reopening a differing source preserves the local bibliography in IndexedDB", async () => {
     const id = await storedFile();
     const diskBib = "@book{disk,title={From disk}}",
       draftBib = "@book{draft,title={Unsaved bibliography}}";
@@ -574,28 +607,16 @@ describe("file-backed opening", () => {
     await files.saved(id, source);
     await db.cite.update("disk-reference", { bib: draftBib });
     await files.load(id);
-    const recovery = (await db.documents.toArray()).find(
-      (document) => document.recovery,
-    )!;
-    const recovered = parseHighTexV2(
-      (await new Exporter(recovery.id).buildExport()).buffer,
-    );
-    const restored = parseHighTexV2(
+    const local = parseHighTexV2(
       (await new Exporter(id).buildExport()).buffer,
     );
-    const recoveryCite = recovered.chapters.find(
+    const localCite = local.chapters.find(
       (chapter) => chapter.id === "1",
     )!.content[0].content![0].attrs!.cite;
-    const restoredCite = restored.chapters.find(
-      (chapter) => chapter.id === "1",
-    )!.content[0].content![0].attrs!.cite;
-    if (typeof recoveryCite !== "string" || typeof restoredCite !== "string")
-      throw Error(
-        "Expected citation keys in both recovered and restored chapters",
-      );
-    expect(recovered.references[recoveryCite]).toBe(draftBib);
-    expect(restored.references[restoredCite]).toBe(diskBib);
+    if (typeof localCite !== "string") throw Error("Expected local citation key");
+    expect(local.references[localCite]).toBe(draftBib);
     expect((await db.cite.get("disk-reference"))?.bib).toBe(draftBib);
+    expect(await db.documents.count()).toBe(1);
   });
 
   test("a missing file keeps the draft and cannot mark unsaved content as clean", async () => {
@@ -620,8 +641,9 @@ describe("file-backed opening", () => {
     const before = await captureDraft(db, id);
     source = new Uint8Array([1, 2, 3]);
     const files = new DocumentFileSource();
-    await expect(files.load(id)).rejects.toBeDefined();
+    await files.load(id);
     expect(await captureDraft(db, id)).toEqual(before);
+    expect((await files.status(id)).missing).toBe(true);
     source = valid;
     await files.load(id);
     expect(reads).toBe(2);
@@ -712,9 +734,10 @@ describe("file-backed opening", () => {
       },
     };
     await db.documents.update(id, { cloudAcademic });
+    const localProfile = (await db.documents.get(id))?.profile;
     await new DocumentFileSource().load(id);
     expect((await db.documents.get(id))?.cloudAcademic).toEqual(cloudAcademic);
-    expect((await db.documents.get(id))?.profile?.name).toBe("Server author");
+    expect((await db.documents.get(id))?.profile).toEqual(localProfile);
   });
 });
 

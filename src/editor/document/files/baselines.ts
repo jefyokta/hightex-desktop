@@ -39,16 +39,6 @@ export class FileBaselines {
     });
   }
 
-  async relocate(
-    documentId: string,
-    previousPath: string | undefined,
-    nextPath: string,
-  ) {
-    if (!previousPath) return;
-    const baseline = await this.find(previousPath, documentId);
-    if (baseline) await this.records.put({ ...baseline, filePath: nextPath });
-  }
-
   async matches(
     documentId: string,
     baseline: FileBaseline,

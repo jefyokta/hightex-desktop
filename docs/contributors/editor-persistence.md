@@ -95,8 +95,9 @@ The save-status owner observes the committed restoration and reconciles the
 whole document again even when an earlier status read became stale. Returning
 one chapter to its initial source does not mark other chapters or pending
 settings clean. Ordinary typing still marks dirty without repeatedly hashing
-or exporting an archive. A navigation-only close therefore leaves the source
-file and recovery list unchanged; unsaved authored edits still require recovery.
+or exporting an archive. A navigation-only close leaves the source file
+unchanged. Autosaved edits remain in IndexedDB across reopen; file differences do
+not create recovery branches automatically.
 
 `ChapterExtensions` owns the live editor and immutable rendering schemas.
 Subscript and superscript are registered in both regular chapter and front-matter

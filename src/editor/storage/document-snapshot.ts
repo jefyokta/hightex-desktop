@@ -19,6 +19,7 @@ export async function readDocumentSnapshot(
     academic?: CloudAcademicData;
     draft?: HighTexDocument;
     draftOriginal?: HighTexDocument;
+    keywords?: boolean;
   } = {},
   db = HighTexDB.getInstance(),
 ): Promise<DocumentSnapshot> {
@@ -43,6 +44,7 @@ export async function readDocumentSnapshot(
         current,
         options.draft,
         options.draftOriginal,
+        { keywords: options.keywords },
       );
       const chapters = await db.chapters
         .where("id")

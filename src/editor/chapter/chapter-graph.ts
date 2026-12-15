@@ -59,10 +59,16 @@ export class ChapterGraph {
     return data;
   }
 
-  async warm() {
+  async warm({ persist = false }: { persist?: boolean } = {}) {
     // Cached graphs may predate reordered/deleted nodes. Recount source without
     // writing authored content or mounting an editor for another chapter.
-    return this.extract(await this.chapter.getContent());
+    const data = this.extract(await this.chapter.getContent());
+    if (persist)
+      await HighTexDB.getInstance().chapterGraphs.put({
+        id: this.chapter.getId(),
+        data,
+      });
+    return data;
   }
 
   /** Extract a read-only snapshot using the editor's graph rules, without storage. */

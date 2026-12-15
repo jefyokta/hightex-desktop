@@ -227,7 +227,7 @@ export class DocumentSaving {
     try {
       await this.editingChapter?.flush();
       await documentDrafts.get(archive.document.id)?.commit();
-      await useIPC("editor").editor.reloadSource();
+      await documentFiles.reloadFromSource(archive.document.id);
     } catch (error) {
       document.body.inert = wasInert;
       throw error;

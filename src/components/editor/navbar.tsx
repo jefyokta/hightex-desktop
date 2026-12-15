@@ -158,12 +158,14 @@ export const NavBar: React.FC<{ findReplace?: React.ReactNode }> = ({
               <Button
                 title={t("editor.inline.toolbar_undo")}
                 icon={Undo2}
+                spinnable={false}
                 disabled={!state?.canUndo}
                 onClick={() => editor.chain().focus().undo().run()}
               />
               <Button
                 title={t("editor.inline.toolbar_redo")}
                 icon={Redo2}
+                spinnable={false}
                 disabled={!state?.canRedo}
                 onClick={() => editor.chain().focus().redo().run()}
               />

@@ -362,21 +362,15 @@ async function captureScreenshot(name) {
         await execute(
           'return (await window.db.documents.get("dirty")).config.kaprodi?.name',
         ),
-        undefined,
-        "reopening restores the source file after discard",
-      );
-      assert.ok(
-        await execute(
-          'return (await window.db.documents.toArray()).some(doc=>doc.id!=="dirty"&&doc.config.kaprodi?.name==="Updated Head"&&!doc.file)',
-        ),
-        "the differing autosave is preserved as a recovery copy",
+        "Updated Head",
+        "reopening keeps the IndexedDB draft after closing without saving the archive",
       );
       win.close();
-      await until(() => win.isDestroyed(), "file restored clean close");
+      await until(() => win.isDestroyed(), "local draft closes without archive save");
       assert.equal(
         prompts,
-        previousPrompts + 1,
-        "normalized citation IDs do not make the reopened document dirty",
+        previousPrompts + 2,
+        "a local draft that differs from its archive still prompts on close",
       );
       await open("dirty", savePath);
       const beforeMissing = saveDialogs;
@@ -715,15 +709,12 @@ async function captureScreenshot(name) {
     const recovery = await execute(
       "return (await window.db.documents.toArray()).find(doc=>doc.recovery?.sourceDocumentId==='save-as'&&!doc.file)",
     );
-    assert.ok(recovery, "the editor version was preserved in Recovery");
-    assert.equal(recovery.title, "Close fixture");
-    assert.equal(recovery.parentId, "save-as");
-    assert.equal(recovery.branchName, "Pemulihan autosave");
-    assert.equal(recovery.recovery.sourceFile, savePath);
+    assert.equal(recovery, undefined, "explicit reload does not create a recovery copy");
     assert.ok(
       await execute(
-        `return JSON.stringify((await window.db.chapters.get(${JSON.stringify(recovery.id + ".1")})).content).includes('Recovered after external edit')`,
+        `return JSON.stringify((await window.db.chapters.get('save-as.1')).content).includes('External version to reload')`,
       ),
+      "explicit reload replaces the local draft with the file contents",
     );
     await execute(
       `document.querySelector('[data-tour="editor-save-menu"]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerType:'mouse'}))`,
@@ -741,76 +732,13 @@ async function captureScreenshot(name) {
     await until(
       () =>
         execute(
-          "return !!document.querySelector('[data-document-recoveries] article')",
+          "return document.querySelector('[data-document-recoveries]')?.textContent.includes('Tidak ada salinan pemulihan')",
         ),
-      "recovery dialog lists preserved draft",
-    );
-    assert.ok(
-      await execute(
-        `return document.querySelector('[data-document-recoveries]').textContent.includes(${JSON.stringify(savePath)})`,
-      ),
+      "recovery dialog remains available without an automatic copy",
     );
     await captureScreenshot("recovery-dialog.png");
     await execute("document.documentElement.classList.add('dark')");
     await captureScreenshot("recovery-dialog-dark.png");
-    await execute(
-      "[...document.querySelectorAll('[data-document-recoveries] button')].find(item=>item.textContent==='Simpan salinan…').click()",
-    );
-    await until(
-      () => fs.existsSync(path.join(profile, "Close fixture.hightex")),
-      "recovery exported with its authored title",
-    );
-    await until(
-      () =>
-        execute(
-          "return !document.querySelector('[data-document-recoveries] article button').disabled",
-        ),
-      "recovery export complete",
-    );
-    await execute(
-      "document.querySelector('[data-document-recoveries] button[aria-label=\"Hapus salinan pemulihan\"]').click()",
-    );
-    await until(
-      () =>
-        execute(
-          "return [...document.querySelectorAll('[role=dialog]')].some(dialog=>!dialog.hasAttribute('data-document-recoveries'))",
-        ),
-      "recovery delete confirmation",
-    );
-    await execute(
-      "[...document.querySelectorAll('[role=dialog]:not([data-document-recoveries]) button')].find(button=>button.textContent.trim()==='Batal').click()",
-    );
-    assert.ok(
-      await execute(
-        `return !!await window.db.documents.get(${JSON.stringify(recovery.id)})`,
-      ),
-      "cancel deletion retains the recovery",
-    );
-    await execute(
-      "document.querySelector('[data-document-recoveries] button[aria-label=\"Hapus salinan pemulihan\"]').click()",
-    );
-    await until(
-      () =>
-        execute(
-          "return [...document.querySelectorAll('[role=dialog]:not([data-document-recoveries]) button')].some(button=>button.textContent.trim()==='Hapus')",
-        ),
-      "recovery delete confirmed",
-    );
-    await execute(
-      "[...document.querySelectorAll('[role=dialog]:not([data-document-recoveries]) button')].find(button=>button.textContent.trim()==='Hapus').click()",
-    );
-    await until(
-      () =>
-        execute(
-          `return !await window.db.documents.get(${JSON.stringify(recovery.id)})`,
-        ),
-      "recovery deleted",
-    );
-    assert.deepEqual(
-      fs.readFileSync(savePath),
-      reloadBytes,
-      "deleting recovery never touches the source file",
-    );
     await execute(
       "[...document.querySelectorAll('[data-document-recoveries] button')].find(item=>item.textContent==='Tutup').click()",
     );
@@ -850,15 +778,16 @@ async function captureScreenshot(name) {
     );
     assert.ok(
       await execute(
-        "const copies=await window.db.documents.filter(doc=>doc.recovery?.sourceDocumentId==='save-as').toArray();for(const copy of copies){if(JSON.stringify((await window.db.chapters.get(copy.id+'.1')).content).includes('Close conflict recovery'))return true}return false",
+        "JSON.stringify((await window.db.chapters.get('save-as.1')).content).includes('External version during close')",
       ),
+      "explicit close reload replaces IndexedDB from the file",
     );
     const beforeFinalClose = prompts;
     win.close();
     await until(() => win.isDestroyed(), "Save As clean close");
     assert.equal(prompts, beforeFinalClose);
     console.log(
-      "PASS: Save As, move/reconnect, whole-document saved status, external-change cancel/copy/reload via toolbar and close-save, preserved editor draft, Recovery dialog/export/delete confirmation and clean close.",
+      "PASS: Save As, move/reconnect, whole-document saved status, external-change cancel/copy/reload via toolbar and close-save, IndexedDB-first reopen and clean close.",
     );
     console.log("Fixture profile: " + profile);
   } catch (error) {

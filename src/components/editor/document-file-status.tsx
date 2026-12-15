@@ -33,6 +33,7 @@ export function describeSaveState(state: DocumentSaveState) {
   let hint = t("editor.save.local_hint");
   if (state.externalChanged) hint = t("editor.save.external_hint");
   else if (state.missing) hint = t("editor.save.missing_hint");
+  else if (state.modified) hint = t("editor.save.modified_hint");
 
   return {
     status,

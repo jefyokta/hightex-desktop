@@ -9,7 +9,8 @@ function fixture(initialImages: unknown[] = []) {
   const flushed: string[] = [];
   let compared = 0,
     stopped = 0,
-    removed = 0;
+    removed = 0,
+    draftRemoved = 0;
   let read: () => Promise<unknown> = async () => ({
     id: "branch",
     parentId: "main",
@@ -18,6 +19,7 @@ function fixture(initialImages: unknown[] = []) {
   let complete: (result: unknown) => void = () => {};
   let observer: { next(snapshot: unknown): void } | undefined;
   let imageObserver: typeof observer;
+  let onDraftChange: ((event: { documentId: string }) => void) | undefined;
   const modules: Record<string, unknown> = {
     dexie: {
       liveQuery: () => ({
@@ -45,6 +47,19 @@ function fixture(initialImages: unknown[] = []) {
     "@/utils/sha256": { sha256Bytes },
     "@/utils/content-assets": {},
     "@/utils/is-static-var": {},
+    "@/editor/manager": {
+      Manager: {
+        app: {
+          on: (_event: string, listener: typeof onDraftChange) => {
+            onDraftChange = listener;
+            return () => {
+              onDraftChange = undefined;
+              draftRemoved++;
+            };
+          },
+        },
+      },
+    },
   };
   const sandbox = {
     exports: {} as typeof import("../src/editor/storage/comparison-session"),
@@ -128,6 +143,7 @@ function fixture(initialImages: unknown[] = []) {
     compared: () => compared,
     stopped: () => stopped,
     removed: () => removed,
+    draftRemoved: () => draftRemoved,
     read: (action: typeof read) => {
       read = action;
     },
@@ -136,6 +152,8 @@ function fixture(initialImages: unknown[] = []) {
     },
     emit: (snapshot: unknown) => observer!.next(snapshot),
     emitImages: (images: unknown[]) => imageObserver!.next(images),
+    emitDraftChange: (documentId: string) =>
+      onDraftChange?.({ documentId }),
     complete: (result: unknown) => complete(result),
     observing: () => Boolean(observer),
   };
@@ -148,6 +166,33 @@ const snapshot = (title: string) => ({
   aliases: [],
   variables: [],
   imageIds: new Set<string>(),
+});
+
+test("workspace document draft changes invalidate only matching observations and unsubscribe", async () => {
+  const f = fixture(),
+    controller = new AbortController();
+  let changed = 0;
+  const watch = f.sources.observeDocumentSources(
+    ["main"],
+    () => changed++,
+    controller.signal,
+  );
+  f.emit(snapshot("Before"));
+  await watch.ready;
+
+  f.emitDraftChange("other");
+  await tick();
+  expect(changed).toBe(0);
+
+  f.emitDraftChange("main");
+  await tick();
+  expect(changed).toBe(1);
+
+  controller.abort();
+  f.emitDraftChange("main");
+  await tick();
+  expect(changed).toBe(1);
+  expect(f.draftRemoved()).toBe(1);
 });
 
 test("derived numbering watches source writes without hashing image blobs and unsubscribes on abort", async () => {

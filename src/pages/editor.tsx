@@ -90,10 +90,10 @@ export const Editor: React.FC = () => {
       />
     );
   }
-  return <DocumentEditor />;
+  return <DocumentEditorBody />;
 };
 
-const DocumentEditor: React.FC = () => {
+const DocumentEditorBody: React.FC = () => {
   const { zoom, showZoomUI, containerRef, zoomIn, zoomOut } = useZoom();
 
   const { id, version, chapter } = useParams<EditorParams>();

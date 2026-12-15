@@ -1,4 +1,5 @@
 import { useIPC } from "@/hooks/use-ipc";
+import { getSchema } from "@tiptap/core";
 import { Table } from "dexie";
 import type { JSONContent } from "@tiptap/core";
 import { HighTexDB } from "../storage/hightex-db";
@@ -139,15 +140,34 @@ export class Document {
         .filter((chapter) => !chapter.frozen)
         .map((chapter) => chapter.getId());
       // Only the editing entry point repairs storage, before a live editor exists.
-      if (forEditing) await this.identities.prepare(this.id, chapterIds);
-      else await this.identities.load(chapterIds);
+      if (forEditing) {
+        const identityEnabledTypes = new Map(
+          this.chapters
+            .filter((chapter) => !chapter.frozen)
+            .map((chapter) => {
+              const schema = getSchema(chapter.extensions.get());
+              const types = new Set(
+                Object.entries(schema.nodes)
+                  .filter(
+                    ([name, type]) =>
+                      name !== "doc" &&
+                      name !== "text" &&
+                      type.spec.attrs?.shouldUnique?.default === true,
+                  )
+                  .map(([name]) => name),
+              );
+              return [chapter.getId(), types] as const;
+            }),
+        );
+        await this.identities.prepare(this.id, chapterIds, identityEnabledTypes);
+      } else await this.identities.load(chapterIds);
       await this.createVars();
       await Promise.all(
         this.chapters.map(async (c) => {
           if (!(await c.query.isCreated())) {
             await c.query.create();
           }
-          await c.warm();
+          await c.warm({ persistGraph: forEditing && !c.frozen });
           // await c.graph.sync();
         }),
       );

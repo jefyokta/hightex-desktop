@@ -4,6 +4,7 @@ import { HighTexDB } from "./hightex-db";
 import { contentAssets } from "@/utils/content-assets";
 import { isStaticVar } from "@/utils/is-static-var";
 import { DocumentImageObserver } from "./document-image-observer";
+import { Manager } from "@/editor/manager";
 
 const fingerprint = (value: unknown): string =>
   JSON.stringify(value, (_, item) => {
@@ -149,6 +150,9 @@ export function observeDocumentSources(
     error: failed,
   });
   const offProfile = useIPC("profile").profile?.onChange?.(changed);
+  const offDraft = Manager.app.on("document:draft-changed", ({ documentId }) => {
+    if (ids.includes(documentId)) changed();
+  });
   const offSession = useIPC("session").session?.onChange?.(changed);
   const offCategories =
     useIPC("hightex").hightex?.onCategoriesChanged?.(changed);
@@ -158,6 +162,7 @@ export function observeDocumentSources(
     subscription.unsubscribe();
     images.dispose();
     offProfile?.();
+    offDraft();
     offSession?.();
     offCategories?.();
     signal.removeEventListener("abort", stop);

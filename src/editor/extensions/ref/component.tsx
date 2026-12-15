@@ -141,7 +141,7 @@ function useOpenRef(reference: string, chapterId: string | undefined) {
   const nav = useNavigate();
   const { setParams } = useParams();
 
-  console.log(reference, chapterId);
+//  console.log(reference, chapterId);
   return useCallback(() => {
     // return
     if (reference == "#") return;

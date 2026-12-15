@@ -29,7 +29,7 @@ exports.run = async ({
     );
   const state = () =>
     execute(
-      `return {saving:window.saveState(),source:window.currentEditor.getJSON(),recoveries:(await window.db.documents.toArray()).filter(doc=>doc.recovery?.sourceDocumentId==='${id}').map(doc=>({id:doc.id,title:doc.title,branchName:doc.branchName,revision:doc.recovery.revision})),chapters:await window.db.chapters.where('id').startsWith('${id}.').sortBy('id'),errors:window.fixtureErrors}`,
+      `return {saving:window.saveState(),document:await window.db.documents.get('${id}'),source:window.currentEditor.getJSON(),recoveries:(await window.db.documents.toArray()).filter(doc=>doc.recovery?.sourceDocumentId==='${id}').map(doc=>({id:doc.id,title:doc.title,branchName:doc.branchName,revision:doc.recovery.revision})),chapters:await window.db.chapters.where('id').startsWith('${id}.').sortBy('id'),errors:window.fixtureErrors}`,
     );
   const second = async () => {
     await execute(`window.navigate('/document/${id}/2')`);
@@ -134,33 +134,34 @@ exports.run = async ({
     save();
     assert.equal(
       report.forcedWindowLoss.recoveries.length,
-      1,
-      "Unsaved edits survive forced window loss",
+      0,
+      "Autosaved edits remain in IndexedDB without a recovery branch",
     );
-    const first = report.forcedWindowLoss.recoveries[0].id;
     assert.ok(
-      await execute(
-        `return JSON.stringify((await window.db.chapters.get(${JSON.stringify(first + ".2")})).content).includes('CRASH_RECOVERY')`,
-      ),
+      JSON.stringify(
+        report.forcedWindowLoss.chapters.find(
+          (chapter) => chapter.id === id + ".2",
+        )?.content,
+      ).includes("CRASH_RECOVERY"),
+      "The draft survives forced window loss in its original IndexedDB document",
     );
     await execute(
-      `await window.db.documents.update(${JSON.stringify(first)},{title:'EDITED_RECOVERY_KEEP'});`,
+      `await window.db.documents.update('${id}',{title:'LOCAL_DRAFT_KEEP'});`,
     );
     await second();
-    await edit("CRASH_RECOVERY");
+    await edit("SECOND_CRASH_DRAFT");
     currentWindow().destroy();
     await open(id, file);
-    report.editedRecovery = await state();
+    report.reopenedDraft = await state();
     save();
-    assert.equal(report.editedRecovery.recoveries.length, 2);
+    assert.equal(report.reopenedDraft.recoveries.length, 0);
+    assert.equal(report.reopenedDraft.document.title, "LOCAL_DRAFT_KEEP");
     assert.ok(
-      report.editedRecovery.recoveries.some(
-        (copy) => copy.id === first && copy.title === "EDITED_RECOVERY_KEEP",
-      ),
-      "An edited recovery must remain intact",
+      JSON.stringify(report.reopenedDraft.chapters).includes("SECOND_CRASH_DRAFT"),
     );
     assert.deepEqual(fs.readFileSync(file), original);
 
+    setChoice(1);
     const closing = currentWindow();
     closing.close();
     await until(
@@ -186,13 +187,16 @@ exports.run = async ({
     save();
     assert.equal(
       report.externalFile.recoveries.length,
-      2,
-      "An unchanged local draft does not need a new recovery when the file changes",
+      0,
+      "An external file change does not create a recovery branch",
     );
-    assert.ok(
-      JSON.stringify(report.externalFile.source).includes(
+    assert.notEqual(report.externalFile.document.title, "EXTERNAL_FILE_TITLE");
+    assert.equal(
+      JSON.stringify(report.externalFile.chapters).includes(
         "EXTERNAL_FILE_CONTENT",
       ),
+      false,
+      "Opening continues from IndexedDB rather than importing the changed file",
     );
     assert.deepEqual(fs.readFileSync(file), externalBytes);
     await edit("SAVED_AFTER_EXTERNAL");
@@ -214,7 +218,7 @@ exports.run = async ({
     assert.ok(
       JSON.stringify(report.final.source).includes("SAVED_AFTER_EXTERNAL"),
     );
-    assert.equal(report.final.recoveries.length, 2);
+    assert.equal(report.final.recoveries.length, 0);
     assert.deepEqual(report.final.errors, []);
     assert.equal(
       report.undo.saving.modified,

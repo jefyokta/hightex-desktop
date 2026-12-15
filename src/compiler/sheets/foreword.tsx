@@ -33,7 +33,7 @@ export const Foreword = () => {
           </tr>
           <tr>
             <td></td>
-            <td style={{ textAlign: "right" }}>Yang Membuat Pernyataan,</td>
+            <td style={{ textAlign: "right" }}>Penulis,</td>
           </tr>
           <tr>
             <td style={{ height: "0.5cm" }}></td>
@@ -54,7 +54,7 @@ export const Foreword = () => {
             >
               <h4
                 style={{
-                  marginBottom: "1px",
+                  // marginBottom: "-0.5px",
                   textDecoration: "underline",
                   textUnderlineOffset: "2pt",
                 }}
@@ -69,7 +69,7 @@ export const Foreword = () => {
               <span
                 style={{
                   fontWeight: "bold",
-                  paddingTop: "1px",
+                  // paddingTop: ".5px",
                   display: "inline-block",
                 }}
               >

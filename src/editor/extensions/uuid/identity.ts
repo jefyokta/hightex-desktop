@@ -7,12 +7,24 @@ export function needsNodeIdentity(attrs?: Record<string, unknown>): boolean {
   );
 }
 
+export type IdentityEnabledNodeTypes = ReadonlyMap<
+  string,
+  ReadonlySet<string>
+>;
+
 export const identityNodes = function* (
   content: readonly JSONContent[],
+  identityEnabledTypes?: ReadonlySet<string>,
 ): Generator<JSONContent> {
   for (const node of content) {
-    if (needsNodeIdentity(node.attrs)) yield node;
-    if (node.content) yield* identityNodes(node.content);
+    if (
+      needsNodeIdentity(node.attrs) ||
+      (node.attrs?.shouldUnique !== false &&
+        typeof node.type === "string" &&
+        identityEnabledTypes?.has(node.type))
+    )
+      yield node;
+    if (node.content) yield* identityNodes(node.content, identityEnabledTypes);
   }
 };
 

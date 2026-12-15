@@ -183,10 +183,10 @@ export class Chapter {
     });
   }
 
-  async warm() {
+  async warm({ persistGraph = false }: { persistGraph?: boolean } = {}) {
     this.title = (await this.query.getChapterTitle()) || "";
 
-    await this.graph.warm();
+    await this.graph.warm({ persist: persistGraph });
 
     return this;
   }
