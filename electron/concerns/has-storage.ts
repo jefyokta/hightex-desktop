@@ -24,7 +24,7 @@ class Storage<T> {
   }
 }
 
-export abstract class HasStorage<T = any> {
+export abstract class HasStorage<T = unknown> {
   protected abstract storageName: string;
 
   private _storage?: Storage<T>;
@@ -38,7 +38,7 @@ export abstract class HasStorage<T = any> {
   protected getStorage(): Storage<T> {
     return new Storage(this.storageName);
   }
-  static instance<T extends HasStorage<any>>(this: new () => T): T {
+  static instance<T extends HasStorage<unknown>>(this: new () => T): T {
     return new this();
   }
 }
