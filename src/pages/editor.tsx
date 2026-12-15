@@ -553,7 +553,6 @@ const EditorComponent = ({
   );
   const alive = useRef(true);
   const contentError = useRef(false);
-  const commitTimer = useRef<ReturnType<typeof setTimeout>>();
   const [navigationTarget, setNavigationTarget] = useState<string>();
   const removeListeners = useRef<() => void>();
   const extensions = useMemo(
@@ -591,24 +590,12 @@ const EditorComponent = ({
       setNavigationTarget(target);
       setReady(true);
       setEditor(editor);
-      const onInput = () => {
-        clearTimeout(commitTimer.current);
-        commitTimer.current = setTimeout(() => {
-          if (!alive.current) return;
-          Manager.app.dispatch("chapter:commit", {
-            chapter,
-          });
-        }, 800);
-      };
       const contextMenu = new EditorContextMenu(editor, {
         inspect: useIPC("application").application.isDev
           ? (x, y) => useIPC("application").application.inspectElement(x, y)
           : undefined,
       });
-      const root = editor.view.dom;
-      root.addEventListener("input", onInput);
       removeListeners.current = () => {
-        root.removeEventListener("input", onInput);
         contextMenu.destroy();
       };
     },

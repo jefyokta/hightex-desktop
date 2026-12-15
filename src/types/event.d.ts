@@ -21,7 +21,6 @@ declare global {
   interface DocumentUpdatedEvent {
     document: HighTexDocument;
   }
-  interface ChapterCommitEvent extends ChapterEvent {}
   interface VarUpdated {
     name: string;
     value: string;
@@ -53,8 +52,6 @@ declare global {
     "chapter:created": ChapterCreatedEvent;
     "document:warmed": DocumentWarmedEvent;
     "image:update": ImageUpdateEvent;
-    //editor type bounching
-    "chapter:commit": ChapterCommitEvent;
     "document:updated": DocumentUpdatedEvent;
     "document:category-switched": DocumentUpdatedEvent;
     "var:updated": VarUpdated;
