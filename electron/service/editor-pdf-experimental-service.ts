@@ -125,7 +125,7 @@ export class EditorPDFExperimentalService {
           );
         pdf.setTitle(snapshot.title.replace(/<[^>]*>/g, ""));
         pdf.setAuthor(snapshot.author);
-        pdf.setCreator("HighTex Engine 2-beta");
+        pdf.setCreator("HighTex Engine 3");
         pdf.setProducer("HighTex");
         pdf.setSubject(
           JSON.stringify({
