@@ -32,7 +32,22 @@ export class CategoryDefinition {
     const refs = new Map(keys.map((key) => [key, `@book{${key},author={Example, A},title={${key}},year={2024}}`]));
     try {
       if (citation.mode === "author-date-csl") {
-        const definition = style.replace(/<!--[^]*?-->/g, "");
+        let definition = style;
+        for (let previous = ""; definition !== previous;) {
+          previous = definition;
+          let stripped = "";
+          for (let index = 0; ; ) {
+            const start = definition.indexOf("<!--", index);
+            const end = start === -1 ? -1 : definition.indexOf("-->", start + 4);
+            if (end === -1) {
+              stripped += definition.slice(index);
+              break;
+            }
+            stripped += definition.slice(index, start);
+            index = end + 3;
+          }
+          definition = stripped;
+        }
         if (!/<style\b[^>]*\sclass\s*=\s*["']in-text["']/.test(definition) ||
             /\s(?:position|et-al-subsequent-min|et-al-subsequent-use-first)\s*=/.test(definition))
           throw Error("Use an in-text author-date style with position-independent citations");
