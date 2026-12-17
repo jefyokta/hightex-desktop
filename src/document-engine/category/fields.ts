@@ -10,6 +10,12 @@ const dateSources = new Set([
   "document.config.statementDate",
   "document.config.validityDate",
 ]);
+const dateFormats = new Set([
+  "date-id",
+  "month-day-en",
+  "ordinal-en",
+  "year",
+]);
 
 export const editableCategorySources = new Set([
   "document.title", "document.altTitle", "document.keywords.english", "document.keywords.indonesian",
@@ -30,7 +36,16 @@ export class CategoryFieldResolver {
     private readonly format: Pick<CategoryFormatDefinition, "fields" | "values">,
     data: CategoryDocumentFields,
   ) {
-    this.input = { ...data, category: format.values, clock: { date: new Date() } };
+    this.input = {
+      ...data,
+      category: format.values,
+      clock: { date: new Date() },
+      print: {
+        ...data.print,
+        watermarked: data.print.watermarked ?? false,
+      },
+    };
+
   }
 
   static supportsSource(path: string): boolean {
@@ -65,7 +80,9 @@ export class CategoryFieldResolver {
       const raw = resolvedSource
         ? this.valueAt(this.input, resolvedSource)
         : field.default;
-      const editorType = field.type === "date" || raw instanceof Date || (source && dateSources.has(source))
+      const editorType = field.type === "date" || raw instanceof Date ||
+        (source && dateSources.has(source)) ||
+        (field.format && dateFormats.has(field.format))
         ? "date"
         : typeof raw === "boolean"
           ? "boolean"

@@ -25,7 +25,7 @@ import {ConfigContextProvider} from '/src/context/config-context.tsx';
 import {HighTexDB} from '/src/editor/storage/hightex-db.ts';
 import {useReferenceCatalog} from '/src/hooks/use-reference-catalog.ts';
 import {Toaster} from 'sonner';
-import {plugins} from 'citation-js';import locale from '/src/assets/locales-id-ID.xml?raw';
+import {plugins} from '/src/utils/citation-engine.ts';import locale from '/src/assets/locales-id-ID.xml?raw';
 import '/src/App.css';
 plugins.config.get('@csl').locales.add('id-ID',locale);
 let config={language:'id',theme:'light'};let configListener;

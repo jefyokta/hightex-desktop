@@ -23,7 +23,13 @@ export const AbstractIndonesian = () => {
         }}
         className="pra-title"
       >
-        <ParsedItalic text={title} />
+        <span
+          data-hxc-field="title"
+          data-hxc-source="document.title"
+          data-hxc-type="text"
+        >
+          <ParsedItalic text={title} />
+        </span>
       </h1>
 
       <div
@@ -34,7 +40,13 @@ export const AbstractIndonesian = () => {
           textTransform: "uppercase",
         }}
       >
-        {profile?.name}
+        <span
+          data-hxc-field="author"
+          data-hxc-source="profile.name"
+          data-hxc-type="text"
+        >
+          {profile?.name}
+        </span>
       </div>
       <div
         style={{
@@ -46,7 +58,13 @@ export const AbstractIndonesian = () => {
         }}
       >
         NIM:
-        {profile?.nim}
+        <span
+          data-hxc-field="nim"
+          data-hxc-source="profile.nim"
+          data-hxc-type="text"
+        >
+          {profile?.nim}
+        </span>
       </div>
 
       <div
@@ -57,7 +75,14 @@ export const AbstractIndonesian = () => {
         }}
       >
         <p style={{ textAlign: "center" }}>
-          Tanggal Sidang : {formatDate(config.statementDate)}
+          Tanggal Sidang :{" "}
+          <span
+            data-hxc-field="statementDate"
+            data-hxc-source="document.config.statementDate"
+            data-hxc-type="date"
+          >
+            {formatDate(config.statementDate)}
+          </span>
         </p>
 
         <p style={{ textAlign: "center" }}>
@@ -141,7 +166,13 @@ export const AbstractEnglish = () => {
         }}
         className="pra-title"
       >
-        {altTitle || title}
+        <span
+          data-hxc-field="alternateTitle"
+          data-hxc-source="document.altTitle"
+          data-hxc-type="text"
+        >
+          {altTitle || title}
+        </span>
       </h1>
 
       <div
@@ -153,7 +184,13 @@ export const AbstractEnglish = () => {
           fontStyle: "normal",
         }}
       >
-        {profile?.name}
+        <span
+          data-hxc-field="author"
+          data-hxc-source="profile.name"
+          data-hxc-type="text"
+        >
+          {profile?.name}
+        </span>
       </div>
       <div
         style={{
@@ -166,7 +203,13 @@ export const AbstractEnglish = () => {
         }}
       >
         NIM:
-        {profile?.nim}
+        <span
+          data-hxc-field="nim"
+          data-hxc-source="profile.nim"
+          data-hxc-type="text"
+        >
+          {profile?.nim}
+        </span>
       </div>
 
       <div
@@ -178,8 +221,15 @@ export const AbstractEnglish = () => {
       >
         {
           <p style={{ textAlign: "center", fontStyle: "italic" }}>
-            Date of Final Exam: {format(safeDate, "MMMM dd")}
-            <sup>{ordinal}</sup> {format(safeDate, "yyyy")}
+            Date of Final Exam:{" "}
+            <span
+              data-hxc-field="statementDate"
+              data-hxc-source="document.config.statementDate"
+              data-hxc-type="date"
+            >
+              {format(safeDate, "MMMM dd")}
+              <sup>{ordinal}</sup> {format(safeDate, "yyyy")}
+            </span>
           </p>
         }
         <p style={{ textAlign: "center", fontStyle: "italic" }}>

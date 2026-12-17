@@ -90,6 +90,32 @@ export class SessionService {
     this.armExpiry(expiresAt);
     this.store.set("session.serverUrl", ServerUrl.instance.api.href);
   }
+
+  /** Store a signed-in session inside another workspace directory before switch/restart. */
+  static saveForWorkspace(
+    directory: string,
+    user: User,
+    token: string,
+    expiresAt: string,
+  ) {
+    if (!this.canEncrypt()) throw new Error("OS doesnt support encryption");
+    fs.mkdirSync(directory, { recursive: true });
+    const store = new Store<{
+      "session.user"?: User;
+      "session.expiresAt"?: string;
+      "session.serverUrl"?: string;
+      "session.browser"?: PendingBrowserLogin;
+    }>({ cwd: directory });
+    store.set("session.user", user);
+    store.set("session.expiresAt", expiresAt);
+    store.set("session.serverUrl", ServerUrl.instance.api.href);
+    store.delete("session.browser");
+    fs.writeFileSync(
+      path.join(directory, "session.bin"),
+      safeStorage.encryptString(token),
+      { mode: 0o600 },
+    );
+  }
   static pendingBrowser() {
     return this.store.get("session.browser");
   }

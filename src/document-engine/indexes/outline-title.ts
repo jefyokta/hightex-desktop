@@ -8,7 +8,7 @@ export function outlineTitle(
 ): Pick<SectionOutline, "text" | "titleHTML"> {
   const copy = element.cloneNode(true) as HTMLElement;
   copy
-    .querySelectorAll(editorNonContentSelector + ",.katex-mathml")
+    .querySelectorAll(editorNonContentSelector + ",.katex-mathml,.ProseMirror-trailingBreak")
     .forEach((node) => node.remove());
   for (const node of Array.from(
     copy.querySelectorAll<HTMLElement>("*"),

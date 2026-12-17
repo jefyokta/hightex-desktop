@@ -2124,7 +2124,7 @@
     "logging_out": "Sedang keluar...",
     "browser": "Masuk melalui browser",
     "direct": "Masuk",
-    "waiting": "Selesaikan login di browser. Transaksi berlaku selama 5 menit.",
+    "waiting": "Selesaikan login di browser, lalu setujui akses untuk HighTex Desktop. Transaksi berlaku selama 5 menit.",
     "exchanging": "Memverifikasi login…",
     "cancel": "Batalkan login browser",
     "register_prompt": "Belum punya akun?",
@@ -2132,6 +2132,10 @@
     "recover": "Lupa password?",
     "open_site_failed": "Tidak dapat membuka situs HighTex. Coba lagi.",
     "logout_unconfirmed": "Logout lokal selesai. Pencabutan token di server belum terkonfirmasi.",
+    "create_workspace_title": "Buat workspace baru?",
+    "create_workspace_detail": "Belum ada workspace untuk {{email}}. Buat workspace Cloud baru untuk akun ini?",
+    "create_workspace_confirm": "Buat workspace",
+    "create_workspace_cancel": "Batal",
     "errors": {
       "request_failed": "Tidak dapat menghubungi server. Coba lagi.",
       "invalid_credentials": "Email atau password tidak valid.",
@@ -2141,6 +2145,7 @@
       "expired": "Transaksi atau code login sudah kedaluwarsa. Mulai login browser lagi.",
       "session_changed": "Sesi atau server berubah. Mulai login lagi.",
       "account_in_use": "Akun HighTex ini sudah terhubung ke workspace lain.",
+      "workspace_canceled": "Login dibatalkan. Tidak ada workspace yang dibuat.",
       "canceled": "Login dibatalkan."
     }
   },

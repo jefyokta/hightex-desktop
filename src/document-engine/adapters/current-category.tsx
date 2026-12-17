@@ -301,7 +301,11 @@ export class DocumentSections {
           initialPictureUrl={pictureUrl}
         />,
       );
-      cv.replaceChildren(...Array.from(cv.querySelector("[data-profile-cv-page] > div")!.childNodes));
+      const paper = cv.querySelector<HTMLElement>("[data-profile-cv-page] > div")!;
+      const content = document.createElement("div");
+      content.style.textAlign = "justify";
+      content.append(...Array.from(paper.childNodes));
+      cv.replaceChildren(content);
     }
     this.sections.push({
       id: "cv",

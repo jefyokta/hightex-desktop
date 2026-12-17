@@ -5,7 +5,15 @@ import { Storage } from "@/editor/storage";
 import { printChannel, reportPrintError } from "@/utils/print-request";
 import { captureDocumentPDF } from "./capture";
 
-export function CategoryDraftPreview({ id, request }: { id: string; request: string }) {
+export function CategoryDraftPreview({
+  id,
+  request,
+  watermarked,
+}: {
+  id: string;
+  request: string;
+  watermarked: boolean;
+}) {
   useEffect(() => {
     const task = new AbortController();
     const { signal } = task;
@@ -15,7 +23,13 @@ export function CategoryDraftPreview({ id, request }: { id: string; request: str
       const archive = await useIPC("hightex").hightex.previewCategoryFormat(request, data.category);
       signal.throwIfAborted();
       const format = await CategoryFormat.read(archive.bytes, archive.identity);
-      const snapshot = await captureDocumentPDF(id, signal, undefined, {}, format);
+      const snapshot = await captureDocumentPDF(
+        id,
+        signal,
+        undefined,
+        { watermark: watermarked },
+        format,
+      );
       signal.throwIfAborted();
       const payload: CategoryDraftPrintPayload = { kind: "category-draft", snapshot };
       useIPC("ipcRenderer").ipcRenderer.send(printChannel("payload", id), payload);
@@ -23,6 +37,6 @@ export function CategoryDraftPreview({ id, request }: { id: string; request: str
       if (!signal.aborted) reportPrintError(id, error);
     });
     return () => task.abort();
-  }, [id, request]);
+  }, [id, request, watermarked]);
   return null;
 }

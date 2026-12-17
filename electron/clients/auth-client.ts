@@ -8,7 +8,11 @@ interface AuthTransport {
     options?: RequestInit,
   ): Promise<{ ok: boolean; status: number; data: unknown }>;
   session(): { token?: string; user?: User };
-  save(user: User, token: string, expiresAt: string): void;
+  save(
+    user: User,
+    token: string,
+    expiresAt: string,
+  ): void | Promise<void>;
   clear(): void;
   pending(): PendingBrowserLogin | undefined;
   setPending(value?: PendingBrowserLogin): void;
@@ -70,16 +74,28 @@ export class AuthClient {
   }
   cancel() {
     this.generation++;
+    const pending = this.transport.pending();
     this.transport.setPending();
     this.state = { status: "idle" };
+    if (pending)
+      try {
+        void Promise.resolve(
+          this.transport.request(pending.serverUrl, "/auth/desktop/cancel", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ state: pending.state }),
+          }),
+        ).catch(() => undefined);
+      } catch {}
   }
   private failure(error: AuthErrorCode): AuthResult<never> {
     this.state = { status: "failed", error };
     return { ok: false, error };
   }
   private errorCode(cause: unknown): AuthErrorCode {
-    return cause instanceof Error &&
-      cause.message === "This account already has a workspace"
+    if (!(cause instanceof Error)) return "request_failed";
+    if (cause.message === "workspace_canceled") return "workspace_canceled";
+    return cause.message === "This account already has a workspace"
       ? "account_in_use"
       : "request_failed";
   }
@@ -195,7 +211,7 @@ export class AuthClient {
       )
         return this.failure("invalid_response");
       const user = parseAccountUser(data.user);
-      this.transport.save(user, data.access_token, data.expires_at);
+      await this.transport.save(user, data.access_token, data.expires_at);
       this.state = { status: "authenticated" };
       await this.transport.broadcast();
       return { ok: true, data: user };
@@ -231,7 +247,7 @@ export class AuthClient {
       const user = parseAccountUser(data.user);
       if (typeof data.token !== "string" || !data.token)
         return this.failure("invalid_response");
-      this.transport.save(
+      await this.transport.save(
         user,
         data.token,
         new Date(started + 30 * 86400000).toISOString(),

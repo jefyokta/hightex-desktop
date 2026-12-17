@@ -68,10 +68,14 @@ export class CategoryArchive {
     return new CategoryArchive(manifest, Object.freeze(identity), files, legacyLayout);
   }
 
-  private static validPath(path: string): boolean {
+  static isPath(path: string): boolean {
     return path
       .split("/")
       .every((part) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(part));
+  }
+
+  private static validPath(path: string): boolean {
+    return CategoryArchive.isPath(path);
   }
 
   private static readFiles(bytes: Uint8Array): Record<string, Uint8Array> {

@@ -63,6 +63,6 @@ declare global {
   interface CategoryDocumentFields {
     document: HighTexDocument;
     profile: DocumentProfile;
-    print: { inFrame: boolean }
+    print: { inFrame: boolean; watermarked?: boolean }
   }
 }

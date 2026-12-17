@@ -18,19 +18,72 @@ Use **Format HXC** at `/document/formats` with the `manage categories` permissio
 
 ## Review a candidate on Desktop
 
-1. Select **Tinjau** after saving. Admin validates the draft and shows the source-file changes against the active release when one exists.
-2. Select **Unduh .hxc**. Keep this reviewed archive together with the revision you plan to publish.
-3. Use a sample thesis already stored in Desktop with the same category ID. Close the running app before starting the Desktop command. Run the installed Desktop executable, or set `hightex_executable` to its absolute path.
+While iterating, use the internal maintainer tool from the desktop checkout to
+validate a source folder and preview its PDF without saving or publishing it.
+The tool accepts an unpacked source folder or a `.hxc` archive, validates through
+the same runtime owner Desktop uses, and sends the bytes to Desktop's existing
+`--category-format` preview path. It writes only a preview PDF and temporary
+handoff files: it never builds an `.hxc` for upload, installs a category package,
+writes the format catalog or document pin, or changes Admin drafts and releases.
+Saving, reviewing, and publishing stay in Admin.
+
+1. Select **Simpan draf** or use **Impor / ekspor sumber** to keep the working
+   source on disk. Keep `format.json` at the source root. A folder without
+   `manifest.json` takes `--category=<id>` (the numeric Admin category ID) plus
+   optional `--version=<version>` (defaults to `0.0.0-dev`) and
+   `--min-desktop=<x.y.z>`. A folder or `.hxc` with its own `manifest.json` must
+   not receive those identity flags.
+2. Validate the source quickly. `--json` prints a machine-readable result and
+   exit codes distinguish success (`0`), validation/IO failure (`1`), and usage
+   errors (`2`).
 
 ```sh
-hightex_executable=/Applications/HighTex.app/Contents/MacOS/HighTex
-"$hightex_executable" documents
-"$hightex_executable" compile "sample-document-id" \
-  --category-format="/path/to/kategori-101-draf-1.hxc" \
-  --out="/path/to/sample-preview.pdf"
+bun run hxc:validate ./path/to/source --category=101 --version=1.1.0
+bun run hxc:validate ./path/to/source --category=101 --json
 ```
 
-The CLI takes the document ID from the current workspace. The supplied HXC applies to that PDF request. The document's saved revision and the installed format selection stay in place. A package for a different category fails the preview. [Desktop CLI](../../../electron/service/cli-service.ts), [preview renderer](../../../src/document-export/category-draft-preview.tsx).
+3. Start live preview against a sample document ID from the current workspace.
+   Use `--open` to open the PDF after the first successful render. List the
+   current workspace document IDs first when needed; the VS Code extension does
+   this automatically and presents a picker.
+
+```sh
+bun run hxc:documents
+bun run hxc:dev ./path/to/source \
+  --document="sample-document-id" \
+  --category=101 --version=1.1.0 --open
+```
+
+Add `--watermark` to request the same HighTex watermark used by the marked PDF
+export. The VS Code extension asks whether to include the watermark when live
+preview starts. HXC templates can read this state through the
+`print.watermarked` binding.
+
+The tool hands requests to Desktop through the `hightex://` URL scheme instead
+of resolving a Desktop executable. Desktop must be installed with its
+`hightex://` handler registered; if it is already running, the request is
+forwarded to that app, otherwise the operating system opens Desktop. The
+default output is `<OS temp>/hightex-hxc-preview/<category>-<document>.pdf`;
+`--out=<pdf>` can choose another path outside the source folder. Each source
+change is validated and rendered serially; changes arriving during a render
+collapse to the latest state. A validation or render failure prints the error
+and cause chain, keeps the last successful PDF, and keeps watching so you can
+fix the source. `Ctrl+C` stops the watcher and cleans up temporary request and
+result files.
+
+The preview input is ephemeral. The document's saved revision and installed
+format selection stay in place, and a package for a different category fails the
+preview. A folder without `manifest.json` is assembled in memory with the
+server's manifest order and fixed ZIP timestamp, so its digest is a deterministic
+preview identity, not a published release digest. [Maintainer tool](../../../tooling/hxc.ts),
+[preview input resolver](../../../electron/utilities/category-preview-input.ts),
+[Desktop CLI](../../../electron/service/cli-service.ts), [preview renderer](../../../src/document-export/category-draft-preview.tsx).
+For validation and live preview inside VS Code, including the workspace-local
+[extension](./vscode.md), the same commands and constraints apply.
+
+Select **Tinjau** in Admin when the candidate is ready for server-side review and
+archive publication. Use **Unduh .hxc** only to keep the reviewed archive with the
+revision you plan to publish.
 
 Review representative samples that reflect the scope of the change.
 
@@ -123,6 +176,8 @@ bun scripts/create-category-snapshot.ts .installer-categories.local
 | Symptom | Check |
 | --- | --- |
 | Admin cannot import a package | Confirm that the manifest category ID matches the Admin row, files are directly under the ZIP root, and every asset is declared. Check file count, size, and case-sensitive paths. |
+| `hxc:validate` rejects a source folder | Keep `format.json` at the folder root. Supply `--category` only when `manifest.json` is absent, and omit category, version, and min-desktop flags when a manifest exists. |
+| `hxc:dev` cannot reach Desktop | Make sure HighTex Desktop is installed, registered as the `hightex://` handler, and running a build that includes the `hightex://cli` route. If Desktop is already open, the render is forwarded to that app. |
 | Review fails for a template | Check the named file, one root element, known field names, required slots, and the correct anchor. Apply the same requirements to alternate templates. |
 | Review fails for a style or CSL file | Inspect the named file and validation message. Check that CSS references package assets and that both locale files and an in-text CSL style are present. |
 | Admin reports the asset validator is unavailable | Check that the server can execute Bun and resolve the dependencies of `scripts/categories/validate-assets.mjs`. |

@@ -88,7 +88,7 @@ export function SectionCompositionEditor({
             document: { ...data, profile },
             profile,
             print: { inFrame: false },
-          }, document);
+          }, document, undefined, { editableFields: true });
           try {
             await presentation.embedAssets("images");
             for (const { root, slot } of presentation.frontSections(key)) {
@@ -108,6 +108,16 @@ export function SectionCompositionEditor({
             key,
             source?.type.name === "heading" && source.attrs.level === 1,
           );
+        }
+        if (next) {
+          const template = document.createElement("template");
+          template.innerHTML = next.html;
+          const root = template.content.firstElementChild;
+          if (!(root instanceof HTMLElement))
+            throw Error("Missing section composition root");
+          root.dataset.hxcEditorDocument = chapter.getDocumentId();
+          root.dataset.hxcEditorChapter = key;
+          next = { ...next, html: root.outerHTML };
         }
         if (!alive || current !== generation || editor.isDestroyed) return;
         setDefinition((previous) =>
@@ -173,9 +183,15 @@ export function SectionCompositionEditor({
       const field = target?.closest<HTMLElement>(
         "[data-hxc-field][data-hxc-source]",
       );
+      const composition = field?.closest<HTMLElement>(
+        "[data-hxc-editor-document][data-hxc-editor-chapter]",
+      );
       const source = field?.dataset.hxcSource;
       if (
         !field ||
+        !composition ||
+        composition.dataset.hxcEditorDocument !== chapter.getDocumentId() ||
+        composition.dataset.hxcEditorChapter !== chapter.getChapter() ||
         chapter.getVersion() ||
         !source ||
         !isEditableHxcSource(source)
@@ -191,11 +207,11 @@ export function SectionCompositionEditor({
     const openFieldWithKeyboard = (event: KeyboardEvent) => {
       if (event.key === "Enter" || event.key === " ") openField(event);
     };
-    root.addEventListener("click", openField, true);
-    root.addEventListener("keydown", openFieldWithKeyboard, true);
+    document.addEventListener("click", openField, true);
+    document.addEventListener("keydown", openFieldWithKeyboard, true);
     return () => {
-      root.removeEventListener("click", openField, true);
-      root.removeEventListener("keydown", openFieldWithKeyboard, true);
+      document.removeEventListener("click", openField, true);
+      document.removeEventListener("keydown", openFieldWithKeyboard, true);
     };
   }, [chapter]);
 

@@ -1,4 +1,5 @@
 import { AuthRouter } from "./auth";
+import { CliRouter } from "./cli";
 import { AppHost } from "./app";
 import { Router } from "./contract";
 import { DocumentRouter } from "./document";
@@ -11,6 +12,7 @@ export class Controller {
   private static hosts: Record<string, Router> = {
     app: new AppHost(),
     auth: new AuthRouter(),
+    cli: new CliRouter(),
     document: new DocumentRouter(),
     reference: new ReferenceRouter(),
   };

@@ -37,7 +37,7 @@ import {ParamsContextProvider} from '/src/hooks/use-params.tsx';
 import {HighTexDB} from '/src/editor/storage/hightex-db.ts';
 import {ReferenceRepository} from '/src/editor/storage/reference-repository.ts';
 import {tabs} from '/src/hooks/use-expandable-sidebar.tsx';
-import {plugins} from 'citation-js';import locale from '/src/assets/locales-id-ID.xml?raw';
+import {plugins} from '/src/utils/citation-engine.ts';import locale from '/src/assets/locales-id-ID.xml?raw';
 import '/src/App.css';
 plugins.config.get('@csl').locales.add('id-ID',locale);
 const config={language:'id',theme:'light',editor:{},zotero:{enabled:false,host:'localhost',port:23119}};

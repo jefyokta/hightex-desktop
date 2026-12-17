@@ -8,6 +8,7 @@ A category package describes the rules of an academic document format. It suppli
 | [Settings and bindings](./reference.md#settings-and-editable-data) | Field types, all `from` paths, fallback behavior, and formatting options |
 | [Complete example](./example.md) | A thesis package with source files in Markdown and commands to assemble it |
 | [Admin and releases](./admin.md) | Authoring, validation, PDF review, activation, and compatibility checks |
+| [VS Code extension](./vscode.md) | Workspace-local commands for validation, diagnostics, and live preview |
 | [Desktop guide](../../users/id/format-naskah.md) | Choosing a format, checking for updates, and editing sheets |
 
 ## What belongs in the package
@@ -24,6 +25,8 @@ A category package describes the rules of an academic document format. It suppli
 An editable abstract illustrates the boundary. The package supplies its heading, keywords row, and layout. The author edits the abstract prose in the editor. Changing the abstract template in Admin creates a candidate format revision. Saving the abstract prose changes the document.
 
 The study-program slug describes where the format applies, for example `si-uin-suska`. The integer category ID remains the lookup key used in documents, archives, and release endpoints. The legacy category directory still provides IDs and fallback metadata. The HXC supplies its own chapter structure and presentation. [File formats](../files.md), [package metadata schema](../../../shared/category-format.schema.json).
+
+Maintainers can validate and visually preview an unpacked source folder without saving or publishing it. `bun run hxc:validate <folder> --category=<id>` checks the source in memory, and `bun run hxc:dev <folder> --document=<id> --category=<id>` re-renders a PDF in the OS temp directory as files change. Admin remains the owner of drafts, releases, and publication. [Admin and releases](./admin.md#review-a-candidate-on-desktop). The same workflow is available inside VS Code through the workspace-local [extension](./vscode.md).
 
 ## Identity and compatibility
 

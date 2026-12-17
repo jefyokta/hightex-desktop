@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import fs from "node:fs";
 import path from "node:path";
 import electron from "vite-plugin-electron/simple";
 import react from "@vitejs/plugin-react";
@@ -19,6 +20,16 @@ export default defineConfig({
     strictPort: true,
   },
   plugins: [
+    {
+      name: "hightex-clean-electron-output",
+      apply: "build",
+      buildStart() {
+        fs.rmSync(path.resolve(__dirname, "dist-electron"), {
+          recursive: true,
+          force: true,
+        });
+      },
+    },
     {
       name: "hightex-profile-hmr",
       apply: "serve",

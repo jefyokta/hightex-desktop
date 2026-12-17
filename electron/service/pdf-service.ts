@@ -249,7 +249,9 @@ export class PDFService {
       if (!payload || !("kind" in payload) || payload.kind !== "category-draft" || payload.snapshot?.documentId !== docId)
         throw Error("HXC preview did not return the requested document snapshot");
       const { EditorPDFExperimentalService } = await import("./editor-pdf-experimental-service");
+
       progress?.("Generating PDF...", 70);
+      
       return new EditorPDFExperimentalService().generate(payload.snapshot, AbortSignal.timeout(this.timeout));
     },
       { categoryPreview },

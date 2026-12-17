@@ -11,12 +11,13 @@ const tags = new Set([
 ]);
 const attributes = new Set([
   "class", "id", "style", "lang", "colspan", "rowspan", "alt", "role",
-  "data-static-image", "data-abstract-keywords", "data-hxc-asset", "data-hxc-slot", "data-hxc-format",
+  "data-static-image", "data-abstract-keywords", "data-hxc-asset", "data-hxc-profile-picture", "data-hxc-slot", "data-hxc-format",
 ]);
 
 /** Bind a category revision's templates and resources to one document. */
 export class CategoryTemplates {
   private readonly urls = new Map<string, string>();
+  private profilePictureUrl?: string;
   private citationFormat?: ReturnType<CategoryLegacyCitationRenderer["open"]>;
 
   constructor(
@@ -26,6 +27,7 @@ export class CategoryTemplates {
     private readonly citationRenderer?: CategoryLegacyCitationRenderer,
     private readonly fieldDetails: Readonly<Record<string, { value: unknown; source?: string; editableSource?: string; type: CategoryField["type"]; editorType: CategoryField["type"]; format?: CategoryField["format"] }>> = {},
     private readonly editableFields = false,
+    private readonly profilePicture?: Blob,
   ) {}
 
   private scalar(value: unknown): string {
@@ -180,6 +182,17 @@ export class CategoryTemplates {
         element.src = this.asset(asset);
         element.removeAttribute("data-hxc-asset");
       }
+      if (element.hasAttribute("data-hxc-profile-picture")) {
+        if (!(element instanceof HTMLImageElement))
+          throw new CategoryPackageError(path, "profile picture must be an image");
+        element.removeAttribute("data-hxc-profile-picture");
+        if (!this.profilePicture) {
+          element.remove();
+          continue;
+        }
+        this.profilePictureUrl ??= URL.createObjectURL(this.profilePicture);
+        element.src = this.profilePictureUrl;
+      }
       const inlineCss = element.getAttribute("style");
       if (inlineCss && element instanceof HTMLElement) {
         element.setAttribute("style", this.localStyle(inlineCss, path));
@@ -312,5 +325,7 @@ export class CategoryTemplates {
       if (url.startsWith("blob:")) URL.revokeObjectURL(url);
     });
     this.urls.clear();
+    if (this.profilePictureUrl?.startsWith("blob:")) URL.revokeObjectURL(this.profilePictureUrl);
+    this.profilePictureUrl = undefined;
   }
 }

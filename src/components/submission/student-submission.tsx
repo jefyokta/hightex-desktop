@@ -599,8 +599,8 @@ export const StudentSubmission = ({
                     {t("submission_student.setup_description")}
                   </DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4">
-                  <div className="space-y-2">
+                <div className="min-w-0 space-y-4">
+                  <div className="min-w-0 space-y-2">
                     <label
                       htmlFor="submission-document"
                       className="text-sm font-medium"
@@ -614,7 +614,7 @@ export const StudentSubmission = ({
                     >
                       <SelectTrigger
                         id="submission-document"
-                        className="w-full"
+                        className="w-full min-w-0"
                       >
                         <SelectValue
                           placeholder={t("submission_student.choose_document")}
@@ -633,7 +633,7 @@ export const StudentSubmission = ({
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-2">
+                  <div className="min-w-0 space-y-2">
                     <label
                       htmlFor="submission-recipient"
                       className="text-sm font-medium"
@@ -647,7 +647,7 @@ export const StudentSubmission = ({
                     >
                       <SelectTrigger
                         id="submission-recipient"
-                        className="w-full"
+                        className="w-full min-w-0"
                       >
                         <SelectValue
                           placeholder={t("submission_student.choose_recipient")}

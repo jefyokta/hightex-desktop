@@ -2124,7 +2124,7 @@
     "logging_out": "Logging out...",
     "browser": "Sign in with browser",
     "direct": "Sign in",
-    "waiting": "Complete sign-in in your browser. The transaction is valid for 5 minutes.",
+    "waiting": "Complete sign-in in your browser, then approve access for HighTex Desktop. The transaction is valid for 5 minutes.",
     "exchanging": "Verifying sign-in…",
     "cancel": "Cancel browser sign-in",
     "register_prompt": "No account yet?",
@@ -2132,6 +2132,10 @@
     "recover": "Forgot password?",
     "open_site_failed": "Could not open the HighTex website. Try again.",
     "logout_unconfirmed": "Signed out locally. Server token revocation could not be confirmed.",
+    "create_workspace_title": "Create a new workspace?",
+    "create_workspace_detail": "No workspace exists for {{email}} yet. Create a new Cloud workspace for this account?",
+    "create_workspace_confirm": "Create workspace",
+    "create_workspace_cancel": "Cancel",
     "errors": {
       "request_failed": "Unable to reach the server. Try again.",
       "invalid_credentials": "Invalid email or password.",
@@ -2141,6 +2145,7 @@
       "expired": "The sign-in transaction or code expired. Start browser sign-in again.",
       "session_changed": "The session or server changed. Sign in again.",
       "account_in_use": "This HighTex account is already connected to another workspace.",
+      "workspace_canceled": "Sign-in canceled. No workspace was created.",
       "canceled": "Sign-in canceled."
     }
   },

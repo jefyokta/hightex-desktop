@@ -32,8 +32,7 @@ import { Lecturers } from "./pages/lecturers";
 import { Editor } from "./pages/editor";
 import { FullDocument } from "./components/printable";
 import { Single } from "./components/printable/single";
-//@ts-expect-error citation-js does not ship a clean typed config entry here
-import { plugins } from "citation-js";
+import { plugins } from "@/utils/citation-engine";
 // import { Print } from "./pages/print";
 import xml from "@/assets/locales-id-ID.xml?raw";
 import { Present } from "./pages/sharing";

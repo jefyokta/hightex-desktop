@@ -127,6 +127,14 @@ export class CategoryFormat {
     const resolver = new CategoryFieldResolver(this.definition, data);
     const details = resolver.resolveDetails();
     const values = Object.fromEntries(Object.entries(details).map(([key, item]) => [key, item.value]));
-    return new CategoryTemplates(this, values, owner, citationRenderer, details, options.editableFields);
+    return new CategoryTemplates(
+      this,
+      values,
+      owner,
+      citationRenderer,
+      details,
+      options.editableFields,
+      data.print.watermarked === true ? data.profile.picture : undefined,
+    );
   }
 }

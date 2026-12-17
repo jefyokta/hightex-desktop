@@ -38,6 +38,7 @@ const fixture = () => {
             : {},
   });
   let broadcasts = 0;
+  let saveError: string | undefined;
   const transport = {
     serverUrl: () => server,
     now: () => now,
@@ -47,6 +48,7 @@ const fixture = () => {
     },
     session: () => session,
     save: (next: User, token: string, expiresAt: string) => {
+      if (saveError) return Promise.reject(Error(saveError));
       expect(Date.parse(expiresAt)).toBeGreaterThan(now);
       session = { token, user: next };
     },
@@ -72,6 +74,9 @@ const fixture = () => {
     user,
     session: () => session,
     broadcasts: () => broadcasts,
+    failSave: (message?: string) => {
+      saveError = message;
+    },
     callback: (state = "s".repeat(64)) =>
       `hightex://auth/callback?state=${state}&code=${"c".repeat(64)}`,
     server: (value: string) => {
@@ -120,7 +125,9 @@ test("expired, canceled and different-server callbacks cannot exchange", async (
     else if (kind === "cancel") f.client.cancel();
     else f.server("http://other/api/");
     expect((await f.client.callback(f.callback())).ok).toBe(false);
-    expect(f.calls).toHaveLength(1);
+    expect(
+      f.calls.filter((call) => call.endpoint.endsWith("exchange")),
+    ).toHaveLength(0);
   }
 });
 test("untrusted login URLs never open a browser", async () => {
@@ -230,6 +237,33 @@ test("logout with an unreadable token cannot claim server revocation for a cache
   expect(f.calls).toHaveLength(0);
 });
 
+test("cancel clears local pending immediately and revokes the server transaction", async () => {
+  const f = fixture();
+  await f.client.start();
+  f.client.cancel();
+  expect(f.client.status().status).toBe("idle");
+  const cancel = f.calls.at(-1);
+  expect(cancel?.endpoint).toBe("/auth/desktop/cancel");
+  expect(JSON.parse(String(cancel?.options?.body))).toEqual({
+    state: "s".repeat(64),
+  });
+  await Promise.resolve();
+});
+
+test("cancel still clears locally when revocation fails and does nothing when idle", async () => {
+  const f = fixture();
+  await f.client.start();
+  f.respond(async () => {
+    throw Error("offline");
+  });
+  f.client.cancel();
+  expect(f.client.status().status).toBe("idle");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const calls = f.calls.length;
+  f.client.cancel();
+  expect(f.calls).toHaveLength(calls);
+});
+
 test("an account absent from the configured server is a failed login, not an unsupported workspace", async () => {
   const f = fixture();
   f.respond(async () => ({
@@ -243,4 +277,18 @@ test("an account absent from the configured server is a failed login, not an uns
   });
   expect(f.calls.map((call) => call.endpoint)).toEqual(["/login"]);
   expect(f.session()).toEqual({});
+});
+
+test("login awaits workspace storage and reports a canceled workspace", async () => {
+  const f = fixture();
+  f.failSave("workspace_canceled");
+  expect(await f.client.login("student@test", "password")).toEqual({
+    ok: false,
+    error: "workspace_canceled",
+  });
+  expect(f.session().token).toBeUndefined();
+  expect(f.broadcasts()).toBe(0);
+  f.failSave();
+  expect((await f.client.login("student@test", "password")).ok).toBe(true);
+  expect(f.session().token).toBe("direct-token");
 });

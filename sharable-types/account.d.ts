@@ -9,6 +9,7 @@ declare global {
     | "expired"
     | "session_changed"
     | "account_in_use"
+    | "workspace_canceled"
     | "canceled";
   type AuthResult<T> =
     | { ok: true; data: T }

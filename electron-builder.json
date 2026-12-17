@@ -16,7 +16,22 @@
     "LICENSE",
     "COPYRIGHT",
     "CREDITS.md",
-    "!packages{,/**/*}"
+    "!packages{,/**/*}",
+    "!tooling{,/**/*}",
+    "!tests{,/**/*}",
+    "!docs{,/**/*}",
+    "!scripts{,/**/*}",
+    "!src{,/**/*}",
+    "!electron{,/**/*}",
+    "!public{,/**/*}",
+    "!shared{,/**/*}",
+    "!sharable-types{,/**/*}",
+    "!.installer-categories.local{,/**/*}",
+    "!.github{,/**/*}",
+    "!.vscode{,/**/*}",
+    "!**/*.map",
+    "!**/*.tsbuildinfo",
+    "!**/.DS_Store"
   ],
   "extraResources": [
     {

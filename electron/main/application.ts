@@ -499,9 +499,15 @@ export class Application {
       return;
     }
     try {
+      let hostname: string | undefined;
+      try {
+        hostname = new URL(url).hostname;
+      } catch {}
       await new DeepLinkService(url).handle();
-      this.win?.show();
-      this.win?.focus();
+      if (hostname !== "cli") {
+        this.win?.show();
+        this.win?.focus();
+      }
     } catch {
       LoggerService.write(
         new Error("Deep link could not be handled"),

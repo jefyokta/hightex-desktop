@@ -386,3 +386,34 @@ test("malformed historical server metadata cannot block login to the configured 
   });
   expect(registry.read().profiles[1]).not.toHaveProperty("legacyCloudBinding");
 });
+
+test("login routing finds an existing account workspace and creates a uniquely named one for new accounts", () => {
+  const root = directory();
+  const registry = new WorkspaceRegistry(root, "https://cloud.test/api/");
+  expect(registry.findByAccount("42")).toBeUndefined();
+  const first = registry.createCloudForAccount(
+    "42",
+    "Student@Example.test",
+    "Student",
+  );
+  expect(first.profile).toMatchObject({
+    type: "cloud",
+    serverUrl: "https://cloud.test/api/",
+    accountId: "42",
+    accountEmail: "Student@Example.test",
+    name: "Student",
+  });
+  expect(existsSync(registry.directory(first.profile.id))).toBe(true);
+  expect(registry.read().activeId).toBe("local");
+  expect(registry.findByAccount("42")?.id).toBe(first.profile.id);
+  const second = registry.createCloudForAccount(
+    "43",
+    "other@example.test",
+    "student",
+  );
+  expect(second.profile.name).toBe("student (2)");
+  expect(() =>
+    registry.createCloudForAccount("42", "student@example.test", "Again"),
+  ).toThrow("This account already has a workspace");
+  expect(registry.read().profiles).toHaveLength(3);
+});

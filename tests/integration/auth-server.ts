@@ -67,9 +67,19 @@ try {
     true,
     `Web login HTTP ${login.status}`,
   );
-  const authorized = await web(loginURL);
-  assert.equal(authorized.status, 200);
-  const successPage = await authorized.text();
+  const consent = await web(loginURL);
+  assert.equal(consent.status, 200);
+  const consentPage = await consent.text();
+  const consentToken = /name="_token" value="([^"]+)"/.exec(consentPage)?.[1];
+  const state = new URL(loginURL).searchParams.get("state");
+  assert.ok(consentToken && state);
+  const approved = await web(server.resolve("/auth/desktop/approve").href, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ _token: consentToken, state }),
+  });
+  assert.equal(approved.status, 200);
+  const successPage = await approved.text();
   assert.equal(successPage.includes("You can close this tab now."), true);
   const callback =
     /href="(hightex:\/\/auth\/callback\?[^"]+)"/

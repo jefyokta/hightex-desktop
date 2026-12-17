@@ -47,6 +47,7 @@ These are workflow definitions; local checks are not a successful hosted CI run.
 | Editor persistence and close behavior | `tests/editor-persistence.test.ts`, `tests/editor-save.test.ts`, `tests/editor-close-guard.test.ts`                                                                                                                                                                        |
 | Import/export and document drafts     | `tests/document-drafts.test.ts`, `tests/editor-export-flush.test.ts`, `tests/content-fingerprint.test.ts`                                                                                                                                                                  |
 | PDF generation                        | `tests/pdf-generation.test.ts`, `tests/print-store.test.ts`; choose native layout scope from [editor pagination](./editor-pagination.md), separately from unit checks                                                                                                      |
+| HXC source preview                    | `tests/category-source.test.ts`, `tests/category-preview-input.test.ts`, `tests/hxc-cli.test.ts`, `tests/cli-service-category-preview.test.ts`, `tests/vscode-hxc.test.ts`; manual `bun run hxc:dev` needs a Desktop executable and sample document, and the VS Code extension needs an Extension Development Host |
 | Workspace behavior                    | `tests/workspaces.test.ts`, `tests/lecturer-workspace-access.test.ts`                                                                                                                                                                                                      |
 | Guided tours                          | `tests/ui-guides.test.ts`, `tests/first-installed.test.ts`                                                                                                                                                                                                                 |
 | Cloud flows                           | Relevant `cloud-*`, `account-*`, or `session-*` tests; `bun run test:integration:workflow` exercises real HTTP with temporary Laravel data                                                                                                                                 |
@@ -263,6 +264,21 @@ application with a sample document. Check relevant initial, empty, loading,
 error, retry, and successful states. For persistence or migrations, verify
 existing data remains intact after restart and that failure/retry does not
 duplicate or silently discard data.
+
+For an HXC preview-tool change, run `bun run hxc:validate` against a fixture
+source folder and, when a Desktop executable is available, `bun run hxc:dev`
+against a sample document. Confirm that the PDF is written, edits re-render,
+and invalid edits keep the last PDF while showing the error. Unit tests cover
+validation, CLI argument handling, watching, and the result handoff; they do not
+establish the native Electron render or visual layout.
+
+For the workspace-local VS Code extension, run `bun test tests/vscode-hxc.test.ts`
+for its helpers, then launch `bun run hxc:vscode` and exercise **Validate Source**,
+**Start Live Preview**, **Stop Live Preview**, and **Open Latest Preview** on a
+folder without a manifest and on an archive. Confirm diagnostics, output
+streaming, status bar state, preview replacement, and that an invalid edit keeps
+the last PDF. Helper tests do not establish the VS Code host integration or the
+native Electron render.
 
 Document the exact commands and manual scenarios you ran. Report failures and
 environment limitations accurately; a successful unit test does not establish

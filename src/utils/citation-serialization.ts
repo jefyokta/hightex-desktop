@@ -1,5 +1,4 @@
-// @ts-expect-error citation-js does not ship TypeScript declarations.
-import Cite, { plugins } from "citation-js";
+import { Cite, plugins } from "./citation-engine";
 
 interface BibEntry {
   type: string;

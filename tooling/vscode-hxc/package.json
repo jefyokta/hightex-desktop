@@ -1,0 +1,78 @@
+{
+  "name": "hightex-hxc",
+  "displayName": "HighTex HXC",
+  "description": "Internal maintainer validation and live PDF preview for HighTex category packages.",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "hightex",
+  "license": "GPL-3.0-only",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "main": "./extension.cjs",
+  "activationEvents": [
+    "onStartupFinished",
+    "onCommand:hightexHxc.validate",
+    "onCommand:hightexHxc.startPreview",
+    "onCommand:hightexHxc.stopPreview",
+    "onCommand:hightexHxc.openPreview"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "hightexHxc.validate",
+        "title": "Validate Source",
+        "category": "HXC"
+      },
+      {
+        "command": "hightexHxc.startPreview",
+        "title": "Start Live Preview",
+        "category": "HXC"
+      },
+      {
+        "command": "hightexHxc.stopPreview",
+        "title": "Stop Live Preview",
+        "category": "HXC"
+      },
+      {
+        "command": "hightexHxc.openPreview",
+        "title": "Open Latest Preview",
+        "category": "HXC"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "hightexHxc.validate",
+          "when": "explorerResourceIsFolder",
+          "group": "hxc@1"
+        },
+        {
+          "command": "hightexHxc.startPreview",
+          "when": "explorerResourceIsFolder",
+          "group": "hxc@2"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "HighTex HXC",
+      "properties": {
+        "hightexHxc.bunPath": {
+          "type": "string",
+          "default": "bun",
+          "description": "Bun executable used to run tooling/hxc.ts. Use an absolute path when VS Code does not inherit your terminal PATH."
+        },
+        "hightexHxc.cliPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to tooling/hxc.ts. Empty resolves workspace tooling/hxc.ts, then ../hxc.ts relative to this extension."
+        },
+        "hightexHxc.openPreviewAfterRender": {
+          "type": "boolean",
+          "default": true,
+          "description": "Open the preview PDF in a VS Code editor tab after the first successful render."
+        }
+      }
+    }
+  }
+}

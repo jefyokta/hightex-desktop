@@ -163,6 +163,7 @@ introduced source, select the first supported release as the Desktop minimum.
 | `profile.committee.examiner1.name` | First examiner's name |
 | `profile.committee.examiner2.name` | Second examiner's name |
 | `print.inFrame` | Boolean supplied by the rendering host |
+| `print.watermarked` | `true` when the PDF export includes HighTex's watermark; false in editor and ordinary renders |
 | `clock.date` | Date when the template fields are resolved |
 | `category.<key>` | Constant from `settings.values`. The key matches `[A-Za-z][A-Za-z0-9-]*`. |
 
@@ -199,6 +200,7 @@ Use one root element, such as `<section>`. Bind text using `{{fieldName}}` or a 
 | `data-static-image` | Marker accepted for compatibility with existing sheet markup. |
 | `data-abstract-keywords` | Marks the keywords area so the editor can attach its keyword control. |
 | `data-hxc-asset` | Package image path on an `img`, for example `assets/logo.png`. The renderer supplies the image source. |
+| `data-hxc-profile-picture` | On an `img`, inserts the current author's profile photo when rendering a watermarked document. The template owns its position and size. The element is omitted if no profile photo is set. |
 | `data-hxc-slot` | Name of a declared settings field or one of the generated slots below. |
 | `data-hxc-format` | Optional field-slot formatting choice. `italics` interprets italic markup in a string. `comma-italics` does the same for a comma-separated string list. `comma-spans` builds a comma-separated list of plain spans. Omitting it inserts plain text for a scalar field. |
 

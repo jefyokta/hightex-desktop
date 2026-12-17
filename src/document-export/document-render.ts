@@ -57,10 +57,10 @@ export class DocumentRenderSession {
 
   async render(
     signal: AbortSignal,
-    options: DocumentEngineOptions = {},
+    options: DocumentEngineOptions & { watermark?: boolean } = {},
     hooks?: (engine: DocumentEngine) => void,
   ) {
-    const parts = await this.prepare(signal);
+    const parts = await this.prepare(signal, options.watermark === true);
     const { input } = this;
     const format = input.format;
     const presentation = format?.presentation;
@@ -94,7 +94,7 @@ export class DocumentRenderSession {
     return this.engine;
   }
 
-  private async prepare(signal: AbortSignal) {
+  private async prepare(signal: AbortSignal, watermarked = false) {
     if (this.disposed || this.started)
       throw Error("Document rendering is single-use");
     this.started = true;
@@ -105,7 +105,7 @@ export class DocumentRenderSession {
     const fields = {
       document: input.data,
       profile: resolveDocumentProfile(input.data),
-      print: { inFrame: false },
+      print: { inFrame: false, watermarked },
     };
     const model = format?.usesCslCitations
       ? { ...input.model, cslCitations: format.documentCitations(input.model, fields) }

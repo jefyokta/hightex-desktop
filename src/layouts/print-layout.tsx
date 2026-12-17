@@ -8,7 +8,7 @@ import { CategoryDraftPreview } from "@/document-export/category-draft-preview";
 import { categoryLegacyCitationRenderer } from "@/utils/citation";
 
 export const PrintLayout = () => {
-  const { id, chapterId } = useParams();
+  const { id, chapterId, waterMark } = useParams();
   const query = new URLSearchParams(useLocation().search);
   const request = query.get("printRequest");
   const onError = useCallback(
@@ -20,7 +20,13 @@ export const PrintLayout = () => {
   );
 
   if (id && request && query.has("hxcPreview"))
-    return <CategoryDraftPreview id={id} request={request} />;
+    return (
+      <CategoryDraftPreview
+        id={id}
+        request={request}
+        watermarked={Boolean(waterMark)}
+      />
+    );
   return (
     <PrintableProvider refreshAcademic>
       <CliDocumentsSlave />

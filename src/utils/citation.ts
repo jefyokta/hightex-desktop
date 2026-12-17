@@ -1,6 +1,5 @@
 import { bibToObject, CiteUtils } from "bibtex.js";
-//@ts-ignore
-import Cite, { plugins } from "citation-js";
+import { Cite, plugins } from "./citation-engine";
 import { citationBibtex } from "./citation-serialization";
 export type CitationFormat = { template: string; inline?: string; bibliography?: string };
 

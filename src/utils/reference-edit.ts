@@ -1,6 +1,5 @@
 import { CiteUtils } from "bibtex.js";
-// @ts-expect-error citation-js does not ship TypeScript declarations.
-import { plugins } from "citation-js";
+import { plugins } from "./citation-engine";
 import {
   citationAuthors,
   citationNameData,

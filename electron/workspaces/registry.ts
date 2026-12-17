@@ -242,6 +242,62 @@ export class WorkspaceRegistry {
       throw Error("Workspace name already exists");
   }
 
+  findByAccount(accountId: string) {
+    if (typeof accountId !== "string" || !accountId)
+      throw Error("Invalid workspace account");
+    return this.read().profiles.find(
+      (profile) =>
+        profile.type === "cloud" &&
+        profile.serverUrl === this.cloudServerUrl &&
+        profile.accountId === accountId,
+    );
+  }
+
+  createCloudForAccount(
+    accountId: string,
+    email: string | undefined,
+    preferredName: string,
+  ) {
+    if (typeof accountId !== "string" || !accountId)
+      throw Error("Invalid workspace account");
+    const state = this.read();
+    if (!state.migrationComplete) throw Error("Migration required");
+    if (
+      state.profiles.some(
+        (profile) =>
+          profile.type === "cloud" &&
+          profile.serverUrl === this.cloudServerUrl &&
+          profile.accountId === accountId,
+      )
+    )
+      throw Error("This account already has a workspace");
+    const base = (preferredName.trim() || "Cloud").slice(0, 100);
+    let name = base;
+    for (let index = 2; this.nameTaken(state, name); index++)
+      name = `${base.slice(0, 100 - ` (${index})`.length)} (${index})`;
+    const accountEmail = workspaceAccountEmail(email);
+    const profile: WorkspaceProfile = {
+      id: randomUUID(),
+      name,
+      type: "cloud",
+      serverUrl: this.cloudServerUrl,
+      accountId,
+      ...(accountEmail ? { accountEmail } : {}),
+      loginOnFirstUse: false,
+    };
+    state.profiles.push(profile);
+    mkdirSync(this.directory(profile.id), { recursive: true });
+    this.write(state);
+    return { state, profile };
+  }
+
+  private nameTaken(state: WorkspaceState, name: string) {
+    return state.profiles.some(
+      (profile) =>
+        profile.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase(),
+    );
+  }
+
   bindAccount(accountId: string, email?: string) {
     if (typeof accountId !== "string" || !accountId)
       throw Error("Invalid workspace account");
