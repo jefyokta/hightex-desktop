@@ -209,9 +209,7 @@ figure[data-type="imageFigure"] .node-image {
   min-height: max-content;
 }
 
-.node-refComponent .head {
-  font-weight: bold;
-}
+
 
 .page-break {
   height: 20px;

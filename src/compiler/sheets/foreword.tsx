@@ -65,7 +65,7 @@ export const Foreword = () => {
           </tr>
           <tr>
             <td></td>
-            <td style={{ fontWeight: "bold", textAlign: "right" }}>
+            <td style={{ fontWeight: "bold", textAlign: "right", }}>
               <span
                 style={{
                   fontWeight: "bold",
