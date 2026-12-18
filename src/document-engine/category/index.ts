@@ -2,7 +2,7 @@ import type { DocumentRenderModel } from "@/types/document-snapshot";
 import type { SectionGroup, SectionOptions } from "@/types/pagination/section-options";
 import { CategoryArchive } from "./archive";
 import { CategoryFieldResolver } from "./fields";
-import { CategoryDefinition } from "./format";
+import { CategoryFormatReader } from "./format";
 import { CategoryCitationProcessor } from "./citation-processor";
 import { CategoryStyles } from "./styles";
 import { CategoryTemplates } from "./templates";
@@ -30,7 +30,7 @@ export class CategoryFormat {
   }
 
   static fromArchive(archive: CategoryArchive): CategoryFormat {
-    return new CategoryFormat(CategoryDefinition.read(archive));
+    return new CategoryFormat(CategoryFormatReader.fromArchive(archive));
   }
 
   static async read(bytes: Uint8Array, identity: CategoryPackageIdentity, legacyLayout = false) {
