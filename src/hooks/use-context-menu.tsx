@@ -11,12 +11,17 @@ export type ContextMenuAction = {
   icon?: ReactNode;
   shortcut?: string;
   disabled?: boolean;
+  reason?: string;
+  active?: boolean;
   danger?: boolean;
   onClick: () => void;
 };
 
 export type ContextMenuGroup = {
   type: "group";
+  icon?: ReactNode;
+  danger?: boolean;
+  id: string;
   label: string;
   children: ContextMenuAction[];
 };

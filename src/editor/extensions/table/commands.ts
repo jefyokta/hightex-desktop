@@ -4,7 +4,7 @@ import { equalTableColumns, setTableColumnWidths } from "./widths";
 import { presentedTableColumns, tableWidthBudget } from "./view";
 
 export const applyCellWidthToTable =
-  (position?: number) =>
+  (position?: number, distribute = false) =>
   ({ state, view, tr, dispatch }: CommandProps) => {
     if (
       position !== undefined &&
@@ -22,15 +22,17 @@ export const applyCellWidthToTable =
     if (!cell || (role !== "cell" && role !== "header_cell")) return false;
     const table = cell.node(-1);
     const tablePos = cell.before(-1);
+    if (!dispatch) return true;
     const wrapper = view.nodeDOM(tablePos) as HTMLElement;
     const element = wrapper.querySelector<HTMLTableElement>(":scope > table");
     if (!element) return false;
+    const current = presentedTableColumns(element);
     const widths = equalTableColumns(
-      presentedTableColumns(element),
-      TableMap.get(table).colCount(cell.pos - cell.start(-1)),
-      cell.nodeAfter!.attrs.colspan,
+      current,
+      distribute ? 0 : TableMap.get(table).colCount(cell.pos - cell.start(-1)),
+      distribute ? current.length : cell.nodeAfter!.attrs.colspan,
       tableWidthBudget(element),
     );
-    if (dispatch) setTableColumnWidths(tr, tablePos, widths);
+    setTableColumnWidths(tr, tablePos, widths);
     return true;
   };

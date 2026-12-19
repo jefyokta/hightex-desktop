@@ -4,7 +4,7 @@
 body:has(.workspace-shell, .splash-viewport, [data-editor-shell])
   :is([data-slot="dialog-content"]:not([data-tour="branch-comparison-dialog"]),
       [data-slot="popover-content"], [data-slot="select-content"],
-      [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"],
+      [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-editor-context-menu],
       [data-slot="alert-dialog-content"], [data-slot="tooltip-content"], [data-sonner-toaster]) {
   /* The splash, workspace and editor controls share one set of solid surfaces. */
   color-scheme: light;
@@ -783,7 +783,7 @@ body:has(.workspace-shell) :is([data-slot="dialog-content"],[data-slot="popover-
 
 /* Radix surfaces live in a portal. Style their frames, never the page or rich content. */
 body:has(.workspace-shell, [data-editor-shell], .splash-viewport)
-  :is([data-slot="dialog-content"],[data-slot="dropdown-menu-content"],[data-slot="dropdown-menu-sub-content"],[data-slot="popover-content"],[data-slot="select-content"],[data-slot="tooltip-content"]) {
+  :is([data-slot="dialog-content"],[data-slot="dropdown-menu-content"],[data-slot="dropdown-menu-sub-content"],[data-editor-context-menu],[data-slot="popover-content"],[data-slot="select-content"],[data-slot="tooltip-content"]) {
   box-shadow: none;
   border: 0;
   animation-duration: 140ms;
@@ -842,7 +842,7 @@ body:has(.workspace-shell) [data-slot="dialog-content"]:not(.workspace) {
   border-radius: 10px;
 }
 body:has(.workspace-shell, [data-editor-shell]) :is(
-  [data-slot="select-content"], [data-slot="dropdown-menu-content"],
+  [data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-editor-context-menu],
   [data-slot="dropdown-menu-sub-content"], [data-slot="popover-content"]
 ) {
   background-color: var(--secondary);

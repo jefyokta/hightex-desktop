@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import type { Node as ModelNode, ResolvedPos } from "@tiptap/pm/model";
 import { NodeSelection, Selection } from "@tiptap/pm/state";
+import { CellSelection } from "@tiptap/pm/tables";
 import type { EditorView } from "@tiptap/pm/view";
 
 export class EditorContextTarget {
@@ -54,7 +55,14 @@ export class EditorContextTarget {
 
   select(editor: Editor) {
     const { state } = editor;
-    if (
+    if (state.selection instanceof CellSelection) {
+      let inside = false;
+      const cell = targetCell(this);
+      state.selection.forEachCell((_, pos) => {
+        if (pos === cell?.position) inside = true;
+      });
+      if (inside) return;
+    } else if (
       !state.selection.empty &&
       this.caret >= state.selection.from &&
       this.caret <= state.selection.to
@@ -80,4 +88,12 @@ export class EditorContextTarget {
       ),
     );
   }
+}
+
+/** A nested header can have an outer body cell (and vice versa). */
+export function targetCell(target: Pick<EditorContextTarget, "find">) {
+  const body = target.find("tableCell");
+  const header = target.find("tableHeader");
+  if (!body || !header) return body ?? header;
+  return body.position > header.position ? body : header;
 }

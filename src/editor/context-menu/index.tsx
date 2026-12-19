@@ -4,6 +4,7 @@ import {
   openContextMenu,
   type ContextMenuItem,
 } from "@/hooks/use-context-menu";
+import { menuItems } from "./menu-items";
 import { ContextMenuActions } from "./actions";
 import { EditorContextTarget } from "./target";
 
@@ -39,7 +40,7 @@ export class EditorContextMenu {
     if (target) {
       target.select(this.editor);
       const actions = this.actions.collect({ editor: this.editor, target });
-      items.push(...actions);
+      items.push(...menuItems(actions));
     }
 
     if (this.options.inspect) {

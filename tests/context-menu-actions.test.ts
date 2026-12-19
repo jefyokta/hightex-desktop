@@ -179,7 +179,7 @@ test("table cell actions retain capability checks and execute the actual table c
       ?.disabled,
   ).toBe(true);
   const add = actions.find(
-    (item) => item.label === t("editor.context_menu.add_row_after"),
+    (item) => item.label === t("editor.tableTools.below"),
   )!;
   add.onClick();
   expect(editor.state.doc.firstChild?.childCount).toBe(2);

@@ -85,6 +85,14 @@ exports.run = async ({ execute, until, artifacts }) => {
     `const {t}=await import('/src/utils/lang.ts');return {noPreview:!document.querySelector('[data-editor-context-menu]').textContent.includes(t('editor.context_menu.see_in_preview')),delete:document.querySelector('[data-editor-context-menu]').textContent.includes(t('editor.context_menu.delete'))}`,
   );
   assert.deepEqual(report.contextMenu, { noPreview: true, delete: true });
+  assert.equal(await execute(`
+    const key = key => document.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+    key('ArrowDown');
+    const selected = document.activeElement === document.querySelector('[data-editor-context-menu] button:enabled');
+    key('Escape');
+    return selected;
+  `), true);
+  await until(`!document.querySelector('[data-editor-context-menu]')`);
   report.sourceUnchanged = await execute(
     "return sidebarSource===JSON.stringify(applicationEditor.getJSON())&&sidebarStored===JSON.stringify(await db.chapters.toArray())",
   );

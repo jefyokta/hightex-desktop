@@ -407,6 +407,9 @@
   }
 }
 .writing-context { background: var(--tool-face); }
+body:has(> [data-editor-context-menu]) [data-guide-popup="selection"] {
+  visibility: hidden;
+}
 .writing-context:is([data-guide-popup], [data-find-replace], [data-zoom-controls]) {
   border: 1px solid var(--border);
   box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
@@ -543,3 +546,19 @@
   overscroll-behavior: contain;
   padding: 4px 0;
 }
+
+body:has([data-editor-shell]) [data-editor-context-menu][data-table-menu] {
+  min-width: 200px;
+  padding: 5px;
+  border-radius: 10px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
+  --accent: var(--workspace-soft);
+}
+[data-editor-context-menu][data-table-menu] button {
+  font-size: 13px;
+  line-height: 18px;
+  border-radius: 6px;
+}
+[data-editor-context-menu][data-table-menu] svg { width: 15px; height: 15px; }

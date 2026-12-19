@@ -60,8 +60,8 @@ window.connectMenu=()=>window.handler=new EditorContextMenu(editor,{});
 window.menu=useContextMenuStore;
 window.closeMenu=closeContextMenu;
 window.frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-window.rightClick=async selector=>{
-  const element=document.querySelector(selector);element.scrollIntoView({block:'center'});
+window.rightClick=async (selector,block='center')=>{
+  const element=document.querySelector(selector);element.scrollIntoView({block});
   await frame();
   const rect=element.getBoundingClientRect();
   const event=new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:rect.left+Math.min(10,rect.width/2),clientY:rect.top+rect.height/2});
@@ -199,13 +199,26 @@ app
         await execute("document.querySelector('#heading').tagName"),
         "H3",
       );
-      await execute("editor.commands.undo();rightClick('#cell')");
-      assert(
-        await execute(
-          "menu.getState().items.some(item=>item.label==='Tambah baris setelah ini')",
-        ),
-      );
-      await clickAction("Tambah baris setelah ini");
+      await execute("editor.commands.undo();rightClick('#cell','end')");
+      await until("document.querySelector('[data-editor-context-menu]')");
+      const tableMenu = await execute(`(async()=>{
+        const menu=document.querySelector('[data-editor-context-menu]');
+        await Promise.all(menu.getAnimations().map(animation=>animation.finished));
+        const rect=menu.getBoundingClientRect();
+        return {
+          fits:rect.top>=0 && rect.bottom<=innerHeight && rect.right<=innerWidth,
+          lastGroup:menu.lastElementChild.dataset.menuGroup,
+        };
+      })()`);
+      assert.deepEqual(tableMenu, { fits: true, lastGroup: "remove" });
+      await clickAction("Hapus");
+      await until("document.querySelector('[data-section=remove]')");
+      assert.equal(await execute("document.querySelector('[data-section=remove]').lastElementChild.textContent"), "Hapus grid");
+      await execute("document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}))");
+      await until("document.querySelector('[data-menu-group=insert]')");
+      await clickAction("Sisipkan");
+      await until("document.querySelector('[data-section=insert]')");
+      await clickAction("Sisipkan baris di bawah");
       assert.equal(
         await execute(
           "editor.getJSON().content.find(node=>node.type==='table').content.length",

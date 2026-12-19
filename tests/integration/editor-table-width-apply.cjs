@@ -46,6 +46,8 @@ exports.run = async (context) => {
       target.scrollIntoView({block:'center'});await new Promise(requestAnimationFrame);
       const box=target.getBoundingClientRect();target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:box.left+Math.min(8,box.width/2),clientY:box.top+box.height/2}));
     `);
+    await until("document.querySelector('[data-editor-context-menu] [data-menu-group=size]')");
+    await execute("document.querySelector('[data-editor-context-menu] [data-menu-group=size]').click()");
     await until(
       `Array.from(document.querySelectorAll('[data-editor-context-menu] button')).some(button=>button.textContent.trim()===widthApplyLabel)`,
     );
@@ -126,8 +128,30 @@ exports.run = async (context) => {
       ),
     );
     assert.equal(merged.after.tables[0].cells[0].colspan, 2);
+    // The intentionally oversize nested fixture emits a recoverable width
+    // notification on load and undo. Account for only those exact events.
+    await execute(`
+      const {DocumentPresentationError}=await import('/src/exception/document-presentation-error.ts');
+      window.nestedWidthNotices=[];
+      window.recordNestedWidth=event=>{
+        const notice=event.error;
+        if (notice instanceof DocumentPresentationError && notice.level==='warning' &&
+            notice.description==='Lebar kolom tabel disesuaikan secara proporsional agar muat di area isi. Lebar sumber tetap disimpan.') {
+          const index=errors.length-1;
+          if(errors[index]!==event.message)throw Error('Missing width notification in fixture log');
+          nestedWidthNotices.push(notice.description);
+          errors.splice(index,1);
+        }
+      };
+      window.addEventListener('error',recordNestedWidth);
+    `);
     await setup("nested");
     const nested = await apply("nested-header", 1, 0, 0);
+    report.nestedWidthNotices = await execute(`
+      window.removeEventListener('error',recordNestedWidth);
+      return nestedWidthNotices;
+    `);
+    assert.equal(report.nestedWidthNotices.length, 2);
     assert.deepEqual(
       nested.after.tables[0].cells,
       nested.before.tables[0].cells,

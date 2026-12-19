@@ -7,7 +7,7 @@ import {
 
 import { CommandProps } from "@tiptap/react";
 import type { Attributes } from "@tiptap/core";
-import { CellSelection, tableEditing } from "@tiptap/pm/tables";
+import { CellSelection, cellAround, tableEditing } from "@tiptap/pm/tables";
 import { chapterTableView } from "./view";
 import { chapterColumnResizing } from "./resizing";
 import { TABLE_CELL_MIN_WIDTH, fractionalColumnWidth } from "./widths";
@@ -18,6 +18,7 @@ declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     chapterTable: {
       applyCellWidthToTable: (position?: number) => ReturnType;
+      distributeColumns: () => ReturnType;
     };
     tableCell: {
       setCellAlignmentLeft: () => ReturnType;
@@ -33,30 +34,19 @@ const getJustifyContent = (align: "center" | "left") => {
 const TableCommands = {
   setCellAlignment:
     (alignment: "left" | "center" | "right") =>
-    ({ commands, state }: CommandProps) => {
+    ({ state, tr, dispatch }: CommandProps) => {
       const { selection } = state;
-
-      if (selection instanceof CellSelection) {
-        return commands.command(({ tr }) => {
-          selection.forEachCell((node, pos) => {
-            tr.setNodeMarkup(pos, node.type, {
-              ...node.attrs,
-              align: alignment,
-            });
-          });
-          return true;
-        });
+      const apply = (node: typeof state.doc, pos: number) => {
+        if (dispatch && node.attrs.align !== alignment)
+          tr.setNodeMarkup(pos, undefined, { ...node.attrs, align: alignment });
+      };
+      if (selection instanceof CellSelection) selection.forEachCell(apply);
+      else {
+        const cell = cellAround(selection.$from);
+        if (!cell?.nodeAfter) return false;
+        apply(cell.nodeAfter, cell.pos);
       }
-
-      const node = selection.$from.node(selection.$from.depth - 1);
-
-      if (!node) return false;
-
-      if (["tableHeader", "tableCell"].includes(node.type.name)) {
-        return commands.updateAttributes(node.type.name, { align: alignment });
-      }
-
-      return false;
+      return true;
     },
 };
 
@@ -127,6 +117,7 @@ const CustomTable = Table.extend({
     return {
       ...this.parent?.(),
       applyCellWidthToTable,
+      distributeColumns: () => applyCellWidthToTable(undefined, true),
     };
   },
   addNodeView() {
