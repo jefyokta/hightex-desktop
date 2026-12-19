@@ -308,6 +308,7 @@ app
       root,
       cacheDir: path.join(artifacts, "vite"),
       plugins: [
+        process.env.HIGHTEX_PAGINATION_PROFILE === "tables" && require("./table-profile.cjs").plugin,
         (await import("@vitejs/plugin-react")).default(),
         (await import("@tailwindcss/vite")).default(),
       ],
@@ -671,6 +672,10 @@ app
         artifacts,
         editorPDFTest,
       });
+      return;
+    }
+    if (process.env.HIGHTEX_PAGINATION_PROFILE) {
+      await require("./editor-pagination-profile.cjs").run({ execute, until, win, artifacts });
       return;
     }
     if (process.env.HIGHTEX_PERFORMANCE_SCREENING) {

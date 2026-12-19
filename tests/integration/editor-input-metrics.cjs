@@ -14,31 +14,21 @@ function stats(values) {
   };
 }
 
-async function installInputMetrics(execute, chapterId = "fixture.1") {
+async function installInputMetrics(
+  execute,
+  chapterId = "fixture.1",
+  profile = Boolean(process.env.HIGHTEX_LAYOUT_PROFILE),
+) {
   await execute(`
-    if(${Boolean(process.env.HIGHTEX_LAYOUT_PROFILE)}&&!window.layoutProfileInstalled){
-      window.layoutProfileInstalled=true;window.layoutProfile={phases:[],flow:{hit:0,miss:0}};
-      const methods=[
-        [(await import('/src/editor/chapter/layout-source.ts')).EditorLayoutSource.prototype,'read','source'],
-        [(await import('/src/document-engine/layout/chapter-compiler.ts')).ChapterLayoutCompiler.prototype,'compile','compile'],
-        [(await import('/src/editor/chapter/read-only-chapter.ts')).ReadOnlyChapter.prototype,'applyLayout','apply'],
-        [(await import('/src/editor/chapter/read-only-chapter.ts')).ReadOnlyChapter.prototype,'resolve','presentation'],
-        [(await import('/src/editor/pagination/measurement/layout-snapshot.ts')).LayoutSnapshot.prototype,'copy','snapshot.copy'],
-        [(await import('/src/editor/pagination/measurement/layout-snapshot.ts')).LayoutSnapshot.prototype,'margin','snapshot.margin']
-      ];
-      for(const [prototype,name,phase] of methods){const original=prototype[name];prototype[name]=function(...args){
-        const start=performance.now(),done=()=>layoutProfile.phases.push({phase,start,ms:performance.now()-start});
-        try {const result=original.apply(this,args);if(result?.then)return result.finally(done);done();return result}
-        catch(error){done();throw error}
-      }}
-      const prototype=(await import('/src/editor/pagination/flow/text-flow.ts')).FlowCache.prototype,original=prototype.get;
-      prototype.get=function(...args){const result=original.apply(this,args);layoutProfile.flow[result?'hit':'miss']++;return result};
-    }
     const subject=window.editor;
     window.benchmarkKey=(await import('/src/editor/pagination/index.ts')).paginationKey;
     const storage=(await import('/src/editor/storage/index.ts')).Storage.instance;
     window.benchmark={editor:subject,chapterId:${JSON.stringify(chapterId)},plugin:subject.state.plugins.find(plugin=>plugin.key===benchmarkKey.key),keys:[],longTasks:[],pending:[]};
     benchmark.save=()=>storage.waitForChapter(benchmark.chapterId);
+    if (${profile}) {
+      const { LayoutProfile } = await import('/tests/helpers/layout-profile.mjs');
+      benchmark.profile = new LayoutProfile(${process.env.HIGHTEX_PAGINATION_PROFILE === "tables"});
+    }
     benchmark.observer=new PerformanceObserver(list=>{for(const entry of list.getEntries())benchmark.longTasks.push({start:entry.startTime,duration:entry.duration})});
     benchmark.observer.observe({type:'longtask',buffered:false});
     benchmark.onKey=event=>{
@@ -95,9 +85,16 @@ async function settled(context, timeout = 12000) {
 
 async function inputBatch(context, kind, count) {
   const { execute, win } = context;
-  await execute(
-    "benchmark.keys=[];benchmark.inputs=[];benchmark.pending=[];benchmark.longTasks=[];benchmark.lastEdit=undefined;benchmark.beforeText=benchmark.editor.state.doc.textContent;benchmark.started=performance.now();if(window.layoutProfile){layoutProfile.phases=[];layoutProfile.flow={hit:0,miss:0}}",
-  );
+  await execute(`
+    benchmark.keys = [];
+    benchmark.inputs = [];
+    benchmark.pending = [];
+    benchmark.longTasks = [];
+    benchmark.lastEdit = undefined;
+    benchmark.beforeText = benchmark.editor.state.doc.textContent;
+    benchmark.started = performance.now();
+    benchmark.profile?.reset();
+  `);
   for (let index = 0; index < count; index++) {
     if (process.env.HIGHTEX_INPUT_CDP) {
       await win.webContents.debugger.sendCommand("Input.dispatchKeyEvent", {
@@ -137,7 +134,10 @@ async function inputBatch(context, kind, count) {
       difference={from,removed:benchmark.beforeText.slice(from,benchmark.beforeText.length-suffix).slice(0,80),added:after.slice(from,after.length-suffix).slice(0,80),inputs:benchmark.inputs};}
     return {keys,reflows,longTasks:benchmark.longTasks,textLength:benchmark.editor.state.doc.textContent.length,expected,
       stored:JSON.stringify((await db.chapters.get(benchmark.chapterId)).content)===JSON.stringify(benchmark.editor.getJSON().content),state:benchmark.state(),
-      ...(window.layoutProfile?{profile:structuredClone(layoutProfile)}:{}),difference};
+      ...(benchmark.profile && {
+        profile: structuredClone(benchmark.profile),
+        publications: benchmark.pending,
+      }), difference};
   `);
   assert.equal(result.keys.length, count, "Native key events missing");
   assert.equal(
@@ -159,9 +159,15 @@ async function inputBatch(context, kind, count) {
 }
 
 async function disposeInputMetrics(execute) {
-  await execute(
-    'benchmark.observer.disconnect();benchmark.editor.view.dom.removeEventListener("keydown",benchmark.onKey);benchmark.editor.view.dom.removeEventListener("beforeinput",benchmark.onBeforeInput);benchmark.editor.off("transaction",benchmark.onTransaction)',
-  );
+  await execute(`
+    benchmark.profile?.dispose();
+    delete benchmark.profile;
+    benchmark.observer.disconnect();
+    const { editor: subject } = benchmark;
+    subject.view.dom.removeEventListener("keydown", benchmark.onKey);
+    subject.view.dom.removeEventListener("beforeinput", benchmark.onBeforeInput);
+    subject.off("transaction", benchmark.onTransaction);
+  `);
 }
 
 module.exports = {
