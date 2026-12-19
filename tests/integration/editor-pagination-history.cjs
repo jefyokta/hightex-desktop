@@ -4,6 +4,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { PDFDocument } = require("pdf-lib");
 const { execFileSync } = require("node:child_process");
+const { annotations } = require("./editor-native-batches.cjs");
+const { pdfWordPages } = require("./editor-pdf-equivalence.cjs");
 
 exports.run = async ({ execute, until, artifacts, editorPDFTest }) => {
   const report = { captures: [] };
@@ -70,9 +72,22 @@ exports.run = async ({ execute, until, artifacts, editorPDFTest }) => {
     return snapshot;
   };
   const cold = await capture("document-only", "historyDocument");
+  editorPDFTest.connect(await execute("return location.href"));
+  const printCurrent = async () => {
+    const count = editorPDFTest.outputs.length;
+    await execute("await window.editorPDFExperimental.export(historySnapshot,crypto.randomUUID())");
+    assert.equal(editorPDFTest.outputs.length, count + 1);
+    const file = editorPDFTest.outputs.at(-1);
+    const pdf = await PDFDocument.load(fs.readFileSync(file));
+    const wordPages = pdfWordPages(file);
+    assert.equal(pdf.getPageCount(), cold.pages);
+    assert.equal(wordPages.length, cold.pages);
+    return { file, pdf, wordPages, links: annotations(pdf) };
+  };
   await execute(
     `await window.config.set({editor:{pagination:true}});window.mountApplication('/document/fixture/1')`,
   );
+  let chapterTwo;
   for (const chapter of ["1", "4", "2", "attachment", "1"]) {
     if (chapter !== "1" || report.captures.length > 1)
       await execute(`window.navigate('/document/fixture/${chapter}')`);
@@ -101,14 +116,22 @@ exports.run = async ({ execute, until, artifacts, editorPDFTest }) => {
       cold.presentation,
       "Content X/Y extents differ by active chapter",
     );
+    if (chapter === "2") chapterTwo = await printCurrent();
   }
-  editorPDFTest.connect(await execute("return location.href"));
-  await execute(
-    "await window.editorPDFExperimental.export(historySnapshot,crypto.randomUUID())",
-  );
-  const file = editorPDFTest.outputs.at(-1),
-    pdf = await PDFDocument.load(fs.readFileSync(file));
-  assert.equal(pdf.getPageCount(), cold.pages);
+  const { file, pdf, wordPages, links } = await printCurrent();
+  assert.ok(chapterTwo);
+  assert.notEqual(file, chapterTwo.file);
+  for (const [index, page] of wordPages.entries()) {
+    assert.equal(page, chapterTwo.wordPages[index], `PDF word geometry differs on page ${index + 1}`);
+  }
+  assert.deepEqual(links, chapterTwo.links, "PDF links differ by active chapter");
+  assert.ok(links.flat().length > 0, "Missing native PDF links");
+  report.comparison = {
+    chapterTwo: chapterTwo.file,
+    chapterOne: file,
+    words: wordPages.reduce((sum, page) => sum + (page.match(/<word\b/g)?.length ?? 0), 0),
+    links: links.flat().length,
+  };
   const pages = execFileSync("pdftotext", ["-layout", file, "-"], {
     encoding: "utf8",
     maxBuffer: 16 * 1024 * 1024,

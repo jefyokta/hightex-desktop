@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { PDFDocument } = require("pdf-lib");
-const { measureContent, compareContent } = require("./editor-pdf-geometry.cjs");
+const { measureContent, measureProjectedSection, compareContent } = require("./editor-pdf-geometry.cjs");
 const { containsPDFSourceText } = require("./page-plan-pdf.cjs");
 
 function indexRows(targetLabels) {
@@ -30,10 +30,14 @@ function indexRows(targetLabels) {
       const dots = row.querySelector(".toc-dots"),
         title = row.querySelector(".toc-text"),
         number = row.querySelector(".toc-page");
+      // The number column includes left padding and a minimum width.
+      // Measure the gap to the printed number, not its grid cell.
+      const digits = document.createRange();
+      digits.selectNodeContents(number);
       const lines = title.getClientRects(),
         tail = lines[lines.length - 1],
         dot = dots.getBoundingClientRect(),
-        page = number.getBoundingClientRect();
+        page = digits.getBoundingClientRect();
       const target = document
         .getElementById(row.dataset.headingId ?? row.dataset.captionId)
         ?.closest("[data-document-page]");
@@ -114,14 +118,17 @@ async function liveAndCapture({ execute }, options = {}) {
   `);
 }
 
-function verifyPDFMarkers(file, markers) {
+function pdfWordPages(file) {
   const bbox = execFileSync("pdftotext", ["-bbox", file, "-"], {
     encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
   });
-  const pages = Array.from(
-    bbox.matchAll(/<page\b[^>]*>([\s\S]*?)<\/page>/g),
-    (match) => match[1],
-  );
+  // Keep page dimensions and all word coordinates, excluding document metadata.
+  return bbox.match(/<page\b[^>]*>[\s\S]*?<\/page>/g) ?? [];
+}
+
+function verifyPDFMarkers(file, markers) {
+  const pages = pdfWordPages(file);
   let maxX = 0,
     maxY = 0;
   for (const marker of markers) {
@@ -156,6 +163,7 @@ function verifyPDFMarkers(file, markers) {
 }
 
 exports.indexRows = indexRows;
+exports.pdfWordPages = pdfWordPages;
 exports.prepareEquivalence = setup;
 exports.liveAndCapture = liveAndCapture;
 exports.verifyPDFMarkers = verifyPDFMarkers;
@@ -173,27 +181,43 @@ exports.runEquivalence = async (context) => {
     );
   try {
     await setup(context);
+    await execute(`
+      // The document snapshot resolves chapters from the stored category.
+      // Exercise multiple index pages with headings in the active chapter.
+      editor.commands.insertContentAt(editor.state.doc.content.size,
+        Array.from({length:32},(_,i)=>[
+          {type:'heading',attrs:{level:2,id:'extra-heading-'+i},
+            content:[{type:'text',text:'Subbab indeks '+i+' '+(i%5===0?sentence:'')} ]},
+          p('Isi singkat '+i),
+        ]).flat());
+      await waitSaved();
+      const capture = equivalence.capture;
+      equivalence.capture = (editor, signal, hooks, options) => capture(editor, signal, engine => {
+        hooks?.(engine);
+        engine.events.on('rendered', () => {
+          equivalence.labels = Object.fromEntries(engine.documentPages.flatMap(page =>
+            (page.targets ?? []).map(node => [node.id,page.element.dataset.pageLabel])));
+        });
+      },options);
+    `);
     const { live, snapshot } = await liveAndCapture(context);
     fs.writeFileSync(path.join(artifacts, "captured.html"), snapshot.html);
     report.pages = snapshot.pages;
     report.sections = snapshot.sections;
     save();
     const section = snapshot.sections.find((section) => section.id === "1");
-    const expected = {
-      ...live,
-      glyphs: live.glyphs.map((item) => ({
-        ...item,
-        page: item.page + section.firstPage - 1,
-      })),
-      images: live.images.map((item) => ({
-        ...item,
-        page: item.page + section.firstPage - 1,
-      })),
-    };
+    const labels = await execute("return equivalence.labels");
     let printed;
     editorPDFTest.inspectPrint(async (win) => {
       printed = await win.webContents.executeJavaScript(
-        `({content:(${measureContent.toString()})(Array.from(document.querySelectorAll('[data-document-section="1"]')).map(paper=>({root:paper,paper,page:Number(paper.dataset.documentPage)}))),rows:(${indexRows.toString()})()})`,
+        `(async () => {
+          const request = new URLSearchParams(location.search).get('request');
+          const snapshot = await window.editorPDFExperimental.init(request);
+          return {
+            content: (${measureProjectedSection.toString()})(snapshot,'1',${measureContent.toString()}),
+            rows: (${indexRows.toString()})(${JSON.stringify(labels)}),
+          };
+        })()`,
       );
     });
     await execute(
@@ -203,11 +227,11 @@ exports.runEquivalence = async (context) => {
       pdf = await PDFDocument.load(fs.readFileSync(file));
     fs.writeFileSync(
       path.join(artifacts, "content-geometry.json"),
-      JSON.stringify({ expected, printed }, null, 2),
+      JSON.stringify({ expected: live, printed }, null, 2),
     );
     report.leaders = printed.rows;
     save();
-    report.geometry = compareContent(expected, printed.content);
+    report.geometry = compareContent(live, printed.content);
     save();
     assert.equal(pdf.getPageCount(), snapshot.pages);
     for (const row of printed.rows) {
