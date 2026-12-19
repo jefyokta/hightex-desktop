@@ -251,7 +251,7 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
           <div
             data-editor-ui
             contentEditable={false}
-            className="absolute top-2 left-2 flex items-center gap-2 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto"
+            className="absolute top-2 left-2 flex items-center gap-2 editor-hover-controls"
           >
             {load.status === "loading" && (
               <Loader2 className="size-4 animate-spin" />
@@ -315,7 +315,7 @@ const ReadyView: React.FC<ReadyViewProps> = ({
     <div
       data-editor-ui
       contentEditable={false}
-      className="absolute top-2 left-2 z-50 hidden group-hover:flex space-x-2"
+      className="absolute top-2 left-2 z-50 flex gap-1 rounded-lg border bg-popover p-1 shadow-sm editor-hover-controls"
     >
       <IconBtn tooltip={t("editor.inline.image_copy")} onClick={onCopy}>
         <Images className="w-4 h-4" />
@@ -375,8 +375,10 @@ const IconBtn: React.FC<IconBtnProps> = ({
     <TooltipTrigger asChild>
       <button
         type="button"
+        aria-label={tooltip}
+        onMouseDown={event => event.preventDefault()}
         onClick={onClick}
-        className={`cursor-pointer border shadow-sm rounded py-1 px-1 ${VARIANT_CLS[variant]}`}
+        className={`grid size-7 place-items-center cursor-pointer border rounded-md focus-visible:outline-2 focus-visible:outline-ring ${VARIANT_CLS[variant]}`}
       >
         {children}
       </button>

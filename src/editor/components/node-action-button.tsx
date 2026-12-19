@@ -1,4 +1,5 @@
 import { useAppLanguage } from "@/hooks/use-app-language";
+import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { GripVertical, type LucideIcon } from "lucide-react";
 import { t } from "@/utils/lang";
@@ -20,12 +21,14 @@ type NodeAction = {
 
 type NodeActionButtonProps = {
   className?: string;
+  alwaysVisible?: boolean;
   items?: NodeAction[];
   label?: string;
 };
 
 export const NodeActionButton: React.FC<NodeActionButtonProps> = ({
   className,
+  alwaysVisible = false,
   items = [],
   label,
 }) => {
@@ -38,7 +41,11 @@ export const NodeActionButton: React.FC<NodeActionButtonProps> = ({
       data-editor-ui
       data-state={open ? "open" : "closed"}
       contentEditable={false}
-      className={`absolute top-2 right-2 flex items-center justify-center z-20 data-[state=open]:flex ${className ?? ""}`}
+      className={cn(
+        "absolute top-2 right-2 z-20 flex items-center justify-center",
+        !alwaysVisible && "editor-hover-controls",
+        className,
+      )}
     >
       <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
@@ -46,7 +53,8 @@ export const NodeActionButton: React.FC<NodeActionButtonProps> = ({
             type="button"
             title={t("editor.inline.node_actions")}
             aria-label={t("editor.inline.node_actions")}
-            className="p-1 rounded-md cursor-pointer text-popover-foreground bg-popover border border-border shadow-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            aria-description={label}
+            className="grid size-7 place-items-center rounded-md cursor-pointer text-popover-foreground bg-popover border border-border shadow-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <GripVertical className="size-4" />
           </button>

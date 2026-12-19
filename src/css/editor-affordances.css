@@ -145,3 +145,14 @@
 .tiptap [data-editor-node-controls] > * {
   pointer-events: auto;
 }
+
+.tiptap [data-editor-node-controls] > .editor-hover-controls {
+  pointer-events: none;
+  opacity: 0;
+}
+
+.tiptap .group:hover > [data-editor-node-controls] > .editor-hover-controls,
+.tiptap [data-editor-node-controls] > .editor-hover-controls:is(:focus-within, [data-state="open"]) {
+  pointer-events: auto;
+  opacity: 1;
+}

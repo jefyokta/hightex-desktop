@@ -47,7 +47,6 @@ export const ImageFigure: React.FC<ChapterControlProps> = ({
 
   return (
     <NodeActionButton
-      className="hidden group-hover:flex"
       label={t("editor.inline.image_figure")}
       items={items}
     />
