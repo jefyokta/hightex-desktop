@@ -16,8 +16,6 @@ import {
   Redo2,
   Sigma,
   Strikethrough,
-  Table,
-  Grid3X3,
   Underline,
   Undo2,
   Search,
@@ -30,10 +28,10 @@ import { useCurrentEditor } from "../../hooks/use-editor";
 import { useExpandableSidebar } from "@/hooks/use-expandable-sidebar";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { t } from "@/utils/lang";
-import { createFigureTable } from "@/editor/utils/create-figure-table";
+import { activeTable } from "@/editor/extensions/table/interaction";
 import { ToolbarButton as Button } from "./toolbar-button";
 import { useEditorState } from "@tiptap/react";
-import { createTable } from "@tiptap/extension-table";
+import { TablePicker } from "./table-picker";
 import { createMathBlock } from "@/editor/utils/create-math-block";
 import { useChapterStore } from "@/hooks/use-chapter";
 import { SettingModal } from "./settings-modal";
@@ -79,7 +77,7 @@ export const NavBar: React.FC<{ findReplace: React.ReactNode; onFind(): void; se
       isH3: ctx.editor?.isActive("heading", { level: 3 }) ?? false,
       isH4: ctx.editor?.isActive("heading", { level: 4 }) ?? false,
       isTable: ctx.editor?.isActive("figureTable") ?? false,
-      isGrid: ctx.editor?.isActive("grid") ?? false,
+      isGrid: ctx.editor ? activeTable(ctx.editor.state)?.figure === null : false,
       isImage: ctx.editor?.isActive("imageFigure"),
       isMath: ctx.editor?.isActive("blockMath") ?? false,
       canUndo: ctx.editor?.can().undo() ?? false,
@@ -283,32 +281,8 @@ export const NavBar: React.FC<{ findReplace: React.ReactNode; onFind(): void; se
                     .run()
                 }
               />
-              <Button
-                tour="editor-grid"
-                title={t("editor.inline.toolbar_grid")}
-                icon={Grid3X3}
-                active={state?.isGrid}
-                onClick={() =>
-                  editor
-                    .chain()
-                    ?.focus()
-                    .insertContent(createTable(editor.schema, 3, 3, false))
-                    .run()
-                }
-              />
-              <Button
-                tour="editor-table"
-                title={t("editor.inline.toolbar_table")}
-                icon={Table}
-                active={state?.isTable}
-                onClick={() =>
-                  editor
-                    .chain()
-                    ?.focus()
-                    .insertContent(createFigureTable())
-                    .run()
-                }
-              />
+              <TablePicker editor={editor} grid active={state?.isGrid} />
+              <TablePicker editor={editor} active={state?.isTable && !state?.isGrid} />
               <Button
                 tour="editor-image"
                 title={t("editor.inline.toolbar_image")}
