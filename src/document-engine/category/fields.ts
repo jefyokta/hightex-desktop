@@ -17,18 +17,14 @@ const dateFormats = new Set([
   "year",
 ]);
 
-export const editableCategorySources = new Set([
-  "document.title", "document.altTitle", "document.keywords.english", "document.keywords.indonesian",
-  "document.config.consentDate", "document.config.intern.advisor.name", "document.config.intern.advisor.nip",
-  "document.config.intern.onsite_at", "document.config.intern.validity", "document.config.kaprodi.name",
-  "document.config.kaprodi.nip", "document.config.statementDate", "document.config.validityDate",
-  "profile.name", "profile.nim", "profile.advisorName", "profile.advisorNip",
-  "profile.secondAdvisor.name", "profile.secondAdvisor.nip", "profile.committee.chair.name",
-  "profile.committee.examiner1.name", "profile.committee.examiner2.name",
-]);
+export const editableCategorySources = new Set(
+  Object.entries(bindingSources).flatMap(([source, binding]) =>
+    "editable" in binding && binding.editable ? [source] : [],
+  ),
+);
 
 export class CategoryFieldResolver {
-  private static readonly sources = new Set(bindingSources);
+  private static readonly sources = new Set(Object.keys(bindingSources));
 
   private readonly input;
 

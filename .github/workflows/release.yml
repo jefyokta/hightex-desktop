@@ -310,7 +310,7 @@ jobs:
               },
               changelog: $changelog
             } + (if ($version | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))
-              then {hxcBindingSources: $bindingSources[0]} else {} end)')
+              then {hxcBindingSources: ($bindingSources[0] | keys)} else {} end)')
 
           SNAPSHOT_RESPONSE=$(curl --fail-with-body -X POST "https://hightex.jefyokta.dev/gh/release/snapshot" \
             -H "Content-Type: application/json" \
