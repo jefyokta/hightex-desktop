@@ -1,6 +1,7 @@
 import { format as formatDateFns } from "date-fns";
 import { formatDate, getOrdinalSuffix } from "@/utils/date";
 import { name } from "@/utils/name";
+import { parseItalic } from "@/utils/parse-italic";
 import bindingSources from "./binding-sources.json";
 
 const dateSources = new Set([
@@ -23,13 +24,31 @@ export const editableCategorySources = new Set(
   ),
 );
 
+export function keywordLanguage(source: string) {
+  if (source === "document.keywords.indonesian") return "indonesian";
+  if (source === "document.keywords.english") return "english";
+}
+
+const keywordOrder = {
+  indonesian: new Intl.Collator("id", { sensitivity: "base" }),
+  english: new Intl.Collator("en", { sensitivity: "base" }),
+};
+
+function orderedKeywords(values: string[], language: keyof Keywords) {
+  const collator = keywordOrder[language];
+  return values
+    .map(value => ({ value, label: parseItalic(value).map(part => part.text).join("") }))
+    .sort((left, right) => collator.compare(left.label, right.label))
+    .map(item => item.value);
+}
+
 export class CategoryFieldResolver {
   private static readonly sources = new Set(Object.keys(bindingSources));
 
   private readonly input;
 
   constructor(
-    private readonly format: Pick<CategoryFormatDefinition, "fields" | "values">,
+    private readonly format: Pick<CategoryFormatDefinition, "fields" | "values" | "keywords">,
     data: CategoryDocumentFields,
   ) {
     this.input = {
@@ -41,7 +60,6 @@ export class CategoryFieldResolver {
         watermarked: data.print.watermarked ?? false,
       },
     };
-
   }
 
   static supportsSource(path: string): boolean {
@@ -85,7 +103,13 @@ export class CategoryFieldResolver {
           : Array.isArray(raw)
             ? "text-list"
             : field.type;
-      return [key, { value: this.fieldValue(field, raw), source, editableSource, type: field.type, editorType, format: field.format }];
+      const language = resolvedSource && keywordLanguage(resolvedSource);
+      const value = language && field.type === "text-list" && !field.format &&
+        Array.isArray(raw) && raw.every(item => typeof item === "string") &&
+        this.format.keywords.autoOrder
+        ? orderedKeywords(raw, language)
+        : this.fieldValue(field, raw);
+      return [key, { value, source, editableSource, type: field.type, editorType, format: field.format }];
     }));
   }
 

@@ -74,6 +74,7 @@ citation/en-US.xml
     "studyProgram": "Sistem Informasi"
   },
   "minimumDocument": false,
+  "keywords": { "autoOrder": true },
   "settings": "settings.json",
   "presentation": "presentation.json",
   "navigation": [

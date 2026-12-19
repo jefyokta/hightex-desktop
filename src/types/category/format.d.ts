@@ -33,6 +33,7 @@ declare global {
     name: string;
     variant: CategoryVariant;
     minimumDocument: boolean;
+    keywords?: { autoOrder?: boolean };
     settings: string;
     presentation?: string;
     navigation: CategoryNavigation[];
@@ -49,6 +50,7 @@ declare global {
     citation: CategoryLegacyCitation | CategoryCslCitationConfig;
   }
   type CategoryFormatDefinition = {
+    keywords: { autoOrder: boolean };
     category: Category;
     navigation: CategoryNavigation[];
     print: CategoryFormatConfig["print"];

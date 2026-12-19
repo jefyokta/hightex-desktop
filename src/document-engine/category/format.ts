@@ -40,6 +40,7 @@ export class CategoryFormatReader {
     const cslCitation = this.readCitationProfile(pkg, format.citation);
 
     return {
+      keywords: { autoOrder: format.keywords?.autoOrder ?? true },
       category: {
         id: pkg.manifest.categoryId,
         name: format.name,

@@ -266,6 +266,17 @@
             "intern"
           ]
         },
+        "keywords": {
+          "type": "object",
+          "properties": {
+            "autoOrder": {
+              "type": "boolean",
+              "default": true,
+              "description": "Urutkan kata kunci setiap bahasa dari A sampai Z saat ditampilkan. Gunakan false untuk mengikuti urutan penulis."
+            }
+          },
+          "additionalProperties": false
+        },
         "academicScope": {
           "type": "object",
           "description": "Kampus dan program studi yang menggunakan format ini. Isi untuk format khusus kampus atau prodi.",

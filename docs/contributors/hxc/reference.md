@@ -34,6 +34,7 @@ For Admin, use at most 200 source files including `format.json`, plus the genera
 | Field in `format.json` | Required | Accepted values and effect |
 | --- | --- | --- |
 | `name` | Yes | Nonempty display name for the format. |
+| `keywords` | No | Set `{"autoOrder": false}` to display keywords in the author's input order. The default is `true`. |
 | `description` | No | 1–500 characters with at least one non-whitespace character. Shown with the selected format in the Desktop picker. |
 | `variant` | Yes | `thesis` for Tugas Akhir, `proposal` for Proposal, or `intern` for Kerja Praktik. |
 | `academicScope` | No | Object with all three keys below. Adds the program and campus to the format's metadata. |
@@ -168,6 +169,12 @@ introduced source, select the first supported release as the Desktop minimum.
 | `category.<key>` | Constant from `settings.values`. The key matches `[A-Za-z][A-Za-z0-9-]*`. |
 
 Authors edit supported values through the existing document, profile, and viewer controls. Package constants are edited in Admin. Use a saved document date when the printed date needs to be reproducible on a different day. [Binding schema](../../../shared/category-format.schema.json), [document and config types](../../../src/types/storage.d.ts).
+
+### Keyword order
+
+The optional `keywords.autoOrder` boolean in `format.json` applies to both document keyword lists. When omitted or true, the editor and PDF show each list in alphabetical order using its own language. Capitalization and italic markers do not affect the order. Ties keep their input order. Editing always uses the original list, so switching formats preserves the author's order and markup. Other text lists retain their original order.
+
+Older Desktop validators reject unknown format properties. Set the manifest's `minDesktopVersion` to the first compatible release when specifying `keywords`. Existing packages can omit the property to use automatic ordering.
 
 ### Field transformations
 
