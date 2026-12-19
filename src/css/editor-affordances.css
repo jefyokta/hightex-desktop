@@ -15,32 +15,6 @@
   outline: 1px solid var(--ring);
 }
 
-.page .tiptap[contenteditable="true"] h1:hover::after {
-  opacity: 1;
-}
-
-.page .tiptap[contenteditable="true"] h1::after {
-  content: "Editable, But won't affected";
-  white-space: nowrap;
-  background-color: rgba(1, 1, 1, 0.45);
-  border-radius: 5px;
-  color: white;
-  position: absolute;
-  text-align: center;
-  z-index: 555;
-  opacity: 0;
-  transition:
-    opacity 200ms ease-in-out,
-    transform 200ms ease-in-out;
-  pointer-events: none;
-  height: max-content;
-  font-size: 12px;
-  font-family: var(--font-mono, system-ui);
-  right: 50%;
-  padding: 0 0.4em;
-  top: -5px;
-}
-
 .alias {
   position: relative;
 }

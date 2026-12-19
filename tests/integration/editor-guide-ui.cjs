@@ -362,6 +362,22 @@ app
           await until(
             `document.querySelector('[data-guide-popup=selection] input')`,
           );
+          await execute("document.documentElement.classList.add('dark')");
+          await until(`(()=>{
+            const menu=document.querySelector('[data-guide-popup=selection]');
+            const box=menu.getBoundingClientRect();
+            const {view,state}=window.currentEditor;
+            const start=view.coordsAtPos(state.selection.from);
+            const end=view.coordsAtPos(state.selection.to);
+            return box.height>0 && (box.bottom<=start.top || box.top>=end.bottom);
+          })()`);
+          await until(`(()=>{
+            const menu=document.querySelector('[data-guide-popup=selection]');
+            const ink=getComputedStyle(document.querySelector('.writing-tools button[aria-pressed=false]')).color;
+            return ['input','button[aria-pressed=false]'].every(selector=>
+              getComputedStyle(menu.querySelector(selector)).color===ink);
+          })()`);
+          await execute("document.documentElement.classList.remove('dark')");
           await execute(
             `window.currentEditor.commands.setTextSelection(window.aliasSelection)`,
           );

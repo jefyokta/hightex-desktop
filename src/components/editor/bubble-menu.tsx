@@ -1,47 +1,20 @@
+import { CellSelection } from "@tiptap/pm/tables";
 import { t } from "@/utils/lang";
 import { BubbleMenu as TiptapBubbleMenu } from "@tiptap/react/menus";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import {
   Bold,
   BookType,
   Italic,
   NotebookTextIcon,
-  type LucideIcon,
 } from "lucide-react";
 
 import { AliasCreation } from "./bubbles/alias-creation";
-import { Button } from "../ui/button";
+import { ToolbarButton } from "./toolbar-button";
+import { useAppLanguage } from "@/hooks/use-app-language";
 import { NoteCreation } from "./bubbles/note-creation";
 
-type BubbleButtonProps = {
-  icon: LucideIcon;
-  onClick: () => void;
-  disabled?: boolean;
-  active?: boolean;
-  label: string;
-};
-
-const BubbleButton = ({
-  icon: Icon,
-  label,
-  onClick,
-  disabled = false,
-  active = false,
-}: BubbleButtonProps) => {
-  return (
-    <Button
-      type="button"
-      size="icon-xs"
-      variant={active ? "secondary" : "ghost"}
-      disabled={disabled}
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-    >
-      <Icon />
-    </Button>
-  );
-};
+const selectionMenuKey = "selectionBubbleMenu";
 
 type TabsEntry = Record<
   string,
@@ -52,6 +25,7 @@ type TabsEntry = Record<
 >;
 
 export const BubbleMenu: React.FC<BubbleProps> = ({ editor }) => {
+  useAppLanguage();
   const [selection, setSelection] = useState<SelectionInfo | null>(null);
 
   const [tab, setTab] = useState<string | null>(null);
@@ -77,7 +51,7 @@ export const BubbleMenu: React.FC<BubbleProps> = ({ editor }) => {
     const handleSelectionUpdate = () => {
       const { from, to } = editor.state.selection;
 
-      if (from === to) {
+      if (from === to || editor.state.selection instanceof CellSelection) {
         setSelection(null);
         setTab(null);
         return;
@@ -129,21 +103,26 @@ export const BubbleMenu: React.FC<BubbleProps> = ({ editor }) => {
 
   const ActiveComponent = tab && tabs[tab]?.show() ? tabs[tab].component : null;
 
+  // Opening or closing a form changes the menu size without moving the selection.
+  const hasSelection = selection !== null;
+  useLayoutEffect(() => {
+    if (hasSelection && !editor.isDestroyed) {
+      editor.commands.setMeta(selectionMenuKey, "updatePosition");
+    }
+  }, [editor, hasSelection, tab]);
+
   return (
-    <TiptapBubbleMenu
-      editor={editor}
-      options={{
-        autoPlacement: true,
-      }}
-    >
+    <TiptapBubbleMenu editor={editor} pluginKey={selectionMenuKey}>
       {selection && (
         <div
+          data-editor-ui
           data-guide-popup="selection"
-          className="writing-context relative rounded-md bg-background font-sans"
+          className="writing-context relative rounded-md font-sans text-foreground"
         >
-          <div className="flex items-center gap-1 p-2">
-            <BubbleButton
-              label={t("editor.bubble.alias")}
+          <div className="flex items-center gap-0.5 p-1">
+            <ToolbarButton
+              onMouseDown={event => event.preventDefault()}
+              title={t("editor.bubble.alias")}
               icon={BookType}
               active={tab === "alias"}
               disabled={!tabs.alias.show()}
@@ -152,8 +131,9 @@ export const BubbleMenu: React.FC<BubbleProps> = ({ editor }) => {
               }
             />
 
-            <BubbleButton
-              label={t("editor.bubble.note")}
+            <ToolbarButton
+              onMouseDown={event => event.preventDefault()}
+              title={t("editor.bubble.note")}
               icon={NotebookTextIcon}
               active={tab === "note"}
               disabled={!tabs.note.show()}
@@ -162,15 +142,17 @@ export const BubbleMenu: React.FC<BubbleProps> = ({ editor }) => {
               }
             />
 
-            <BubbleButton
-              label={t("editor.bubble.bold")}
+            <ToolbarButton
+              onMouseDown={event => event.preventDefault()}
+              title={t("editor.inline.toolbar_bold")}
               icon={Bold}
               active={editor.isActive("bold")}
               onClick={() => editor.chain().focus().toggleBold().run()}
             />
 
-            <BubbleButton
-              label={t("editor.bubble.italic")}
+            <ToolbarButton
+              onMouseDown={event => event.preventDefault()}
+              title={t("editor.inline.toolbar_italic")}
               icon={Italic}
               active={editor.isActive("italic")}
               onClick={() => editor.chain().focus().toggleItalic().run()}
