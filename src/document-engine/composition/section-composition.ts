@@ -4,7 +4,7 @@ import type {
 } from "../../../shared/section-layout";
 import { sameSectionComposition } from "../../../shared/section-layout";
 import { clearPaginationPresentation } from "@/editor/pagination/presentation/decorations";
-import { insertGeneratedSpacer } from "@/editor/pagination/flow/generated-flow";
+import { GeneratedFlow } from "@/editor/pagination/flow/generated-flow";
 import "@/css/section-composition.css";
 
 /** A template shell owns generated content; the body slot owns one unchanged editor. */
@@ -112,7 +112,7 @@ export class SectionComposition {
     }
     for (const { element, effect } of changes) {
       if (effect.offset !== undefined) {
-        insertGeneratedSpacer(element, effect.offset, effect.height);
+        GeneratedFlow.insertSpacer(element, effect.offset, effect.height);
         continue;
       }
       element.classList.add("editor-pagination-block");

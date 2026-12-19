@@ -3,7 +3,7 @@ import type { PageLayout } from "../flow/page-planner";
 import { LayoutSnapshot } from "./layout-snapshot";
 import { paginationScaleAttributes } from "../presentation/decorations";
 import { imageWidth } from "../../extensions/image/size";
-import { textFlow, type FlowCache } from "../flow/text-flow";
+import type { TextFlow } from "../flow/text-flow";
 import { captionImageHeight } from "./figure-caption";
 
 /** Fit indivisible visual content; never change its stored dimensions or text. */
@@ -13,8 +13,7 @@ export async function fitAtomicContent(
   pos: number,
   availableHeight: number,
   layout: PageLayout,
-  cache: FlowCache,
-  checkpoint: () => Promise<void>,
+  text: TextFlow,
 ) {
   const element = snapshot.elements.get(pos);
   if (!element) return;
@@ -26,7 +25,7 @@ export async function fitAtomicContent(
       const captionElement = snapshot.elements.get(captionPos);
       const lines =
         caption && captionElement
-          ? await textFlow(snapshot, caption, captionPos, cache, checkpoint)
+          ? await text.paragraph(caption, captionPos)
           : [];
       const bounds = element.getBoundingClientRect(),
         imageBounds = image.getBoundingClientRect();
@@ -52,8 +51,7 @@ export async function fitAtomicContent(
         pos + 1,
         height,
         layout,
-        cache,
-        checkpoint,
+        text,
       );
       return;
     }

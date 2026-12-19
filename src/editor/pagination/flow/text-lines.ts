@@ -13,6 +13,7 @@ export interface LineMetric {
   from: number;
   top: number;
   bottom: number;
+  anchorOffset?: number;
 }
 
 export function textPoint(runs: readonly FlowTextRun[], from: number) {
@@ -36,113 +37,115 @@ export function textPointRect(point: { node: Text; offset: number } | null) {
   return range.getBoundingClientRect();
 }
 
-/** Browser line ink and spacing shared by authored text and generated template flow. */
-export async function measureTextLines(
-  source: {
-    element: HTMLElement;
-    runs: Iterable<FlowTextRun>;
-    atoms: Iterable<FlowAtom>;
-    emptyFrom: number;
-    anchor(from: number): DOMRect | undefined | null;
-  },
-  checkpoint: () => Promise<void>,
-): Promise<LineMetric[]> {
-  const { element } = source;
-  const box = element.getBoundingClientRect();
-  const tokens: {
-    from: number;
-    top: number;
-    bottom: number;
-    atom?: boolean;
-  }[] = [];
-  const lineHeight = parseFloat(getComputedStyle(element).lineHeight) || 24;
-  for (const run of source.runs) {
-    let cursor = 0;
-    const range = document.createRange();
-    const at = (offset: number) => {
-      range.setStart(run.node, offset);
-      range.setEnd(run.node, offset + 1);
-      return range.getBoundingClientRect();
-    };
-    while (cursor < run.node.length) {
-      const first = at(cursor);
-      if (first.height)
-        tokens.push({
-          from: run.from + cursor,
-          top: first.top,
-          bottom: first.bottom,
-        });
-      cursor = visualLineEnd(cursor, run.node.length, at, first, lineHeight);
-      await checkpoint();
-    }
+interface LineSource {
+  element: HTMLElement;
+  runs: Iterable<FlowTextRun>;
+  atoms: Iterable<FlowAtom>;
+  emptyFrom: number;
+  trackBlockOffset?: boolean;
+  anchor(from: number): DOMRect | undefined | null;
+}
+
+/** Authored text and generated slots use the same browser ink and line spacing. */
+export class TextLines {
+  private readonly lineHeight: number;
+
+  constructor(
+    private readonly source: LineSource,
+    private readonly checkpoint: () => Promise<void>,
+  ) {
+    this.lineHeight = parseFloat(getComputedStyle(source.element).lineHeight) || 24;
   }
-  for (const { from, element: atom, hardBreak } of source.atoms) {
-    const rect = atom.getBoundingClientRect();
+
+  static breaksBefore(style: CSSStyleDeclaration) {
+    return ["page", "always", "left", "right"].includes(style.breakBefore);
+  }
+
+  async measure(): Promise<LineMetric[]> {
+    const box = this.source.element.getBoundingClientRect();
+    const tokens: LineMetric[] = [];
+    for (const run of this.source.runs) {
+      let cursor = 0;
+      const range = run.node.ownerDocument.createRange();
+      const at = (offset: number) => {
+        range.setStart(run.node, offset);
+        range.setEnd(run.node, offset + 1);
+        return range.getBoundingClientRect();
+      };
+      while (cursor < run.node.length) {
+        const first = at(cursor);
+        if (first.height)
+          tokens.push({ from: run.from + cursor, top: first.top, bottom: first.bottom });
+        cursor = visualLineEnd(cursor, run.node.length, at, first, this.lineHeight);
+        await this.checkpoint();
+      }
+    }
+
+    for (const atom of this.source.atoms) tokens.push(this.atomBounds(atom));
+    if (!tokens.length)
+      tokens.push({ from: this.source.emptyFrom, top: box.top, bottom: box.bottom });
+    return this.relativeMetrics(this.groupLines(tokens), box);
+  }
+
+  private atomBounds({ from, element, hardBreak }: FlowAtom): LineMetric {
+    const rect = element.getBoundingClientRect();
     if (hardBreak) {
-      tokens.push({
+      return {
         from,
         top: rect.top,
-        bottom: rect.height ? rect.bottom : rect.top + lineHeight,
-        atom: true,
-      });
-    } else {
-      // Inline node wrappers can be only one em high while their visible
-      // contents (fractions, summation limits, etc.) extend above and below.
-      const range = document.createRange();
-      range.selectNodeContents(atom.querySelector(".katex-html") ?? atom);
-      const ink = range.getBoundingClientRect();
-      tokens.push({
-        from,
-        top: ink.height ? Math.min(rect.top, ink.top) : rect.top,
-        bottom: ink.height ? Math.max(rect.bottom, ink.bottom) : rect.bottom,
-        atom: true,
-      });
+        bottom: rect.height ? rect.bottom : rect.top + this.lineHeight,
+      };
     }
+
+    // Fractions and summation limits can extend beyond a one-em wrapper.
+    const range = element.ownerDocument.createRange();
+    range.selectNodeContents(element.querySelector(".katex-html") ?? element);
+    const ink = range.getBoundingClientRect();
+    return {
+      from,
+      top: ink.height ? Math.min(rect.top, ink.top) : rect.top,
+      bottom: ink.height ? Math.max(rect.bottom, ink.bottom) : rect.bottom,
+    };
   }
-  tokens.sort((a, b) => a.top - b.top || a.from - b.from);
-  const groups: typeof tokens = [];
-  for (const token of tokens) {
-    const previous = groups[groups.length - 1];
-    const overlap = previous
-      ? Math.min(previous.bottom, token.bottom) -
-        Math.max(previous.top, token.top)
-      : 0;
-    if (
-      previous &&
-      overlap >
-        Math.min(previous.bottom - previous.top, token.bottom - token.top) * 0.3
-    ) {
-      previous.from = Math.min(previous.from, token.from);
-      previous.top = Math.min(previous.top, token.top);
-      previous.bottom = Math.max(previous.bottom, token.bottom);
-      // Prefer a text position; atom geometry can have different ink.
-      previous.atom = previous.atom && token.atom;
-    } else groups.push({ ...token });
+
+  private groupLines(tokens: LineMetric[]) {
+    tokens.sort((a, b) => a.top - b.top || a.from - b.from);
+    const groups: LineMetric[] = [];
+    for (const token of tokens) {
+      const previous = groups[groups.length - 1];
+      if (previous) {
+        const overlap = Math.min(previous.bottom, token.bottom) - Math.max(previous.top, token.top);
+        const shorter = Math.min(previous.bottom - previous.top, token.bottom - token.top);
+        if (overlap > shorter * 0.3) {
+          previous.from = Math.min(previous.from, token.from);
+          previous.top = Math.min(previous.top, token.top);
+          previous.bottom = Math.max(previous.bottom, token.bottom);
+          continue;
+        }
+      }
+      groups.push(token);
+    }
+    return groups;
   }
-  if (!groups.length)
-    groups.push({
-      from: source.emptyFrom,
-      top: box.top,
-      bottom: box.bottom,
-      atom: true,
-    });
-  const style = getComputedStyle(element);
-  const innerTop = box.top + (parseFloat(style.paddingTop) || 0);
-  const innerBottom = box.bottom - (parseFloat(style.paddingBottom) || 0);
-  return groups.map((group, index) => {
-    const anchor = source.anchor(group.from) ?? box;
-    const top =
-      index === 0
+
+  private relativeMetrics(groups: LineMetric[], box: DOMRect): LineMetric[] {
+    const style = getComputedStyle(this.source.element);
+    const innerTop = box.top + (parseFloat(style.paddingTop) || 0);
+    const innerBottom = box.bottom - (parseFloat(style.paddingBottom) || 0);
+    return groups.map((group, index) => {
+      const anchor = this.source.anchor(group.from) ?? box;
+      const top = index === 0
         ? Math.min(innerTop, group.top)
         : Math.min(group.top, (groups[index - 1].bottom + group.top) / 2);
-    const bottom =
-      index === groups.length - 1
+      const bottom = index === groups.length - 1
         ? Math.max(group.bottom, innerBottom)
         : Math.max(group.bottom, (group.bottom + groups[index + 1].top) / 2);
-    return {
-      from: group.from,
-      top: top - anchor.top,
-      bottom: bottom - anchor.top,
-    };
-  });
+      return {
+        from: group.from,
+        top: top - anchor.top,
+        bottom: bottom - anchor.top,
+        ...(this.source.trackBlockOffset && { anchorOffset: anchor.top - box.top }),
+      };
+    });
+  }
 }

@@ -1,11 +1,6 @@
 import type { Node as ModelNode } from "@tiptap/pm/model";
-import type { FlowCache } from "../flow/text-flow";
-import {
-  recordPageBreak,
-  type LayoutUnit,
-  type PageLayout,
-} from "../flow/page-planner";
-import type { LayoutSnapshot } from "../measurement/layout-snapshot";
+import type { FlowLayout } from "../flow/apply-flow";
+import { recordPageBreak, type LayoutUnit } from "../flow/page-planner";
 import {
   tableSource,
   tableOpeningFlow,
@@ -14,7 +9,6 @@ import {
 import { tableFurniture } from "./table-furniture";
 import { tableBreaks, applyTableBreaks } from "./table-breaks";
 import { TableRows } from "./table-rows";
-import { applyFlowLayout } from "../flow/apply-flow";
 import {
   tableColumnWidths,
   TABLE_CELL_MIN_WIDTH,
@@ -23,18 +17,16 @@ import { tableWidthBudget } from "../../extensions/table/view";
 
 /** Read grid -> reserve furniture -> collect flow -> place nested tables and breaks. */
 export async function paginateTable(
-  snapshot: LayoutSnapshot,
+  flow: FlowLayout,
   node: ModelNode,
   pos: number,
-  layout: PageLayout,
-  cache: FlowCache,
-  checkpoint: () => Promise<void>,
   options: {
     reservedTop?: number;
     depth?: number;
     leading?: LayoutUnit[];
   } = {},
 ) {
+  const { snapshot, layout, cache, checkpoint, text } = flow;
   const { reservedTop = 0, depth = 0, leading = [] } = options;
   if (depth > 24) throw Error("Table nesting exceeds the layout budget");
   const source = await tableSource(snapshot, node, pos, checkpoint);
@@ -63,23 +55,8 @@ export async function paginateTable(
     throw Error(
       `The repeated table caption/header${compact ? " (first visual lines)" : ""} leaves no room for content: ${furnitureHeight.toFixed(2)}px repeated + ${reservedTop.toFixed(2)}px enclosing headers; page content ${contentHeight.toFixed(2)}px, minimum body 48px`,
     );
-  await applyFlowLayout(
-    snapshot,
-    layout,
-    [
-      ...leading,
-      ...(await tableOpeningFlow(
-        snapshot,
-        source,
-        pos,
-        cache,
-        checkpoint,
-        contentHeight - reservedTop,
-      )),
-    ],
-    checkpoint,
-    reservedTop,
-  );
+  const opening = await tableOpeningFlow(snapshot, source, pos, text, contentHeight - reservedTop);
+  await flow.apply([...leading, ...opening], reservedTop);
   // Once caption lines have moved independently, moving the whole figure would
   // move those already placed lines again. The remaining opening group is the grid.
   const captionFragmented =
@@ -134,13 +111,12 @@ export async function paginateTable(
     snapshot,
     cells,
     layout,
-    cache,
-    checkpoint,
+    text,
     contentHeight - furnitureHeight - reservedTop,
   );
   for (const row of rows)
     row.height = row.element.getBoundingClientRect().height;
-  const rowState = new TableRows(snapshot, rows);
+  const rowState = new TableRows(snapshot, source, depth);
   let page = Math.max(
     0,
     Math.floor((table.getBoundingClientRect().top - snapshot.origin) / stride),
@@ -157,6 +133,7 @@ export async function paginateTable(
   );
   for (;;) {
     const naturalLimit = page * stride + contentHeight;
+    let pendingChild = false;
     for (const cell of cells) {
       for (const inner of cell.nested) {
         if (inner.done) continue;
@@ -164,24 +141,21 @@ export async function paginateTable(
           snapshot.elements.get(inner.container)!.getBoundingClientRect().top -
           snapshot.origin;
         if (
-          top > naturalLimit + 0.5 ||
+          top > naturalLimit ||
           cell.lines.some(
             (line) =>
               line.from < inner.container &&
-              line.bounds().bottom > naturalLimit + 0.5,
+              line.bounds().bottom > naturalLimit,
           )
-        )
+        ) {
+          pendingChild = true;
           break;
+        }
         rowState.freeze();
-        await paginateTable(
-          snapshot,
-          inner.node,
-          inner.pos,
-          layout,
-          cache,
-          checkpoint,
-          { reservedTop: reservedTop + furnitureHeight, depth: depth + 1 },
-        );
+        await paginateTable(flow, inner.node, inner.pos, {
+          reservedTop: reservedTop + furnitureHeight,
+          depth: depth + 1,
+        });
         inner.done = true;
         // Child gaps can grow this row; frozen earlier rows cannot redistribute
         // that growth and shift a previously measured child or page.
@@ -193,13 +167,13 @@ export async function paginateTable(
       const { top } = line.bounds();
       if (
         top > page * stride + furnitureHeight + reservedTop + 0.5 &&
-        top <= naturalLimit + 0.5
+        top <= naturalLimit
       )
         forcedTop = Math.min(forcedTop, top);
     }
     if (
       !Number.isFinite(forcedTop) &&
-      table.getBoundingClientRect().bottom - snapshot.origin <= naturalLimit + 1
+      table.getBoundingClientRect().bottom - snapshot.origin <= naturalLimit
     )
       break;
     const limit = Math.min(naturalLimit, forcedTop);
@@ -209,8 +183,7 @@ export async function paginateTable(
     let rowIndex = 0;
     while (
       rowIndex < rows.length &&
-      rows[rowIndex].element.getBoundingClientRect().bottom - snapshot.origin <=
-        limit + 0.5
+      rows[rowIndex].element.getBoundingClientRect().bottom - snapshot.origin <= limit
     )
       rowIndex++;
     while (rowIndex < rows.length) {
@@ -233,12 +206,12 @@ export async function paginateTable(
       if (!rowState.grow(row, changes) && !changes.length) rowIndex++;
       await checkpoint();
     }
+    // A child waiting in the page gap still needs its own opening pass.
+    // A trailing border or cell padding alone does not create a continuation.
+    const bounds = table.getBoundingClientRect();
+    if (!pendingChild && bounds.bottom - snapshot.origin <= nextStart) break;
     page++;
-    if (
-      table.getBoundingClientRect().bottom - snapshot.origin > nextStart + 1 &&
-      furnitureHTML
-    ) {
-      const bounds = table.getBoundingClientRect();
+    if (furnitureHTML) {
       layout.furniture!.push({
         top: nextStart + reservedTop + margins.top,
         left: bounds.left - snapshot.left,

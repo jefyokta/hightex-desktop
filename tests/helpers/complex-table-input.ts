@@ -128,7 +128,10 @@ export function complexTableInput(kind: string): JSONContent[] {
 }
 
 /** Shared cases for DOM fragmentation and native PDF verification. */
-export function captionFlowInput(variant: string): JSONContent[] {
+export function captionFlowInput(
+  variant: string,
+  rowCount = variant === "normal" ? 70 : 30,
+): JSONContent[] {
   if (["merged", "adjacent-nested", "nested-header"].includes(variant))
     return complexTableInput(variant);
   if (variant === "image-only")
@@ -172,7 +175,7 @@ export function captionFlowInput(variant: string): JSONContent[] {
               {
                 type: "table",
                 content: Array.from(
-                  { length: variant === "normal" ? 70 : 30 },
+                  { length: rowCount },
                   (_, i) => ({
                     type: "tableRow",
                     content: [0, 1].map((j) => ({

@@ -27,6 +27,19 @@ test("measurement reuse survives schema round-trips but never treats an ID as co
   expect(cache.get(original, 400, "font/style")).toBeUndefined();
 });
 
+test("line measurements require the exact fractional width across schema round-trips", () => {
+  const node = paragraph("alpha alpha");
+  const restored = schema.nodeFromJSON(node.toJSON());
+  const cache = new FlowCache();
+  const lines = [{ from: 1, top: 0, bottom: 24 }];
+  cache.set(node, 400.25, "style", lines);
+
+  expect(cache.get(node, 400, "style")).toBeUndefined();
+  expect(cache.get(restored, 400.25 + 1 / 64, "style")).toBeUndefined();
+  expect(cache.get(restored, 400.25, "style")).toBe(lines);
+  expect(cache.reused).toBe(1);
+});
+
 test("table repeats invalidate with content, geometry/context or explicit node invalidation", () => {
   const original = paragraph("Header"),
     restored = schema.nodeFromJSON(original.toJSON()),

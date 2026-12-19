@@ -2,12 +2,7 @@ import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { LayoutUnit, PageLayout } from "../flow/page-planner";
 import type { LayoutSnapshot } from "../measurement/layout-snapshot";
 import { paginationNode } from "../measurement/node-layout";
-import {
-  collectFlow,
-  textFlow,
-  flowUnits,
-  type FlowCache,
-} from "../flow/text-flow";
+import { TextFlow } from "../flow/text-flow";
 import { fitAtomicContent } from "../measurement/fit-content";
 import { tableHeaderRowCount } from "../../plugins/table-border";
 
@@ -99,25 +94,17 @@ export async function tableOpeningFlow(
   snapshot: LayoutSnapshot,
   source: TableSource,
   pos: number,
-  cache: FlowCache,
-  checkpoint: () => Promise<void>,
+  text: TextFlow,
   availableHeight: number,
 ): Promise<LayoutUnit[]> {
   const { containerPos, figure, wrapper, rows } = source;
   const container = snapshot.model.nodeAt(containerPos)!;
   const caption = figure ? container.firstChild : null;
   const units = caption
-    ? flowUnits(
-        await textFlow(snapshot, caption, containerPos + 1, cache, checkpoint),
-      )
+    ? TextFlow.units(await text.paragraph(caption, containerPos + 1))
     : [];
   if (units.length) {
-    units[0].anchor = {
-      from: containerPos,
-      to: containerPos + container.nodeSize,
-      top: figure!.getBoundingClientRect().top - snapshot.origin,
-      marginTop: parseFloat(getComputedStyle(figure!).marginTop) || 0,
-    };
+    units[0].anchor = text.anchor(container, containerPos);
     units[units.length - 1].keepWithNext = true;
   }
   const row = rows[0]?.element;
@@ -148,8 +135,7 @@ export async function collectTableFlow(
   snapshot: LayoutSnapshot,
   cells: PaginationTableCell[],
   layout: PageLayout,
-  cache: FlowCache,
-  checkpoint: () => Promise<void>,
+  text: TextFlow,
   availableHeight: number,
 ) {
   for (const cell of cells) {
@@ -188,15 +174,8 @@ export async function collectTableFlow(
         pos,
         availableHeight,
         layout,
-        cache,
-        checkpoint,
+        text,
       );
-    cell.lines = await collectFlow(
-      snapshot,
-      cell.node,
-      cell.from,
-      cache,
-      checkpoint,
-    );
+    cell.lines = await text.collect(cell.node, cell.from);
   }
 }

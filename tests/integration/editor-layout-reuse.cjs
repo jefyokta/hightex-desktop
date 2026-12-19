@@ -10,6 +10,44 @@ const {
 } = require("./editor-pdf-geometry.cjs");
 
 exports.run = async ({ execute, artifacts }) => {
+  const snapshot = await execute(`
+    const {snapshotIsolation}=await import('/tests/helpers/snapshot-isolation.ts');
+    return snapshotIsolation(editor.state.schema);
+  `);
+  console.log("Snapshot isolation", artifacts, snapshot);
+  fs.writeFileSync(path.join(artifacts, "snapshot-isolation.json"), JSON.stringify(snapshot, null, 2));
+  assert.ok(snapshot.matches);
+  assert.ok(snapshot.effectsCleared && snapshot.independent && snapshot.cleared);
+  assert.ok(snapshot.cancelled && snapshot.stable && snapshot.unchanged);
+  const incremental = await execute(`
+    const {incrementalPagination}=await import('/tests/helpers/incremental-pagination.ts');
+    return incrementalPagination(editor.state.schema);
+  `);
+  fs.writeFileSync(path.join(artifacts, "incremental.json"), JSON.stringify(incremental, null, 2));
+  console.log("Incremental pagination", artifacts, incremental);
+  for (const { name, matches, measured, reused, warm, cold } of incremental) {
+    assert.ok(matches, name + " differs from fresh layout");
+    assert.equal(measured, 1, name);
+    assert.equal(reused, 23, name);
+    assert.equal(cold.skipped, 0, name);
+    assert.ok(warm.anchors < cold.anchors && warm.visits < cold.visits, name);
+    assert.equal(warm.visits + warm.skipped, cold.visits, name);
+  }
+  const precision = await execute(`
+    const {lineCachePrecision}=await import('/tests/helpers/line-cache-precision.ts');
+    return lineCachePrecision(editor.state.schema);
+  `);
+  fs.writeFileSync(path.join(artifacts, "line-cache.json"), JSON.stringify(precision, null, 2));
+  const cuts = plan => plan.breaks.map(item => item.from);
+  for (const { name, widthDelta, baseline, warm, cold, repeated, measured, reused } of precision) {
+    assert.equal(widthDelta, name === "fractional width" ? -0.25 : 0, name);
+    assert.notDeepEqual(cuts(cold), cuts(baseline), name + " did not move a page break");
+    assert.deepEqual(warm, cold, name + " changed the cached page plan");
+    assert.deepEqual(repeated, cold, name + " changed the repeated page plan");
+    assert.equal(measured, 1, name + " should invalidate once");
+    assert.equal(reused, 1, name + " should reuse unchanged measurements");
+  }
+  console.log("PASS line cache precision", precision.map(({ name, cold }) => [name, cuts(cold)]));
   const cycles = Number(process.env.HIGHTEX_LAYOUT_REUSE_CYCLES ?? 20);
   assert.ok(
     Number.isInteger(cycles) && cycles >= 0 && cycles <= 20,

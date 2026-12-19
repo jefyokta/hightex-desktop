@@ -22,12 +22,14 @@ export function textFlowInput(variant = "flow"): JSONContent[] {
           ...(index < count - 1 ? [br()] : []),
         ]).flat(),
       );
+    // With 24px lines and an 8px paragraph gap, 36 lines fit on A4.
+    // Leave room for three lines before the widow and one before the orphan.
     return [
       { type: "horizontalRule" },
-      lines(34, "Pengantar widow"),
+      lines(33, "Pengantar widow"),
       lines(4, "Paragraf widow"),
       { type: "horizontalRule" },
-      lines(36, "Pengantar orphan"),
+      lines(35, "Pengantar orphan"),
       lines(6, "Paragraf orphan"),
       { type: "horizontalRule" },
       lines(35, "Pengantar heading"),

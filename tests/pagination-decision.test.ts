@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import { Schema } from "@tiptap/pm/model";
 import type { FlowLine } from "../src/editor/pagination/flow/text-flow";
 import { tableBreaks } from "../src/editor/pagination/tables/table-breaks";
+import { TableRows } from "../src/editor/pagination/tables/table-rows";
+import type { LayoutSnapshot } from "../src/editor/pagination/measurement/layout-snapshot";
 import { DEFAULT_PAGINATION } from "../src/editor/pagination/options";
 import {
   paginateUnits,
@@ -33,6 +35,43 @@ function cell(top: number, forced = false, count = 5): PaginationTableCell {
     lines,
   };
 }
+
+test("independent rows publish the same heights without locking the measurement DOM", () => {
+  const source = cell(0);
+  const styles = new Map([["height", "auto"], ["min-height", "0px"]]);
+  const table = { computedStyleMap: () => styles } as unknown as HTMLTableElement;
+  const freeze = (depth = 0) => {
+    const locks: string[] = [];
+    const rows = [20, 32.5].map((height, index) => ({
+      from: index * 10, node: source.node, height,
+      element: {
+        style: { setProperty: (_name: string, value: string) => locks.push(value) },
+        classList: { add() {} },
+      } as unknown as HTMLElement,
+    }));
+    const state = new TableRows({} as LayoutSnapshot, { table, rows, cells: [source] }, depth);
+    state.freeze();
+    state.freeze();
+    expect(Array.from(state.effects.values(), row => row.height)).toEqual([20, 32.5]);
+    return locks;
+  };
+  const locked = ["20px", "32.5px"];
+  expect(freeze()).toEqual([]);
+  expect(freeze(1)).toEqual(locked);
+  source.end = 2;
+  expect(freeze()).toEqual(locked);
+  source.end = 1;
+  source.nested.push({ node: source.node, pos: 1, container: 1, done: false });
+  expect(freeze()).toEqual(locked);
+  source.nested = [];
+  styles.set("min-height", "120px");
+  expect(freeze()).toEqual(locked);
+  styles.set("min-height", "auto");
+  styles.set("height", "100%");
+  expect(freeze()).toEqual(locked);
+  styles.clear();
+  expect(freeze()).toEqual(locked);
+});
 
 test("body and cell cuts agree for matching space including reserved headers", () => {
   const geometry = { ...DEFAULT_PAGINATION, contentHeight: 128, stride: 160 };

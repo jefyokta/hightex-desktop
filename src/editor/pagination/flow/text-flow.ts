@@ -1,310 +1,224 @@
 import type { Node as ModelNode } from "@tiptap/pm/model";
-import type { LayoutUnit } from "./page-planner";
-import { LayoutSnapshot } from "../measurement/layout-snapshot";
+import type { LayoutSnapshot } from "../measurement/layout-snapshot";
 import { paginationNode } from "../measurement/node-layout";
-import { measureTextLines, type FlowAtom, type LineMetric } from "./text-lines";
+import type { FlowCache } from "./flow-cache";
+import type { LayoutUnit } from "./page-planner";
+import { TextLines, type FlowAtom } from "./text-lines";
+
+export { FlowCache, type FurnitureMeasurement } from "./flow-cache";
 
 export interface FlowLine extends LayoutUnit {
   bounds(): { top: number; bottom: number };
 }
-interface CachedFlow {
-  width: number;
-  style: string;
-  lines: LineMetric[];
-}
 
-/** Reuse immutable source measurements after schema round-trips, with bounded ownership. */
-class SourceMeasurements<T> {
-  private weak = new WeakMap<ModelNode, T>();
-  private stable = new Map<
-    string,
-    { node: ModelNode; value: T; bytes: number }
-  >();
-  private bytes = 0;
-  private readonly budget = 4 * 1024 * 1024;
-  private key(node: ModelNode) {
-    return node.attrs.id ? `${node.type.name}\0${node.attrs.id}` : undefined;
-  }
-  get(node: ModelNode) {
-    const direct = this.weak.get(node);
-    if (direct) return direct;
-    const key = this.key(node),
-      entry = key && this.stable.get(key);
-    if (!entry || !entry.node.eq(node)) return;
-    this.stable.delete(key!);
-    this.stable.set(key!, entry);
-    this.weak.set(node, entry.value);
-    return entry.value;
-  }
-  set(node: ModelNode, value: T) {
-    this.weak.set(node, value);
-    const key = this.key(node);
-    if (!key) return;
-    const bytes =
-      2 * (JSON.stringify(node.toJSON()).length + JSON.stringify(value).length);
-    const previous = this.stable.get(key);
-    if (previous) {
-      this.bytes -= previous.bytes;
-      this.stable.delete(key);
-    }
-    if (bytes > this.budget) return;
-    while (this.stable.size && this.bytes + bytes > this.budget) {
-      const oldest = this.stable.keys().next().value!;
-      this.bytes -= this.stable.get(oldest)!.bytes;
-      this.stable.delete(oldest);
-    }
-    this.stable.set(key, { node, value, bytes });
-    this.bytes += bytes;
-  }
-  delete(node: ModelNode) {
-    this.weak.delete(node);
-    const key = this.key(node),
-      entry = key && this.stable.get(key);
-    if (entry) {
-      this.bytes -= entry.bytes;
-      this.stable.delete(key!);
-    }
-  }
-  clear() {
-    this.weak = new WeakMap();
-    this.stable.clear();
-    this.bytes = 0;
-  }
-}
+/** Bounds stay live for table rows. Only plain units leave the measurement pass. */
+export class TextFlow {
+  readonly cachedParagraphs = new Set<number>();
 
-export interface FurnitureMeasurement {
-  height: number;
-  html: string;
-  compact: boolean;
-}
+  constructor(
+    private readonly snapshot: LayoutSnapshot,
+    private readonly cache: FlowCache,
+    private readonly checkpoint: () => Promise<void>,
+  ) {}
 
-/** Model nodes are immutable: unchanged paragraphs can reuse line measurements. */
-export class FlowCache {
-  private entries = new SourceMeasurements<CachedFlow>();
-  private furniture = new SourceMeasurements<{
-    key: string;
-    value: FurnitureMeasurement;
-  }>();
-  measured = 0;
-  reused = 0;
-  get(node: ModelNode, width: number, style: string) {
-    const entry = this.entries.get(node);
-    if (entry && entry.style === style && Math.abs(entry.width - width) < 0.5) {
-      this.reused++;
-      return entry.lines;
-    }
-    return undefined;
-  }
-  set(node: ModelNode, width: number, style: string, lines: LineMetric[]) {
-    this.measured++;
-    this.entries.set(node, { width, style, lines });
-  }
-  invalidate(node: ModelNode) {
-    this.entries.delete(node);
-    this.furniture.delete(node);
-    node.descendants((child) => {
-      this.entries.delete(child);
-      this.furniture.delete(child);
+  static units(lines: readonly FlowLine[], keepWithNext = false): LayoutUnit[] {
+    return lines.map((line) => {
+      const unit = TextFlow.unit(line);
+      if (keepWithNext) unit.keepWithNext = true;
+      return unit;
     });
   }
-  clear() {
-    this.entries.clear();
-    this.furniture.clear();
-  }
-  getFurniture(node: ModelNode, key: string) {
-    const entry = this.furniture.get(node);
-    return entry?.key === key ? entry.value : undefined;
-  }
-  setFurniture(node: ModelNode, key: string, value: FurnitureMeasurement) {
-    this.furniture.set(node, { key, value });
-  }
-}
 
-/** Read line ink, including inline atoms, then partition the actual line boxes. */
-export async function textFlow(
-  snapshot: LayoutSnapshot,
-  node: ModelNode,
-  pos: number,
-  cache: FlowCache,
-  checkpoint: () => Promise<void>,
-): Promise<FlowLine[]> {
-  const element = snapshot.elements.get(pos);
-  if (!element) return [];
-  const box = element.getBoundingClientRect();
-  const computed = getComputedStyle(element);
-  const styleKey = [
-    computed.font,
-    computed.lineHeight,
-    computed.textIndent,
-    computed.textAlign,
-    computed.whiteSpace,
-    computed.paddingTop,
-    computed.paddingBottom,
-    computed.direction,
-    computed.breakBefore,
-  ].join("|");
-  let metrics = cache.get(node, box.width, styleKey);
-  if (!metrics) {
-    const atoms: FlowAtom[] = [];
-    node.descendants((child, offset) => {
-      if (!child.isAtom || child.isText) return !child.isText;
-      const from = pos + 1 + offset,
-        element = snapshot.elements.get(from);
-      if (element)
-        atoms.push({
-          from,
-          element,
-          hardBreak: child.type.name === "hardBreak",
-        });
-      return false;
-    });
-    metrics = (
-      await measureTextLines(
-        {
-          element,
-          runs: snapshot.textRuns(pos + 1, pos + node.nodeSize - 1),
-          atoms,
-          emptyFrom: pos + 1,
-          anchor: (from) =>
-            snapshot.charRect(from) ??
-            snapshot.elements.get(from)?.getBoundingClientRect(),
-        },
-        checkpoint,
-      )
-    ).map((line) => ({ ...line, from: line.from - pos }));
-    cache.set(node, box.width, styleKey, metrics);
+  static unit({ bounds: _bounds, ...unit }: FlowLine): LayoutUnit {
+    return unit;
   }
-  return metrics.map((metric, index) => {
-    const from = pos + metric.from;
-    const anchorPos = from;
-    const bounds = () => {
-      const rect =
-        snapshot.charRect(anchorPos) ??
-        snapshot.elements.get(anchorPos)?.getBoundingClientRect() ??
-        element.getBoundingClientRect();
-      return {
-        top: rect.top - snapshot.origin + metric.top,
-        bottom: rect.top - snapshot.origin + metric.bottom,
-      };
-    };
+
+  anchor(node: ModelNode, pos: number) {
+    const element = this.snapshot.elements.get(pos)!;
     return {
-      from,
-      ...bounds(),
-      kind: "line",
-      breakBefore:
-        index === 0 &&
-        ["page", "always", "left", "right"].includes(computed.breakBefore),
-      group: pos,
-      lineIndex: index,
-      lineCount: metrics!.length,
-      anchor:
-        index === 0
-          ? {
-              from: pos,
-              to: pos + node.nodeSize,
-              top: element.getBoundingClientRect().top - snapshot.origin,
-              marginTop: parseFloat(getComputedStyle(element).marginTop) || 0,
-            }
-          : undefined,
-      bounds,
-    };
-  });
-}
-
-/** Containers use the same paragraph/code rules while preserving model nesting. */
-export async function collectFlow(
-  snapshot: LayoutSnapshot,
-  node: ModelNode,
-  pos: number,
-  cache: FlowCache,
-  checkpoint: () => Promise<void>,
-): Promise<FlowLine[]> {
-  if (snapshot.completedTables.has(pos)) return [];
-  if (node.isTextblock) return textFlow(snapshot, node, pos, cache, checkpoint);
-  const result: FlowLine[] = [];
-  for (let index = 0, offset = 0; index < node.childCount; index++) {
-    const child = node.child(index);
-    const childPos = pos + 1 + offset;
-    if (snapshot.completedTables.has(childPos)) {
-      offset += child.nodeSize;
-      continue;
-    }
-    const element = snapshot.elements.get(childPos);
-    const target = paginationNode(child, childPos);
-    if (child.isTextblock || !target || target.kind === "image-figure") {
-      const lines = await collectFlow(
-        snapshot,
-        child,
-        childPos,
-        cache,
-        checkpoint,
-      );
-      if (index === 0 && lines.length && node.type.name === "listItem") {
-        const rect = snapshot.elements.get(pos)?.getBoundingClientRect();
-        if (rect)
-          lines[0].anchor = {
-            from: pos,
-            to: pos + node.nodeSize,
-            top: rect.top - snapshot.origin,
-            marginTop:
-              parseFloat(
-                getComputedStyle(snapshot.elements.get(pos)!).marginTop,
-              ) || 0,
-          };
-      }
-      result.push(...lines);
-    } else if (element) {
-      const bounds = () => {
-        const rect = element.getBoundingClientRect();
-        return {
-          top: rect.top - snapshot.origin,
-          bottom: rect.bottom - snapshot.origin,
-        };
-      };
-      result.push({
-        from: childPos,
-        to: childPos + child.nodeSize,
-        ...bounds(),
-        kind: "block",
-        breakBefore: child.type.name === "horizontalRule",
-        marginTop: parseFloat(getComputedStyle(element).marginTop) || 0,
-        bounds,
-      });
-    }
-    offset += child.nodeSize;
-    await checkpoint();
-  }
-  if (node.type.name === "imageFigure" && result[0]?.kind === "block") {
-    const element = snapshot.elements.get(pos)!;
-    result[0].keepWithNext = true;
-    result[0].lineIndex = 0;
-    result[0].anchor = {
       from: pos,
       to: pos + node.nodeSize,
-      top: element.getBoundingClientRect().top - snapshot.origin,
+      top: element.getBoundingClientRect().top - this.snapshot.origin,
       marginTop: parseFloat(getComputedStyle(element).marginTop) || 0,
     };
   }
-  return result;
-}
 
-/** Drop measuring callbacks before units become portable page-plan effects. */
-export function flowUnits(
-  lines: readonly FlowLine[],
-  keepWithNext = false,
-): LayoutUnit[] {
-  return lines.map((line) => ({
-    from: line.from,
-    to: line.to,
-    top: line.top,
-    bottom: line.bottom,
-    kind: line.kind,
-    marginTop: line.marginTop,
-    group: line.group,
-    lineIndex: line.lineIndex,
-    lineCount: line.lineCount,
-    anchor: line.anchor,
-    keepWithNext: keepWithNext || line.keepWithNext,
-    breakBefore: line.breakBefore,
-  }));
+  block(node: ModelNode, pos: number): FlowLine {
+    const element = this.snapshot.elements.get(pos)!;
+    const bounds = () => {
+      const rect = element.getBoundingClientRect();
+      return {
+        top: rect.top - this.snapshot.origin,
+        bottom: rect.bottom - this.snapshot.origin,
+      };
+    };
+    return {
+      from: pos,
+      to: pos + node.nodeSize,
+      ...bounds(),
+      kind: "block",
+      breakBefore: node.type.name === "horizontalRule",
+      marginTop: parseFloat(getComputedStyle(element).marginTop) || 0,
+      bounds,
+    };
+  }
+
+  async paragraph(
+    node: ModelNode,
+    pos: number,
+    mode: "body" | "live" = "live",
+  ): Promise<FlowLine[]> {
+    const { snapshot } = this;
+    const element = snapshot.elements.get(pos);
+    if (!element) return [];
+
+    const computed = getComputedStyle(element);
+    const box = element.getBoundingClientRect();
+    const child = node.firstChild;
+    const plain =
+      mode === "body" &&
+      node.type.name === "paragraph" &&
+      node.childCount === 1 &&
+      child?.isText === true &&
+      !child.marks.length &&
+      element.childElementCount === 0;
+    const style = TextFlow.lineStyleKey(computed, plain ? box.height : undefined);
+    const cached = this.cache.get(node, box.width, style);
+    const metrics = cached ?? (await this.measure(node, pos, element, plain));
+    if (!cached) this.cache.set(node, box.width, style, metrics);
+
+    const lines = metrics.map<FlowLine>((metric, index) => {
+      const from = pos + metric.from;
+      const bounds = (anchorTop?: number) => {
+        const top = anchorTop ??
+          snapshot.charRect(from)?.top ??
+          snapshot.elements.get(from)?.getBoundingClientRect().top ??
+          element.getBoundingClientRect().top;
+        return {
+          top: top - snapshot.origin + metric.top,
+          bottom: top - snapshot.origin + metric.bottom,
+        };
+      };
+      // A preceding edit can move the whole paragraph. Rebase to the new box
+      // while keeping the exact character-relative arithmetic of a fresh pass.
+      const offset = cached && plain ? metric.anchorOffset : undefined;
+      return {
+        from,
+        ...bounds(offset === undefined ? undefined : box.top + offset),
+        kind: "line",
+        breakBefore: index === 0 && TextLines.breaksBefore(computed),
+        group: pos,
+        lineIndex: index,
+        lineCount: metrics.length,
+        anchor: index === 0 ? this.anchor(node, pos) : undefined,
+        bounds,
+      };
+    });
+    if (cached && plain && lines.length > 1) {
+      const first = lines[0];
+      const last = lines[lines.length - 1];
+      const contained = lines.every(line =>
+        line.top >= first.top && line.bottom >= line.top &&
+        line.bottom <= last.bottom && Number.isFinite(line.bottom),
+      );
+      if (contained) this.cachedParagraphs.add(pos);
+    }
+    return lines;
+  }
+
+  /** Containers preserve model nesting and leave deferred tables to their own pass. */
+  async collect(node: ModelNode, pos: number): Promise<FlowLine[]> {
+    const { snapshot } = this;
+    if (snapshot.completedTables.has(pos)) return [];
+    if (node.isTextblock) return this.paragraph(node, pos);
+
+    const lines: FlowLine[] = [];
+    let childPos = pos + 1;
+    for (const child of node.content.content) {
+      const from = childPos;
+      childPos += child.nodeSize;
+      if (snapshot.completedTables.has(from)) continue;
+
+      const target = paginationNode(child, from);
+      if (child.isTextblock || !target || target.kind === "image-figure") {
+        const children = await this.collect(child, from);
+        if (from === pos + 1 && node.type.name === "listItem" && children.length && snapshot.elements.has(pos))
+          children[0].anchor = this.anchor(node, pos);
+        lines.push(...children);
+      } else if (snapshot.elements.has(from)) {
+        lines.push(this.block(child, from));
+      }
+      await this.checkpoint();
+    }
+
+    if (node.type.name === "imageFigure" && lines[0]?.kind === "block") {
+      lines[0].keepWithNext = true;
+      lines[0].lineIndex = 0;
+      lines[0].anchor = this.anchor(node, pos);
+    }
+    return lines;
+  }
+
+  private static lineStyleKey(style: CSSStyleDeclaration, blockHeight?: number) {
+    // The font shorthand can be empty when the paragraph uses OpenType features.
+    return JSON.stringify([
+      blockHeight,
+      style.fontFamily,
+      style.fontSize,
+      style.fontWeight,
+      style.fontStyle,
+      style.fontStretch,
+      style.fontVariant,
+      style.fontKerning,
+      style.fontFeatureSettings,
+      style.fontVariationSettings,
+      style.fontOpticalSizing,
+      style.lineHeight,
+      style.letterSpacing,
+      style.wordSpacing,
+      style.tabSize,
+      style.textTransform,
+      style.textIndent,
+      style.textAlign,
+      style.direction,
+      style.whiteSpace,
+      style.textWrap,
+      style.wordBreak,
+      style.overflowWrap,
+      style.hyphens,
+      style.padding,
+      style.borderWidth,
+      style.breakBefore,
+    ]);
+  }
+
+  private async measure(
+    node: ModelNode,
+    pos: number,
+    element: HTMLElement,
+    trackBlockOffset: boolean,
+  ) {
+    const { snapshot } = this;
+
+    const atoms: FlowAtom[] = [];
+    node.descendants((child, offset) => {
+      if (!child.isAtom || child.isText) return !child.isText;
+      const from = pos + 1 + offset;
+      const element = snapshot.elements.get(from);
+      if (element) atoms.push({ from, element, hardBreak: child.type.name === "hardBreak" });
+      return false;
+    });
+    const lines = await new TextLines(
+      {
+        element,
+        trackBlockOffset,
+        runs: snapshot.textRuns(pos + 1, pos + node.nodeSize - 1),
+        atoms,
+        emptyFrom: pos + 1,
+        anchor: (from) => snapshot.charRect(from) ?? snapshot.elements.get(from)?.getBoundingClientRect(),
+      },
+      this.checkpoint,
+    ).measure();
+    return lines.map((line) => ({ ...line, from: line.from - pos }));
+  }
 }

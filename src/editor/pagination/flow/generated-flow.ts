@@ -3,7 +3,7 @@ import {
   paginationSpacer,
 } from "../presentation/decorations";
 import {
-  measureTextLines,
+  TextLines,
   textPoint,
   textPointRect,
   type FlowTextRun,
@@ -12,121 +12,121 @@ import {
 import type { LayoutSnapshot } from "../measurement/layout-snapshot";
 import type { LayoutUnit } from "./page-planner";
 
-/** Addresses count source text/inline atoms only, so inserting page gaps is stable. */
-function generatedTextSource(element: HTMLElement) {
-  const runs: FlowTextRun[] = [],
-    atoms: FlowAtom[] = [];
-  let offset = 0;
-  const visit = (node: Node) => {
-    if (node instanceof Text) {
-      if (node.length) runs.push({ from: offset, node });
-      offset += node.length;
-    } else if (node instanceof HTMLElement) {
-      if (node.matches(editorNonContentSelector)) return;
-      const display = getComputedStyle(node).display;
-      if (display === "none") return;
-      if (
-        node.matches("br,img,hr,.katex") ||
-        ["inline-block", "inline-flex"].includes(display)
-      ) {
-        atoms.push({
-          from: offset++,
-          element: node,
-          hardBreak: node.tagName === "BR",
-        });
-      } else for (const child of node.childNodes) visit(child);
-    }
-  };
-  for (const child of element.childNodes) visit(child);
-  const point = (from: number) => textPoint(runs, from);
-  const atom = (from: number) =>
-    atoms.find((item) => item.from === from)?.element;
-  const anchor = (from: number) =>
-    textPointRect(point(from)) ?? atom(from)?.getBoundingClientRect();
-  return { element, runs, atoms, emptyFrom: 0, anchor, point, atom };
-}
+/** Offsets count source text and inline atoms, excluding inserted page gaps. */
+class GeneratedText {
+  readonly runs: FlowTextRun[] = [];
+  readonly atoms: FlowAtom[] = [];
+  readonly emptyFrom = 0;
+  private offset = 0;
 
-/** Apply a recorded inline gap; no layout decision or source mutation happens here. */
-export function insertGeneratedSpacer(
-  element: HTMLElement,
-  offset: number,
-  height: number,
-) {
-  const source = generatedTextSource(element),
-    point = source.point(offset);
-  const spacer = paginationSpacer(height);
-  if (point) point.node.splitText(point.offset).before(spacer);
-  else {
-    const atom = source.atom(offset);
+  constructor(readonly element: HTMLElement) {
+    for (const child of element.childNodes) this.visit(child);
+  }
+
+  anchor(from: number) {
+    return textPointRect(textPoint(this.runs, from)) ?? this.atom(from)?.getBoundingClientRect();
+  }
+
+  insertSpacer(offset: number, height: number) {
+    const point = textPoint(this.runs, offset);
+    const spacer = paginationSpacer(height);
+    if (point) {
+      point.node.splitText(point.offset).before(spacer);
+      return;
+    }
+    const atom = this.atom(offset);
     if (!atom)
       throw Error(
-        `Generated text offset ${offset} is unavailable in ${element.dataset.sectionCompositionBlock}`,
+        `Generated text offset ${offset} is unavailable in ${this.element.dataset.sectionCompositionBlock}`,
       );
     atom.before(spacer);
   }
+
+  private atom(from: number) {
+    return this.atoms.find((item) => item.from === from)?.element;
+  }
+
+  private visit(node: Node) {
+    if (node instanceof Text) {
+      if (node.length) this.runs.push({ from: this.offset, node });
+      this.offset += node.length;
+      return;
+    }
+    if (!(node instanceof HTMLElement) || node.matches(editorNonContentSelector)) return;
+    const { display } = getComputedStyle(node);
+    if (display === "none") return;
+    if (node.matches("br,img,hr,.katex") || display === "inline-block" || display === "inline-flex") {
+      this.atoms.push({
+        from: this.offset++,
+        element: node,
+        hardBreak: node.tagName === "BR",
+      });
+      return;
+    }
+    for (const child of node.childNodes) this.visit(child);
+  }
 }
 
-/** Generated DOM uses the same line boxes and planner policy, outside PM ranges. */
-export async function generatedFlow(
-  snapshot: LayoutSnapshot,
-  before: boolean,
-  checkpoint: () => Promise<void>,
-): Promise<LayoutUnit[]> {
-  const units: LayoutUnit[] = [];
-  let group = 0;
-  for (const [slot, element] of snapshot.generated) {
-    group--;
-    if (
-      Boolean(
-        element.compareDocumentPosition(snapshot.root) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-      ) !== before
-    )
-      continue;
-    const source = generatedTextSource(element),
-      box = element.getBoundingClientRect(),
-      computed = getComputedStyle(element);
-    if (element.matches("table,img,hr")) {
-      units.push({
-        from: 0,
-        slot,
-        kind: "block",
-        top: box.top - snapshot.origin,
-        bottom: box.bottom - snapshot.origin,
-      });
-      continue;
-    }
-    const lines = await measureTextLines(source, checkpoint);
-    units.push(
-      ...lines.map((line, index): LayoutUnit => {
+/** Generated blocks use the same measured lines and planner, with slot-local offsets. */
+export class GeneratedFlow {
+  constructor(
+    private readonly snapshot: LayoutSnapshot,
+    private readonly checkpoint: () => Promise<void>,
+  ) {}
+
+  static insertSpacer(element: HTMLElement, offset: number, height: number) {
+    new GeneratedText(element).insertSpacer(offset, height);
+  }
+
+  async collect(side: "before" | "after"): Promise<LayoutUnit[]> {
+    const units: LayoutUnit[] = [];
+    let group = 0;
+    for (const [slot, element] of this.snapshot.generated) {
+      // Both passes must assign the same negative group to any given slot.
+      group--;
+      const position = element.compareDocumentPosition(this.snapshot.root);
+      const before = Boolean(position & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (before !== (side === "before")) continue;
+
+      const box = element.getBoundingClientRect();
+      if (element.matches("table,img,hr")) {
+        units.push({
+          from: 0,
+          slot,
+          kind: "block",
+          top: box.top - this.snapshot.origin,
+          bottom: box.bottom - this.snapshot.origin,
+        });
+        continue;
+      }
+
+      const source = new GeneratedText(element);
+      const computed = getComputedStyle(element);
+      const lines = await new TextLines(source, this.checkpoint).measure();
+      for (const [index, line] of lines.entries()) {
         const rect = source.anchor(line.from) ?? box;
-        return {
+        units.push({
           from: 0,
           slot,
           offset: line.from,
           kind: "line",
-          top: rect.top - snapshot.origin + line.top,
-          bottom: rect.top - snapshot.origin + line.bottom,
+          top: rect.top - this.snapshot.origin + line.top,
+          bottom: rect.top - this.snapshot.origin + line.bottom,
           group,
           lineIndex: index,
           lineCount: lines.length,
           keepWithNext: /^H[1-6]$/.test(element.tagName),
-          breakBefore:
-            index === 0 &&
-            ["page", "always", "left", "right"].includes(computed.breakBefore),
-          anchor:
-            index === 0
-              ? {
-                  from: 0,
-                  to: 0,
-                  top: box.top - snapshot.origin,
-                  marginTop: parseFloat(computed.marginTop) || 0,
-                  offset: undefined,
-                }
-              : undefined,
-        };
-      }),
-    );
+          breakBefore: index === 0 && TextLines.breaksBefore(computed),
+          anchor: index === 0 ? {
+            from: 0,
+            to: 0,
+            top: box.top - this.snapshot.origin,
+            marginTop: parseFloat(computed.marginTop) || 0,
+            offset: undefined,
+          } : undefined,
+        });
+      }
+    }
+    return units;
   }
-  return units;
 }
