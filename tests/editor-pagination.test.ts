@@ -8,6 +8,7 @@ import {
 } from "../src/editor/pagination/options";
 import {
   EDITOR_PAGE,
+  PagePlanner,
   paginateUnits,
   recordPageBreak,
   type LayoutUnit,
@@ -137,6 +138,33 @@ test("an empty or exactly fitting chapter stays on one page", () => {
   });
 });
 
+test("an exact two-line fit after a fractional move cannot move the same paragraph again", () => {
+  const geometry = { ...DEFAULT_PAGINATION, contentHeight: 100.1 };
+  const units = [
+    { ...line(1, 90.3), bottom: 140.35, group: 1, lineIndex: 0, lineCount: 2 },
+    { ...line(2, 140.35), bottom: 190.4, group: 1, lineIndex: 1, lineCount: 2 },
+  ];
+  for (const bottom of [190.4, 90.3 + geometry.contentHeight]) {
+    const plan = paginateUnits([units[0], { ...units[1], bottom }], geometry);
+    expect(plan.pages).toBe(2);
+    expect(plan.breaks.map(cut => cut.from)).toEqual([1]);
+  }
+  const taller = paginateUnits([units[0], { ...units[1], bottom: 190.4 + 1 / 64 }], geometry);
+  expect(taller.breaks.map(cut => cut.from)).toEqual([1, 2]);
+});
+
+test("an indivisible block already at the content start cannot gain space by moving", () => {
+  const block: LayoutUnit = { kind: "block", from: 1, top: 0, bottom: contentHeight + 0.25 };
+  expect(paginateUnits([block])).toEqual({ pages: 1, breaks: [] });
+});
+
+test("a natural gap advances the page without displacing the next line", () => {
+  const geometry = { ...DEFAULT_PAGINATION, contentHeight: 100, stride: 124 };
+  const plan = paginateUnits([line(1, 80), line(2, 328), line(3, 410)], geometry);
+  expect(plan.pages).toBe(5);
+  expect(plan.breaks.map(cut => [cut.from, cut.height])).toEqual([[1, 44], [3, 42]]);
+});
+
 test("a long paragraph continues over several pages without document edits", () => {
   const units = Array.from({ length: 120 }, (_, index) =>
     line(index * 50 + 1, index * 24),
@@ -152,7 +180,7 @@ test("a long paragraph continues over several pages without document edits", () 
     const top = unit.top + shift;
     const page = Math.floor(top / (EDITOR_PAGE.height + EDITOR_PAGE.gap));
     expect(unit.bottom + shift).toBeLessThanOrEqual(
-      page * (EDITOR_PAGE.height + EDITOR_PAGE.gap) + contentHeight + 0.5,
+      page * (EDITOR_PAGE.height + EDITOR_PAGE.gap) + contentHeight,
     );
   }
 });
@@ -216,6 +244,49 @@ function paragraph(count: number, top: number): LayoutUnit[] {
     lineCount: count,
   }));
 }
+
+test("cached paragraphs follow fresh decisions at new positions and page boundaries", () => {
+  const geometry = { ...DEFAULT_PAGINATION, contentHeight: 120, stride: 148 };
+  const cached = new Set([99]);
+  for (const reserved of [0, 24]) {
+    for (const count of [2, 3, 4, 5, 6, 12]) {
+      const exact = geometry.contentHeight - Math.min(count, 4) * 24;
+      for (const top of [exact - 0.25, exact, exact + 1 / 64, 98, 121, 312]) {
+        for (const forced of [false, true]) {
+          const lines = paragraph(count, top);
+          lines[0].breakBefore = forced;
+          const units = [line(1, 0), ...lines, line(500, top + 24 * count)];
+          const fresh = paginateUnits(units, geometry, reserved);
+          expect(new PagePlanner(units, geometry, reserved, cached).plan()).toEqual(fresh);
+        }
+      }
+    }
+  }
+});
+
+test("heading lookahead still sees the cached paragraph's opening lines", () => {
+  const geometry = { ...DEFAULT_PAGINATION, contentHeight: 120, stride: 148 };
+  const units = [
+    { ...line(1, 44), kind: "block" as const, keepWithNext: true },
+    ...paragraph(3, 68),
+    line(200, 140),
+  ];
+  const plan = new PagePlanner(units, geometry, 0, new Set([99])).plan();
+  expect(plan).toEqual(paginateUnits(units, geometry));
+  expect(plan.breaks[0].from).toBe(1);
+});
+
+test("a third line ending at 896px splits a four-line A4 paragraph two and two", () => {
+  const lines = paragraph(4, 34 * 24 + 8);
+  const plan = paginateUnits(lines);
+  expect(plan.breaks.map(cut => cut.from)).toEqual([102]);
+  expect(plan.decisions?.[0]).toMatchObject({
+    reasons: ["overflow"],
+    trigger: { from: 102 },
+    beforeBottom: 896,
+    limit: DEFAULT_PAGINATION.contentHeight,
+  });
+});
 
 test("a short paragraph moves whole instead of leaving one line behind", () => {
   const result = paginateUnits(paragraph(3, contentHeight - 30));

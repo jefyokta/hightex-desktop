@@ -1,3 +1,4 @@
+import { ParagraphBreaks } from "../flow/paragraph-breaks";
 import type { FlowLine } from "../flow/text-flow";
 import {
   recordPageBreak,
@@ -29,6 +30,7 @@ export function tableBreaks(
   page: TablePageLimit,
 ) {
   const { pageStart, limit, target, forcedTop, availableHeight } = page;
+  const paragraphs = new ParagraphBreaks(availableHeight);
   const changes: TableBreakChange[] = [];
   for (const cell of cells) {
     if (cell.row > rowIndex || cell.end <= rowIndex || !cell.lines.length)
@@ -45,46 +47,23 @@ export function tableBreaks(
       const candidate = cell.lines[middle];
       const bounds = candidate.bounds();
       if (
-        bounds.bottom <= limit + 0.5 &&
+        bounds.bottom <= limit &&
         !(candidate.breakBefore && bounds.top >= forcedTop - 0.5)
       )
         low = middle + 1;
       else high = middle;
     }
     if (low >= availableLines) continue;
-    let line = cell.lines[low];
-    const trigger = { from: line.from, to: line.to };
+    const overflow = cell.lines[low];
+    const current = overflow.bounds();
+    if (current.top >= target - 0.5) continue;
+
     const reasons: LayoutBreakDecision["reasons"] = [
       Number.isFinite(forcedTop) ? "forced-break" : "overflow",
     ];
-    let bounds = line.bounds();
-    if (bounds.top >= target - 0.5) continue;
-    if (
-      line.lineCount! >= 4 &&
-      line.lineCount! - line.lineIndex! === 1 &&
-      low > 0
-    ) {
-      const previous = cell.lines[low - 1];
-      if (previous.bounds().top >= pageStart) {
-        line = previous;
-        bounds = line.bounds();
-        reasons.push("widow");
-      }
-    }
-    // If only the first line of this paragraph fits, move it together with
-    // the following line when both fit on a continuation page.
-    if (!Number.isFinite(forcedTop) && line.lineIndex === 1 && low > 0) {
-      const first = cell.lines[low - 1];
-      const firstBounds = first.bounds();
-      if (
-        firstBounds.top >= pageStart &&
-        bounds.bottom - firstBounds.top <= availableHeight
-      ) {
-        line = first;
-        bounds = firstBounds;
-        reasons.push("orphan");
-      }
-    }
+    const cut = paragraphs.cut(cell.lines, low, pageStart, reasons);
+    const line = cell.lines[cut];
+    const bounds = cut === low ? current : line.bounds();
     if (bounds.bottom - bounds.top > availableHeight + 1)
       throw Error("A table content unit is taller than its page");
     const height = target - bounds.top;
@@ -101,7 +80,7 @@ export function tableBreaks(
         from: anchor?.from ?? line.from,
         to: anchor?.to ?? line.to,
         reasons,
-        trigger,
+        trigger: { from: overflow.from, to: overflow.to },
         container: { from: cell.from, to: cell.from + cell.node.nodeSize },
         fromPage: page.fromPage,
         toPage: page.fromPage + 1,

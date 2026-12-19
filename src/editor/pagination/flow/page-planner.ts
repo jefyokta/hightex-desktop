@@ -1,4 +1,5 @@
 import { DEFAULT_PAGINATION, type PaginationGeometry } from "../options";
+import { ParagraphBreaks } from "./paragraph-breaks";
 import type {
   PaginationBreakGeometry,
   PaginationBreakReason,
@@ -105,153 +106,156 @@ export function recordPageBreak(
   else layout.breaks.push(item);
 }
 
-/** Derived presentation only: positions refer to the unchanged editor document. */
-export function paginateUnits(
-  units: LayoutUnit[],
-  geometry: PaginationGeometry = DEFAULT_PAGINATION,
-  reservedTop = 0,
-): PageLayout {
-  const { contentHeight, stride } = geometry;
-  const availableHeight = contentHeight - reservedTop;
-  const breaks: PageBreak[] = [];
-  const decisions: LayoutDecision[] = [];
-  let page = Math.max(0, Math.floor((units[0]?.top ?? 0) / stride));
-  let shift = 0;
-  let fragmentStart = 0;
-  let steps = 0;
-  for (let index = 0; index < units.length; index++) {
-    if (++steps > units.length * 3 + 32)
-      throw Error("Paragraph pagination did not converge");
-    let unit = units[index];
-    const unitHeight = unit.bottom - unit.top;
+/** Each run owns its cursor. Source units stay unchanged, even when a break moves back. */
+export class PagePlanner {
+  private page: number;
+  private sourceStart: number;
+  private readonly paragraphs: ParagraphBreaks;
+  private readonly breaks: PageBreak[] = [];
+  private readonly decisions: LayoutBreakDecision[] = [];
+
+  constructor(
+    private readonly units: readonly LayoutUnit[],
+    private readonly geometry: PaginationGeometry,
+    private readonly reservedTop: number,
+    private readonly cachedParagraphs?: ReadonlySet<number>,
+  ) {
+    this.page = Math.max(0, Math.floor((units[0]?.top ?? 0) / geometry.stride));
+    this.sourceStart = this.page * geometry.stride + reservedTop;
+    this.paragraphs = new ParagraphBreaks(geometry.contentHeight - reservedTop);
+  }
+
+  private get shift() {
+    return this.page * this.geometry.stride + this.reservedTop - this.sourceStart;
+  }
+
+  plan(): PageLayout {
+    let index = 0;
+    let steps = 0;
+    const budget = this.units.length * 3 + 32;
+    while (index < this.units.length) {
+      if (++steps > budget) throw Error("Paragraph pagination did not converge");
+      index = this.place(index);
+    }
+    return {
+      breaks: this.breaks,
+      pages: this.page + 1,
+      ...(this.decisions.length ? { decisions: this.decisions } : {}),
+    };
+  }
+
+  private place(index: number): number {
+    const unit = this.units[index];
+    const { top, bottom } = unit;
     if (
-      !Number.isFinite(unit.top) ||
-      !Number.isFinite(unit.bottom) ||
-      unit.bottom < unit.top ||
-      unitHeight > availableHeight + 1
+      !Number.isFinite(top) ||
+      !Number.isFinite(bottom) ||
+      bottom < top ||
+      bottom - top > this.paragraphs.availableHeight + 1
     ) {
       throw RangeError("An editor content unit cannot fit a page");
     }
-    let following = index;
-    while (units[following].keepWithNext && following < units.length - 1)
-      following++;
-    // Match the paragraph planner's minimum: short paragraphs move whole,
-    // while longer paragraphs keep at least two opening lines. Otherwise a
-    // later paragraph break can strand a heading that initially fit.
-    const first = units[following];
-    if (unit.keepWithNext && first.lineIndex === 0) {
-      const last = units[following + first.lineCount! - 1];
-      const minimum =
-        first.lineCount! <= 3 &&
-        last?.group === first.group &&
-        last.bottom - first.top <= availableHeight
-          ? first.lineCount!
-          : 2;
-      for (let offset = 1; offset < minimum; offset++) {
-        if (
-          units[following + 1]?.group !== first.group ||
-          units[following + 1]?.lineIndex !== offset
-        )
-          break;
-        following++;
-      }
+
+    const limit = this.page * this.geometry.stride + this.geometry.contentHeight;
+    const forced = unit.breakBefore && top > this.sourceStart + 0.5;
+    const end = unit.keepWithNext ? this.groupEnd(index) : unit;
+    // Moving a full-height unit already at the start would only add a blank page.
+    if (!forced && (this.fitsHere(end.bottom, limit) || top <= this.sourceStart))
+      return this.advance(index, limit);
+
+    const reasons: PaginationBreakReason[] = [forced ? "forced-break" : "overflow"];
+    const trigger = forced || end.bottom === bottom ? unit : end;
+    if (trigger !== unit) reasons.push("keep-with-next");
+
+    const cut = this.paragraphs.cut(this.units, index, this.sourceStart, reasons);
+    const target = (this.page + 1) * this.geometry.stride + this.reservedTop;
+    const beforeTop = this.units[cut].top + this.shift;
+    // A natural gap can already span the next page. Revisit the moved unit there.
+    if (beforeTop >= target) {
+      const next = Math.max(this.page + 1, Math.floor(beforeTop / this.geometry.stride));
+      this.sourceStart += (next - this.page) * this.geometry.stride;
+      this.page = next;
+      return cut;
     }
-    const next = units[following];
-    const bottom =
-      unit.keepWithNext && next.bottom - unit.top <= availableHeight
-        ? next.bottom
-        : unit.bottom;
-    if (
-      (unit.breakBefore &&
-        unit.top + shift > page * stride + reservedTop + 0.5) ||
-      bottom + shift > page * stride + contentHeight + 0.5
-    ) {
-      const forced =
-        unit.breakBefore &&
-        unit.top + shift > page * stride + reservedTop + 0.5;
-      const reasons: PaginationBreakReason[] = [
-        forced ? "forced-break" : "overflow",
-      ];
-      if (!forced && bottom !== unit.bottom) reasons.push("keep-with-next");
-      const cause = !forced && bottom !== unit.bottom ? next : unit;
-      const trigger = { from: cause.from, to: cause.to };
-      // Keep at least two lines on either side of a paragraph break when
-      // possible, using actual line boxes rather than a guessed line height.
-      if (
-        !unit.breakBefore &&
-        unit.group !== undefined &&
-        unit.lineCount! >= 2
-      ) {
-        let chosen = index;
-        if (
-          unit.lineCount! >= 4 &&
-          unit.lineCount! - unit.lineIndex! === 1 &&
-          index > fragmentStart
-        ) {
-          chosen--;
-          reasons.push("widow");
-        }
-        const groupStart = index - unit.lineIndex!;
-        if (groupStart >= fragmentStart) {
-          const groupEnd = groupStart + unit.lineCount! - 1;
-          const fitsWhole =
-            units[groupEnd].bottom - units[groupStart].top <= availableHeight;
-          const fitsStart =
-            units[groupStart + 1].bottom - units[groupStart].top <=
-            availableHeight;
-          if (
-            (unit.lineCount! <= 3 && fitsWhole) ||
-            (chosen - groupStart < 2 && fitsStart)
-          ) {
-            chosen = groupStart;
-            reasons.push(
-              unit.lineCount! <= 3 && fitsWhole ? "short-paragraph" : "orphan",
-            );
-          }
-        }
-        if (chosen < index) {
-          index = chosen;
-          unit = units[index];
-        }
-      }
-      const anchor = unit.lineIndex === 0 ? unit.anchor : undefined;
-      const height = (page + 1) * stride + reservedTop - (unit.top + shift);
-      if (height <= 0) {
-        page = Math.max(page + 1, Math.floor((unit.top + shift) / stride));
-        index--;
-        continue;
-      }
-      if (height > 0) {
-        decisions.push({
-          kind: "break",
-          placement: anchor ? "block" : unit.kind,
-          slot: unit.slot,
-          from: anchor?.from ?? unit.from,
-          to: anchor?.to ?? unit.to,
-          trigger,
-          reasons,
-          fromPage: page + 1,
-          toPage: page + 2,
-          beforeTop: unit.top + shift,
-          beforeBottom: unit.bottom + shift,
-          limit: page * stride + contentHeight,
-          targetTop: (page + 1) * stride + reservedTop,
-          displacement: height,
-        });
-        breaks.push(
-          anchor
-            ? { ...unit, ...anchor, top: unit.top, kind: "block", height }
-            : { ...unit, height },
-        );
-        shift += height;
-        page++;
-        fragmentStart = index;
-      }
-    }
+
+    this.move(cut, trigger, reasons, limit, target);
+    return cut + 1;
   }
-  return {
-    breaks,
-    pages: page + 1,
-    ...(decisions.length ? { decisions } : {}),
-  };
+
+  // Compare the same source span as the paragraph rules. Adding a large page
+  // offset to both edges can make an exact fit overflow after a move.
+  private fitsHere(bottom: number, limit: number) {
+    return this.breaks.length === 0
+      ? bottom <= limit
+      : this.paragraphs.fits(this.sourceStart, bottom);
+  }
+
+  /** A cached paragraph still needs a new fit decision at its current position. */
+  private advance(index: number, limit: number) {
+    const first = this.units[index];
+    if (
+      first.lineIndex !== 0 || first.group === undefined || !first.lineCount ||
+      !this.cachedParagraphs?.has(first.group)
+    ) return index + 1;
+
+    const next = index + first.lineCount;
+    const last = this.units[next - 1];
+    if (last?.group !== first.group || !this.paragraphs.fits(first.top, last.bottom))
+      return index + 1;
+    return this.fitsHere(last.bottom, limit) ? next : index + 1;
+  }
+
+  /** Keep headings with the same paragraph opening the split policy will require. */
+  private groupEnd(index: number): LayoutUnit {
+    const { units } = this;
+    let last = index;
+    while (last + 1 < units.length && units[last].keepWithNext) last++;
+
+    const end = units[this.paragraphs.openingEnd(units, last)];
+    return this.paragraphs.fits(units[index].top, end.bottom) ? end : units[index];
+  }
+
+  private move(
+    index: number,
+    trigger: LayoutUnit,
+    reasons: PaginationBreakReason[],
+    limit: number,
+    targetTop: number,
+  ) {
+    const unit = this.units[index];
+    const anchor = unit.lineIndex === 0 ? unit.anchor : undefined;
+    const beforeTop = unit.top + this.shift;
+    const height = targetTop - beforeTop;
+    this.decisions.push({
+      kind: "break",
+      placement: anchor ? "block" : unit.kind,
+      slot: unit.slot,
+      from: anchor?.from ?? unit.from,
+      to: anchor?.to ?? unit.to,
+      trigger: { from: trigger.from, to: trigger.to },
+      reasons,
+      fromPage: this.page + 1,
+      toPage: this.page + 2,
+      beforeTop,
+      beforeBottom: unit.bottom + this.shift,
+      limit,
+      targetTop,
+      displacement: height,
+    });
+    this.breaks.push(
+      anchor
+        ? { ...unit, ...anchor, top: unit.top, kind: "block", height }
+        : { ...unit, height },
+    );
+    this.sourceStart = unit.top;
+    this.page++;
+  }
+}
+
+export function paginateUnits(
+  units: readonly LayoutUnit[],
+  geometry: PaginationGeometry = DEFAULT_PAGINATION,
+  reservedTop = 0,
+): PageLayout {
+  return new PagePlanner(units, geometry, reservedTop).plan();
 }
