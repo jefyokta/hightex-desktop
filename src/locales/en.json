@@ -1100,6 +1100,8 @@
       "abstract_en_link": "Abstract (EN)",
       "toolbar_sidebar": "Editor sidebar",
       "toolbar_formatting": "Formatting tools",
+      "zoom_in": "Zoom in",
+      "zoom_out": "Zoom out",
       "toolbar_back": "Back",
       "toolbar_undo": "Undo",
       "toolbar_redo": "Redo",

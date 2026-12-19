@@ -136,6 +136,19 @@ exports.run = async ({ execute, until, win, artifacts }) => {
   await win.webContents.sendInputEvent({ type: "keyDown", keyCode: "ESCAPE" });
   await win.webContents.sendInputEvent({ type: "keyUp", keyCode: "ESCAPE" });
   await until('!document.querySelector("[data-slot=dialog-content]")');
+  // The fixture window is hidden. Check its actual DOM focus after each transition.
+  await until("document.activeElement === applicationEditor.view.dom");
+  await execute('document.querySelector("[data-tour=editor-search]").click()');
+  await until('document.activeElement === document.querySelector("[data-find-replace] input")');
+  await execute(`
+    const input = document.activeElement;
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true }));
+  `);
+  assert.equal(await execute('return !!document.querySelector("[data-chapter-picker]")'), false);
+  win.webContents.sendInputEvent({ type: "keyDown", keyCode: "ESCAPE" });
+  win.webContents.sendInputEvent({ type: "keyUp", keyCode: "ESCAPE" });
+  await until('!document.querySelector("[data-find-replace]")');
+  await until("document.activeElement === applicationEditor.view.dom");
   fs.writeFileSync(
     path.join(artifacts, "pagination-controls.png"),
     await win.webContents.capturePage().then((image) => image.toPNG()),
@@ -143,6 +156,15 @@ exports.run = async ({ execute, until, win, artifacts }) => {
   const [width, height] = win.getSize();
   const sourceBeforeResize = await execute("return JSON.stringify(applicationEditor.getJSON())");
   win.setSize(760, height);
+  await until("innerWidth === 760");
+  assert.ok(await execute(`
+    return Array.from(document.querySelectorAll('.writing-tools-row > .writing-tool-group')).every(group => {
+      const box = group.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth;
+    });
+  `));
+  // Formatting occupies its own row at 760px. Exercise an actually overflowing row.
+  win.setSize(440, height);
   await until('document.querySelector(".writing-scroll.end:not([hidden])")');
   await execute('document.querySelector(".writing-scroll.end").click()');
   await until('document.querySelector(".writing-scrollport").scrollLeft > 0');

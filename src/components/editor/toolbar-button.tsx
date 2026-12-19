@@ -8,7 +8,6 @@ type ToolbarButtonProps = ComponentPropsWithoutRef<"button"> & {
   tour?: string;
   active?: boolean;
   handleHover?: boolean;
-  spinnable?: boolean;
 };
 
 export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
@@ -18,7 +17,6 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
       tour,
       active,
       handleHover = true,
-      spinnable = true,
       title,
       disabled,
       className,
@@ -39,14 +37,14 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
             aria-label={title}
             disabled={disabled}
             className={cn(
-              "flex size-8 items-center justify-center rounded-md p-1 transition disabled:cursor-not-allowed disabled:opacity-40",
+              "flex size-8 items-center justify-center rounded-md p-1 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-(--tool-selected) aria-pressed:text-(--workspace-brand-ink) disabled:cursor-not-allowed disabled:opacity-40",
               handleHover && "hover:bg-(--tool-hover)",
               className,
             )}
             {...props}
           >
             <Icon
-              className={cn("size-4 shrink-0", disabled && spinnable && "motion-safe:animate-spin")}
+              className={cn("size-4 shrink-0", props["aria-busy"] === true && "motion-safe:animate-spin")}
             />
             {children}
           </button>

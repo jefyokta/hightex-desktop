@@ -381,6 +381,13 @@ const DocumentEditorBody: React.FC = () => {
     setShowReplace((v) => !v);
   }, []);
 
+  const openFind = useCallback(() => {
+    setShowFind(true);
+    const input = document.querySelector<HTMLInputElement>("[data-find-replace] input");
+    input?.focus();
+    input?.select();
+  }, []);
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
@@ -390,21 +397,26 @@ const DocumentEditorBody: React.FC = () => {
         return;
       }
 
-      if (mod && e.key === "f") {
+      if (!editor || currentChapter?.frozen || e.defaultPrevented || e.isComposing ||
+        !mod || e.altKey || e.shiftKey) return;
+      if (e.target instanceof Element && !e.target.closest("[data-find-replace]") &&
+        e.target.closest('input, textarea, select, [role="dialog"], [role="menu"], [contenteditable="true"]:not(.tiptap)')) return;
+
+      if (e.key.toLowerCase() === "f") {
         e.preventDefault();
-        setShowFind(true);
+        openFind();
       }
 
-      if (mod && e.key === "h") {
+      if (e.key.toLowerCase() === "h") {
         e.preventDefault();
-        setShowFind(true);
+        openFind();
         setShowReplace(true);
       }
     };
 
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, []);
+  }, [editor, currentChapter, openFind]);
 
   return (
     <div className="editor-desk min-h-0 min-w-0 flex-1 overflow-hidden">
@@ -413,6 +425,8 @@ const DocumentEditorBody: React.FC = () => {
         id="main-scroll"
       >
         <NavBar
+          onFind={openFind}
+          searching={showFind}
           findReplace={
             <FindReplaceBar
               visible={showFind}

@@ -54,9 +54,7 @@
   width: 100%;
   margin-inline: auto;
   padding-block: 4px;
-  container-type: normal;
-  overflow-x: auto;
-  justify-content: safe center;
+  justify-content: space-between;
 }
 .writing-tool-group, .writing-groups {
   display: flex;
@@ -408,6 +406,10 @@
   }
 }
 .writing-context { background: var(--tool-face); }
+.writing-context:is([data-guide-popup], [data-find-replace], [data-zoom-controls]) {
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
+}
 .writing-context[data-find-replace] input {
   background: var(--muted);
   color: var(--foreground);

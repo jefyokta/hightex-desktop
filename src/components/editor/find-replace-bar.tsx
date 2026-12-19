@@ -59,8 +59,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
   // Focus the search input when the bar becomes visible
   useEffect(() => {
     if (visible) {
-      const timer = setTimeout(() => searchInputRef.current?.focus(), 50);
-      return () => clearTimeout(timer);
+      searchInputRef.current?.focus();
     }
   }, [visible]);
 
@@ -115,6 +114,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
 
   const handleSearchKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      if (e.nativeEvent.isComposing) return;
       if (e.key === "Enter") {
         e.preventDefault();
         if (e.shiftKey) {
@@ -133,6 +133,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
 
   const handleReplaceKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      if (e.nativeEvent.isComposing) return;
       if (e.key === "Enter") {
         e.preventDefault();
         handleReplace();
@@ -319,11 +320,14 @@ const BarButton: React.FC<{
     <Tooltip>
       <TooltipTrigger asChild>
         <button
+          type="button"
+          aria-label={title}
+          aria-pressed={active}
           onClick={onClick}
           disabled={disabled}
           className={`
             flex items-center justify-center
-            w-6 h-6
+            size-8 shrink-0 focus-visible:outline-2 focus-visible:outline-ring
             rounded-md
             transition-colors duration-100
             disabled:opacity-30 disabled:cursor-not-allowed

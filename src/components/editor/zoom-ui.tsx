@@ -1,3 +1,8 @@
+import { Minus, Plus } from "lucide-react";
+import { useAppLanguage } from "@/hooks/use-app-language";
+import { t } from "@/utils/lang";
+import { ToolbarButton } from "./toolbar-button";
+
 export const ZoomUI = ({
   zoom,
   visible,
@@ -9,6 +14,7 @@ export const ZoomUI = ({
   onZoomIn: () => void;
   onZoomOut: () => void;
 }) => {
+  useAppLanguage();
   return (
     <div
       className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-10 transition-[opacity,translate] duration-150 motion-reduce:transition-none ${
@@ -17,26 +23,12 @@ export const ZoomUI = ({
           : "opacity-0 translate-y-3 pointer-events-none"
       }`}
     >
-      <div className="flex items-center gap-2 writing-context rounded-lg px-3 py-2 transition-colors duration-150">
-        <button
-          tabIndex={visible ? 0 : -1}
-          onClick={onZoomOut}
-          className="text-sm px-2.5 py-1 rounded-lg text-muted-foreground hover:bg-(--tool-hover) hover:text-foreground transition-colors"
-        >
-          −
-        </button>
-
-        <div className="text-xs w-12 text-center tabular-nums text-muted-foreground">
+      <div data-zoom-controls aria-hidden={!visible} className="flex items-center gap-1 writing-context rounded-lg p-1">
+        <ToolbarButton tabIndex={visible ? 0 : -1} icon={Minus} title={t("editor.inline.zoom_out")} onClick={onZoomOut} />
+        <div className="w-12 text-center text-xs tabular-nums text-muted-foreground">
           {Math.round(zoom * 100)}%
         </div>
-
-        <button
-          tabIndex={visible ? 0 : -1}
-          onClick={onZoomIn}
-          className="text-sm px-2.5 py-1 rounded-lg text-muted-foreground hover:bg-(--tool-hover) hover:text-foreground transition-colors"
-        >
-          +
-        </button>
+        <ToolbarButton tabIndex={visible ? 0 : -1} icon={Plus} title={t("editor.inline.zoom_in")} onClick={onZoomIn} />
       </div>
     </div>
   );

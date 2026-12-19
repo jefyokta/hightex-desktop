@@ -152,9 +152,9 @@ export function ChapterPicker() {
         return;
       // An existing form dialog keeps ownership of its keyboard shortcuts.
       if (
-        !open &&
-        document.querySelector(
-          '[role="dialog"][data-state="open"], [role="dialog"][data-open]',
+        !open && (
+          (event.target instanceof Element && event.target.closest('input, textarea, select, [role="menu"]')) ||
+          document.querySelector('[role="dialog"][data-state="open"], [role="dialog"][data-open]')
         )
       )
         return;

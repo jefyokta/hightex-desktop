@@ -3,6 +3,8 @@ import {
   CircleHelp,
   Bold,
   DownloadCloudIcon,
+  FileText,
+  LoaderCircle,
   Heading2,
   Heading3,
   Heading4,
@@ -26,6 +28,7 @@ import {
 import React, { type PropsWithChildren, useState } from "react";
 import { useCurrentEditor } from "../../hooks/use-editor";
 import { useExpandableSidebar } from "@/hooks/use-expandable-sidebar";
+import { useAppLanguage } from "@/hooks/use-app-language";
 import { t } from "@/utils/lang";
 import { createFigureTable } from "@/editor/utils/create-figure-table";
 import { ToolbarButton as Button } from "./toolbar-button";
@@ -43,9 +46,10 @@ import { useDocumentPDFRequest } from "@/context/document-pdf-context";
 import { PaginationStatus } from "./pagination-status";
 import { CategoryEditorNavigation } from "@/editor/document/category-navigation";
 
-export const NavBar: React.FC<{ findReplace?: React.ReactNode }> = ({
-  findReplace,
+export const NavBar: React.FC<{ findReplace: React.ReactNode; onFind(): void; searching: boolean }> = ({
+  findReplace, onFind, searching,
 }) => {
+  useAppLanguage();
   const { editor } = useCurrentEditor();
   const navigation = (
     window as Window & {
@@ -83,35 +87,65 @@ export const NavBar: React.FC<{ findReplace?: React.ReactNode }> = ({
     }),
   });
 
+  const fileActions = (
+    <div className="writing-tool-group writing-file-actions">
+      <PaginationStatus editor={editor} />
+      <DocumentPDFToolbarButton />
+      <Button
+        title={t("guide.replay")}
+        icon={CircleHelp}
+        onClick={() =>
+          window.dispatchEvent(new Event("hightex:editor-guide"))
+        }
+      />
+      <Button
+        tour="editor-settings-trigger"
+        title={t("editor.inline.toolbar_settings")}
+        icon={Settings}
+        onClick={() => {
+          setOpenSetting(true);
+        }}
+      />
+      {chapter && (
+        <DocumentSaveActions editor={editor} chapter={chapter} />
+      )}
+    </div>
+  );
+  const settings = <SettingModal open={openSetting} onClose={() => setOpenSetting(false)} />;
+  const navigationTools = (
+    <ButtonGroup>
+      <Button
+        icon={ArrowLeftIcon}
+        title={t("editor.inline.toolbar_back")}
+        disabled={!navigation?.canGoBack}
+        onClick={() => navigation?.back()}
+      />
+      <ChapterNavigation />
+      {chapter && !chapter.getVersion() && CategoryEditorNavigation.sheetId(chapter) && (
+        <Button
+          title={t("editor.expandable.setting.title")}
+          icon={FileText}
+          active={open && content === "setting"}
+          onClick={() => {
+            setContent("setting");
+            setOpen(!open || content !== "setting");
+          }}
+        />
+      )}
+    </ButtonGroup>
+  );
+
   if (!editor || chapter?.frozen) {
     return (
-      <div className="writing-tools writing-tools-readonly">
-        <ButtonGroup>
-          <ChapterNavigation />
-          {chapter && !chapter.getVersion() && CategoryEditorNavigation.sheetId(chapter) && (
-            <Button
-              title={t("editor.expandable.setting.title")}
-              icon={Settings}
-              onClick={() => {
-                setContent("setting");
-                setOpen(!open || content !== "setting");
-              }}
-            />
-          )}
-        </ButtonGroup>
-        <div className="writing-tool-group writing-file-actions">
-          <PaginationStatus editor={editor} />
-          <DocumentPDFToolbarButton />
-          {chapter && <DocumentSaveActions editor={editor} chapter={chapter} />}
-          <Button
-            title={t("guide.replay")}
-            icon={CircleHelp}
-            onClick={() =>
-              window.dispatchEvent(new Event("hightex:editor-guide"))
-            }
-          />
+      <>
+        <div className="writing-tools">
+          <div className="writing-tools-row writing-tools-readonly">
+            {navigationTools}
+            {fileActions}
+          </div>
         </div>
-      </div>
+        {settings}
+      </>
     );
   }
 
@@ -119,18 +153,7 @@ export const NavBar: React.FC<{ findReplace?: React.ReactNode }> = ({
     <>
       <div className="writing-tools">
         <div className="writing-tools-row">
-          <ButtonGroup>
-            <Button
-              icon={ArrowLeftIcon}
-              title={t("editor.inline.toolbar_back")}
-              disabled={!navigation?.canGoBack}
-              spinnable={false}
-              onClick={() => {
-                navigation?.back();
-              }}
-            />
-            <ChapterNavigation />
-          </ButtonGroup>
+          {navigationTools}
 
           <FormattingStrip>
             <ButtonGroup>
@@ -158,14 +181,12 @@ export const NavBar: React.FC<{ findReplace?: React.ReactNode }> = ({
               <Button
                 title={t("editor.inline.toolbar_undo")}
                 icon={Undo2}
-                spinnable={false}
                 disabled={!state?.canUndo}
                 onClick={() => editor.chain().focus().undo().run()}
               />
               <Button
                 title={t("editor.inline.toolbar_redo")}
                 icon={Redo2}
-                spinnable={false}
                 disabled={!state?.canRedo}
                 onClick={() => editor.chain().focus().redo().run()}
               />
@@ -313,43 +334,16 @@ export const NavBar: React.FC<{ findReplace?: React.ReactNode }> = ({
               icon={Search}
               tour="editor-search"
               title={t("editor.inline.toolbar_search_replace")}
-              onClick={() => {
-                window.dispatchEvent(
-                  new KeyboardEvent("keydown", {
-                    key: "f",
-                    ctrlKey: true,
-                    bubbles: true,
-                  }),
-                );
-              }}
+              active={searching}
+              aria-keyshortcuts="Control+F Meta+F"
+              onClick={onFind}
             />
           </ButtonGroup>
-          <div className="writing-tool-group writing-file-actions">
-            <PaginationStatus editor={editor} />
-            <DocumentPDFToolbarButton />
-            <Button
-              title={t("guide.replay")}
-              icon={CircleHelp}
-              onClick={() =>
-                window.dispatchEvent(new Event("hightex:editor-guide"))
-              }
-            />
-            <Button
-              tour="editor-settings-trigger"
-              title={t("editor.inline.toolbar_settings")}
-              icon={Settings}
-              onClick={() => {
-                setOpenSetting(true);
-              }}
-            />
-            {chapter && (
-              <DocumentSaveActions editor={editor} chapter={chapter} />
-            )}
-          </div>
+          {fileActions}
         </div>
         {findReplace}
       </div>
-      <SettingModal open={openSetting} onClose={() => setOpenSetting(false)} />
+      {settings}
       {chapter && editor && (
         <BranchManagerDialog
           open={openBranchDialog}
@@ -370,9 +364,9 @@ function DocumentPDFToolbarButton() {
       tour="editor-pdf"
       data-editor-pdf-export
       title={t("common.export")}
-      icon={DownloadCloudIcon}
+      icon={request?.busy ? LoaderCircle : DownloadCloudIcon}
+      aria-busy={Boolean(request?.busy)}
       disabled={!request?.available || request.busy}
-      spinnable={false}
       onClick={() => void request?.prepare("export")}
     />
   );

@@ -141,6 +141,9 @@ export function useSaveDocument(
       )
         return;
       event.preventDefault();
+      // An open form owns its pending edits. A document save would miss those values.
+      if (event.isComposing || (event.target instanceof Element &&
+        event.target.closest('[role="dialog"], [role="alertdialog"], [role="menu"]'))) return;
       if (!event.repeat) void save(event.shiftKey ? "save-as" : "save");
     };
     window.addEventListener("keydown", keydown);

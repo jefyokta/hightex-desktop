@@ -86,7 +86,6 @@ export function DocumentSaveActions({
               icon={ChevronDown}
               className="w-5"
               tour="editor-save-menu"
-              spinnable={false}
               title={t("editor.save.options")}
               disabled={state.saving}
             />
