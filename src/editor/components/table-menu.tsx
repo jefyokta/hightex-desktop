@@ -1,427 +1,264 @@
-import { Editor } from "@tiptap/react";
-import { useState, useEffect } from "react";
-import {
-  useFloating,
-  offset,
-  flip,
-  shift,
-  autoUpdate,
-  size,
-} from "@floating-ui/react";
-
-import {
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  Merge,
-  Split,
-  Grid2X2,
-  Grid2x2X,
-  Plus,
-} from "lucide-react";
-
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import type { Editor } from "@tiptap/core";
+import { CellSelection, columnResizingPluginKey } from "@tiptap/pm/tables";
+import { autoUpdate } from "@floating-ui/react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Ellipsis, EllipsisVertical, Plus } from "lucide-react";
+import { useAppLanguage } from "@/hooks/use-app-language";
+import { openContextMenu, useContextMenuStore } from "@/hooks/use-context-menu";
 import { t } from "@/utils/lang";
+import { tableActions } from "../context-menu/actions/table-action";
+import { menuItems, tableHandleItems } from "../context-menu/menu-items";
+import {
+  activeTable, insertTablePart, selectTablePart, type ActiveTable, type TableAxis,
+} from "../extensions/table/interaction";
+import { tableGeometry, type TableGeometry, type Track } from "./table-geometry";
 
-const sizeToHeightMiddleware = size({
-  apply({ rects, elements }) {
-    Object.assign(elements.floating.style, {
-      height: `${rects.reference.height}px`,
-    });
-  },
-});
+type Point = { x: number; y: number };
+const trackAt = (tracks: Track[], coordinate: number) =>
+  tracks.find(track => track.start <= coordinate && coordinate < track.end);
 
-const sizeToWidthMiddleware = size({
-  apply({ rects, elements }) {
-    Object.assign(elements.floating.style, {
-      width: `${rects.reference.width}px`,
-    });
-  },
-});
+type Overlay = {
+  pos: number;
+  area: ActiveTable | null;
+  geometry: TableGeometry;
+  pointer: Point | null;
+};
 
-const ToolButton = ({ icon, tooltip, onClick, destructive = false }: any) => (
-  <Tooltip>
-    <TooltipTrigger asChild>
-      <button
-        onClick={onClick}
-        className={`
-                    w-7 h-7
-                    flex items-center justify-center
-                    rounded-md
-                    transition
-                    shrink-0
-                    ${
-                      destructive
-                        ? "hover:bg-destructive/10 text-destructive"
-                        : "hover:bg-muted"
-                    }
-                `}
-      >
-        {icon}
+function useTableOverlay(editor: Editor) {
+  const root = useRef<HTMLDivElement>(null);
+  const [overlay, setOverlay] = useState<Overlay | null>(null);
+  useLayoutEffect(() => {
+    const host = root.current!;
+    const dom = editor.view.dom;
+    let hover: HTMLTableElement | null = null;
+    let point: Point | null = null;
+    let measured: TableGeometry | null = null;
+    let observed: HTMLTableElement | null = null;
+    let stop: (() => void) | undefined;
+    let frame = 0;
+    let dismissed = false;
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    function update() {
+      frame = 0;
+      if (editor.isDestroyed) return;
+      const { state, view } = editor;
+      const area = activeTable(state);
+      const resizing = columnResizingPluginKey.getState(state)?.dragging;
+      const selected = area ? view.nodeDOM(area.pos) as HTMLElement | null : null;
+      const current = selected?.querySelector<HTMLTableElement>(":scope > table");
+      if (hover && !dom.contains(hover)) hover = null;
+      const table = !editor.isEditable || resizing || dismissed
+        ? null : hover ?? current ?? null;
+      if (table !== observed) {
+        stop?.();
+        observed = table;
+        stop = table ? autoUpdate(table, host, schedule) : undefined;
+      }
+      measured = null;
+      if (!table?.tBodies[0]) return setOverlay(null);
+      const pos = table === current && area ? area.pos : view.posAtDOM(table.tBodies[0], 0) - 1;
+      const geometry = pos >= 0 ? tableGeometry(editor, pos, table) : null;
+      measured = geometry;
+      setOverlay(geometry ? { geometry, pos, pointer: point, area: area?.pos === pos ? area : null } : null);
+    }
+    const pointer = (event: PointerEvent) => {
+      if (!(event.target instanceof Element) || host.contains(event.target) || event.buttons ||
+          useContextMenuStore.getState().visible) return;
+      const table = event.target.closest<HTMLTableElement>("table.chapter-table");
+      const next = table && dom.contains(table) ? table : null;
+      if (!next && !hover) return;
+      // Preserve the inner table while crossing the gap to its handles.
+      if (hover && (!next || (next !== hover && next.contains(hover)))) {
+        const box = hover.getBoundingClientRect();
+        if (event.clientX >= box.left - 20 && event.clientX <= box.right + 20 &&
+            event.clientY >= box.top - 18 && event.clientY <= box.bottom + 18) return;
+      }
+      // Moving inside the same row and column requires no layout reads.
+      if (next === hover && measured && point &&
+          trackAt(measured.rows, event.clientY) === trackAt(measured.rows, point.y) &&
+          trackAt(measured.columns, event.clientX) === trackAt(measured.columns, point.x)) {
+        point = { x: event.clientX, y: event.clientY };
+        return;
+      }
+      hover = next;
+      point = next ? { x: event.clientX, y: event.clientY } : null;
+      if (next) dismissed = false;
+      schedule();
+    };
+    const outside = (event: Event) => {
+      if (!(event.target instanceof Element) ||
+          event.target.closest("[data-table-controls],[data-editor-context-menu]")) return;
+      dismissed = !dom.contains(event.target);
+      hover = null;
+      point = null;
+      schedule();
+    };
+    const change = () => {
+      dismissed = false;
+      hover = null;
+      point = null;
+      schedule();
+    };
+    const keyboard = (event: KeyboardEvent) => {
+      if (event.shiftKey && event.key === "F10" && editor.isEditable &&
+          dom.contains(document.activeElement) && !event.defaultPrevented) {
+        const area = activeTable(editor.state);
+        if (!area) return;
+        const cell = editor.view.nodeDOM(area.cell) as HTMLElement;
+        const box = cell.getBoundingClientRect();
+        event.preventDefault();
+        openContextMenu(box.left, box.bottom, menuItems(tableActions(editor, area)), cell);
+        return;
+      }
+      if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing &&
+          !columnResizingPluginKey.getState(editor.state)?.dragging) {
+        dismissed = true;
+        hover = null;
+        point = null;
+        schedule();
+        if (host.contains(document.activeElement)) editor.view.focus();
+      }
+    };
+    document.addEventListener("pointermove", pointer);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", keyboard);
+    editor.on("selectionUpdate", change);
+    editor.on("transaction", schedule);
+    schedule();
+    return () => {
+      stop?.();
+      cancelAnimationFrame(frame);
+      document.removeEventListener("pointermove", pointer);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", keyboard);
+      editor.off("selectionUpdate", change);
+      editor.off("transaction", schedule);
+    };
+  }, [editor]);
+  return { root, overlay };
+}
+
+function TableEdges({ editor, overlay }: { editor: Editor; overlay: Overlay }) {
+  const { geometry: g, pos, area, pointer } = overlay;
+  const selection = editor.state.selection;
+  const structural = selection instanceof CellSelection;
+  const menuOpen = useContextMenuStore(state => state.visible);
+  const selectedRows = area ? g.rows.filter(row => row.index >= area.top && row.index < area.bottom) : [];
+  const selectedColumns = area ? g.columns.filter(col => col.index >= area.left && col.index < area.right) : [];
+  const row = pointer ? trackAt(g.rows, pointer.y) : selectedRows[0];
+  const column = pointer ? trackAt(g.columns, pointer.x) : selectedColumns[0];
+  const firstRow = g.rows[0];
+  const lastRow = g.rows[g.rows.length - 1];
+  const showSelection = area && selectedRows.length && selectedColumns.length && (structural || selection.empty);
+
+  const grip = (axis: TableAxis, track: Track | undefined) => {
+    if (!track) return null;
+    const vertical = axis === "row";
+    const length = track.end - track.start;
+    const { index } = track;
+    if (length < 10) return null;
+    const label = t(vertical ? "editor.tableTools.rowGrip" : "editor.tableTools.colGrip", { number: index + 1 });
+    const pressed = !!area && structural && (vertical
+      ? selection.isRowSelection() && index >= area.top && index < area.bottom
+      : selection.isColSelection() && index >= area.left && index < area.right);
+    if (menuOpen && !pressed) return null;
+    return (
+      <button type="button" data-table-grip={axis} data-index={index}
+        aria-label={label} title={label} aria-pressed={pressed} aria-haspopup="menu"
+        style={vertical
+          ? { left: g.box.left - 16, top: track.start, height: length }
+          : { top: firstRow.start - 12, left: track.start, width: length }}
+        onClick={event => {
+          const box = event.currentTarget.getBoundingClientRect();
+          selectTablePart(editor, pos, axis, index);
+          const selected = activeTable(editor.state);
+          if (!selected) return;
+          openContextMenu(box.left, box.bottom + 5,
+            tableHandleItems(tableActions(editor, selected), axis), event.currentTarget);
+        }}>
+        {vertical ? <EllipsisVertical size={13} /> : <Ellipsis size={13} />}
       </button>
-    </TooltipTrigger>
+    );
+  };
 
-    <TooltipContent side="top" className="text-[11px] px-2 py-1">
-      {tooltip}
-    </TooltipContent>
-  </Tooltip>
-);
-
-const Divider = () => <div className="w-px h-4 bg-border mx-1 shrink-0" />;
-
-const CellMenu = ({ editor }: { editor: Editor }) => {
-  const [isVisible, setIsVisible] = useState(false);
-  const [referenceElement, setReferenceElement] = useState<HTMLElement | null>(
-    null,
-  );
-  const [open, setOpen] = useState(false);
-
-  const { refs, floatingStyles } = useFloating({
-    placement: "top",
-    strategy: "fixed",
-    middleware: [offset(6), flip(), shift()],
-    whileElementsMounted: autoUpdate,
-  });
-
-  useEffect(() => {
-    const listener = () => {
-      const { anchor } = editor.state.selection;
-      const { node } = editor.view.domAtPos(anchor);
-
-      const td = (node as HTMLElement)?.closest?.("td,th");
-
-      if (td) {
-        setReferenceElement(td as HTMLElement);
-        setIsVisible(true);
-      } else {
-        setReferenceElement(null);
-        setIsVisible(false);
-      }
-    };
-
-    editor.on("selectionUpdate", listener);
-    editor.on("transaction", listener);
-
-    return () => {
-      editor.off("selectionUpdate", listener);
-      editor.off("transaction", listener);
-    };
-  }, [editor]);
-
-  useEffect(() => {
-    refs.setReference(referenceElement);
-  }, [referenceElement]);
-
-  if (!isVisible) return null;
-
-  return (
-    <div
-      ref={refs.setFloating}
-      style={{
-        ...floatingStyles,
-        fontFamily: `"Geist Variable", sans-serif`,
-      }}
-      className="z-50 fixed flex items-center"
-    >
-      <div
-        className="
-                    flex items-center
-                    rounded-lg border
-                    bg-background/95
-                    backdrop-blur
-                    shadow-md
-                    overflow-hidden
-                "
-      >
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              onClick={() => setOpen(!open)}
-              className="
-                                w-7 h-7
-                                flex items-center justify-center
-                                hover:bg-muted
-                                transition
-                                shrink-0
-                            "
-            >
-              <Grid2X2 className="w-3.5 h-3.5 opacity-80" />
-            </button>
-          </TooltipTrigger>
-
-          <TooltipContent className="text-[11px] px-2 py-1">
-            {t("editor.inline.table_tools")}
-          </TooltipContent>
-        </Tooltip>
-
-        <div
-          className="
-                        flex items-center
-                        overflow-hidden
-                        transition-[max-width,opacity]
-                        duration-200
-                        ease-out
-                    "
-          style={{
-            maxWidth: open ? 220 : 0,
-            opacity: open ? 1 : 0,
-          }}
-        >
-          <div className="flex items-center gap-0.5 px-1">
-            <ToolButton
-              tooltip={t("editor.context_menu.align_left")}
-              onClick={() => {
-                editor.commands.setCellAlignmentLeft();
-              }}
-              icon={<AlignLeft className="w-3.5 h-3.5" />}
-            />
-
-            <ToolButton
-              tooltip={t("editor.context_menu.align_center")}
-              onClick={() => {
-                editor.commands.setCellAlignmentCenter();
-              }}
-              icon={<AlignCenter className="w-3.5 h-3.5" />}
-            />
-
-            <ToolButton
-              tooltip={t("editor.context_menu.align_right")}
-              onClick={() => {
-                editor.commands.setCellAlignmentRight();
-              }}
-              icon={<AlignRight className="w-3.5 h-3.5" />}
-            />
-
-            <Divider />
-
-            <ToolButton
-              tooltip={t("editor.context_menu.merge_cells")}
-              onClick={() => {
-                editor.commands.mergeCells();
-              }}
-              icon={<Merge className="w-3.5 h-3.5" />}
-            />
-
-            <ToolButton
-              tooltip={t("editor.context_menu.split_cell")}
-              onClick={() => {
-                editor.commands.splitCell();
-              }}
-              icon={<Split className="w-3.5 h-3.5" />}
-            />
-
-            <Divider />
-
-            <ToolButton
-              destructive
-              tooltip={t("editor.context_menu.delete_column")}
-              onClick={() => {
-                editor.commands.deleteColumn();
-              }}
-              icon={<Grid2x2X className="w-3.5 h-3.5" />}
-            />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const RowMenu = ({ editor }: { editor: Editor }) => {
-  const [isVisible, setIsVisible] = useState(false);
-  const [referenceElement, setReferenceElement] = useState<HTMLElement | null>(
-    null,
-  );
-
-  const { refs, floatingStyles } = useFloating({
-    placement: "left",
-    strategy: "fixed",
-    middleware: [offset(6), flip(), shift()],
-    whileElementsMounted: autoUpdate,
-  });
-
-  useEffect(() => {
-    const listener = () => {
-      const { anchor } = editor.state.selection;
-      const { node } = editor.view.domAtPos(anchor);
-
-      const tr = (node as HTMLElement)?.closest?.("tr");
-
-      if (tr) {
-        setReferenceElement(tr as HTMLElement);
-        setIsVisible(true);
-      } else {
-        setReferenceElement(null);
-        setIsVisible(false);
-      }
-    };
-
-    editor.on("selectionUpdate", listener);
-    editor.on("transaction", listener);
-
-    return () => {
-      editor.off("selectionUpdate", listener);
-      editor.off("transaction", listener);
-    };
-  }, [editor]);
-
-  useEffect(() => {
-    refs.setReference(referenceElement);
-  }, [referenceElement]);
-
-  if (!isVisible) return null;
-
-  return (
-    <div
-      ref={refs.setFloating}
-      style={floatingStyles}
-      className="z-50 fixed flex items-center"
-    >
-      <div
-        className="
-                    flex items-center
-                    rounded-lg border
-                    bg-background/95
-                    backdrop-blur
-                    shadow-md
-                    overflow-hidden
-                "
-      >
-        <ToolButton
-          destructive
-          tooltip={t("editor.context_menu.delete_row")}
-          onClick={() => {
-            editor.commands.deleteRow();
-          }}
-          icon={<Grid2x2X className="w-3.5 h-3.5" />}
-        />
-      </div>
-    </div>
-  );
-};
-
-const AddRowColumnAfter = ({ editor }: { editor: Editor }) => {
-  const [isVisible, setIsVisible] = useState(false);
-  const [referenceElement, setReferenceElement] = useState<HTMLElement | null>(
-    null,
-  );
-
-  const floatingRight = useFloating({
-    placement: "right",
-    strategy: "absolute",
-    middleware: [offset(5), sizeToHeightMiddleware],
-    whileElementsMounted: autoUpdate,
-  });
-
-  const floatingBottom = useFloating({
-    placement: "bottom",
-    strategy: "absolute",
-    middleware: [offset(5), shift(), sizeToWidthMiddleware],
-    whileElementsMounted: autoUpdate,
-  });
-
-  useEffect(() => {
-    const listener = () => {
-      const { anchor } = editor.state.selection;
-      const { node } = editor.view.domAtPos(anchor);
-
-      const table = (node as HTMLElement)?.closest?.("table");
-
-      if (table) {
-        setReferenceElement(table as HTMLElement);
-        setIsVisible(true);
-      } else {
-        setReferenceElement(null);
-        setIsVisible(false);
-      }
-    };
-
-    editor.on("selectionUpdate", listener);
-    editor.on("transaction", listener);
-
-    listener();
-
-    return () => {
-      editor.off("selectionUpdate", listener);
-      editor.off("transaction", listener);
-    };
-  }, [editor]);
-
-  useEffect(() => {
-    floatingRight.refs.setReference(referenceElement);
-    floatingBottom.refs.setReference(referenceElement);
-  }, [referenceElement]);
-
-  if (!isVisible) return null;
+  const extend = (axis: TableAxis) => {
+    const row = axis === "row";
+    const index = row ? g.rowCount : g.columnCount;
+    if (menuOpen || (row ? g.box.bottom + 16 > g.bottom : g.box.right + 16 > g.right)) return null;
+    const label = t(row ? "editor.tableTools.addRow" : "editor.tableTools.addCol", { number: index + 1 });
+    return (
+      <button type="button" data-insert={axis} data-index={index} title={label} aria-label={label}
+        style={row ? { top: g.box.bottom + 4, left: g.box.left, width: g.box.width }
+          : { top: firstRow.start, left: g.box.right + 4, height: lastRow.end - firstRow.start }}
+        onClick={() => insertTablePart(editor, pos, axis, index)}>
+        <Plus size={10} strokeWidth={3} />
+      </button>
+    );
+  };
 
   return (
     <>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <div
-            ref={floatingRight.refs.setFloating}
-            style={floatingRight.floatingStyles}
-            onClick={() => editor.chain().addColumnAfter().run()}
-            className="
-                            z-50 fixed
-                            rounded-md
-                            bg-muted
-                            hover:bg-muted/80
-                            transition
-                            flex items-center justify-center
-                            cursor-pointer
-                            shadow-sm
-                        "
-          >
-            <Plus size={14} />
-          </div>
-        </TooltipTrigger>
-
-        <TooltipContent className="text-[11px] px-2 py-1">
-          {t("editor.inline.add_column")}
-        </TooltipContent>
-      </Tooltip>
-
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <div
-            ref={floatingBottom.refs.setFloating}
-            style={floatingBottom.floatingStyles}
-            onClick={() => editor.chain().addRowAfter().run()}
-            className="
-                            z-50 fixed
-                            rounded-md
-                            bg-muted
-                            hover:bg-muted/80
-                            transition
-                            flex items-center justify-center
-                            cursor-pointer
-                            shadow-sm
-                        "
-          >
-            <Plus size={14} />
-          </div>
-        </TooltipTrigger>
-
-        <TooltipContent className="text-[11px] px-2 py-1">
-          {t("editor.inline.add_row")}
-        </TooltipContent>
-      </Tooltip>
+      {grip("row", row)}
+      {grip("column", column)}
+      {extend("row")}
+      {extend("column")}
+      {!!showSelection && area && (
+        <SelectionFrame editor={editor} area={area} rows={selectedRows} columns={selectedColumns}
+          menuOpen={menuOpen} />
+      )}
     </>
   );
-};
+}
 
-export const TableMenu = ({ editor }: { editor: Editor }) => {
+function SelectionFrame({ editor, area, rows, columns, menuOpen }: {
+  editor: Editor; area: ActiveTable; rows: Track[]; columns: Track[]; menuOpen: boolean;
+}) {
+  const start = columns[0].start;
+  const end = columns[columns.length - 1].end;
+  // Page gaps must never be highlighted as selected table content.
+  const segments: { top: number; bottom: number }[] = [];
+  for (const row of rows) {
+    const last = segments[segments.length - 1];
+    if (last && row.start <= last.bottom + 1) last.bottom = row.end;
+    else segments.push({ top: row.start, bottom: row.end });
+  }
+  const { bottom } = segments[0];
   return (
-    <TooltipProvider delayDuration={150}>
-      <CellMenu editor={editor} />
-      <RowMenu editor={editor} />
-      <AddRowColumnAfter editor={editor} />
-    </TooltipProvider>
+    <>
+      {segments.map(segment => (
+        <div key={segment.top} data-table-selection
+          data-structural={editor.state.selection instanceof CellSelection}
+          style={{ top: segment.top, left: start, width: end - start, height: segment.bottom - segment.top }} />
+      ))}
+      {!menuOpen && (
+        <button type="button" data-table-options aria-haspopup="menu"
+          aria-label={t("editor.inline.table_tools")} title={t("editor.inline.table_tools")}
+          style={{ top: bottom, left: end }}
+          onClick={event => {
+            const box = event.currentTarget.getBoundingClientRect();
+            openContextMenu(box.left, box.bottom + 3,
+              tableHandleItems(tableActions(editor, area)), event.currentTarget);
+          }}>
+          <EllipsisVertical size={13} />
+        </button>
+      )}
+    </>
   );
-};
+}
+
+export function TableMenu({ editor }: { editor: Editor }) {
+  useAppLanguage();
+  const { root, overlay } = useTableOverlay(editor);
+  return createPortal(
+    <div ref={root} data-editor-ui data-table-controls className="writing-context"
+      onMouseDown={event => event.preventDefault()}>
+      {overlay && <TableEdges editor={editor} overlay={overlay} />}
+    </div>,
+    document.body,
+  );
+}

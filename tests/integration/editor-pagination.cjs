@@ -507,6 +507,10 @@ app
       });
       return;
     }
+    if (process.env.HIGHTEX_TABLE_UI) {
+      await require("./editor-table-ui.cjs").run({ execute, until, win, artifacts });
+      return;
+    }
     if (process.env.HIGHTEX_EDITOR_KEYWORDS) {
       await require("./editor-keywords.cjs").run({ execute, until, win, artifacts, editorPDFTest });
       return;

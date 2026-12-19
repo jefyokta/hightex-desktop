@@ -1,99 +1,23 @@
 import { useAppLanguage } from "@/hooks/use-app-language";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import type { Editor } from "@tiptap/react";
+import { NodeActionButton } from "@/editor/components/node-action-button";
 import type { ChapterControlProps } from "@/editor/chapter/content-node-view";
-import { Copy, Delete } from "lucide-react";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { Copy, Trash2 } from "lucide-react";
+import { copyTableReference } from "./reference";
 import { t } from "@/utils/lang";
 
 export const FigureTableComponent: React.FC<ChapterControlProps> = ({
   node,
-  editor,
-  getPos,
   deleteNode,
 }) => {
   useAppLanguage();
-  const [insideNode, setInsideNode] = useState(false);
-  const copy = () => {
-    if (typeof window === "undefined") return;
-    window.navigator.clipboard.writeText(`@figureTable[${node.attrs.id}]`);
-    toast.success(t("editor.inline.copy_reference"));
-  };
-
-  useEffect(() => {
-    const handler = ({ editor }: { editor: Editor }) => {
-      const { from, to } = editor.state.selection;
-      const pos = getPos();
-      if (pos === undefined) {
-        return;
-      }
-      if (pos <= from && to <= pos + node.nodeSize) {
-        setInsideNode(true);
-      } else {
-        setInsideNode(false);
-      }
-    };
-
-    handler({ editor });
-    editor.on("selectionUpdate", handler);
-    return () => {
-      editor.off("selectionUpdate", handler);
-    };
-  }, [editor, getPos, node.nodeSize]);
-
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        data-editor-ui
-        contentEditable={false}
-        className={`absolute ${
-          insideNode ? "visible opacity-100" : "invisible opacity-0"
-        } -right-10 p-1 cursor-pointer px-0.5 text-muted-foreground transition-colors ease-in rounded-md hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50`}
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="lucide lucide-grip-vertical w-4 h-4"
-        >
-          <circle cx="9" cy="12" r="1" />
-          <circle cx="9" cy="5" r="1" />
-          <circle cx="9" cy="19" r="1" />
-          <circle cx="15" cy="12" r="1" />
-          <circle cx="15" cy="5" r="1" />
-          <circle cx="15" cy="19" r="1" />
-        </svg>
-      </DropdownMenuTrigger>
-
-      <DropdownMenuContent>
-        <DropdownMenuLabel>{t("editor.inline.figure_table")}</DropdownMenuLabel>
-
-        <DropdownMenuSeparator />
-
-        <DropdownMenuItem onSelect={copy}>
-          <Copy className="mr-2" />
-          {t("editor.inline.copy_reference")}
-        </DropdownMenuItem>
-
-        <DropdownMenuItem variant="destructive" onSelect={deleteNode}>
-          <Delete className="mr-2" />
-          {t("editor.inline.delete")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <NodeActionButton
+      label={t("editor.inline.figure_table")}
+      className="table-caption-actions -right-10"
+      items={[
+        { Icon: Copy, label: t("editor.inline.copy_reference"), onClick: () => copyTableReference(node.attrs.id) },
+        { Icon: Trash2, label: t("editor.context_menu.delete_figure_table"), danger: true, onClick: deleteNode },
+      ]}
+    />
   );
 };
