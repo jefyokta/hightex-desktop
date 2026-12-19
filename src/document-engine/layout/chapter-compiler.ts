@@ -17,6 +17,7 @@ import { sha256Text } from "@/utils/sha256";
 import { abortable } from "@/utils/abortable";
 import { SectionComposition } from "../composition/section-composition";
 import { SectionLayoutSession } from "./layout-session";
+import { LayoutConvergence, LayoutConvergenceError } from "./layout-convergence";
 import { sectionSourceLocator } from "./source-locator";
 import { sectionSourceMap } from "../projection/source-map";
 import { sectionLayoutEffects } from "./layout-effects";
@@ -287,28 +288,34 @@ export class ChapterLayoutCompiler {
     signal: AbortSignal,
     composition?: SectionComposition,
   ) {
-    let previous = "";
-    for (let pass = 0; pass < 4; pass++) {
+    let convergence = new LayoutConvergence(input.sectionId);
+    for (;;) {
+      signal.throwIfAborted();
+      // Each recovery pass must independently measure the same source.
+      const cache = convergence.retryOf ? new FlowCache() : this.flow;
       const plan = await measureEditor(
         chapter.view,
-        this.flow,
+        cache,
         signal,
         input.geometry,
         composition,
       );
+      signal.throwIfAborted();
       if (!plan)
         throw Error(
           `Chapter ${input.sectionId} measuring surface is disconnected or has zero width`,
         );
       chapter.applyLayout(input.source, plan);
       composition?.apply({ breaks: plan.breaks, generated: plan.generated });
-      const signature = JSON.stringify(plan);
-      if (signature === previous) return chapter.layout;
-      previous = signature;
+      try {
+        if (convergence.record(plan) === "stable") return chapter.layout;
+      } catch (error) {
+        if (convergence.retryOf || !LayoutConvergenceError.isOscillation(error)) throw error;
+        signal.throwIfAborted();
+        this.flow.clear();
+        convergence = new LayoutConvergence(input.sectionId, error);
+      }
     }
-    throw Error(
-      `Chapter ${input.sectionId} pagination did not settle after 4 passes`,
-    );
   }
 
   private own(

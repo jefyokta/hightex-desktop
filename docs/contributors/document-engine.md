@@ -47,9 +47,16 @@ published effects; `EditorSectionRenderer` adapts the compiled context into docu
 page descriptors without measuring again. The compiler never loads IDB or activates
 an editor. Adapters own data delivery and the compiled context's lifetime.
 
-The compiler's `paginate` method owns the bounded convergence loop. The chapter
-owner rejects stale/failed plans when applying them; the compiler does not repeat
-that check before the same call. `SectionLayoutSession` owns job identity and
+The compiler's `paginate` method owns the bounded convergence loop. Two
+consecutive plans must match within four passes. If the four plans alternate
+A → B → A → B, the compiler clears cached line and table measurements and
+retries once with a new convergence history. Each retry pass uses a fresh
+measurement cache. The retry has the same four-pass limit and shares the
+original job's cancellation signal. A second convergence failure retains the
+first diagnostic as its cause. Only a stable plan reaches publication.
+
+The chapter owner rejects stale or failed plans when applying them. The compiler
+leaves this check to the chapter. `SectionLayoutSession` owns job identity and
 cancellation. Publication belongs to `publish-layout.ts`, while the shared layout
 module contains DTOs and identity/composition comparisons. Published data is cloned
 and deeply frozen once, with first-owner target handling and guards for usable

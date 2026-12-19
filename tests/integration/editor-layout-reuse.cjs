@@ -108,6 +108,22 @@ exports.run = async ({ execute, artifacts }) => {
       }finally{warm.destroy();cold?.destroy();coldCompiler.dispose()}
     };
     try{
+      // Shift the cached line boxes on alternate passes for one long paragraph.
+      // Recovery must discard those measurements and match an independent compiler.
+      const alternating=chapterSnapshotSource(editor.state.schema,[p(sentence.repeat(90))],'fixture.1');
+      const cache=compiler.flow;
+      const get=cache.get;
+      let passes=0,shifted=0;
+      cache.get=function(node,...args){
+        const lines=get.call(this,node,...args);
+        if(node!==alternating.firstChild || ++passes%2 || !lines)return lines;
+        shifted++;
+        return lines.map(line=>({...line,top:line.top+4,bottom:line.bottom+4}));
+      };
+      try{
+        await compare('oscillating line cache',alternating);
+        if(passes!==4 || shifted!==2)throw Error('Expected four cached passes with two shifted measurements');
+      }finally{delete cache.get}
       let source=chapterSnapshotSource(editor.state.schema,nodes,'fixture.1');
       await compare('initial',source);
       let pos;source.descendants((node,from)=>{if(pos===undefined&&node.type.name==='paragraph')pos=from+1});
