@@ -4,6 +4,32 @@ const { writeFileSync } = require("node:fs");
 const path = require("node:path");
 
 exports.run = async ({ execute, artifacts }) => {
+  const boundaries = await execute(`
+    const {pageBoundaryCases}=await import('/tests/helpers/page-boundary.ts');
+    const {readDocumentSnapshot}=await import('/src/editor/storage/document-snapshot.ts');
+    const {documentRenderModel}=await import('/src/editor/document/render-model.ts');
+    const model=await documentRenderModel(await readDocumentSnapshot('fixture'));
+    return pageBoundaryCases(editor.state.schema,model);
+  `);
+  writeFileSync(path.join(artifacts, "page-boundary.json"), JSON.stringify(boundaries, null, 2));
+  console.log("Page boundary", artifacts, boundaries.length, "cases");
+  for (const item of boundaries) {
+    const label = item.kind + " " + item.delta;
+    const moved = item.delta > 0;
+    assert.equal(item.pages, moved ? 2 : 1, label);
+    assert.equal(item.cuts, moved ? 1 : 0, label);
+    const inTable = item.kind !== "paragraph" && item.kind !== "short-body";
+    assert.equal(item.headers, moved && inTable ? 1 : 0, label);
+    if (item.kind.startsWith("short-")) {
+      assert.deepEqual(item.reasons, ["overflow", "short-paragraph"], label);
+      assert.ok(item.trigger > 0, label);
+      assert.equal(item.bottom - item.top, 72, label);
+    }
+    if (moved) assert.equal(item.top, item.nextStart, label);
+    else assert.equal(item.bottom - item.limit, item.delta, label);
+    assert.equal(item.stable, true, label);
+    assert.equal(item.preserved, true, label);
+  }
   const result = await execute(`
     setPages(false);await waitSaved();
     const {ReadOnlyChapter}=await import('/src/editor/chapter/read-only-chapter.ts');
@@ -28,7 +54,8 @@ exports.run = async ({ execute, artifacts }) => {
       const modes=${JSON.stringify(process.env.HIGHTEX_TABLE_OPTION_MATRIX ? ["both", "header", "caption", "none"] : ["both"])};
       for(const {variant,mode} of variants.flatMap(variant=>modes.map(mode=>({variant,mode})))) {
         const geometry=paginationGeometry({repeatTableHeader:mode==='both'||mode==='header',repeatTableCaption:mode==='both'||mode==='caption'});
-        const contents=captionFlowInput(variant);
+        // The child grid itself must cross a page, even if its long caption ends at the top.
+        const contents=captionFlowInput(variant, variant==='nested' ? 70 : undefined);
         const source=editor.state.schema.nodeFromJSON({type:'doc',content:contents});
         const original=JSON.stringify(source.toJSON());
         const paper=document.createElement('div');paper.className='page';paper.dataset.paginationSurface='';
@@ -114,8 +141,14 @@ exports.run = async ({ execute, artifacts }) => {
         true,
         report.variant + " first visual header line",
       );
-    if (["header", "caption", "nested"].includes(report.variant))
-      assert.equal(report.issues[0]?.kind, "table");
+    const longPart = report.variant === "nested" ? "caption" : report.variant;
+    if (["header", "caption"].includes(longPart) &&
+        (report.mode === "both" || report.mode === longPart)) {
+      assert.ok(
+        report.issues.some(({ kind, key }) => kind === "table" && key === "table"),
+        report.variant + " compact continuation for the table with oversized " + longPart,
+      );
+    }
     if (report.variant === "normal") {
       assert.deepEqual(report.issues, []);
       assert.ok(report.repeats.length > 0);
