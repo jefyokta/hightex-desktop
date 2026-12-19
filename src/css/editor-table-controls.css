@@ -8,14 +8,19 @@ body.table-column-resizing * {
 .table-column-resize-feedback {
   position: fixed;
   z-index: 1000;
-  padding: 7px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 2px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
-  font: 12px/1.5 var(--font-sans, system-ui);
-  white-space: nowrap;
+  font: 11px/1.5 var(--font-sans, system-ui);
   pointer-events: none;
   user-select: none;
 }
@@ -26,8 +31,9 @@ body.table-column-resizing * {
 }
 
 .table-column-resize-hint {
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--border);
   opacity: 0.7;
-  font-size: 11px;
 }
 
 .table-column-resize-feedback[data-limited="true"] {
@@ -46,7 +52,7 @@ body.table-column-resizing * {
 }
 
 .page .chapter-table[data-column-resizing] .column-resize-handle::before {
-  background: #6366f1;
+  background: #638d0e;
 }
 
 .page
@@ -97,7 +103,7 @@ body.table-column-resizing * {
   bottom: 0;
   right: 0;
   width: 2px;
-  background: rgba(98, 98, 245, 0.4);
+  background: rgb(91 110 64 / 23%);
   pointer-events: none;
 }
 
@@ -122,7 +128,7 @@ body.table-column-resizing * {
   width: 2px;
   height: 100%;
   border-radius: 999px;
-  background: rgba(98, 98, 245, 0.75);
+  background: #739d1d;
   transition:
     transform 0.2s ease,
     background-color 0.2s ease,
@@ -135,6 +141,6 @@ body.table-column-resizing * {
 .page table th:hover + .column-resize-handle::before,
 .page table td:hover ~ .column-resize-handle::before,
 .page table th:hover ~ .column-resize-handle::before {
-  background: rgba(98, 98, 245, 1);
+  background: #638d0e;
   transform: translateX(-50%) scaleY(1.2);
 }

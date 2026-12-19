@@ -52,12 +52,16 @@ export class TableResizeFeedback {
     const window = this.table.ownerDocument.defaultView!;
     const edge = cell.getBoundingClientRect().right;
     const box = this.element.getBoundingClientRect();
-    const left =
-      edge + 12 + box.width > window.innerWidth
-        ? edge - 12 - box.width
-        : edge + 12;
+    // Keep the numbers above the divider without covering the cells being resized.
+    const caption = this.table.closest('figure[data-type="figureTable"]')?.querySelector("figcaption");
+    const top = (caption ?? this.table).getBoundingClientRect().top;
+    const above = top - box.height - 1;
+    const nearPointer = pointerY - box.height - 24;
+    const y = above >= 8 && pointerY - top < 160 ? above
+      : nearPointer >= 8 ? nearPointer : pointerY + 24;
+    const left = edge - box.width / 2;
     this.element.style.left = `${Math.max(8, Math.min(left, window.innerWidth - box.width - 8))}px`;
-    this.element.style.top = `${Math.max(8, Math.min(pointerY + 20, window.innerHeight - box.height - 8))}px`;
+    this.element.style.top = `${Math.max(8, Math.min(y, window.innerHeight - box.height - 8))}px`;
   }
 
   destroy() {
