@@ -6,8 +6,8 @@ import { notePresentation } from "./presentation";
 
 export const Note = Mark.create({
   name: "note",
-  renderHTML({ HTMLAttributes }) {
-    const presentation = notePresentation(HTMLAttributes.id);
+  renderHTML({ HTMLAttributes, mark }) {
+    const presentation = notePresentation(mark.attrs.id);
     return [
       "abbr",
       {
@@ -19,6 +19,7 @@ export const Note = Mark.create({
     ];
   },
   addAttributes() {
+    const uuid = UUIDAttributes();
     return {
       ...this.parent?.(),
       note: {
@@ -45,7 +46,13 @@ export const Note = Mark.create({
           };
         },
       },
-      ...UUIDAttributes(),
+      ...uuid,
+      // A note can span several text runs. Its shared mark ID is not a document anchor.
+      id: {
+        ...uuid.id,
+        parseHTML: element => element.getAttribute("data-note-id") || uuid.id.parseHTML(element),
+        renderHTML: attributes => ({ "data-note-id": attributes.id || null }),
+      },
     };
   },
   addMarkView() {
