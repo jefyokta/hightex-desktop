@@ -962,10 +962,11 @@
   },
   "editor": {
     "keywords": {
+      "duplicate": "This keyword is already on the list.",
       "edit": "Edit keywords",
       "hint": "Enter or comma to add · Up to 5 keywords",
       "empty": "No keywords yet.",
-      "on_paper": "Edit keywords directly on the abstract page."
+      "on_paper": "Choose a language, then select the keywords on the page."
     },
     "hxc_field": {
       "profile_scope": "This is your workspace profile. Saving it updates every document that uses this profile.",

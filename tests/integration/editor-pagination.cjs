@@ -237,6 +237,7 @@ function Fixture({activeChapter=chapter,pagination=true}){
 }
 const reactRoot=createRoot(document.getElementById('root'));
 window.mountCustomFixture=element=>reactRoot.render(element);
+${process.env.HIGHTEX_EDITOR_KEYWORDS ? "window.mountMetadata=async props=>{const {DocumentDialog}=await import('/src/components/local/document-dialog.tsx');reactRoot.render(React.createElement(TooltipProvider,null,React.createElement(DocumentDialog,props)))};" : ""}
 let fixtureMount=0;
 window.mountChapterFixture=(activeChapter=chapter,pagination=true)=>{
  window.ready=false;Document.setCurrentChapter(activeChapter);
@@ -504,6 +505,10 @@ app
         artifacts,
         editorPDFTest,
       });
+      return;
+    }
+    if (process.env.HIGHTEX_EDITOR_KEYWORDS) {
+      await require("./editor-keywords.cjs").run({ execute, until, win, artifacts, editorPDFTest });
       return;
     }
     if (process.env.HIGHTEX_EDITOR_SIDEBAR) {

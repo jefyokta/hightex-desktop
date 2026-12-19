@@ -1,3 +1,4 @@
+import { keywordLanguage } from "@/document-engine/category/fields";
 import { Chapter } from "@/editor/chapter/chapter";
 import { resolveDocumentProfile } from "@/utils/document-profile";
 import type { Document } from ".";
@@ -8,7 +9,14 @@ export class CategoryEditorNavigation {
     data: HighTexDocument;
     format: NonNullable<Document["categoryFormat"]>;
     chapters: Chapter[];
+    keywordRoutes: Partial<Record<keyof Keywords, string>>;
   }>();
+
+  static keywordRoutes(owner: Document): Partial<Record<keyof Keywords, string>> {
+    if (!owner.getCustomCategoryFormat()) return { indonesian: "abstract", english: "abstract-en" };
+    this.chapters(owner);
+    return this.cache.get(owner)?.keywordRoutes ?? {};
+  }
 
   static sheetId(chapter: Chapter) {
     if (!chapter.frozen) return;
@@ -30,6 +38,7 @@ export class CategoryEditorNavigation {
     if (previous?.data === data && previous.format === format) return previous.chapters;
     const byChapter = new Map(owner.chapters.map((chapter) => [chapter.getChapter(), chapter]));
     const bySection = new Map<string, Chapter>();
+    const keywordRoutes: Partial<Record<keyof Keywords, string>> = {};
     const aliases = format.navigation.find(({ editor }) => editor === "abbreviations");
     const cv = format.navigation.find(({ editor }) => editor === "cv");
     const add = (id: string, title: string, route?: string) => {
@@ -46,12 +55,16 @@ export class CategoryEditorNavigation {
       document: data,
       profile: resolveDocumentProfile(data),
       print: { inFrame: false },
-    }, document);
+    }, document, undefined, { editableFields: true });
     try {
       for (const { id, chapter, root } of presentation.frontSections(undefined, true)) {
         const existing = chapter && byChapter.get(chapter);
         if (existing) bySection.set(id, existing);
         else add(id, id === "cover" ? "Sampul" : root.querySelector("h1")?.textContent?.trim() ?? "");
+        for (const field of root.querySelectorAll<HTMLElement>("[data-hxc-source]")) {
+          const language = keywordLanguage(field.dataset.hxcSource!);
+          if (language) keywordRoutes[language] ??= bySection.get(id)!.getChapter();
+        }
       }
       for (const { generator, anchor } of format.print.indexes) {
         const root = presentation.index(generator, []);
@@ -74,7 +87,7 @@ export class CategoryEditorNavigation {
       const chapters = order.flatMap((id) => bySection.get(id) ?? byChapter.get(id) ?? []);
       const routes = new Set(chapters.map((chapter) => chapter.getChapter()));
       chapters.push(...owner.chapters.filter((chapter) => !routes.has(chapter.getChapter())));
-      this.cache.set(owner, { data, format, chapters });
+      this.cache.set(owner, { data, format, chapters, keywordRoutes });
       return chapters;
     } finally {
       presentation.dispose();

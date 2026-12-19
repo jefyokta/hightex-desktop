@@ -1,6 +1,6 @@
 import { ListFilter } from "@/components/dashboard/list-filter";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { Loader2, Plus, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -10,11 +10,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { KeywordInput } from "@/components/keyword-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { t } from "@/utils/lang";
-import { ParsedItalic } from "@/utils/parse-italic";
+import { withKeyword } from "@/utils/keywords";
 import { ActionCanceled } from "@/exception/action-canceled";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { CategoryPackageUnavailable } from "@/exception/category-package-error";
@@ -238,11 +238,12 @@ export const DocumentDialog = ({
                       input={pendingId}
                       setInput={setPendingId}
                       values={keywordsId}
-                      italic
+                      language="indonesian"
                       onChange={setKeywordsId}
                     />
                     <KeywordInput
                       label={t("dashboard.keywords_en")}
+                      language="english"
                       input={pendingEn}
                       setInput={setPendingEn}
                       values={keywordsEn}
@@ -298,94 +299,3 @@ export const DocumentDialog = ({
     </Dialog>
   );
 };
-
-function withKeyword(values: string[], input: string) {
-  const keyword = input.trim();
-  if (!keyword || values.includes(keyword) || values.length >= 5) return values;
-  return [...values, keyword];
-}
-
-function KeywordInput({
-  input,
-  setInput,
-  label,
-  values,
-  onChange,
-  italic = false,
-}: {
-  input: string;
-  setInput: (input: string) => void;
-  label: string;
-  values: string[];
-  onChange: (values: string[]) => void;
-  italic?: boolean;
-}) {
-  const id = useId();
-  const add = () => {
-    const next = withKeyword(values, input);
-    if (next === values) return;
-    onChange(next);
-    setInput("");
-  };
-  return (
-    <div className="min-w-0 space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <Label htmlFor={id}>{label}</Label>
-        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{values.length}/5</span>
-      </div>
-      {values.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {values.map((value) => (
-            <span
-              key={value}
-              className="inline-flex max-w-full items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs"
-            >
-              <span className="truncate">
-                {italic ? <ParsedItalic text={value} /> : value}
-              </span>
-              <button
-                type="button"
-                className="rounded p-0.5 hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
-                aria-label={t("dashboard.remove_keyword", { keyword: value })}
-                onClick={() =>
-                  onChange(values.filter((item) => item !== value))
-                }
-              >
-                <X className="size-3" />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-      <div className="flex gap-2">
-        <Input
-          id={id}
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          disabled={values.length >= 5}
-          onBlur={add}
-          placeholder={t("dashboard.keyword_placeholder")}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              add();
-            }
-          }}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          disabled={
-            !input.trim() || values.length >= 5 || values.includes(input.trim())
-          }
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={add}
-          aria-label={t("dashboard.add_keyword")}
-        >
-          <Plus />
-        </Button>
-      </div>
-    </div>
-  );
-}

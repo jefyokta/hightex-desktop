@@ -962,10 +962,11 @@
   },
   "editor": {
     "keywords": {
+      "duplicate": "Kata kunci ini sudah ada.",
       "edit": "Edit kata kunci",
       "hint": "Enter atau koma untuk menambah · Maksimal 5 kata kunci",
       "empty": "Belum ada kata kunci.",
-      "on_paper": "Edit kata kunci langsung di lembar abstrak."
+      "on_paper": "Pilih bahasa, lalu klik kata kunci di lembar dokumen."
     },
     "hxc_field": {
       "profile_scope": "Ini profil workspace. Menyimpannya memperbarui semua dokumen yang memakai profil ini.",

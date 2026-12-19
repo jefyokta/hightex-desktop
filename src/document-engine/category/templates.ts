@@ -2,6 +2,7 @@ import type { CategoryFormat } from ".";
 import { CategoryPackageError } from "@/exception/category-package-error";
 import { parseItalic } from "@/utils/parse-italic";
 import { toBase64 } from "@/utils/is-base-64";
+import { keywordLanguage } from "./fields";
 import { CategoryStyles } from "./styles";
 
 const tags = new Set([
@@ -247,6 +248,11 @@ export class CategoryTemplates {
         const nodes = this.fieldNodes(format, value, path);
         if (this.editableFields && this.fieldDetails[key]?.editableSource) {
           if (element instanceof HTMLTemplateElement) {
+            // An empty list replaces a template with no nodes. Keep its labelled row editable.
+            if (!nodes.length && keywordLanguage(this.fieldDetails[key].editableSource!)) {
+              const row = element.closest<HTMLElement>("[data-abstract-keywords]");
+              if (row) this.markField(row, key);
+            }
             const marked = nodes.map((node) => {
               const target = node instanceof HTMLElement ? node : doc.createElement("span");
               if (target !== node) target.append(node);

@@ -27,13 +27,8 @@ import {
 import type { SectionCompositionDefinition } from "../../../shared/section-layout";
 import { sameSectionComposition } from "../../../shared/section-layout";
 import "@/css/document-template.css";
-import { KeywordEditor } from "./keyword-editor";
-import {
-  DocumentFieldEditor,
-  isEditableHxcSource,
-  type EditableDocumentField,
-} from "./non-tiptap-editor/hxc-field-editor";
-import { t } from "@/utils/lang";
+import { DocumentFieldEditor } from "./non-tiptap-editor/hxc-field-editor";
+import { fieldAt, prepareFieldTriggers, type EditableDocumentField } from "./non-tiptap-editor/hxc-field-trigger";
 import { useAppLanguage } from "@/hooks/use-app-language";
 
 /** Mount only generated presentation around the existing EditorContent; never replace its state. */
@@ -48,14 +43,13 @@ export function SectionCompositionEditor({
   enabled: boolean;
   children: ReactNode;
 }) {
-  useAppLanguage();
+  const language = useAppLanguage();
   const host = useRef<HTMLDivElement>(null),
     body = useRef<HTMLDivElement>(null);
   const refreshComposition = useRef<(() => void) | undefined>(undefined);
   const [definition, setDefinition] = useState<SectionCompositionDefinition>();
   const [pending, setPending] = useState(true);
   const [error, setError] = useState("");
-  const [keywordAnchor, setKeywordAnchor] = useState<HTMLElement>();
   const [editingField, setEditingField] = useState<EditableDocumentField>();
   useEffect(() => {
     setDefinition(undefined);
@@ -175,34 +169,16 @@ export function SectionCompositionEditor({
     const root = host.current;
     if (!root) return;
     const openField = (event: Event) => {
-      const target = event.target instanceof Element
-        ? event.target
-        : event.target instanceof Node
-          ? event.target.parentElement
-          : null;
-      const field = target?.closest<HTMLElement>(
-        "[data-hxc-field][data-hxc-source]",
-      );
-      const composition = field?.closest<HTMLElement>(
+      const field = fieldAt(event.target);
+      const composition = field?.anchor.closest<HTMLElement>(
         "[data-hxc-editor-document][data-hxc-editor-chapter]",
       );
-      const source = field?.dataset.hxcSource;
-      if (
-        !field ||
-        !composition ||
+      if (!field || !composition || chapter.getVersion() ||
         composition.dataset.hxcEditorDocument !== chapter.getDocumentId() ||
-        composition.dataset.hxcEditorChapter !== chapter.getChapter() ||
-        chapter.getVersion() ||
-        !source ||
-        !isEditableHxcSource(source)
+        composition.dataset.hxcEditorChapter !== chapter.getChapter()
       ) return;
       event.preventDefault();
-      setEditingField({
-        anchor: field,
-        key: field.dataset.hxcField!,
-        source,
-        type: field.dataset.hxcType as CategoryField["type"],
-      });
+      setEditingField(field);
     };
     const openFieldWithKeyboard = (event: KeyboardEvent) => {
       if (event.key === "Enter" || event.key === " ") openField(event);
@@ -223,40 +199,7 @@ export function SectionCompositionEditor({
         shell = new SectionComposition(document, definition);
         shell.body.append(body.current);
         host.current.append(shell.element);
-        const keywords = shell.element.querySelector<HTMLElement>(
-          "[data-abstract-keywords]",
-        );
-        if (keywords && !chapter.frozen) {
-          keywords.classList.add("abstract-keyword-trigger");
-          keywords.setAttribute("role", "button");
-          keywords.setAttribute("tabindex", "0");
-          keywords.setAttribute("aria-label", t("editor.keywords.edit"));
-          keywords.title = t("editor.keywords.edit");
-          keywords.onclick = () => setKeywordAnchor(keywords);
-          keywords.onkeydown = (event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              setKeywordAnchor(keywords);
-            }
-          };
-        }
-        shell.element
-          .querySelectorAll<HTMLElement>("[data-hxc-field][data-hxc-source]")
-          .forEach((field) => {
-            const source = field.dataset.hxcSource ?? "";
-            if (chapter.getVersion() || !isEditableHxcSource(source)) return;
-            field.tabIndex = 0;
-            field.setAttribute("role", "button");
-            field.setAttribute("aria-haspopup", "dialog");
-            field.title = source;
-            field.classList.add(
-              "cursor-pointer",
-              "rounded-sm",
-              "focus-visible:outline",
-              "focus-visible:outline-2",
-              "focus-visible:outline-primary",
-            );
-          });
+        if (!chapter.getVersion()) prepareFieldTriggers(shell.element);
       }
       editor.view.dom.dispatchEvent(new Event("section-composition-change"));
     } catch (cause) {
@@ -265,10 +208,13 @@ export function SectionCompositionEditor({
     return () => {
       if (host.current && body.current) host.current.prepend(body.current);
       shell?.element.remove();
-      setKeywordAnchor(undefined);
       setEditingField(undefined);
     };
-  }, [definition, enabled, editor, error, pending]);
+  }, [chapter, definition, enabled, editor, error, pending]);
+
+  useLayoutEffect(() => {
+    if (host.current && !chapter.getVersion()) prepareFieldTriggers(host.current);
+  }, [chapter, language]);
 
   return (
     <div
@@ -284,18 +230,10 @@ export function SectionCompositionEditor({
         </p>
       )}
       <div ref={body}>{children}</div>
-      {keywordAnchor && (
-        <KeywordEditor
-          documentId={chapter.getDocumentId()}
-          language={
-            chapter.getChapter() === "abstract-en" ? "english" : "indonesian"
-          }
-          anchor={keywordAnchor}
-          onClose={() => setKeywordAnchor(undefined)}
-        />
-      )}
       {editingField && (
         <DocumentFieldEditor
+          key={editingField.source}
+          documentId={chapter.getDocumentId()}
           field={editingField}
           onClose={() => setEditingField(undefined)}
           onRefresh={() => refreshComposition.current?.()}

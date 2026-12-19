@@ -1,5 +1,9 @@
+import { TabHeader } from "./components/tab-header";
 import { Save, Tags } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useChapterStore } from "@/hooks/use-chapter";
+import { CategoryEditorNavigation } from "@/editor/document/category-navigation";
+import { editorChapterPath } from "@/workspaces/editor-navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAppLanguage } from "@/hooks/use-app-language";
@@ -17,20 +21,21 @@ import { SettingsSection } from "../document-settings/fields";
 
 export function Setting() {
   useAppLanguage();
-  const { id } = useParams();
+  const chapter = useChapterStore(state => state.chapter);
   const settings = useDocumentSettings();
   const { document, dirty, saving, academic } = settings;
-  if (!document) return null;
+  if (!document) return <p role="status" className="p-4 text-xs text-muted-foreground">{t("common.loading")}</p>;
+
+  const keywordRoutes = chapter && !chapter.getVersion() && chapter.getDocumentId() === document.id
+    ? CategoryEditorNavigation.keywordRoutes(chapter.document)
+    : {};
 
   return (
     <div
       data-tour="editor-document-settings"
       className="flex h-full flex-col bg-background"
     >
-      <header className="flex shrink-0 items-center justify-between gap-2 px-4 pt-1 pb-3">
-        <h2 className="text-base font-semibold">
-          {t("editor.expandable.setting.details")}
-        </h2>
+      <TabHeader title={t("editor.expandable.setting.details")}>
         <div className="flex items-center gap-2">
           {dirty && !saving && (
             <Badge data-ui-tone="warning" className="border-0">
@@ -41,6 +46,7 @@ export function Setting() {
             data-tour="document-settings-save"
             size="sm"
             variant="outline"
+            aria-busy={saving}
             disabled={!dirty || saving}
             onClick={() => void settings.save()}
             className="gap-1"
@@ -53,7 +59,7 @@ export function Setting() {
             )}
           </Button>
         </div>
-      </header>
+      </TabHeader>
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-5">
         <DocumentMetadataFields
           value={document}
@@ -71,23 +77,23 @@ export function Setting() {
           officials={academic.locked ? document.config : undefined}
           onEdit={() => void openProfileInMainWindow()}
         />
-        <SettingsSection icon={Tags} title={t("editor.expandable.setting.keywords")}>
-          <p className="text-xs text-muted-foreground">
-            {t("editor.keywords.on_paper")}
-          </p>
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" asChild>
-              <Link to={`/document/${id}/abstract`}>
-                {t("editor.inline.abstract_id_link")}
-              </Link>
-            </Button>
-            <Button size="sm" variant="outline" asChild>
-              <Link to={`/document/${id}/abstract-en`}>
-                {t("editor.inline.abstract_en_link")}
-              </Link>
-            </Button>
-          </div>
-        </SettingsSection>
+        {(keywordRoutes.indonesian || keywordRoutes.english) && (
+          <SettingsSection icon={Tags} title={t("editor.expandable.setting.keywords")}>
+            <p className="text-xs text-muted-foreground">{t("editor.keywords.on_paper")}</p>
+            <div className="flex flex-wrap gap-2" data-keyword-links>
+              {(["indonesian", "english"] as const).map(language => {
+                const route = keywordRoutes[language];
+                return route && (
+                  <Button key={language} size="sm" variant="outline" asChild>
+                    <Link to={editorChapterPath(document.id, route)}>
+                      {t(`editor.expandable.setting.${language}`)}
+                    </Link>
+                  </Button>
+                );
+              })}
+            </div>
+          </SettingsSection>
+        )}
         {!academic.locked && (
           <FacultyOfficialFields
             value={document.config}

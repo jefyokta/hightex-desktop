@@ -174,6 +174,7 @@ test("sharing CSS contains HXC font bytes without depending on the print window"
   const { CategoryTemplates } = loadSource<typeof import("../src/document-engine/category/templates")>(
     new URL("../src/document-engine/category/templates.ts", import.meta.url),
     {
+      "./fields": await import("../src/document-engine/category/fields"),
       "./styles": { CategoryStyles },
       "@/exception/category-package-error": { CategoryPackageError },
       "@/utils/parse-italic": {},
