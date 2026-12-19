@@ -17,12 +17,13 @@ export class CategoryStyles {
   /** Neutral paper and ink follow the live reading palette. Keep print fallbacks
    * and authored accent colours, images and code highlighting intact. */
   private static readingColor(property: string, value: string) {
-    const color = value.trim().toLowerCase();
+    // Inline styles are serialized by Chromium as rgb(), even for #111 and #fff.
+    const color = value.trim().toLowerCase().replace(/,\s*/g, " ");
     if (property === "background" || property === "background-color") {
-      if (["white", "#fff", "#ffffff", "rgb(255, 255, 255)"].includes(color))
+      if (["white", "#fff", "#ffffff", "rgb(255 255 255)"].includes(color))
         return `var(--editor-paper, ${value})`;
-    } else if (property === "color" || property === "border-color") {
-      if (["black", "#000", "#000000", "#111", "#111111", "rgb(0, 0, 0)"].includes(color))
+    } else if (property === "color" || /^border(?:-(?:top|right|bottom|left))?-color$/.test(property)) {
+      if (["black", "#000", "#000000", "#111", "#111111", "rgb(0 0 0)", "rgb(17 17 17)"].includes(color))
         return `var(--editor-ink, ${value})`;
     }
     return value;
@@ -33,7 +34,7 @@ export class CategoryStyles {
       "border-bottom-color", "border-left-color"]) {
       const value = style.getPropertyValue(property);
       if (!value) continue;
-      const adapted = this.readingColor(property.startsWith("border-") ? "border-color" : property, value);
+      const adapted = this.readingColor(property, value);
       if (value !== adapted) style.setProperty(property, adapted, style.getPropertyPriority(property));
     }
   }

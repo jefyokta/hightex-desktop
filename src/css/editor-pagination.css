@@ -121,8 +121,6 @@ img.editor-pagination-image {
 }
 
 .page[data-paginated-editor] {
-  --editor-paper: white;
-  --editor-workspace: #f1f3f5;
   min-height: calc(
     var(--editor-page-count, 1) * var(--editor-page-height) +
       (var(--editor-page-count, 1) - 1) * var(--editor-page-gap)
@@ -134,18 +132,16 @@ img.editor-pagination-image {
 }
 
 .page[data-pagination-surface] {
-  background: white;
-  color: black;
+  background: var(--editor-paper, white);
+  color: var(--editor-ink, black);
   padding: var(--editor-margin-top) var(--editor-margin-right)
     var(--editor-margin-bottom) var(--editor-margin-left);
 }
 
-/* Printable table ink belongs to the shared content surface, including dark UI. */
-
 .page[data-pagination-surface]
   .tiptap
   :is(table, tr, td, th, .table-header-like) {
-  border-color: black !important;
+  border-color: var(--editor-ink, black) !important;
 }
 
 .page[data-pagination-surface] :is(p, table),
@@ -177,13 +173,23 @@ img.editor-pagination-image {
   height: var(--editor-page-height);
   z-index: 0;
   border-radius: 0;
-  background: var(--editor-paper);
+  background: var(--editor-paper, white);
   outline: 1px solid rgb(0 0 0 / 10%);
   box-shadow: 0 3px 16px rgb(0 0 0 / 7%);
 }
 
-.dark .page[data-paginated-editor] {
-  --editor-workspace: black;
+/* Only the live canvas receives reading colours. Export can run in the same document. */
+@media screen {
+  .dark [data-editor-canvas] {
+    --editor-paper: #171717;
+    --editor-ink: #e5e5e5;
+    --editor-page-label: #adadad;
+    --editor-workspace: #090909;
+  }
+
+  .dark [data-editor-canvas] .editor-pagination-sheet {
+    outline-color: rgb(255 255 255 / 9%);
+  }
 }
 
 .editor-pagination-boundary {

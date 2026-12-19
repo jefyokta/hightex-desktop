@@ -8,7 +8,7 @@ const { categoryFixtureFiles } = require("../helpers/category-archive.cjs");
 
 function testArchive() {
   const files = categoryFixtureFiles();
-  files["section.html"] = strToU8('<section style="background-color:white;color:#000"><h1 style="border-bottom:1px solid black">Cover</h1></section>');
+  files["section.html"] = strToU8('<section style="background-color:white;color:#111"><h1 style="border-bottom:1px solid black">Cover</h1></section>');
   const format = JSON.parse(strFromU8(files["format.json"]));
   files["format.json"] = strToU8(JSON.stringify({ ...format, presentation: "presentation.json" }));
   files["presentation.json"] = strToU8(JSON.stringify({ paper: "A4", documentStyles: ["document.css"] }));
@@ -39,7 +39,9 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
     window.hightex.pendingCategoryFormat=async()=>undefined;
     await db.documents.update("fixture",{category:String(identity.categoryId)});
     const chapter=await db.chapters.get("fixture.1");
-    chapter.content.splice(1,0,p("Dark mode sample"),makeTable(3));
+    const note=p("Dark mode sample");
+    note.content[0].marks=[{type:"note",attrs:{id:"sample-note",note:"Test"}}];
+    chapter.content.splice(1,0,note,makeTable(3));
     await db.chapters.put(chapter);
     window.palette=()=>{
       const root=document.querySelector("[data-editor-canvas] #page");
@@ -59,12 +61,24 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
   const light = await execute("return palette()");
   assert.equal(light.ink, black);
   assert.equal(light.paper, white);
-  await execute("document.documentElement.classList.add('dark')");
+  await execute(`
+    window.beforeTheme=JSON.stringify(applicationEditor.getJSON());
+    document.documentElement.classList.add('dark');
+  `);
   const dark = await execute("return palette()");
   console.log({ light, dark, artifacts });
   if (!path) assert.equal(light.accent, "rgb(37, 136, 171)");
   assert.deepEqual(dark, { ...light, ink, paper, border: ink, accent: light.accent === black ? ink : light.accent });
-  const shot = async name => writeFileSync(join(artifacts, name + ".png"), (await win.webContents.capturePage()).toPNG());
+  assert.deepEqual(await execute(`
+    const root=document.querySelector("[data-editor-canvas] #page");
+    const note=getComputedStyle(root.querySelector(".editor-note"));
+    return [note.color, note.mixBlendMode, getComputedStyle(root.querySelector("td p")).color,
+      getComputedStyle(root.querySelector("figcaption")).color, beforeTheme===JSON.stringify(applicationEditor.getJSON())];
+  `), [ink, "normal", ink, ink, true]);
+  const shot = async name => {
+    await execute("await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))");
+    writeFileSync(join(artifacts, name + ".png"), (await win.webContents.capturePage()).toPNG());
+  };
   await shot("dark-chapter");
   editorPDFTest?.connect(win.webContents.getURL());
   const pdf = await execute(`

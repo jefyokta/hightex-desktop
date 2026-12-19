@@ -1,8 +1,8 @@
 .document-template-page {
   position: relative;
   box-sizing: border-box;
-  color: black;
-  background: white;
+  color: var(--editor-ink, black);
+  background: var(--editor-paper, white);
   font:
     12pt/1.5 "Times New Roman",
     Times,
@@ -19,7 +19,7 @@
     12pt/1.5 "Times New Roman",
     Times,
     serif;
-  color: black;
+  color: var(--editor-ink, black);
 }
 .document-template-content > :first-child {
   margin-top: 0;

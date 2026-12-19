@@ -106,6 +106,22 @@
 }
 
 @media screen {
+  .dark [data-editor-canvas] [data-document-paper] {
+    background: var(--editor-paper);
+    color: var(--editor-ink);
+  }
+
+  .dark [data-editor-canvas] :is(.editor-note, .editor-comment) {
+    background-color: color-mix(in srgb, var(--marker-color) 24%, transparent);
+    mix-blend-mode: normal;
+  }
+
+  .dark [data-editor-canvas] :is([data-type="ref-component"], a[data-ref]):is(
+    [data-status="missing"], [data-status="error"]
+  ) {
+    color: #fca5a5 !important;
+  }
+
   .dark [data-editor-canvas] cite[data-citation-status] {
     color: inherit;
   }
@@ -113,6 +129,15 @@
   .dark [data-editor-canvas] cite[data-citation-status]:hover {
     background: var(--accent);
   }
+}
+
+.editor-note,
+.editor-comment {
+  background-color: var(--marker-color);
+}
+
+.editor-note {
+  mix-blend-mode: multiply;
 }
 
 /* Find & Replace – Search Highlights */

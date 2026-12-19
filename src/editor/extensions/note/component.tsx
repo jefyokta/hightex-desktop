@@ -9,7 +9,7 @@ import { notePresentation } from "./presentation";
 import type { MarkViewRendererProps } from "@tiptap/core";
 import { MarkViewContent } from "@tiptap/react";
 import { Clock3, MessageSquareText, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { t } from "@/utils/lang";
 
 export const NoteComponent = ({ mark, editor }: MarkViewRendererProps) => {
@@ -74,7 +74,7 @@ export const NoteComponent = ({ mark, editor }: MarkViewRendererProps) => {
   };
 
   return (
-    <span style={notePresentation(id)}>
+    <span className="editor-note" style={{ "--marker-color": notePresentation(id).backgroundColor } as CSSProperties}>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <span className="cursor-pointer">

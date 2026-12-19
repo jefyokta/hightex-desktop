@@ -39,9 +39,9 @@ export const Comment = Extension.create({
 
           decorations.push(
             Decoration.Inline(start, end, {
-              class: `editor-comment `,
+              class: "editor-comment",
               "data-comment-id": c.id,
-              style: `background-color: ${getRandomColor(c.id)};`,
+              style: `--marker-color: ${getRandomColor(c.id)};`,
             }),
           );
         });
