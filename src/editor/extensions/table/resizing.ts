@@ -1,6 +1,6 @@
-import { Plugin } from "@tiptap/pm/state";
+import { Plugin, type EditorState } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
-import type { EditorView } from "@tiptap/pm/view";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import {
   columnResizing,
   columnResizingPluginKey,
@@ -195,7 +195,28 @@ class TableColumnDrag {
   }
 }
 
-/** Keep ProseMirror's hit testing, handle state and decorations; customize the gesture. */
+/** Paint the edge on existing cells. Per-row widgets otherwise remount on every keystroke. */
+function columnEdges(state: EditorState) {
+  const handle = columnResizingPluginKey.getState(state)?.activeHandle;
+  if (handle == null || handle < 0) return;
+  const cell = state.doc.resolve(handle);
+  const table = cell.node(-1);
+  const map = TableMap.get(table);
+  const start = cell.start(-1);
+  const column = map.findCell(handle - start).right - 1;
+  const edges: Decoration[] = [];
+  for (let index = column; index < map.map.length; index += map.width) {
+    const pos = map.map[index];
+    // A rowspan owns one edge. A colspan across this boundary owns none.
+    if (index >= map.width && map.map[index - map.width] === pos) continue;
+    if (column + 1 < map.width && map.map[index + 1] === pos) continue;
+    const end = start + pos + table.nodeAt(pos)!.nodeSize;
+    edges.push(Decoration.node(start + pos, end, { class: "column-resize-edge" }));
+  }
+  return DecorationSet.create(state.doc, edges);
+}
+
+/** Keep ProseMirror's hit testing and handle state; customize the gesture and guide. */
 export function chapterColumnResizing(options: ColumnResizingOptions) {
   const native = columnResizing({
     ...options,
@@ -208,6 +229,7 @@ export function chapterColumnResizing(options: ColumnResizingOptions) {
     ...native.spec,
     props: {
       ...native.props,
+      decorations: columnEdges,
       handleDOMEvents: {
         ...native.props.handleDOMEvents,
         mousedown: (_view, event) => drag.start(event),

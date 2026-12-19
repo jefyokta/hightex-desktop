@@ -146,6 +146,33 @@ exports.run = async ({ execute, until, win }) => {
   await wait("applicationLayout().pages>=2 && sourceTable()?.rows.length===80");
   await execute("sourceTable().rows[72].scrollIntoView({block:'center'});focusCell(72,0)");
   await wait("document.querySelector('[data-table-grip=row][data-index=\"72\"]')");
+  const edge = await execute(`
+    appEditor.view.dispatch(nativeEditor.closeHistory(appEditor.state.tr));
+    window.edgeCell=sourceTable().rows[72].cells[0];
+    window.idleGuide=getComputedStyle(edgeCell,'::before').backgroundColor;
+    window.beforeEdge=content();
+    const rect=edgeCell.getBoundingClientRect();
+    return {x:Math.round(rect.right-2),y:Math.round((rect.top+rect.bottom)/2)};
+  `);
+  win.webContents.sendInputEvent({type:"mouseMove", ...edge});
+  await wait("edgeCell.classList.contains('column-resize-edge')");
+  assert(await execute("return getComputedStyle(edgeCell,'::before').backgroundColor!==idleGuide"));
+  await win.webContents.insertText("x");
+  await wait("edgeCell.textContent.startsWith('x')");
+  assert(await execute(`return edgeCell.isConnected && edgeCell.classList.contains('column-resize-edge')
+    && !sourceTable().querySelector('.column-resize-handle')`));
+  await execute("appEditor.commands.undo()");
+  assert(await execute("return content()===beforeEdge"));
+  win.webContents.sendInputEvent({type:"mouseDown", ...edge, button:"left", clickCount:1});
+  win.webContents.sendInputEvent({type:"mouseMove", x:edge.x+35, y:edge.y, modifiers:["leftButtonDown"]});
+  await wait("document.querySelector('.table-column-resize-feedback')");
+  win.webContents.sendInputEvent({type:"keyDown", keyCode:"Escape"});
+  win.webContents.sendInputEvent({type:"keyUp", keyCode:"Escape"});
+  win.webContents.sendInputEvent({type:"mouseUp", ...edge, button:"left", clickCount:1});
+  await wait("!document.querySelector('.table-column-resize-feedback')");
+  win.webContents.sendInputEvent({type:"mouseMove", x:edge.x-35, y:edge.y});
+  await wait("!sourceTable().querySelector('.column-resize-edge')");
+  assert(await execute("return content()===beforeEdge"));
   await click(grip("row", 72));
   assert(await execute("return sourceTable().rows[72].querySelectorAll('.selectedCell').length===2"));
   await key("Escape");
@@ -155,7 +182,7 @@ exports.run = async ({ execute, until, win }) => {
   await wait("applicationEditor && applicationEditor!==appEditor && applicationEditor.isEditable");
   assert.equal(await execute("return JSON.stringify(applicationEditor.getJSON().content)===beforeReload"), true);
   assert.deepEqual(await execute("return errors"), []);
-  console.log("PASS table picker, grid, keyboard, grip selection, align, move, insert, merge/split, undo/redo, paginated row and reopen");
+  console.log("PASS table picker, grid, keyboard, grip selection, align, move, insert, merge/split, undo/redo, typing at column edge, resize cancellation, paginated row and reopen");
 };
 
 if (process.argv[1] && require("node:path").resolve(process.argv[1]) === __filename) {

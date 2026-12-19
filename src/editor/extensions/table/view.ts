@@ -76,8 +76,9 @@ class ChapterTableView extends TableView {
 
   update(node: Node) {
     if (node.type !== this.node.type) return false;
+    const columnsChanged = node.firstChild !== this.node.firstChild;
     this.node = node;
-    presentTableColumns(this.table, node);
+    if (columnsChanged) presentTableColumns(this.table, node);
     return true;
   }
 }

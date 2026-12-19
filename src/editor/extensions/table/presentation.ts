@@ -1,4 +1,4 @@
-import { Plugin } from "@tiptap/pm/state";
+import { Plugin, type EditorState } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { columnResizingPluginKey } from "@tiptap/pm/tables";
 import { presentTableColumns } from "./view";
@@ -13,10 +13,11 @@ class TableWidthPresentation {
     this.update();
   }
 
-  update() {
+  update(view = this.view, previous?: EditorState) {
     if (
-      this.view.isDestroyed ||
-      columnResizingPluginKey.getState(this.view.state)?.dragging
+      view.isDestroyed ||
+      columnResizingPluginKey.getState(view.state)?.dragging ||
+      (previous?.doc === view.state.doc && !columnResizingPluginKey.getState(previous)?.dragging)
     )
       return;
     // Parent columns settle before nested containers are read.
