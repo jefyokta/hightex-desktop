@@ -344,7 +344,7 @@ app
         res.setHeader("content-type", "text/html");
         res.end(await vite.transformIndexHtml("/", html));
       } else if (
-        process.env.HIGHTEX_PAGINATION_FONT_RACE &&
+        (process.env.HIGHTEX_PAGINATION_FONT_RACE || process.env.HIGHTEX_PAGE_RESOURCES) &&
         req.url === "/delayed-font.woff2"
       ) {
         setTimeout(() => {
@@ -985,6 +985,18 @@ app
     if (documentTests) {
       if (editorPDFTest) editorPDFTest.connect(win.webContents.getURL());
       await documentTests.run({ execute, until, win, editorPDFTest });
+      return;
+    }
+    if (process.env.HIGHTEX_PAGE_RESOURCES) {
+      await require("./editor-page-resources.cjs").run({ execute, until, win, artifacts });
+      return;
+    }
+    if (process.env.HIGHTEX_PAGE_INPUT) {
+      await require("./editor-page-input.cjs").run({ execute, until, win, artifacts });
+      return;
+    }
+    if (process.env.HIGHTEX_CARET_REFLOW) {
+      await require("./editor-caret-reflow.cjs").run({ execute, until, win, artifacts });
       return;
     }
     if (process.env.HIGHTEX_LAYOUT_RETRY) {

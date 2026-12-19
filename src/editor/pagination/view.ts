@@ -11,6 +11,7 @@ import {
   type PaginationUpdate,
 } from "./state";
 import { PaginationSurface } from "./surface";
+import { PaginationCaret } from "./caret";
 import { paginationSection } from "./section-context";
 import { SectionComposition } from "@/document-engine/composition/section-composition";
 import {
@@ -31,6 +32,7 @@ export class PaginationView {
   private frame?: number;
   private destroyed = false;
   private readonly surface: PaginationSurface;
+  private readonly caret: PaginationCaret;
   private task?: AbortController;
   private pendingQueued = false;
 
@@ -39,7 +41,10 @@ export class PaginationView {
     private readonly editor: Editor,
   ) {
     this.surface = new PaginationSurface(view.dom);
+    this.caret = new PaginationCaret(view);
+    editor.on("beforeTransaction", this.caret.beforeEdit);
     this.sources.events.on("changed", ({ reason }) => {
+      if (reason === "resources") this.caret.resourceChanged();
       this.compiler.session.invalidate(reason);
       this.schedule();
     });
@@ -71,6 +76,11 @@ export class PaginationView {
     const sourceChanged = previous?.doc !== view.state.doc;
     const optionsChanged =
       before !== undefined && before.options !== state.options;
+    if (contextChanged || optionsChanged || !state.displayedSection)
+      this.caret.clear();
+    else if (sourceChanged) this.caret.track();
+    else if (!previous?.selection.eq(view.state.selection)) this.caret.clear();
+
     if (sourceChanged) this.compiler.session.invalidate("source");
     else if (optionsChanged) this.compiler.session.invalidate("options");
 
@@ -106,6 +116,7 @@ export class PaginationView {
   }
 
   private deactivate(wasEnabled: boolean) {
+    this.caret.clear();
     this.task?.abort();
     if (wasEnabled) this.compiler.session.invalidate("cancel");
     this.cancelScheduled();
@@ -159,13 +170,22 @@ export class PaginationView {
     });
   }
 
-  private fontsChanged = () => this.sources.presentationChanged();
+  private fontsChanged = () => {
+    this.caret.fontsReady();
+    this.sources.presentationChanged();
+  };
   private compositionChanged = () => {
     this.compiler.session.invalidate("options");
     this.schedule();
   };
-  private fontsLoading = () => this.suspend("presentation");
-  private compositionStarted = () => this.suspend("source");
+  private fontsLoading = () => {
+    this.caret.resourceChanged();
+    this.suspend("presentation");
+  };
+  private compositionStarted = () => {
+    this.caret.clear();
+    this.suspend("source");
+  };
 
   private suspend(reason: "source" | "presentation") {
     this.markPending();
@@ -200,11 +220,14 @@ export class PaginationView {
         task.signal,
       );
       if (!compiled || !this.canPublish(task, source, options)) return;
+      const restoreCaret = this.caret.capture();
       this.dispatch({ compiled });
+      restoreCaret?.();
       // Publication releases the lease. Only the compiler may retain its bounded
       // measuring surface; the result cache and the live editor never own it.
     } catch (error) {
       if (task.signal.aborted || this.destroyed) return;
+      this.caret.clear();
       this.reportFailure(error, chapter);
     } finally {
       compiled?.destroy();
@@ -273,6 +296,8 @@ export class PaginationView {
 
   destroy() {
     this.destroyed = true;
+    this.editor.off("beforeTransaction", this.caret.beforeEdit);
+    this.caret.clear();
     this.task?.abort();
     this.cancelScheduled();
     this.compiler.dispose();
