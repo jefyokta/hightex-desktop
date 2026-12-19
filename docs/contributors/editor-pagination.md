@@ -93,6 +93,10 @@ still follows the complete acceptance contract.
 - Tables can split rows and cell contents. Continuations repeat the original
   caption and leading header rows, including merged headers. Frozen row heights
   prevent later rowspan growth from moving content on earlier pages.
+  The measurement pass leaves independent rows at their natural height until
+  they grow. It locks all rows up front for rowspans, nested tables and tables
+  with a height constraint or unknown sizing. Both paths record all row heights
+  for the editor and PDF and read current bounds after content moves.
   Nested tables are measured after their preceding parent content is placed,
   so parent page gaps cannot invalidate a child's page alignment.
 - Figures keep their captions. Indivisible visual content is scaled to fit
@@ -197,6 +201,59 @@ local to the editor instance and is not saved into chapter content or archives.
 
 ## Document and editor lifecycle
 
+### Flow ownership
+
+`measureEditor` creates a fresh `LayoutSnapshot` for each pass and releases it
+in `finally`. The compiler keeps `FlowCache` across passes. The cache stores
+relative line metrics and table continuation measurements. Live DOM bounds
+belong to the current snapshot.
+
+- `ChapterFlow` fits atomic content and visits generated and authored blocks in
+  reading order. At a table it hands the pending units to the table opening so
+  the preceding heading, caption and first row can be planned together.
+- `TextFlow` reads model positions, including list and figure anchors.
+  `GeneratedFlow` uses template slots and offsets. Both use `TextLines` for
+  line boxes. Cells keep live bounds while rows grow.
+- `PagePlanner` owns the page cursor for one sequence of units, including any
+  space reserved for enclosing headers. It records the cause of each break
+  before margin calibration.
+- `ParagraphBreaks` selects the cut for both body paragraphs and table cells.
+  The body uses source coordinates. Cells read live bounds as rows grow and
+  reserve room for repeated headers and captions on the next page.
+- `FlowLayout` applies those breaks to the snapshot and accumulates the
+  portable layout for the pass. Nested tables share this instance.
+
+### Paragraph breaks
+
+Keep a two- or three-line paragraph together when it fits on the next page.
+Otherwise keep its first two lines together if space permits. Headings use
+the same opening lines when deciding whether to move with the paragraph.
+For a paragraph of four or more lines, move the penultimate line with a lone
+final line only if both fit together. If the pair is too tall, moving the last
+line alone lets pagination advance. A forced break takes priority. A cut
+cannot pull lines back from an earlier page.
+
+The recorded trigger identifies the first line that overflowed. The break
+itself identifies the earlier line or block moved by the rule, if any.
+
+### Bottom edge of the content area
+
+Paragraphs and table cells can occupy the exact lower edge. A movable line
+that extends past it must move. After a break, `PagePlanner` measures the
+remaining span from the source position aligned with the new page. It uses
+the same calculation for a short paragraph, its opening lines and a heading
+kept with the next block. Subtracting fractional coordinates can introduce
+roundoff, bounded here by `Number.EPSILON` times the larger coordinate magnitude.
+
+The table planner checks the rows and their lines before counting a continuation.
+An outer border extending into the margin alone does not warrant another page.
+A nested table waiting in the gap still needs its opening pass. Separate guards
+for a forced break near the page start, a spacer already at its target and
+oversized indivisible content still apply. Moving an indivisible unit already
+at the top cannot give it more room.
+
+### Measurement and presentation
+
 `src/editor/pagination/` separates the pure paragraph planner, cached line
 measurement, table layout, atomic fitting, snapshot lifecycle, boundary input
 handling and Tiptap extension. The extension is added only by the live
@@ -214,6 +271,44 @@ Neither is stored in chapter JSON, serialized HTML, the clipboard serializer,
 or portable archives. Layout transactions do not change the document or enter
 undo history.
 
+When chapter compilation fails, the editor keeps the current chapter's sheets
+and mapped decorations visible. It hides absolute boundaries, repeated table
+headers, captions and page numbers that could obscure newly edited text. The
+failed plan has no ready result. Export rejects it, or waits for a fresh plan
+if recovery is in progress. A first failure, another chapter or a settings
+reset has no presentation to reuse. Run the isolated failure, retry and edit
+checks with `HIGHTEX_LAYOUT_RETRY=1` on `tests/integration/editor-pagination.cjs`.
+
+For ordinary typing, `PaginationCaret` waits for ProseMirror to scroll the
+selection into view and measures the focused text caret around publication.
+Deleting or splitting at a page start can remove its spacer immediately.
+For those edits, paste and history navigation, the editor captures the visible
+caret before the edit and realigns it during the provisional layout as well.
+A focused caret can also be held during a resource refresh. Font completion
+realigns it before the next compilation.
+
+`CaretViewport` reads coordinates in viewport pixels, including canvas zoom.
+It compares the scroll offset and the caret's position in document space to
+account for Chromium's own scroll anchoring. Gestures, manual scrolling,
+selection changes, composition and blur release the correction. The browser
+can round or clamp the final offset. These adjustments only move the vertical
+scroll position of `#main-scroll`.
+
+Run each isolated case on `tests/integration/editor-pagination.cjs` with
+`HIGHTEX_INPUT_CDP=1` and one of the following flags.
+
+- `HIGHTEX_CARET_REFLOW=1` covers paragraph movement, zoom and user control.
+- `HIGHTEX_PAGE_INPUT=1` covers arrows, selection, deletion, splitting,
+  Unicode input, typing bursts, undo and redo at a line break across pages.
+- `HIGHTEX_PAGE_RESOURCES=1` covers mixed clipboard data, image replacement
+  and a delayed document font in the application scroller.
+
+`tests/integration/editor-pdf-equivalence.cjs` measures the editable chapter
+and the print host's projected section in chapter-local page coordinates.
+It applies the section's page offset when checking extracted native PDF text
+and markers. Index rows use the rendered destination labels and the gap
+between the leader and the number text inside its padded column.
+
 Block gaps are calibrated in the snapshot against their actual DOM movement.
 Adjacent sibling margins and margins inside node-view wrappers can collapse;
 adding a CSS margin alone can therefore move a block less than the planner
@@ -225,8 +320,39 @@ rendered node-view changes, resizes, font loading or image loading. Measurement
 waits until composition has ended. Switching chapters, disabling the mode and
 destroying the editor remove page chrome and release subscriptions/timers.
 Measurement yields between time slices and is cancelled when edits invalidate
-its captured document. Unchanged immutable model nodes reuse cached line
-measurements; width and font changes invalidate that cache.
+its captured document. For an unchanged textblock, `FlowCache` requires an
+exact match on the measured width and the style key from `TextFlow`. A
+fractional pixel can move a word to the next line. The key includes font
+settings, letter and word spacing, wrapping rules, padding and border widths
+because the outer width alone does not tell us how much text fits.
+
+`tests/integration/editor-layout-reuse.cjs` compares the complete page plan
+against a fresh measurement after changing width, letter spacing, word spacing
+or horizontal padding. Each case must move a page break and reuse the new
+measurements when repeated without changes.
+
+### Reusing line measurements after edits
+
+The compiler can reuse a read-only chapter between edits. Each measurement
+pass deep-clones its current DOM and rebuilds the mapping to model positions.
+The pass releases its snapshot on success, cancellation or failure. No
+paragraph elements are kept for the next pass.
+
+For a body paragraph with a single unmarked text node and no inline elements,
+`TextLines` records the vertical distance from the paragraph box to each line's
+character anchor. The cache key also includes the measured block height.
+`TextFlow` uses the current block top and source position to reconstruct line
+coordinates after an earlier edit. Table cells, marked text, hard breaks and
+inline atoms keep their live anchor measurements.
+
+`PagePlanner` can advance over a cached paragraph in one step if the first
+and last lines enclose all its lines and the paragraph fits at its current
+position. The first line still participates in forced breaks and heading
+lookahead. Paragraphs crossing a boundary use normal line placement.
+Each pass still captures a chapter snapshot, visits every block and computes
+fresh page breaks. No prior page numbers or displacements are reused.
+
+### Editing at page breaks
 
 Uneditable inline page spacers can make native browser editing ambiguous at
 their boundary. Plain text input and grapheme deletion there use ProseMirror
@@ -280,6 +406,71 @@ It compares synchronous transaction timings with pagination off/on, measures
 cold/warm layout, verifies cached/fresh plan equivalence after a paragraph edit,
 and checks cancellation cleanup. It does not measure end-to-end human typing
 latency or prove performance on every document.
+
+### Compare whole-document exports across chapter changes
+
+Run the readiness fixture first. It creates a synthetic document, edits merged
+and nested tables, checks undo and redo, and prints the artifact directory.
+Use the `pagination-ready.json` from that directory as the history input.
+
+```sh
+env -u ELECTRON_RUN_AS_NODE node_modules/.bin/electron tests/integration/editor-pagination-ready.cjs
+env -u ELECTRON_RUN_AS_NODE HIGHTEX_HISTORY_SOURCE="/path/to/pagination-ready.json" \
+  node_modules/.bin/electron tests/integration/editor-pagination-history.cjs
+```
+
+The history fixture compares a document-only capture with captures after
+opening chapters 1, 4, 2, the appendix and chapter 1 again. It prints the
+whole document from chapters 2 and 1 and compares every page and word box
+reported by `pdftotext -bbox`, plus PDF link rectangles and destinations.
+The counts are in `pagination-history.json`. This comparison checks stability
+across navigation. The separate section fixtures measure editor-to-PDF offsets.
+
+### Profile one edit at a time
+
+```sh
+env -u ELECTRON_RUN_AS_NODE HIGHTEX_INPUT_CDP=1 HIGHTEX_PAGINATION_PROFILE=1 \
+  node_modules/.bin/electron tests/integration/editor-pagination.cjs
+```
+
+The isolated editor replays six single-character edits after warm-up in an
+80-paragraph chapter and again with a 30-row table. It clears the published
+layout cache between sequences so each edit reaches the compiler's measurement
+passes. It checks autosave and compares the source and page plan for every
+edit with and without timing hooks.
+
+The fixture prints the path to `pagination-profile.json`. All durations are
+elapsed milliseconds in the renderer. For each edit, `timings` divides the
+document transaction to layout-ready interval into consecutive stages.
+`wait` includes debounce and frame scheduling. `work` covers compilation
+through publication, including any yields. `setupAndFit` ends when the first
+generated content is collected in each pass. `detail` and `phases` overlap
+those timings. For example, `copy` is included in `setupAndFit`. Compare
+`editToReady` with `control` to see variation across runs. These small samples
+cannot establish typing latency or a performance threshold.
+
+### Profile pagination inside a table
+
+```sh
+env -u ELECTRON_RUN_AS_NODE HIGHTEX_INPUT_CDP=1 HIGHTEX_PAGINATION_PROFILE=tables \
+  node_modules/.bin/electron tests/integration/editor-pagination.cjs
+```
+
+The fixture inserts one two-column table with 30 or 90 rows into the same
+chapter. It edits a paragraph before the table, a body cell and a paragraph
+after the table twice each. The test server wraps table function imports only
+in this mode. The control replay skips timing and checks the same source,
+selection and page plan.
+
+Each edit's `table` entry covers all passes. Its `total` is part of `timings.flow`.
+`precedingAndOpening` includes placement of paragraphs leading into the table.
+`cells` includes collecting cell content and any scheduling delays in that
+operation. `rowScan` spans the synchronous bounds reads after freezing row
+heights and before choosing the first break on each page. This includes any
+layout work Chromium performs during those reads. `breakChecks` counts calls
+to the decision function, including calls that move no content. `remaining`
+includes other geometry reads, loop overhead and waits outside the named stages.
+The breakdown assumes one flat table per pass.
 
 ## Seeded stress test
 
@@ -469,6 +660,13 @@ showing pending status. A failed document render exposes an error and retry rath
 than displaying invented offsets. Export independently freezes and renders its
 current source. `documentNumbering: false` selects local diagnostic labels for
 standalone layout fixtures; product page numbering uses the full document.
+
+`retryEditorPagination()` retries the failed operation. A numbering failure
+queues a refresh in `DocumentNumberingView` while retaining the current chapter
+plan, decorations and page elements. A local layout failure takes precedence
+and schedules a fresh chapter compilation. A pending retry cannot start a second
+job. Run the isolated retry, edit, undo and chapter-switch checks with
+`HIGHTEX_NUMBERING_RETRY=1` on `tests/integration/editor-pagination.cjs`.
 
 `PaginationOptions.sections` configures `introduction`, `content` and `appendix`.
 Both live geometry and full-document rendering use these groups. Options include
