@@ -23,11 +23,19 @@ export function trackChapterScroll(
     });
   };
 
-  const stopRestoring = () => {
+  const intents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+  const releaseRestoration = () => {
+    if (!restoring) return;
     restoring = false;
+    for (const event of intents) document.removeEventListener(event, stopRestoring, true);
+    content.removeEventListener("load", scheduleRestore, true);
     if (frame !== undefined) cancelAnimationFrame(frame);
     clearTimeout(timer);
     observer?.disconnect();
+  };
+
+  const stopRestoring = () => {
+    releaseRestoration();
     remember();
   };
 
@@ -40,15 +48,11 @@ export function trackChapterScroll(
   };
 
   container.addEventListener("scroll", remember, { passive: true });
-  const intents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
-  for (const event of intents) {
-    document.addEventListener(event, stopRestoring, {
-      capture: true,
-      passive: true,
-    });
-  }
 
   if (restore) {
+    for (const event of intents) {
+      document.addEventListener(event, stopRestoring, { capture: true, passive: true });
+    }
     // Images and fonts may settle after the editor becomes ready. Retry briefly,
     // but let any user interaction take control immediately.
     observer = new ResizeObserver(scheduleRestore);
@@ -60,13 +64,7 @@ export function trackChapterScroll(
 
   return () => {
     container.removeEventListener("scroll", remember);
-    for (const event of intents) {
-      document.removeEventListener(event, stopRestoring, true);
-    }
-    content.removeEventListener("load", scheduleRestore, true);
-    observer?.disconnect();
-    clearTimeout(timer);
-    if (frame !== undefined) cancelAnimationFrame(frame);
     // The outgoing page may already have shrunk. Keep the last recorded offset.
+    releaseRestoration();
   };
 }

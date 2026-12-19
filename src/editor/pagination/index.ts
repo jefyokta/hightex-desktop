@@ -107,6 +107,7 @@ export const EditorPagination = Extension.create<PaginationOptions>({
           const numbering = new DocumentNumberingView(
             this.editor,
             pagination.sources,
+            pagination.scrollDelay,
           );
           return {
             update(view, previous) {

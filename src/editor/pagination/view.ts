@@ -30,6 +30,8 @@ export class PaginationView {
   private readonly compiler = new ChapterLayoutCompiler(documentLayoutCache());
   private timer?: ReturnType<typeof setTimeout>;
   private frame?: number;
+  private scrollPort?: HTMLElement;
+  private lastScroll = -Infinity;
   private destroyed = false;
   private readonly surface: PaginationSurface;
   private readonly caret: PaginationCaret;
@@ -71,6 +73,10 @@ export class PaginationView {
     if (!state.enabled) {
       this.deactivate(before?.enabled === true);
       return;
+    }
+    if (!this.scrollPort) {
+      this.scrollPort = view.dom.closest<HTMLElement>("#main-scroll") ?? undefined;
+      this.scrollPort?.addEventListener("scroll", this.onScroll, { passive: true });
     }
 
     const sourceChanged = previous?.doc !== view.state.doc;
@@ -134,13 +140,26 @@ export class PaginationView {
 
   private schedule = () => this.scheduleLayout(120);
 
+  private onScroll = () => {
+    this.lastScroll = performance.now();
+  };
+
+  // Only queued work yields. Never discard a result because the user scrolled.
+  readonly scrollDelay = () => Math.ceil(this.lastScroll + 180 - performance.now());
+
   private scheduleLayout(delay: number) {
     if (this.destroyed || !paginationKey.getState(this.view.state)?.enabled)
       return;
     this.markPending();
     this.task?.abort();
     this.cancelScheduled();
+    const deadline = performance.now() + 2000;
     const enqueueFrame = () => {
+      const remaining = Math.min(this.scrollDelay(), deadline - performance.now());
+      if (delay && remaining > 0 && paginationKey.getState(this.view.state)?.displayedSection) {
+        this.timer = setTimeout(enqueueFrame, Math.ceil(remaining));
+        return;
+      }
       this.timer = undefined;
       this.frame = requestAnimationFrame(() => {
         this.frame = undefined;
@@ -296,6 +315,7 @@ export class PaginationView {
 
   destroy() {
     this.destroyed = true;
+    this.scrollPort?.removeEventListener("scroll", this.onScroll);
     this.editor.off("beforeTransaction", this.caret.beforeEdit);
     this.caret.clear();
     this.task?.abort();

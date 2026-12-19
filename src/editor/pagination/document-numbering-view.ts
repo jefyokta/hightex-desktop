@@ -21,6 +21,7 @@ export class DocumentNumberingView {
   constructor(
     private readonly editor: Editor,
     private readonly sources: EditorLayoutSource,
+    private readonly scrollDelay: () => number,
   ) {
     sources.events.on("changed", this.invalidate);
     this.theme = new MutationObserver(this.invalidate);
@@ -86,11 +87,20 @@ export class DocumentNumberingView {
 
   private schedule() {
     if (this.task || this.timer !== undefined || !this.readyState()) return;
-    this.timer = setTimeout(() => {
-      this.timer = undefined;
-      void this.refresh();
-    }, 600);
+    this.timer = setTimeout(this.refreshWhenIdle, 600);
   }
+
+  // Assembling the entire document for labels can interrupt a long scroll.
+  // Defer only queued work, without invalidating the current chapter or labels.
+  private refreshWhenIdle = () => {
+    const remaining = this.scrollDelay();
+    if (remaining > 0) {
+      this.timer = setTimeout(this.refreshWhenIdle, remaining);
+      return;
+    }
+    this.timer = undefined;
+    void this.refresh();
+  };
 
   /** A numbering job starts only after its local chapter layout is usable. */
   private readyState() {

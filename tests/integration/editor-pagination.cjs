@@ -427,6 +427,10 @@ app
       debugTimer.unref();
     }
     await until("window.ready&&window.editor");
+    if (process.env.HIGHTEX_EDITOR_SCROLL) {
+      await require("./editor-scroll.cjs").run({ execute, until, win });
+      return;
+    }
     if (process.env.HIGHTEX_EDITOR_DARK_MODE) {
       await require("./editor-dark-mode.cjs").run({ execute, until, win, artifacts, editorPDFTest });
       return;
