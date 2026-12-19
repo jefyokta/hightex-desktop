@@ -1,3 +1,4 @@
+import { useAppLanguage } from "@/hooks/use-app-language";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Braces, Check, LoaderCircle, Pencil, Plus, RotateCw, Trash2, X } from "lucide-react";
@@ -13,6 +14,7 @@ import { Manager } from "@/editor/manager";
 type VariableValidationError = "invalid" | "reserved";
 
 export const VariableTab = () => {
+  useAppLanguage();
   const { id: routeDocumentId } = useParams();
   const chapter = useChapterStore((state) => state.chapter);
   const documentId =
@@ -203,6 +205,7 @@ export const VariableTab = () => {
                 setValidationError(undefined);
               }}
               onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
                 if (event.key === "Enter") {
                   event.preventDefault();
                   void saveCreate();
@@ -234,7 +237,7 @@ export const VariableTab = () => {
                 {t("common.cancel")}
               </Button>
               <Button size="sm" disabled={busy || !newLine.trim() || !documentId} onClick={() => void saveCreate()}>
-                {busy ? <LoaderCircle className="animate-spin" /> : <Check />}
+                {busy ? <LoaderCircle className="motion-safe:animate-spin" /> : <Check />}
                 {t("editor.inline.save")}
               </Button>
             </div>
@@ -261,18 +264,18 @@ export const VariableTab = () => {
       <div className="writing-variable-list min-h-0 flex-1 space-y-2 overflow-auto overscroll-contain px-3 pb-4">
         {emptyState === "loading" && (
           <div role="status" className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-3 text-xs text-muted-foreground">
-            <LoaderCircle className="size-4 animate-spin" />
+            <LoaderCircle className="size-4 motion-safe:animate-spin" />
             {t("editor.inline.loading_variables")}
           </div>
         )}
         {emptyState === "no_document" && (
-          <div className="writing-variable-empty">
+          <div className="writing-panel-empty">
             <Braces className="size-7" />
             <p>{t("editor.inline.variable_no_document")}</p>
           </div>
         )}
         {emptyState === "error" && (
-          <div role="alert" className="writing-variable-empty">
+          <div role="alert" className="writing-panel-empty">
             <p>{t("editor.inline.variable_load_failed")}</p>
             <Button size="sm" variant="outline" onClick={() => setRetry((attempt) => attempt + 1)}>
               <RotateCw />
@@ -281,7 +284,7 @@ export const VariableTab = () => {
           </div>
         )}
         {emptyState === "empty" && (
-          <div className="writing-variable-empty">
+          <div className="writing-panel-empty">
             <Braces className="size-7" />
             <p className="font-medium">{t("editor.inline.no_variables")}</p>
             <p>{t("editor.inline.variable_empty_description")}</p>
@@ -305,6 +308,7 @@ export const VariableTab = () => {
                     aria-label={t("editor.inline.variable_value_for", { name: variable.name })}
                     onChange={(event) => setDraft(event.target.value)}
                     onKeyDown={(event) => {
+                      if (event.nativeEvent.isComposing) return;
                       if (event.key === "Enter") {
                         event.preventDefault();
                         void saveEdit(variable.name);
@@ -332,7 +336,7 @@ export const VariableTab = () => {
                         disabled={busy}
                         onClick={() => void saveEdit(variable.name)}
                       >
-                        {busy ? <LoaderCircle className="animate-spin" /> : <Check />}
+                        {busy ? <LoaderCircle className="motion-safe:animate-spin" /> : <Check />}
                       </Button>
                       <Button
                         size="icon-sm"

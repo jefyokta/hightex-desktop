@@ -1,3 +1,4 @@
+import { TabHeader } from "./components/tab-header";
 import { BookMarked, Plus, Quote, Search } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
@@ -68,8 +69,7 @@ export function Citation() {
       data-tour="editor-citation-library"
       className="flex h-full flex-col bg-background"
     >
-      <div className="flex shrink-0 items-center justify-between gap-2 px-4 pb-1">
-        <h2 className="text-base font-semibold">{t("editor.expandable.citation.title")}</h2>
+      <TabHeader title={t("editor.expandable.citation.title")}>
         <Button
           data-insert-citation
           size="sm"
@@ -79,8 +79,8 @@ export function Citation() {
           <Quote className="size-4" />
           {t("editor.inline.citation_add")}
         </Button>
-      </div>
-      <div className="shrink-0 px-4 py-3">
+      </TabHeader>
+      <div className="shrink-0 px-4 pb-3">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -96,7 +96,7 @@ export function Citation() {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
         {loading && (
-          <div className="space-y-3">
+          <div role="status" aria-label={t("common.loading")} className="space-y-3">
             {Array.from({ length: 5 }).map((_, index) => (
               <div key={index} className="p-3">
                 <div className="h-4 w-1/3 motion-safe:animate-pulse rounded bg-muted" />
@@ -110,26 +110,24 @@ export function Citation() {
         )}
 
         {!loading && !error && filtered.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <BookMarked className="h-10 w-10 text-muted-foreground" />
+          <div role="status" className="writing-panel-empty">
+            <BookMarked className="size-7" />
 
-            <h2 className="mt-4 text-sm font-medium">
-              {t("editor.expandable.citation.empty")}
+            <h2 className="font-medium">
+              {t(query.trim() ? "editor.findReplace.noResults" : "editor.expandable.citation.empty")}
             </h2>
 
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t("editor.expandable.citation.empty_description")}
-            </p>
+            {!query.trim() && <p>{t("editor.expandable.citation.empty_description")}</p>}
           </div>
         )}
 
         {!loading && error && (
           <div
             role="alert"
-            className="space-y-3 py-8 text-center text-sm text-destructive"
+            className="writing-panel-empty"
           >
             <p>{t("citation.load_failed")}</p>
-            <Button variant="outline" onClick={retry}>
+            <Button size="sm" variant="outline" onClick={retry}>
               {t("dashboard.retry")}
             </Button>
           </div>

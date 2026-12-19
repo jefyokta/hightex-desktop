@@ -84,6 +84,7 @@ import {Editor as ApplicationEditor} from '/src/pages/editor.tsx';
 import {EditorProvider,useCurrentEditor} from '/src/hooks/use-editor.tsx';
 import {useDocumentPDFRequest} from '/src/context/document-pdf-context.tsx';
 import {ParamsContextProvider} from '/src/hooks/use-params.tsx';
+import {DocumentSettingsProvider} from '/src/hooks/use-document-settings.ts';
 import {ExpandableSideBarContextProvider} from '/src/hooks/use-expandable-sidebar.tsx';
 ${process.env.HIGHTEX_EDITOR_SIDEBAR ? "import {ExpandableSideBar} from '/src/components/editor/expandable-sidebar.tsx';import {MultiSelectProvider} from '/src/context/multi-select-context.tsx';" : ""}
 import {ConfigContextProvider} from '/src/context/config-context.tsx';
@@ -243,7 +244,7 @@ window.mountChapterFixture=(activeChapter=chapter,pagination=true)=>{
 };
 window.mountChapterFixture();
 function ApplicationProbe(){window.applicationEditor=useCurrentEditor().editor;window.applicationPDF=useDocumentPDFRequest();window.navigate=useNavigate();${process.env.HIGHTEX_CHAPTER_RESUME ? "window.applicationRoute=useLocation();" : ""}return null}
-${process.env.HIGHTEX_EDITOR_SIDEBAR ? "function SidebarEditorFixture(){return React.createElement(MultiSelectProvider,null,React.createElement('div',{className:'flex h-screen w-full'},React.createElement(ExpandableSideBar),React.createElement(ApplicationEditor)))}" : ""}
+${process.env.HIGHTEX_EDITOR_SIDEBAR ? "function SidebarEditorFixture(){return React.createElement(DocumentSettingsProvider,{documentId:'fixture'},React.createElement(MultiSelectProvider,null,React.createElement('div',{className:'flex h-screen w-full'},React.createElement(ExpandableSideBar),React.createElement(ApplicationEditor))))}" : ""}
 window.mountApplication=(initial='/document/fixture/1')=>reactRoot.render(
  React.createElement(ConfigContextProvider,null,
   React.createElement(TooltipProvider,null,

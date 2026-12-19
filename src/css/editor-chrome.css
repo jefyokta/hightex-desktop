@@ -356,7 +356,7 @@
   background: var(--card);
   box-shadow: 0 2px 8px rgb(15 23 42 / 5%);
 }
-.writing-variable-empty {
+.writing-panel-empty {
   display: grid;
   justify-items: center;
   gap: 8px;
@@ -368,7 +368,8 @@
   font-size: 12px;
   color: var(--muted-foreground);
 }
-.writing-variable-empty > svg { color: var(--workspace-brand-text); opacity: .75; }
+.writing-panel-empty[role="alert"] > p { color: var(--destructive); }
+.writing-panel-empty > svg { color: var(--workspace-brand-text); opacity: .75; }
 .writing-variable-list { padding-top: 2px; }
 .writing-sidebar [data-slot="card"] {
   background: transparent;
@@ -385,11 +386,11 @@
   background: var(--muted);
   color: var(--foreground);
 }
-.writing-sidebar :is([data-tour="document-settings-save"]:enabled, [data-create-variable]) {
+.writing-sidebar :is([data-tour="document-settings-save"]:enabled, [data-create-variable], [data-insert-citation]) {
   background: var(--workspace-brand);
   color: var(--workspace-brand-ink);
 }
-.writing-sidebar :is([data-tour="document-settings-save"], [data-create-variable]):enabled:hover {
+.writing-sidebar :is([data-tour="document-settings-save"], [data-create-variable], [data-insert-citation]):enabled:hover {
   background: var(--workspace-brand-hover);
 }
 .writing-panel-backdrop { display: none; }
