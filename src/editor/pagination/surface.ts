@@ -11,6 +11,7 @@ export class PaginationSurface {
   private page: HTMLElement | null;
   private sheets = document.createElement("div");
   private chromeSignature = "";
+  private labels?: string[];
 
   constructor(private readonly editor: HTMLElement) {
     this.page = editor.closest<HTMLElement>(".page");
@@ -22,11 +23,12 @@ export class PaginationSurface {
   update(
     state: Pick<
       PaginationState,
-      "enabled" | "layout" | "options" | "numbering"
+      "enabled" | "layout" | "options" | "numbering" | "displayedSection"
     >,
     geometry: PaginationGeometry,
   ) {
-    const active = state.enabled && !state.layout.error;
+    const active = state.enabled && (!state.layout.error || !!state.displayedSection);
+    this.sheets.toggleAttribute("data-pagination-stale", !!state.layout.error);
     this.page ??= this.editor.closest<HTMLElement>(".page");
     this.page?.toggleAttribute("data-paginated-editor", active);
     this.page?.toggleAttribute("data-pagination-surface", active);
@@ -47,39 +49,24 @@ export class PaginationSurface {
         : this.page.classList.contains("attachment-chapter")
           ? "appendix"
           : "chapters";
+      const documentNumbering = state.options.documentNumbering !== false;
       const chromeSignature = JSON.stringify([
         state.layout.pages,
         state.layout.furniture,
         geometry,
         group,
-        state.numbering,
+        documentNumbering,
       ]);
-      if (chromeSignature !== this.chromeSignature) {
+      const rebuild = chromeSignature !== this.chromeSignature;
+      if (rebuild) {
         this.chromeSignature = chromeSignature;
         this.sheets.replaceChildren();
         for (let index = 0; index < state.layout.pages; index++) {
           const sheet = document.createElement("div");
           sheet.className = "editor-pagination-sheet";
           const top = index * geometry.stride;
-          const label =
-            state.options.documentNumbering !== false
-              ? state.numbering?.labels?.[index]
-              : formatPageNumber(
-                  index + 1,
-                  geometry.pageNumberFormat ??
-                    (group === "introduction" ? "roman-lower" : "decimal"),
-                );
           sheet.style.top = `${top}px`;
           this.sheets.append(sheet);
-          if (label && geometry.pageNumberVisible !== false)
-            this.sheets.append(
-              paginationPageNumber(
-                label,
-                geometry,
-                top,
-                geometry.pageNumber ?? geometry.pageNumbers[group],
-              ),
-            );
           if (index < state.layout.pages - 1) {
             const boundary = document.createElement("div");
             boundary.className = "editor-pagination-boundary";
@@ -89,11 +76,39 @@ export class PaginationSurface {
         }
         this.sheets.append(paginationFurniture(state.layout.furniture ?? []));
       }
+      const labels = documentNumbering ? state.numbering?.labels : undefined;
+      if (rebuild || labels !== this.labels) {
+        this.labels = labels;
+        this.updateNumbers(geometry, group, documentNumbering);
+      }
     } else {
       this.sheets.remove();
       this.chromeSignature = "";
+      this.labels = undefined;
       this.clearPageStyle();
     }
+  }
+
+  /** A numbering refresh must not replace the sheets or repeated table headers. */
+  private updateNumbers(
+    geometry: PaginationGeometry,
+    group: keyof PaginationGeometry["pageNumbers"],
+    documentNumbering: boolean,
+  ) {
+    this.sheets.querySelectorAll(".editor-pagination-number").forEach((node) => node.remove());
+    if (geometry.pageNumberVisible === false) return;
+    const position = geometry.pageNumber ?? geometry.pageNumbers[group];
+    const format =
+      geometry.pageNumberFormat ??
+      (group === "introduction" ? "roman-lower" : "decimal");
+    const pages = this.sheets.querySelectorAll(".editor-pagination-sheet");
+    pages.forEach((sheet, index) => {
+      const label = documentNumbering
+        ? this.labels?.[index]
+        : formatPageNumber(index + 1, format);
+      if (label)
+        sheet.after(paginationPageNumber(label, geometry, index * geometry.stride, position));
+    });
   }
 
   private clearPageStyle() {

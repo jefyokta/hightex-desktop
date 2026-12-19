@@ -138,7 +138,7 @@ window.addEventListener('unhandledrejection',event=>window.errors.push(String(ev
 window.layout=()=>paginationKey.getState(editor.state).layout;
 window.layoutReady=()=>!paginationKey.getState(editor.state).pending;
 window.setPages=enabled=>editor.commands.setEditorPagination(enabled);
-window.failLayout=()=>editor.view.dispatch(editor.state.tr.setMeta(paginationKey,{layout:{breaks:[],pages:1,error:true}}));
+window.failLayout=()=>editor.view.dispatch(editor.state.tr.setMeta(paginationKey,{failedSection:getEditorChapter(editor).getId()}));
 window.waitSaved=()=>Storage.instance.waitForChapter(chapter.getId());
 window.closeHistory=()=>editor.view.dispatch(closeHistory(editor.state.tr));
 window.historyDepth=(target=editor)=>({undo:undoDepth(target.state),redo:redoDepth(target.state)});
@@ -985,6 +985,14 @@ app
     if (documentTests) {
       if (editorPDFTest) editorPDFTest.connect(win.webContents.getURL());
       await documentTests.run({ execute, until, win, editorPDFTest });
+      return;
+    }
+    if (process.env.HIGHTEX_LAYOUT_RETRY) {
+      await require("./editor-layout-retry.cjs").run({ execute, until });
+      return;
+    }
+    if (process.env.HIGHTEX_NUMBERING_RETRY) {
+      await require("./editor-numbering-retry.cjs").run({ execute, until });
       return;
     }
     if (process.env.HIGHTEX_PAGINATION_FEEDBACK) {

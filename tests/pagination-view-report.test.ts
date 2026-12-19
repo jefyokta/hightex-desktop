@@ -1,4 +1,11 @@
 import { expect, test } from "bun:test";
+import { Schema } from "@tiptap/pm/model";
+import { EditorState } from "@tiptap/pm/state";
+import {
+  applyPaginationTransaction,
+  createPaginationState,
+  paginationKey,
+} from "../src/editor/pagination/state";
 import { loadSource } from "./helpers/load-source";
 import { paginationReport } from "../src/editor/pagination/report-error";
 import { paginationDiagnostic } from "../src/editor/pagination/diagnostic";
@@ -16,8 +23,9 @@ const { PaginationView } = loadSource<{ PaginationView: FailureView }>(
   {
     "../event": {},
     "./options": {},
-    "./state": { emptyLayout: () => ({ breaks: [], pages: 1 }) },
+    "./state": {},
     "./surface": {},
+    "./caret": {},
     "./section-context": {},
     "@/document-engine/composition/section-composition": {},
     "@/document-engine/layout/chapter-compiler": {},
@@ -29,6 +37,33 @@ const { PaginationView } = loadSource<{ PaginationView: FailureView }>(
   },
 );
 
+test("a failed chapter cannot inherit another chapter's layout or a reset presentation", () => {
+  const schema = new Schema({ nodes: { doc: { content: "text*" }, text: {} } });
+  const editor = EditorState.create({ schema });
+  const visible = {
+    ...createPaginationState({}),
+    enabled: true,
+    displayedSection: "doc.1",
+    layout: { pages: 5, breaks: [] },
+    numbering: { labels: ["i", "ii", "iii", "iv", "v"], pending: false },
+  };
+  const reset = applyPaginationTransaction(
+    editor.tr.setMeta(paginationKey, { options: { margins: { top: 40 } } }),
+    visible,
+  );
+  for (const previous of [visible, reset]) {
+    const failure = applyPaginationTransaction(
+      editor.tr.setMeta(paginationKey, { failedSection: previous === visible ? "doc.2" : "doc.1" }),
+      previous,
+    );
+    expect(failure.displayedSection).toBeUndefined();
+    expect(failure.layout).toEqual({ pages: 1, breaks: [], error: true });
+    expect(failure.numbering).toBeUndefined();
+    expect(failure.result).toBeUndefined();
+    expect(failure.pending).toBe(false);
+  }
+});
+
 test("pagination view throws the report object with its stable ID, cause and diagnostic", () => {
   const cause = new DocumentEngineError(
     {
@@ -39,7 +74,7 @@ test("pagination view throws the report object with its stable ID, cause and dia
     },
     Error("Native layout reason"),
   );
-  const updates: { layout: { error: boolean }; diagnostic: unknown }[] = [];
+  const updates: { failedSection: string; diagnostic: unknown }[] = [];
   let failure: unknown;
   try {
     PaginationView.prototype.reportFailure.call(
@@ -57,7 +92,7 @@ test("pagination view throws the report object with its stable ID, cause and dia
   expect(report.description).toContain("Native layout reason");
   expect(report.description).toContain('"runId":"report-regression"');
   expect(updates).toHaveLength(1);
-  expect(updates[0].layout.error).toBe(true);
+  expect(updates[0].failedSection).toBe("doc.4");
   expect(updates[0].diagnostic).toEqual(paginationDiagnostic(cause));
 });
 

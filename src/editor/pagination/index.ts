@@ -40,6 +40,24 @@ export const EditorPagination = Extension.create<PaginationOptions>({
   },
   addCommands() {
     return {
+      retryEditorPagination:
+        () =>
+        ({ state, tr }) => {
+          const current = paginationKey.getState(state);
+          if (!current?.enabled || current.pending) return false;
+          const { numbering, options } = current;
+          let retry: PaginationUpdate;
+          if (current.layout.error) {
+            retry = { pending: true };
+          } else {
+            if (options.documentNumbering === false || !numbering?.error || numbering.pending)
+              return false;
+            retry = { numbering: { pending: true, labels: numbering.labels } };
+          }
+          tr.setMeta(paginationKey, retry);
+          tr.setMeta("addToHistory", false);
+          return true;
+        },
       configureEditorPagination:
         (patch: PaginationOptions) =>
         ({ tr, state }) => {
@@ -109,6 +127,7 @@ export const EditorPagination = Extension.create<PaginationOptions>({
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     editorPagination: {
+      retryEditorPagination(): ReturnType;
       configureEditorPagination(options: PaginationOptions): ReturnType;
       setEditorPagination(enabled: boolean): ReturnType;
     };

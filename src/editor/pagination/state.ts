@@ -14,6 +14,8 @@ export interface PaginationState {
   pending: boolean;
   decorations: DecorationSet;
   layout: PageLayout;
+  /** Identifies the chapter that owns the visible decorations, even during reflow. */
+  displayedSection?: string;
   /** Retained with visible layout while its ready result is invalidated. */
   layoutComposition?: SectionLayoutResult["composition"];
   result?: Readonly<SectionLayoutResult>;
@@ -30,6 +32,7 @@ export interface DocumentNumberingState {
 }
 export type PaginationUpdate = {
   diagnostic?: PaginationDiagnostic;
+  failedSection?: string;
   enabled?: boolean;
   layout?: PageLayout;
   options?: PaginationOptions;
@@ -78,6 +81,23 @@ export function applyPaginationTransaction(
       numbering,
     };
 
+  if (update?.failedSection) {
+    // Reuse only presentation already mapped through the current chapter's edits.
+    const visible =
+      previous.displayedSection === update.failedSection
+        ? previous
+        : createPaginationState(options);
+    return {
+      ...visible,
+      enabled,
+      pending: false,
+      layout: { ...visible.layout, error: true },
+      result: undefined,
+      error: update.error,
+      diagnostic: update.diagnostic,
+    };
+  }
+
   const compiled = update?.compiled;
   const layout = compiled?.plan ?? update?.layout ?? previous.layout;
   const invalidated = tr.docChanged || update?.pending === true;
@@ -103,6 +123,9 @@ export function applyPaginationTransaction(
     enabled,
     numbering,
     layout,
+    displayedSection:
+      compiled?.result.identity.sectionId ??
+      (update?.layout ? undefined : previous.displayedSection),
     decorations,
     pending: !update?.layout && !compiled && (invalidated || previous.pending),
     layoutComposition,

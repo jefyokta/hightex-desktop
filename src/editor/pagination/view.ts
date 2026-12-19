@@ -7,7 +7,6 @@ import { getEditorChapter } from "../event";
 import { paginationGeometry, type PaginationOptions } from "./options";
 import {
   paginationKey,
-  emptyLayout,
   type PaginationState,
   type PaginationUpdate,
 } from "./state";
@@ -77,6 +76,8 @@ export class PaginationView {
 
     if (!before?.enabled) this.scheduleLayout(0);
     else if (contextChanged || sourceChanged || optionsChanged) this.schedule();
+    else if (state.layout.error && !before.pending && state.pending)
+      this.scheduleLayout(0);
   }
 
   private present(state: PaginationState) {
@@ -256,7 +257,7 @@ export class PaginationView {
   private reportFailure(error: unknown, chapter: Chapter) {
     console.error("Editor pagination failed", error);
     this.dispatch({
-      layout: { ...emptyLayout(), error: true },
+      failedSection: chapter.getId(),
       error: error instanceof Error ? error.message : String(error),
       diagnostic: paginationDiagnostic(error),
     });

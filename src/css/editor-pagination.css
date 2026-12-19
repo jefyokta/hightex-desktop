@@ -166,6 +166,12 @@ img.editor-pagination-image {
   user-select: none;
 }
 
+/* Absolute overlays from a failed reflow can obscure newly edited text. */
+.editor-pagination-sheets[data-pagination-stale]
+  :is(.editor-pagination-boundary, .editor-pagination-furniture, .editor-pagination-number) {
+  visibility: hidden;
+}
+
 .editor-pagination-sheet {
   position: absolute;
   left: 0;

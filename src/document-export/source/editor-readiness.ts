@@ -120,7 +120,7 @@ class EditorExportReadiness {
       getEditorChapter(this.editor) !== this.chapter
     )
       throw new EditorPDFStateError(t("editor.pagination.pdf_source_changed"));
-    if (state.layout.error)
+    if (state.layout.error && !state.pending)
       throw Error(state.error ?? t("editor.pagination.pdf_layout_failed"));
     if (
       !this.resourcesReady ||

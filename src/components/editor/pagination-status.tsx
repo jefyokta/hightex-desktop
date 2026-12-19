@@ -43,7 +43,7 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
         enabled: state?.enabled ?? false,
         pending: state?.pending ?? false,
         error: state?.error,
-        failed: state?.layout.error,
+        failed: state?.layout.error && !state.pending,
         diagnostic: state?.diagnostic,
         numbering: state?.numbering,
         documentNumbering: state?.options.documentNumbering !== false,
@@ -107,13 +107,12 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
   }, [state?.enabled, diagnostics]);
   if (!state?.enabled || (!working && !failed && !diagnostics.length))
     return null;
-  const label = t(
-    failed || diagnostics.length
-      ? "editor.pagination.pdf_needs_attention"
-      : state.pending
-        ? "editor.pagination.updating"
-        : "editor.pagination.numbering_updating",
-  );
+  const title = t(state.failed
+    ? "editor.pagination.layout_unavailable"
+    : "editor.pagination.pdf_needs_attention");
+  const label = failed || diagnostics.length
+    ? title
+    : t(state.pending ? "editor.pagination.updating" : "editor.pagination.numbering_updating");
   return (
     <>
       <Tooltip>
@@ -145,11 +144,13 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
       </Tooltip>
       <Dialog open={details} onOpenChange={setDetails}>
         <DialogContent className="max-h-[80vh] overflow-y-auto">
-          <DialogTitle>
-            {t("editor.pagination.pdf_needs_attention")}
-          </DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            {t("editor.pagination.pdf_failed_description")}
+            {t(state.failed
+              ? "editor.pagination.layout_retry_description"
+              : state.numbering?.error
+                ? "editor.pagination.numbering_failed"
+                : "editor.pagination.pdf_failed_description")}
           </DialogDescription>
           {diagnostics.length > 0 && (
             <PaginationDiagnostics
@@ -167,8 +168,7 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
               variant="outline"
               data-pagination-retry
               onClick={() => {
-                editor?.commands.setEditorPagination(false);
-                editor?.commands.setEditorPagination(true);
+                editor?.commands.retryEditorPagination();
                 setDetails(false);
               }}
             >

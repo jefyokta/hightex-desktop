@@ -1042,6 +1042,8 @@
       "pdf_failed_description": "Coba ekspor lagi. Jika masih gagal, buka detail untuk melihat penyebabnya.",
       "pdf_error_details": "Lihat detail masalah",
       "pdf_needs_attention": "Dokumen perlu diperiksa",
+      "layout_unavailable": "Tata letak halaman belum diperbarui",
+      "layout_retry_description": "Kamu tetap bisa menulis. Batas dan nomor halaman belum bisa dijadikan acuan. Perbarui tata letak sebelum mengekspor PDF.",
       "pdf_modal_description": "Tunggu ekspor selesai atau pilih Batal untuk kembali mengedit.",
       "pdf_retry": "Coba lagi",
       "pdf_open_failed": "File PDF belum bisa dibuka. Coba buka dari lokasi penyimpanannya.",

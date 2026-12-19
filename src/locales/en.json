@@ -1042,6 +1042,8 @@
       "pdf_failed_description": "Try exporting again. If it still fails, open the details to see what happened.",
       "pdf_error_details": "View error details",
       "pdf_needs_attention": "Check your document",
+      "layout_unavailable": "Page layout is out of date",
+      "layout_retry_description": "You can keep writing. Page breaks and numbers may be out of date. Refresh the page layout before exporting a PDF.",
       "pdf_modal_description": "Wait for the export to finish or choose Cancel to return to editing.",
       "pdf_retry": "Try again",
       "pdf_open_failed": "The PDF could not be opened. Try opening it from its saved location.",
