@@ -24,7 +24,19 @@ import { Switch } from "../ui/switch";
 import { Alert, AlertDescription } from "../ui/alert";
 import { PreviewFrame } from "./preview-frame";
 import { SubmissionComparisonDialog } from "./submission-comparison-dialog";
-import { GuidanceRevisions } from "./guidance-revisions";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { RevisionWork } from "./revision-work";
+import { RevisionList } from "./guidance-revisions";
+import { useGuidanceRevisions } from "@/hooks/use-guidance-revisions";
+import { ReviewControls, useAdvisorReview } from "./review-result";
+import { useReviewMarks, ReviewMarkPopup } from "./review-marks";
 import { RevisionSourceDialog } from "./revision-source-dialog";
 import { resolveRevisionAnchor } from "@/review/revision-anchor";
 import { SnapshotReferenceList } from "@/components/citation/snapshot-reference-list";
@@ -62,12 +74,14 @@ export const SubmissionSnapshotViewer = ({
   onBack,
   onAccessDenied,
   onReview,
+  reviewRequest,
   revisionRequest,
 }: {
   snapshot: SnapshotReadModel;
   onBack(): void;
   onAccessDenied?(code: SubmissionErrorCode): void;
-  onReview?(): void;
+  onReview?: boolean;
+  reviewRequest?: string;
   revisionRequest?: string;
 }) => {
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -91,7 +105,42 @@ export const SubmissionSnapshotViewer = ({
     node: JSONContent;
     chapterId: string;
   }>();
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [hideResolved, setHideResolved] = useState(false);
+  useEffect(() => setReviewOpen(Boolean(reviewRequest)), [reviewRequest]);
+  const target = snapshot.source.kind === "submission" && onReview ? {
+    sessionId: snapshot.source.session.sessionId,
+    documentId: snapshot.source.documentId,
+    submissionId: snapshot.source.submissionId,
+  } : undefined;
+  const props = { documentId: target?.documentId ?? "", submissionId: target?.submissionId ?? "", onAccessDenied };
+  const review = useAdvisorReview({ ...props, enabled: !!target });
+  const form = useGuidanceRevisions(target, onAccessDenied);
+  const status = review.state?.submission.status;
+  const previous = useRef(status);
+  useEffect(() => {
+    if (previous.current && status && previous.current !== status) void form.refresh();
+    previous.current = status;
+  }, [status]);
+  const marks = useReviewMarks(frameRef, snapshot, !!target && !loading && !error, form.state?.items,
+    Boolean(status === "on_review" && form.state?.canCreate && form.state.supportsRange && !form.busy && !form.pending),
+    hideResolved);
+  const controls = <ReviewControls {...props} showTitle={false} review={review}
+    suggestions={[...new Set(form.state?.items.map(item => item.anchor.chapterId))]}
+    unsentInstruction={Boolean(form.draft.instruction.trim())}
+    blockComplete={!!form.pending || form.busy} />;
+  const focusPanel = (id?: string) => {
+    marks.close();
+    setPanel("revisions");
+    requestAnimationFrame(() => {
+      const element = document.querySelector<HTMLElement>(id
+        ? '[data-revision-id="' + CSS.escape(id) + '"]' : "[data-revision-instruction]");
+      element?.focus();
+      element?.scrollIntoView({ block: "center" });
+    });
+  };
   const showSource = (anchor: RevisionAnchor) => {
+    if (marks.jump(anchor)) return;
     const node = resolveRevisionAnchor(snapshot, anchor);
     if (!node) {
       toast.info(t("mentoring.source_stale"));
@@ -331,20 +380,24 @@ export const SubmissionSnapshotViewer = ({
             variant="ghost"
             className="workspace-primary"
             data-submission-review-open
-            onClick={onReview}
+            onClick={() => setReviewOpen(true)}
           >
             <MessageSquareText className="size-4" />
             {t("submission_student.review_result")}
           </Button>
         )}
-        {snapshot.source.kind === "submission" && (
+        {target && review.state && status === "reviewed" &&
+          review.state.submission.ownerId === review.state.session.accountId && (
+            <RevisionWork state={review.state} snapshot={snapshot} />
+          )}
+        {target && (
           <Button
             size="sm"
             aria-pressed={panel === "revisions"}
             variant={panel === "revisions" ? "secondary" : "ghost"}
             onClick={() => setPanel(panel === "revisions" ? null : "revisions")}
           >
-            {t("mentoring.revisions")}
+            {t("guidance_card.feedback")}
           </Button>
         )}
         <Button
@@ -418,11 +471,15 @@ export const SubmissionSnapshotViewer = ({
             className="workspace-surface has-scrollbar max-h-[50vh] shrink-0 overflow-y-auto p-4 lg:max-h-none lg:w-[clamp(18rem,30%,24rem)]"
           >
             {panel === "revisions" ? (
-              <GuidanceRevisions
-                snapshot={snapshot}
-                onSource={showSource}
-                onAccessDenied={onAccessDenied}
-              />
+              <div className="space-y-4">
+                {!reviewOpen && controls}
+                <label className="flex items-center gap-2 text-xs">
+                  <Switch checked={hideResolved} onCheckedChange={setHideResolved} />
+                  {t("guidance_card.hide")}
+                </label>
+                <RevisionList form={form} snapshot={status === "on_review" ? snapshot : undefined}
+                  onSource={showSource} hideResolved={hideResolved} />
+              </div>
             ) : (
               <SnapshotReferenceList
                 snapshot={snapshot}
@@ -432,6 +489,37 @@ export const SubmissionSnapshotViewer = ({
           </aside>
         )}
       </div>
+      <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
+        <DialogContent
+          data-submission-review-dialog
+          className="workspace-dialog grid max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-4xl"
+        >
+          <DialogHeader className="shrink-0 px-6 pt-5 pr-12">
+            <DialogTitle>{t("submission_student.review_result")}</DialogTitle>
+            <DialogDescription>
+              {t("submission_review.review_dialog_description")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 overflow-y-auto overscroll-contain px-6 py-4">
+            {controls}
+          </div>
+          <DialogFooter className="workspace-dialog-actions">
+            <Button
+              size="sm"
+              variant="secondary"
+              data-submission-review-done
+              onClick={() => setReviewOpen(false)}
+            >
+              {t("common.close")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {marks.popup && <ReviewMarkPopup popup={marks.popup} close={marks.close} open={focusPanel}
+        select={anchor => {
+          form.edit({ selected: "", selection: anchor });
+          focusPanel();
+        }} />}
       <SubmissionComparisonDialog
         snapshot={snapshot}
         open={compareOpen}

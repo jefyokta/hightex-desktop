@@ -74,9 +74,8 @@ export function LocalSubmissionComparison({
       if (!active) return;
       setRecipients(history.latest);
       const selected =
-        history.latest.find(
-          (item) => item.recipientId === (previous?.recipientId || recipientId),
-        ) ??
+        previous ? history.items.find(item => item.id === previous.id && item.recipientId === previous.recipientId) :
+        history.latest.find(item => item.recipientId === recipientId) ??
         (!previous && !recipientId && history.latest.length === 1
           ? history.latest[0]
           : undefined);

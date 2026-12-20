@@ -1,26 +1,31 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, RefreshCw } from "lucide-react";
-import { confirm } from "@/utils/confirm";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "../ui/dialog";
+import { Input } from "../ui/input";
+import { NativeSelect } from "../ui/native-select";
 import { t } from "@/utils/lang";
 import { SubmissionStatusBadge } from "./submission-status";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
 import { GuidanceRevisions } from "./guidance-revisions";
 
-export const SubmissionReviewResult = ({
-  documentId,
-  submissionId,
-  onAccessDenied,
-  showRevisions = false,
-  showTitle = true,
-}: {
+interface ReviewProps {
   documentId: string;
   submissionId: string;
   onAccessDenied?(code: SubmissionErrorCode): void;
   showRevisions?: boolean;
   showTitle?: boolean;
-}) => {
+}
+
+export function useAdvisorReview({
+  documentId,
+  submissionId,
+  onAccessDenied,
+  enabled = true,
+}: ReviewProps & { enabled?: boolean }) {
+  const [card, setCard] = useState<GuidanceCardEntry>({ stage: null, chapters: null, summary: null });
+  const [completing, setCompleting] = useState(false);
   const [state, setState] = useState<AdvisorReviewState>();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string>();
@@ -60,6 +65,7 @@ export const SubmissionReviewResult = ({
       setDraft(next.pending.comment ?? "");
     current.current = next;
     setState(next);
+    if (next.submission.status === "reviewed" || next.pending) setCompleting(false);
   };
   const load = async (request: number) => {
     const context = await useIPC("hightex").hightex.submission.context();
@@ -87,9 +93,12 @@ export const SubmissionReviewResult = ({
     const request = ++generation.current;
     current.current = undefined;
     setState(undefined);
+    setCompleting(false);
+    setCard({ stage: null, chapters: null, summary: null });
     setDraft("");
     setError(undefined);
     setBusy(true);
+    if (!enabled) return;
     void load(request)
       .catch(() => {
         if (generation.current === request) showError("request_failed");
@@ -104,7 +113,7 @@ export const SubmissionReviewResult = ({
     };
     // Each target owns its load; refresh and writes use the same generation guard.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentId, submissionId]);
+  }, [documentId, submissionId, enabled]);
 
   const run = async (action?: AdvisorReviewAction) => {
     if (operation.current) return;
@@ -119,15 +128,6 @@ export const SubmissionReviewResult = ({
       }
       const selected = current.current;
       if (!selected) return;
-      if (
-        action === "complete" &&
-        !(await confirm({
-          title: t("submission_advisor.complete_title"),
-          desc: t("submission_advisor.complete_description"),
-          confirmText: t("submission_advisor.complete"),
-        }))
-      )
-        return;
       if (generation.current !== request) return;
       const response = await useIPC(
         "hightex",
@@ -137,6 +137,8 @@ export const SubmissionReviewResult = ({
         submissionId,
         requestId: crypto.randomUUID(),
         action,
+        ...(action === "complete" && (card.stage || card.chapters?.trim() || card.summary?.trim())
+          ? { guidanceCard: card } : {}),
         ...(action === "comment" ? { comment: draft } : {}),
       });
       if (generation.current !== request) return;
@@ -158,8 +160,27 @@ export const SubmissionReviewResult = ({
       if (generation.current === request) setBusy(false);
     }
   };
+  return { state, busy, error, draft, setDraft, run, card, setCard, completing, setCompleting };
+}
+
+export function SubmissionReviewResult(props: ReviewProps) {
+  const review = useAdvisorReview(props);
+  return <ReviewControls {...props} review={review} />;
+}
+
+export function ReviewControls({
+  review, documentId, submissionId, onAccessDenied, showTitle = true, showRevisions = false, suggestions = [],
+  blockComplete = false, unsentInstruction = false,
+}: ReviewProps & {
+  review: ReturnType<typeof useAdvisorReview>;
+  suggestions?: string[];
+  blockComplete?: boolean;
+  unsentInstruction?: boolean;
+}) {
+  const { state, busy, error, draft, setDraft, run, card, setCard, completing, setCompleting } = review;
   const count = [...draft].length;
   const canWrite = state?.canReview && state.active && !state.pending && !busy;
+  const cannotComplete = !canWrite || Boolean(draft.trim()) || blockComplete || unsentInstruction;
   return (
     <section className="space-y-4 [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -204,11 +225,7 @@ export const SubmissionReviewResult = ({
         </p>
       )}
       {state &&
-        (!state.canReview && state.submission.status !== "reviewed" ? (
-          <p className="text-sm text-muted-foreground">
-            {t("submission_student.review_pending")}
-          </p>
-        ) : (
+        (
           <div className="space-y-3">
             {state.submission.reviewedAt && (
               <p className="text-xs text-muted-foreground">
@@ -240,7 +257,7 @@ export const SubmissionReviewResult = ({
               </div>
             ))}
           </div>
-        ))}
+        )}
       {state?.canReview &&
         state.active &&
         state.submission.status === "waiting_for_review" && (
@@ -288,12 +305,13 @@ export const SubmissionReviewResult = ({
               <Button
                 size="sm"
                 variant="outline"
-                disabled={!canWrite || Boolean(draft.trim())}
-                onClick={() => void run("complete")}
+                disabled={cannotComplete}
+                onClick={() => setCompleting(true)}
               >
                 {t("submission_advisor.complete")}
               </Button>
             </div>
+            {unsentInstruction && <p className="text-xs">{t("guidance_card.unsent")}</p>}
             {draft.trim() && (
               <p className="text-xs text-muted-foreground">
                 {t("submission_advisor.unsent")}
@@ -301,6 +319,40 @@ export const SubmissionReviewResult = ({
             )}
           </div>
         )}
+      <Dialog open={completing} onOpenChange={setCompleting}>
+        <DialogContent className="max-h-[90vh] overflow-auto">
+          <DialogHeader>
+            <DialogTitle>{t("submission_advisor.complete_title")}</DialogTitle>
+            <DialogDescription>{t("guidance_card.optional")}</DialogDescription>
+          </DialogHeader>
+          <fieldset className="space-y-3 text-sm" disabled={!canWrite}>
+            <label className="block">{t("guidance_card.stage")}
+              <NativeSelect value={card.stage ?? ""} onChange={event => setCard({
+                ...card, stage: (event.target.value || null) as GuidanceCardEntry["stage"],
+              })}>
+                <option value="">{t("guidance_card.by_date")}</option>
+                <option value="proposal">{t("forms.proposal")}</option>
+                <option value="defense">{t("forms.defense")}</option>
+              </NativeSelect>
+            </label>
+            <label className="block">{t("guidance_card.chapters")}
+              <Input maxLength={100} value={card.chapters ?? ""} onChange={event => setCard({ ...card, chapters: event.target.value })} />
+            </label>
+            {suggestions.length > 0 && <Button type="button" variant="outline" size="sm"
+              onClick={() => setCard({ ...card, chapters: suggestions.join(", ").slice(0,100) })}>
+              {t("guidance_card.suggest")}
+            </Button>}
+            <label className="block">{t("guidance_card.summary")}
+              <Textarea maxLength={1000} value={card.summary ?? ""} onChange={event => setCard({ ...card, summary: event.target.value })} />
+            </label>
+            {error && <p role="alert">{error}</p>}
+          </fieldset>
+          <DialogFooter>
+            <Button variant="outline" disabled={busy} onClick={() => setCompleting(false)}>{t("common.close")}</Button>
+            <Button disabled={cannotComplete} onClick={() => void run("complete")}>{t("submission_advisor.complete")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {state && (showRevisions || state.submission.snapshotPurgedAt) && (
         <GuidanceRevisions
           onAccessDenied={onAccessDenied}

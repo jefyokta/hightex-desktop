@@ -1,4 +1,34 @@
 {
+  "guidance_card": {
+    "auto": "Fill card from supervision history",
+    "failed": "Cloud history unavailable. Retry or uncheck to print a blank card.",
+    "range": "Choose a date range",
+    "from": "From",
+    "to": "Through",
+    "dates": "Choose start and end dates for the history to print.",
+    "incomplete": "{count} reviews without a completion date could not be included.",
+    "unknown": "History with incomplete advisor details",
+    "empty": "No completed reviews for this period. The card will be blank.",
+    "check": "Check B2 history options to continue.",
+    "optional": "These B2 fields are optional and locked after completion. Number and date are automatic.",
+    "stage": "Stage",
+    "by_date": "Automatically by date",
+    "chapters": "Chapters discussed",
+    "suggest": "Use chapters from feedback",
+    "summary": "Comment for B2",
+    "feedback": "Feedback",
+    "add": "Add comment",
+    "unmapped": "Select up to 1,000 characters within one chapter or use the section list in Feedback.",
+    "selected": "Selected text",
+    "hide": "Hide resolved",
+    "work": "Work on revisions",
+    "copy": "Create local copy",
+    "copy_confirm": "Create a new document from this archive? Your current draft will be kept. The copy is not linked to Cloud.",
+    "history": "Supervision history",
+    "source": "Open original submission",
+    "unavailable": "History unavailable. Check the connection and Cloud link for this document.",
+    "unsent": "Send or clear the revision instruction before finishing the review."
+  },
   "inbox": {
     "actions": {
       "submission": "Open submission",
@@ -2089,7 +2119,6 @@
     "commit_message": "Version for review submission",
     "version_limit": "Close the editor to finish saving before submission. The server uses the latest cloud version; another device can still change the captured version during submission. The resulting snapshot is checked afterwards.",
     "review_result": "Review result",
-    "review_pending": "Review comments become available when the review is complete.",
     "no_comments": "Review completed without comments.",
     "advisor": "Advisor",
     "attempt": {

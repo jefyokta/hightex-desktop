@@ -380,7 +380,7 @@ declare global {
       targetRoute?: string,
     ): Promise<void>;
     openProfile(): Promise<void>;
-    openWorkspaceSection(section: "cloud" | "submissions" | "categories"): Promise<void>;
+    openWorkspaceSection(section: "cloud" | "submissions" | "categories" | import("../../shared/application-navigation").ReviewRoute): Promise<void>;
     has(documentId: string): Promise<boolean>;
     flush(documentId: string): Promise<void>;
     save(

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 import {
-  isWorkspaceSection,
+  isWorkspaceSection, isReviewRoute,
   isApplicationRoute,
   workspaceSectionRoutes,
 } from "../shared/application-navigation";
@@ -54,7 +54,7 @@ test("workspace navigation rejects non-editor senders and arbitrary targets befo
         if (id === "../workspaces/runtime")
           return { WorkspaceRuntime: { switching: false } };
         if (id === "../../shared/application-navigation")
-          return { isWorkspaceSection };
+          return { isWorkspaceSection, isReviewRoute };
         throw Error("Unexpected dependency: " + id);
       },
     },
@@ -82,6 +82,11 @@ test("workspace navigation rejects non-editor senders and arbitrary targets befo
   expect(isApplicationRoute(workspaceSectionRoutes.categories)).toBeTrue();
   expect(isApplicationRoute(workspaceSectionRoutes.cloud)).toBeTrue();
   expect(isApplicationRoute(workspaceSectionRoutes.submissions)).toBeTrue();
+  const review = "/dashboard/submissions/server-a/87?panel=revisions";
+  expect(isApplicationRoute(review)).toBeTrue();
+  await navigate({ sender: "editor-sender" }, review);
+  expect(opened[3]).toBe(review);
+  expect(isApplicationRoute(review + "&redirect=elsewhere")).toBeFalse();
   expect(isApplicationRoute("/profile")).toBeTrue();
   expect(isApplicationRoute("https://untrusted.test/")).toBeFalse();
 });

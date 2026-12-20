@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { BookOpenText, Braces, PanelLeftClose, PanelLeftOpen, Settings2 } from "lucide-react";
+import { MessageSquareText, BookOpenText, Braces, PanelLeftClose, PanelLeftOpen, Settings2 } from "lucide-react";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { type SidebarTab, tabs, useExpandableSidebar } from "@/hooks/use-expandable-sidebar";
 import { t } from "@/utils/lang";
 
 const panels = Object.keys(tabs) as SidebarTab[];
 const icons = {
+  guidance: MessageSquareText,
   citation: BookOpenText,
   setting: Settings2,
   variabl: Braces,

@@ -19,14 +19,6 @@ import { SubmissionSnapshotViewer } from "@/components/submission/snapshot-viewe
 import { LoginGate } from "@/components/login-gate";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { t } from "@/utils/lang";
 import { SubmissionReviewResult } from "@/components/submission/review-result";
 import { useWorkspaces } from "@/hooks/use-workspaces";
@@ -47,17 +39,13 @@ export const Review = () => {
   const [snapshot, setSnapshot] = useState<SnapshotReadModel>();
   const [error, setError] = useState<string>();
   const [accessDenied, setAccessDenied] = useState(false);
-  const [reviewOpen, setReviewOpen] = useState(false);
+
   const denyAccess = (code: SubmissionErrorCode) => {
     setAccessDenied(true);
     snapshotCache.clear();
     setSnapshot(undefined);
     setError(t(`submission_review.errors.${code}`));
   };
-
-  useEffect(() => {
-    setReviewOpen(panel === "review");
-  }, [navigationKey, panel]);
 
   useEffect(() => {
     let canceled = false;
@@ -184,41 +172,9 @@ export const Review = () => {
         snapshot={snapshot}
         revisionRequest={panel === "revisions" ? navigationKey : undefined}
         onAccessDenied={denyAccess}
-        onReview={() => setReviewOpen(true)}
+        onReview reviewRequest={panel === "review" ? navigationKey : undefined}
         onBack={() => navigate("/dashboard/submissions")}
       />
-      <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
-        <DialogContent
-          data-submission-review-dialog
-          className="workspace-dialog grid max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-4xl"
-        >
-          <DialogHeader className="shrink-0 px-6 pt-5 pr-12">
-            <DialogTitle>{t("submission_student.review_result")}</DialogTitle>
-            <DialogDescription>
-              {t("submission_review.review_dialog_description")}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="min-h-0 overflow-y-auto overscroll-contain px-6 py-4">
-            <SubmissionReviewResult
-              showTitle={false}
-              key={`${user.id}:${documentId}:${submissionId}`}
-              documentId={documentId!}
-              submissionId={submissionId!}
-              onAccessDenied={denyAccess}
-            />
-          </div>
-          <DialogFooter className="workspace-dialog-actions">
-            <Button
-              size="sm"
-              variant="secondary"
-              data-submission-review-done
-              onClick={() => setReviewOpen(false)}
-            >
-              {t("common.close")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };

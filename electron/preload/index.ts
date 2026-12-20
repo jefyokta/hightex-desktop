@@ -614,7 +614,7 @@ contextBridge.exposeInMainWorld("editor", {
   openProfile() {
     return ipcRenderer.invoke("editor:open-profile");
   },
-  openWorkspaceSection(section: "cloud" | "submissions" | "categories") {
+  openWorkspaceSection(section: "cloud" | "submissions" | "categories" | import("../../shared/application-navigation").ReviewRoute) {
     return ipcRenderer.invoke("editor:open-workspace-section", section);
   },
   has(documentId) {

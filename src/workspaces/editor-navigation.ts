@@ -20,8 +20,9 @@ export function editorTargetRoute(documentId: string, value: unknown): string {
     !isEditorDocumentPath(url.pathname, documentId) ||
     !/^\/document\/[^/]+\/[^/]+$/.test(url.pathname) ||
     [...url.searchParams.keys()].some(
-      (key) => !["diagnostic", "request"].includes(key),
+      (key) => !["diagnostic", "request", "guidance"].includes(key),
     ) ||
+    (url.searchParams.has("guidance") && !/^[a-zA-Z0-9_-]{1,128}$/.test(url.searchParams.get("guidance")!)) ||
     url.hash
   )
     throw Error("Invalid editor target");

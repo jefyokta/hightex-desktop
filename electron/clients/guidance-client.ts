@@ -1,3 +1,4 @@
+import { validRevisionRange } from "../../shared/guidance-contract";
 import type {
   CreateRevision,
   GuidanceAPI,
@@ -52,6 +53,7 @@ export function parseGuidanceList(
       !/^[a-f0-9]{64}$/.test(anchor.snapshotSha256) ||
       typeof anchor.chapterId !== "string" ||
       typeof anchor.quote !== "string" ||
+      (anchor.range !== undefined && !validRevisionRange(anchor.range)) ||
       !Array.isArray(anchor.path) ||
       anchor.path.some((index) => !Number.isSafeInteger(index) || index < 0) ||
       (anchor.nodeId != null && typeof anchor.nodeId !== "string")
@@ -83,6 +85,8 @@ export function parseGuidanceList(
     submissionId: target.submissionId,
     recipientId: data.recipient_id == null ? null : String(data.recipient_id),
     canManage: data.can_manage,
+    ...(typeof data.can_create === "boolean" ? { canCreate: data.can_create } : {}),
+    ...(data.supports_range === true ? { supportsRange: true } : {}),
     canProgress: data.can_progress,
     items: data.items as GuidanceRevision[],
   };

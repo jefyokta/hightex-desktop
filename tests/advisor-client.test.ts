@@ -114,6 +114,8 @@ const fixture = () => {
       const doc = documents.find((doc) => doc.id === match[1]);
       const item = doc?.submission.find((item) => item.status !== "reviewed");
       if (!item) return response({}, 404);
+      const card = JSON.parse(String(options.body)).guidance_card;
+      if (card) Object.assign(item, { guidance_card: card });
       item.status = match[2] === "review" ? "reviewed" : "on_review";
       if (item.status === "reviewed") item.reviewed_at = "2026-10-21T02:00:00Z";
       afterWrite?.();
@@ -305,6 +307,18 @@ test("start, comment, complete use document/submission IDs correctly and expose 
   expect(f.documents[1].submission[0].status).toBe("waiting_for_review");
 });
 
+test("optional B2 data survives completion and history retrieval", async () => {
+  const f = fixture();
+  f.documents[0].submission[0].status = "on_review";
+  const guidanceCard: GuidanceCardEntry = { stage: "proposal", chapters: "Bab I", summary: "Perjelas metode" };
+  data(await f.client.action({ ...f.action("complete"), guidanceCard }));
+  expect(JSON.parse(String(f.posts[0].options.body))).toEqual({
+    submission_id: "87", guidance_card: guidanceCard,
+  });
+  f.account("12");
+  expect(data(await f.client.state(f.input())).submission.guidanceCard).toEqual(guidanceCard);
+});
+
 test("comments and completion require the selected submission to be the active on-review version", async () => {
   const f = fixture();
   expect(await f.client.action(f.action("comment", "Too early"))).toMatchObject(
@@ -456,7 +470,7 @@ test("a document-level transition returning a different submission is reported a
   expect(f.posts).toHaveLength(1);
 });
 
-test("student state hides pending comments and never grants advisor controls", async () => {
+test("student state shows saved comments during review and never grants advisor controls", async () => {
   const f = fixture();
   f.account("12");
   f.documents[0].submission[0].status = "on_review";
@@ -469,7 +483,7 @@ test("student state hides pending comments and never grants advisor controls", a
     created_at: "2026-10-21T00:00:00Z",
   });
   const state = data(await f.client.state(f.input()));
-  expect(state.comments).toEqual([]);
+  expect(state.comments).toMatchObject([{ text: "Pending comment", authorId: "24" }]);
   expect(state.canReview).toBe(false);
   expect(
     await f.client.action(f.action("comment", "Not allowed")),

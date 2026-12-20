@@ -308,7 +308,7 @@ export class AdvisorClient {
     return {
       session,
       submission,
-      comments: canReview || submission.status === "reviewed" ? comments : [],
+      comments,
       canReview,
       active: active.length === 1 && active[0].id === submission.id,
       pending,
@@ -385,7 +385,11 @@ export class AdvisorClient {
                 }
               : {
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ submission_id: input.submissionId }),
+                  body: JSON.stringify({
+                    submission_id: input.submissionId,
+                    ...(input.action === "complete" && input.guidanceCard
+                      ? { guidance_card: input.guidanceCard } : {}),
+                  }),
                 }),
           });
         } catch {

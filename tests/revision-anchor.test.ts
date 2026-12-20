@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { readSnapshot } from "../src/review/snapshot-reader";
 import {
+  matchesDraftBlock,
+  selectedQuote,
   revisionLocations,
   resolveRevisionAnchor,
 } from "../src/review/revision-anchor";
@@ -53,6 +55,9 @@ test("revision anchors identify the original snapshot, path, source identity and
     filename: "fixture.hightex",
   });
   expect(resolveRevisionAnchor(updated, anchor)).toBeUndefined();
+  expect(matchesDraftBlock(snapshot.chapters[0].content, anchor)).toBeTrue();
+  expect(matchesDraftBlock(updated.chapters[0].content, anchor)).toBeFalse();
+  expect(matchesDraftBlock(snapshot.chapters[0].content, { ...anchor, nodeId: undefined })).toBeFalse();
   expect(locations[1].anchor.quote).toBe("imageFigure");
 });
 
@@ -67,4 +72,24 @@ test("quotes crossing the UTF-16 limit retain valid Unicode and resolve after tr
   expect(resolveRevisionAnchor(snapshot, anchor)).toEqual(
     snapshot.chapters[0].content[0],
   );
+});
+
+test("ranges are bound to their exact UTF-16 positions across marks and blocks", async () => {
+  const snapshot = await readSnapshot(file("A😀 perubahan"), { kind: "local", filename: "text.hightex" });
+  const anchor = {
+    ...revisionLocations(snapshot)[0].anchor,
+    quote: "😀",
+    range: { start: { path: [0,0], offset: 1 }, end: { path: [0,0], offset: 3 } },
+  };
+  expect(resolveRevisionAnchor(snapshot, anchor)).toBeDefined();
+  expect(resolveRevisionAnchor(snapshot, { ...anchor, quote: "A" })).toBeUndefined();
+  anchor.range.end.offset = 2;
+  expect(resolveRevisionAnchor(snapshot, anchor)).toBeUndefined();
+  const content = [
+    { type: "paragraph", content: [{ type:"text", text:"Bab I" }, { type:"hardBreak" }, { type:"text", text:"Contoh" }] },
+    { type: "paragraph", content: [{ type:"text", text:"Akhir" }] },
+  ];
+  const range = { start: { path: [0,0], offset: 4 }, end: { path: [1,0], offset: 3 } };
+  expect(selectedQuote(content, range)).toBe("I\nContoh\nAkh");
+  expect(selectedQuote(content, { start: range.end, end: range.start })).toBeUndefined();
 });

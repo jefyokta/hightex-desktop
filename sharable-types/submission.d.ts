@@ -19,7 +19,13 @@ declare global {
   interface SubmissionPrepareInput extends CloudPushInput {
     recipientId: string;
   }
+  interface GuidanceCardEntry {
+    stage: "proposal" | "defense" | null;
+    chapters: string | null;
+    summary: string | null;
+  }
   interface SubmissionSummary {
+    guidanceCard?: GuidanceCardEntry;
     id: string;
     documentId: string;
     title: string;
@@ -128,6 +134,7 @@ declare global {
     submissionId: string;
   }
   interface AdvisorActionInput extends AdvisorReviewInput {
+    guidanceCard?: GuidanceCardEntry;
     requestId: string;
     action: AdvisorReviewAction;
     comment?: string;

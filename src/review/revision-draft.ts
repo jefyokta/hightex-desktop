@@ -1,3 +1,4 @@
+import { sameRevisionRange, validRevisionRange } from "../../shared/guidance-contract";
 import type {
   CreateRevision,
   GuidanceList,
@@ -17,6 +18,7 @@ export interface RevisionDraft {
   version: 1;
   instruction: string;
   selected: string;
+  selection?: RevisionAnchor;
   replies: Record<string, string>;
   pending?: SavedWrite;
 }
@@ -41,6 +43,7 @@ const anchor = (value: unknown): value is RevisionAnchor =>
   Array.isArray(value.path) &&
   value.path.every((index) => Number.isSafeInteger(index) && index >= 0) &&
   typeof value.quote === "string" &&
+  (value.range === undefined || validRevisionRange(value.range)) &&
   (value.nodeId === undefined || typeof value.nodeId === "string");
 
 /** Local input boundary. Invalid records stay untouched so refresh cannot erase a draft. */
@@ -52,6 +55,7 @@ function decode(raw: string | null): RevisionDraft {
     value.version !== 1 ||
     !text(value.instruction) ||
     typeof value.selected !== "string" ||
+    (value.selection !== undefined && !anchor(value.selection)) ||
     !object(value.replies) ||
     !Object.values(value.replies).every(text)
   )
@@ -151,6 +155,7 @@ export function revisionWriteApplied(write: RevisionWrite, data: GuidanceList) {
     actual.chapterId === expected.chapterId &&
     actual.nodeId === expected.nodeId &&
     actual.quote === expected.quote &&
+    sameRevisionRange(actual.range, expected.range) &&
     JSON.stringify(actual.path) === JSON.stringify(expected.path)
   );
 }
@@ -163,8 +168,11 @@ export function acknowledgeRevisionWrite(
   if (
     write.kind === "create" &&
     draft.instruction.trim() === write.input.instruction
-  )
+  ) {
     next.instruction = "";
+    if (next.selection && sameRevisionRange(next.selection.range, write.input.anchor.range))
+      delete next.selection;
+  }
   if (
     write.kind === "update" &&
     write.input.action === "reply" &&

@@ -1,4 +1,34 @@
 {
+  "guidance_card": {
+    "auto": "Isi kartu otomatis dari riwayat Bimbingan",
+    "failed": "Riwayat Cloud tidak tersedia. Coba lagi atau hapus centang untuk mencetak kartu kosong.",
+    "range": "Pilih rentang tanggal",
+    "from": "Mulai",
+    "to": "Sampai",
+    "dates": "Pilih tanggal awal dan akhir untuk menentukan riwayat yang dicetak.",
+    "incomplete": "{count} review tanpa tanggal selesai tidak dapat dimasukkan.",
+    "unknown": "Riwayat dengan data pembimbing tidak lengkap",
+    "empty": "Belum ada review selesai untuk periode ini. Kartu akan kosong.",
+    "check": "Periksa pilihan riwayat pada B2 untuk melanjutkan.",
+    "optional": "Isian kartu B2 ini opsional dan terkunci setelah review selesai. Nomor dan tanggal terisi otomatis.",
+    "stage": "Tahap",
+    "by_date": "Otomatis berdasarkan tanggal",
+    "chapters": "Bab yang dibahas",
+    "suggest": "Gunakan bab dari masukan",
+    "summary": "Komentar untuk kartu B2",
+    "feedback": "Masukan",
+    "add": "Beri komentar",
+    "unmapped": "Pilih teks hingga 1.000 karakter dalam satu bab atau gunakan daftar bagian di panel Masukan.",
+    "selected": "Teks terpilih",
+    "hide": "Sembunyikan yang selesai",
+    "work": "Kerjakan revisi",
+    "copy": "Buat salinan lokal",
+    "copy_confirm": "Buat dokumen baru dari arsip ini? Draf saat ini tetap tersimpan. Salinan tidak terhubung ke Cloud.",
+    "history": "Riwayat Bimbingan",
+    "source": "Buka pengajuan asli",
+    "unavailable": "Riwayat Bimbingan tidak tersedia. Periksa koneksi dan tautan Cloud dokumen ini.",
+    "unsent": "Kirim atau kosongkan instruksi revisi sebelum menyelesaikan review."
+  },
   "inbox": {
     "actions": {
       "submission": "Buka pengajuan",
@@ -2089,7 +2119,6 @@
     "commit_message": "Versi untuk pengajuan review",
     "version_limit": "Tutup editor sebelum mengajukan agar perubahan tersimpan. Server memakai versi cloud terbaru; perubahan dari perangkat lain saat pengajuan masih dapat memengaruhi snapshot. Hasilnya diperiksa setelah pengajuan.",
     "review_result": "Hasil review",
-    "review_pending": "Komentar hasil review tersedia setelah review selesai.",
     "no_comments": "Review selesai tanpa komentar.",
     "advisor": "Pembimbing",
     "attempt": {

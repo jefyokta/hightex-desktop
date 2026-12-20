@@ -33,7 +33,7 @@ import { ApplicationRuntime } from "./application-runtime";
 import { WorkspaceRuntime } from "../workspaces/runtime";
 import {
   workspaceSectionRoutes,
-  type WorkspaceSection,
+  type WorkspaceSection, isReviewRoute, type ReviewRoute,
   type ApplicationRoute,
 } from "../../shared/application-navigation";
 import { registerWorkspaceHandlers } from "../workspaces/handlers";
@@ -355,8 +355,8 @@ export class Application {
     await this.openMainRoute("/profile");
   }
 
-  public async openWorkspaceSection(section: WorkspaceSection) {
-    await this.openMainRoute(workspaceSectionRoutes[section]);
+  public async openWorkspaceSection(section: WorkspaceSection | ReviewRoute) {
+    await this.openMainRoute(isReviewRoute(section) ? section : workspaceSectionRoutes[section]);
   }
 
   private async openMainRoute(route: ApplicationRoute) {

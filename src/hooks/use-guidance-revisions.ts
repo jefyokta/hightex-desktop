@@ -144,7 +144,7 @@ export function useGuidanceRevisions(
           data.canProgress && revision?.reviewerId === data.recipientId;
         const allowed =
           pending.kind === "create"
-            ? canManage
+            ? canManage && (data.canCreate ?? true)
             : pending.input.action === "reply"
               ? canManage || canProgress
               : ["ready", "in_progress"].includes(pending.input.action)
@@ -260,7 +260,7 @@ export function useGuidanceRevisions(
   };
 
   const edit = (
-    patch: Partial<Pick<RevisionDraft, "instruction" | "selected" | "replies">>,
+    patch: Partial<Pick<RevisionDraft, "instruction" | "selected" | "selection" | "replies">>,
   ) => {
     const current = journal.current;
     if (current?.key === key) save({ ...current.draft, ...patch });

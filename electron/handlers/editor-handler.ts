@@ -3,7 +3,7 @@ import { IPCMain } from "@main/utilities/ipc-main";
 import { BrowserWindow } from "electron";
 import { WorkspaceRuntime } from "../workspaces/runtime";
 import type { Application } from "../main/application";
-import { isWorkspaceSection } from "../../shared/application-navigation";
+import { isWorkspaceSection, isReviewRoute } from "../../shared/application-navigation";
 
 export class EditorHandler {
   static register(application: Application) {
@@ -61,7 +61,7 @@ export class EditorHandler {
         const window = BrowserWindow.fromWebContents(event.sender);
         if (!window || !EditorWindow.getFromWindow(window))
           throw Error("Open workspace sections from an editor window.");
-        if (!isWorkspaceSection(section))
+        if (!isWorkspaceSection(section) && !isReviewRoute(section))
           throw Error("Invalid workspace section");
         await application.openWorkspaceSection(section);
       },

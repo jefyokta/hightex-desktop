@@ -40,7 +40,16 @@ export function GuidanceRevisions({
       : target,
     onAccessDenied,
   );
-  const { instruction, selected } = form.draft;
+  return <RevisionList form={form} snapshot={snapshot} onSource={onSource} />;
+}
+
+export function RevisionList({ form, snapshot, onSource, hideResolved }: {
+  form: ReturnType<typeof useGuidanceRevisions>;
+  snapshot?: SnapshotReadModel;
+  onSource?(anchor: RevisionAnchor): void;
+  hideResolved?: boolean;
+}) {
+  const { instruction, selected, selection } = form.draft;
   const [query, setQuery] = useState("");
   const locations = useMemo(
     () => (snapshot ? revisionLocations(snapshot) : []),
@@ -49,7 +58,7 @@ export function GuidanceRevisions({
   const filtered = locations.filter((location) =>
     location.label.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
   );
-  const selectedLocation = locations.find(
+  const selectedLocation = selection ? { anchor: selection } : locations.find(
     (location) =>
       `${location.anchor.chapterId}:${location.anchor.path.join(".")}` ===
       selected,
@@ -112,7 +121,7 @@ export function GuidanceRevisions({
           </Button>
         </div>
       )}
-      {snapshot && form.state?.canManage && (
+      {snapshot && form.state?.canManage && (form.state.canCreate ?? true) && (
         <form
           className="space-y-3 rounded-xl bg-muted p-3"
           onSubmit={(event) => {
@@ -132,9 +141,9 @@ export function GuidanceRevisions({
             <NativeSelect
               value={selected}
               disabled={locked}
-              onChange={(event) => form.edit({ selected: event.target.value })}
+              onChange={(event) => form.edit({ selected: event.target.value, selection: undefined })}
             >
-              <option value="">{t("mentoring.target")}</option>
+              <option value="">{t(selection ? "guidance_card.selected" : "mentoring.target")}</option>
               {filtered.map((location) => {
                 const key = `${location.anchor.chapterId}:${location.anchor.path.join(".")}`;
                 return (
@@ -157,6 +166,7 @@ export function GuidanceRevisions({
           <label className="block space-y-2 text-xs font-medium">
             <span>{t("mentoring.instruction")}</span>
             <Textarea
+              data-revision-instruction
               value={instruction}
               disabled={locked}
               onChange={(event) =>
@@ -184,7 +194,7 @@ export function GuidanceRevisions({
           {t("mentoring.empty")}
         </p>
       )}
-      {form.state?.items.map((revision) => (
+      {form.state?.items.filter(item => !hideResolved || item.status !== "resolved").map((revision) => (
         <RevisionCard
           key={revision.id}
           revision={revision}
@@ -231,6 +241,7 @@ function RevisionCard({
 }) {
   return (
     <article
+      tabIndex={-1}
       data-revision-id={revision.id}
       className="space-y-3 rounded-xl bg-muted p-4"
     >
@@ -242,9 +253,9 @@ function RevisionCard({
         type="button"
         disabled={!onSource}
         onClick={onSource}
-        className="block w-full rounded-xl bg-muted px-3 py-2 text-left text-xs text-muted-foreground"
+        className="block w-full rounded-xl bg-background/60 px-3 py-2 text-left text-xs whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]"
       >
-        {revision.anchor.chapterId} · {revision.anchor.quote.slice(0, 180)}
+        {revision.anchor.chapterId} · {revision.anchor.quote}
       </button>
       <ol className="space-y-2 pt-1">
         {revision.events

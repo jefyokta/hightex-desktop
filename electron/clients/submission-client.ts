@@ -28,6 +28,17 @@ const id = (value: unknown) => {
   return result;
 };
 const text = (value: unknown) => (typeof value === "string" ? value : null);
+function guidanceCard(raw: unknown): GuidanceCardEntry {
+  const value = record(raw);
+  if (value.stage != null && value.stage !== "proposal" && value.stage !== "defense")
+    throw Error("Invalid B2 stage");
+  for (const [key, max] of [["chapters", 100], ["summary", 1000]] as const) {
+    const field = value[key];
+    if (field != null && (typeof field !== "string" || [...field].length > max))
+      throw Error("Invalid B2 content");
+  }
+  return { stage: value.stage ?? null, chapters: text(value.chapters), summary: text(value.summary) };
+}
 const roles = (value: unknown): Record<string, string> => {
   if (value == null) return {};
   const result = record(value);
@@ -110,6 +121,7 @@ export const parseSubmissionList = (
         status,
         createdAt: text(submission.created_at),
         reviewedAt: text(submission.reviewed_at),
+        ...(submission.guidance_card == null ? {} : { guidanceCard: guidanceCard(submission.guidance_card) }),
         comments: parseSubmissionComments(
           submission.comment,
           id(submission.id),

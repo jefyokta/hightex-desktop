@@ -21,6 +21,8 @@ import {RemoteDocuments} from '/src/pages/remote.tsx';
 import {SubmissionReviewResult} from '/src/components/submission/review-result.tsx';
 import {SubmissionListView} from '/src/components/submission/submission-list.tsx';
 import {UserContext} from '/src/context/user-context.tsx';
+import {DocumentSettingsProvider} from '/src/hooks/use-document-settings.ts';
+import Guidance from '/src/components/editor/expandable-items/guidance.tsx';
 import {Setting} from '/src/components/editor/expandable-items/setting.tsx';
 import {HighTexDB} from '/src/editor/storage/hightex-db.ts';
 import {readSnapshot} from '/src/review/snapshot-reader.ts';
@@ -36,7 +38,7 @@ const doc={id:'local-a',title:'Dokumen mahasiswa',altTitle:'Student document',ca
 await db.documents.put(doc);await db.chapters.put({id:'local-a.1',content:[{type:'paragraph',content:[{type:'text',text:'Saved chapter A'}]}]});
 window.calls={prepare:0,submit:0,check:0,detail:0};window.attempt=null;window.rows=[];window.editorOpen=false;window.linked=true;window.uncertain=false;window.frozen=null;window.changed=false;window.hasCloud=true;window.audience='student';window.roles=['student'];window.serverIncomplete=false;
 const academic=()=>({session:context,serverDocumentId:'server-a',author:{name:window.serverIncomplete?'':'Student Server',nim:'SERVER001',advisorName:'Server Advisor',advisorNip:'SERVER-NIP',secondAdvisor:undefined},committee:{leader:'Server Chair',member_1:'Server Examiner One',member_2:'Server Examiner Two',kaprodi:{name:'Server Program Head',nip:'HEAD'},dekan:{name:'Server Dean',nip:'DEAN'}}});
-window.hightex={categories:async()=>window.categoriesMissing?[]:[category],cloud:{academic:{locked:async()=>window.linked,load:async()=>academic()},context:async()=>context,list:async()=>{if(window.cloudLoadFails)throw Error('cloud_error:http_500');return ({commits:window.hasCloud?[{type:'current',document_id:'server-a',sha256:'a'.repeat(64)}]:[]})},push:async input=>{window.cloudPushes.push({force:input.force,replace:input.replace});return {status:'saved',changed:true,serverDocumentId:'server-a',sha256:'b'.repeat(64)};},binding:async()=>window.linked?{serverDocumentId:'server-a'}:null},submission:{
+window.hightex={categories:async()=>window.categoriesMissing?[]:[category],cloud:{academic:{locked:async()=>window.linked,load:async()=>academic()},context:async()=>context,list:async()=>{if(window.cloudLoadFails)throw Error('cloud_error:http_500');return ({commits:window.hasCloud?[{type:'current',document_id:'server-a',sha256:'a'.repeat(64)}]:[]})},push:async input=>{window.cloudPushes.push({force:input.force,replace:input.replace});return {status:'saved',changed:true,serverDocumentId:'server-a',sha256:'b'.repeat(64)};},binding:async()=>window.linked?{...context,localDocumentId:doc.id,serverDocumentId:'server-a'}:null},submission:{
  preview:async()=>window.categoriesMissing?{error:"snapshot_category_missing"}:{snapshot:{}},
  releasePreview:async()=>{},
  context:async()=>({ok:true,data:context}),
@@ -54,11 +56,11 @@ window.advisorActor=false;window.reviewComments=[];window.reviewPending=null;win
 window.hightex.submission.advisor={
  directory:async()=>({ok:true,data:{session:context,queue:window.rows.filter(row=>row.status!=='reviewed'),students:[{id:'12',name:'Student A',nim:'A001',advisorRole:'primary',documents:window.rows.length?[{id:'server-a',title:'Dokumen mahasiswa'}]:[]}]}}),
  history:async input=>{window.historyRequests.push(input);return input.documentId==='server-a'?{ok:true,data:{session:context,documentId:'server-a',ownerId:'12',title:'Dokumen mahasiswa',items:window.rows}}:{ok:false,error:{code:'forbidden'}};},
- state:async()=>{if(window.releaseReceipt&&window.reviewPending){window.reviewComments.push({id:'late',author:'Advisor A',authorId:'24',text:window.reviewPending.comment,createdAt:null});window.reviewPending=null;window.releaseReceipt=false;}const row=window.rows[0];if(!row)return {ok:false,error:{code:'not_found'}};const comments=row.status==='reviewed'?(await window.hightex.submission.detail()).data.comments.concat(window.reviewComments):window.advisorActor?window.reviewComments:[];return {ok:true,data:{session:{...context,accountId:window.advisorActor?'24':'12'},submission:row,comments,canReview:window.advisorActor,active:row.status!=='reviewed',pending:window.reviewPending}};},
+ state:async()=>{if(window.releaseReceipt&&window.reviewPending){window.reviewComments.push({id:'late',author:'Advisor A',authorId:'24',text:window.reviewPending.comment,createdAt:null});window.reviewPending=null;window.releaseReceipt=false;}const row=window.rows[0];if(!row)return {ok:false,error:{code:'not_found'}};const comments=row.status==='reviewed'?(await window.hightex.submission.detail()).data.comments.concat(window.reviewComments):window.reviewComments;return {ok:true,data:{session:{...context,accountId:window.advisorActor?'24':'12'},submission:row,comments,canReview:window.advisorActor,active:row.status!=='reviewed',pending:window.reviewPending}};},
  action:async input=>{window.reviewActions.push(input);await new Promise(resolve=>setTimeout(resolve,60));if(input.action==='start')window.rows[0].status='on_review';else if(input.action==='complete'){window.rows[0].status='reviewed';window.rows[0].reviewedAt=new Date().toISOString();}else if(window.reviewUncertain){window.reviewPending={...input,baselineCommentIds:window.reviewComments.map(comment=>comment.id)};}else window.reviewComments.push({id:String(window.reviewComments.length+10),author:'Advisor A',authorId:'24',text:input.comment,createdAt:null});return window.hightex.submission.advisor.state();}
 };
 const root=createRoot(document.getElementById('root'));let revision=0;
-window.mount=kind=>{revision++;const child=kind==='settings'?React.createElement(Routes,null,React.createElement(Route,{path:'/document/:id',element:React.createElement(Setting,{key:revision})})):kind==='cloud'?React.createElement(UserContext.Provider,{value:{user:{id:'12'},refresh:async()=>{}}},React.createElement(RemoteDocuments,{key:revision})):kind==='result'?React.createElement(SubmissionReviewResult,{key:revision,documentId:'server-a',submissionId:'1'}):kind==='page'?React.createElement(UserContext.Provider,{value:{user:{id:'12',name:'Account Student',roles:window.roles.map(name=>({name}))},refresh:async()=>{}}},React.createElement(SubmissionListView,{key:revision})):React.createElement(StudentSubmission,{key:revision,onUpdated(){}});root.render(React.createElement(React.StrictMode,null,React.createElement(kind==='settings'?MemoryRouter:BrowserRouter,kind==='settings'?{initialEntries:['/document/local-a']}:null,React.createElement(AuthModalProvider,null,React.createElement(ConfigContextProvider,null,React.createElement(ConfirmProvider,null,child))))));};
+window.mount=kind=>{revision++;const local=kind==='settings'||kind==='guidance';const child=local?React.createElement(Routes,null,React.createElement(Route,{path:'/document/:id',element:React.createElement(DocumentSettingsProvider,{key:revision,documentId:doc.id},React.createElement(kind==='settings'?Setting:Guidance))})):kind==='cloud'?React.createElement(UserContext.Provider,{value:{user:{id:'12'},refresh:async()=>{}}},React.createElement(RemoteDocuments,{key:revision})):kind==='result'?React.createElement(SubmissionReviewResult,{key:revision,documentId:'server-a',submissionId:'1'}):kind==='page'?React.createElement(UserContext.Provider,{value:{user:{id:'12',name:'Account Student',roles:window.roles.map(name=>({name}))},refresh:async()=>{}}},React.createElement(SubmissionListView,{key:revision})):React.createElement(StudentSubmission,{key:revision,onUpdated(){}});root.render(React.createElement(React.StrictMode,null,React.createElement(local?MemoryRouter:BrowserRouter,local?{initialEntries:['/document/local-a']}:null,React.createElement(AuthModalProvider,null,React.createElement(ConfigContextProvider,null,React.createElement(ConfirmProvider,null,child))))));};
 window.reset=async kind=>{window.cloudPushes=[];window.categoriesMissing=kind==='category';window.cloudLoadFails=kind==='load-failed';window.calls={prepare:0,submit:0,check:0,detail:0};window.attempt=null;window.rows=[];window.editorOpen=kind==='editor';window.linked=kind!=='unlinked';window.uncertain=kind==='timeout';window.serverIncomplete=kind==='invalid';category.variant=kind==='kp'?'intern':'thesis';await db.documents.put({...doc,profile:{...doc.profile,name:kind==='invalid'?'':doc.profile.name}});window.mount();};
 window.clearDocuments=()=>db.documents.clear();
 window.localSettings=async()=>{window.linked=false;await db.documents.put(doc);window.mount('settings');};
@@ -430,7 +432,7 @@ app
     );
     await clickText("Selesaikan review");
     await until(`Boolean(document.querySelector('[role="dialog"]'))`);
-    await execute("document.querySelector('[data-confirm-cancel]').click()");
+    await execute(`Array.from(document.querySelectorAll('[role="dialog"] button')).find(button=>button.textContent.trim()==='Tutup').click()`);
     await until(`document.querySelector('[role="dialog"]')===null`);
     assert.equal(
       await execute(
@@ -440,12 +442,16 @@ app
     );
     await clickText("Selesaikan review");
     await until(`Boolean(document.querySelector('[role="dialog"]'))`);
+    await execute(`const field=document.querySelector('[role="dialog"] input');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,'Bab II');
+      field.dispatchEvent(new Event('input',{bubbles:true}))`);
     await execute(
       `Array.from(document.querySelectorAll('[role="dialog"] button')).find(button=>button.textContent.trim()==='Selesaikan review').click()`,
     );
     await until(
       `window.rows[0].status==='reviewed' && document.getElementById('review-comment')===null`,
     );
+    assert.equal(await execute("window.reviewActions.find(a=>a.action==='complete').guidanceCard.chapters"), "Bab II");
     assert.equal(
       await execute(
         `window.reviewActions.filter(action=>action.action==='complete').length`,
@@ -492,15 +498,23 @@ app
       `window.advisorActor=false;window.rows[0].status='on_review';window.mount('result')`,
     );
     await until(
-      `document.body.textContent.includes('Komentar hasil review tersedia setelah review selesai.')`,
+      `document.body.textContent.includes('Komentar dengan respons terlambat')`,
     );
     assert.equal(
       await execute(
-        `document.getElementById('review-comment')===null && !document.body.textContent.includes('Komentar dengan respons terlambat')`,
+        `document.getElementById('review-comment')===null && document.body.textContent.includes('Komentar dengan respons terlambat')`,
       ),
       true,
     );
+    await execute(`
+      window.hightex.submission.revisions={list:async target=>({ok:true,data:{...target,session:await window.hightex.cloud.context(),recipientId:'24',canManage:false,canProgress:true,items:[]}})};
+      window.rows[0].comments=window.reviewComments;
+      window.mount('guidance');
+    `);
+    await until("document.querySelector('[data-guidance-revisions]') && document.body.textContent.includes('Komentar dengan respons terlambat')");
     await execute(`window.serverIncomplete=false;window.mount('settings')`);
+    await until("document.querySelector('[data-tour=document-profile-details]')?.textContent.includes('Student Server')");
+    await execute("document.querySelector('[data-tour=document-profile-details]').click()");
     await until(
       `document.body.textContent.includes('diisi otomatis dari server')`,
     );
@@ -512,13 +526,13 @@ app
     );
     assert.equal(
       await execute(
-        `Array.from(document.querySelectorAll('input')).find(input=>input.value==='Server Program Head')?.matches(':disabled')`,
+        `document.querySelector('[role=dialog]').textContent.includes('Server Program Head') && Array.from(document.querySelectorAll('input')).every(input=>input.value!=='Server Program Head')`,
       ),
       true,
     );
     assert.equal(
       await execute(
-        `Array.from(document.querySelectorAll('input')).find(input=>input.value==='Server Dean')?.matches(':disabled')`,
+        `document.querySelector('[role=dialog]').textContent.includes('Server Dean') && Array.from(document.querySelectorAll('input')).every(input=>input.value!=='Server Dean')`,
       ),
       true,
     );
