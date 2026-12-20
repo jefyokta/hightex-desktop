@@ -1,4 +1,5 @@
 import type { DocumentPage } from "@/types/document-engine";
+import { layoutCheckpoint } from "@/document-engine/layout/checkpoint";
 import { SectionViewport } from "@/document-engine/projection/section-viewport";
 import type { DocumentResourceContext } from "@/document-engine/resources/contracts";
 import { serializePDFSnapshot } from "./serialize-snapshot";
@@ -16,6 +17,7 @@ export async function captureDocumentContexts(
   appearance: string,
   signal: AbortSignal,
 ): Promise<EditorPDFSnapshot> {
+  const checkpoint = layoutCheckpoint(signal);
   const root = document.createElement("main"),
     bank = document.createElement("section"),
     chrome = document.createElement("section");
@@ -24,7 +26,6 @@ export async function captureDocumentContexts(
   bank.dataset.contextBank = "";
   chrome.dataset.chromeBank = "";
   root.append(bank, chrome);
-  document.body.append(root);
   const originals = new Map<HTMLElement, number>(),
     projection: EditorPDFProjection = {
       contexts: [],
@@ -44,12 +45,11 @@ export async function captureDocumentContexts(
         context = bank.children.length;
         originals.set(canonical, context);
         physicalPages.push(new Map());
-        const box = canonical.getBoundingClientRect(),
-          geometry = page.projection?.geometry ?? {
-            width: box.width,
-            height: box.height,
-            stride: box.height,
-          };
+        let geometry = page.projection?.geometry;
+        if (!geometry) {
+          const { width, height } = canonical.getBoundingClientRect();
+          geometry = { width, height, stride: height };
+        }
         const count = page.projection?.pages ?? 1,
           holder = document.createElement("div");
         holder.dataset.printContext = String(context);
@@ -92,7 +92,10 @@ export async function captureDocumentContexts(
           if (child !== page.content) overlay.append(child.cloneNode(true));
       chrome.append(overlay);
     }
+    // Attach once, after reading the source sections, before measuring the copy.
+    document.body.append(root);
     await resources.prepare(root);
+    await checkpoint();
     for (const [index, holder] of Array.from(bank.children).entries()) {
       const config = projection.contexts[index],
         origin = holder.getBoundingClientRect();

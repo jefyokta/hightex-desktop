@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import { sha256Text } from "@/utils/sha256";
+import { layoutCheckpoint } from "@/document-engine/layout/checkpoint";
 import type { DocumentEngine } from "@/document-engine";
 import { Document } from "../editor/document";
 import type { DocumentEngineOptions } from "@/types/document-engine";
@@ -36,8 +37,10 @@ export async function capturePreparedDocument(
   hooks?: (engine: DocumentEngine) => void,
 ): Promise<EditorPDFSnapshot> {
   const rendering = new DocumentRenderSession(input);
+  const checkpoint = layoutCheckpoint(signal);
   try {
     const engine = await rendering.render(signal, configuration, hooks);
+    await checkpoint();
     return await captureDocumentContexts(
       engine.documentPages,
       {

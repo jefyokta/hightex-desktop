@@ -4,6 +4,7 @@ import { sha256Text } from "../src/utils/sha256";
 import { loadSource } from "./helpers/load-source";
 
 function fixture(replacements: number) {
+  let hashes = 0;
   const sheet = (value: number) => ({
     disabled: false,
     href: null,
@@ -20,7 +21,12 @@ function fixture(replacements: number) {
   >(
     new URL("../src/document-engine/resources/stylesheet-snapshot.ts", import.meta.url),
     {
-      "@/utils/sha256": { sha256Text },
+      "@/utils/sha256": {
+        sha256Text: (text: string) => {
+          hashes++;
+          return sha256Text(text);
+        },
+      },
       "@/exception/editor-pdf-state-error": { EditorPDFPresentationChanged },
       "../category": { CategoryFormat: { styleAttribute: "data-hxc-style" } },
     },
@@ -28,14 +34,36 @@ function fixture(replacements: number) {
   );
   let reads = 0;
   const assets = {
+    bytes: "AAAA",
     data: async () => {
       if (++reads <= replacements) document.styleSheets[0] = sheet(reads);
-      return "data:image/png;base64,AAAA";
+      return "data:image/png;base64," + assets.bytes;
     },
   };
-  const snapshot = new StylesheetSnapshot(assets, new AbortController().signal, () => undefined);
-  return { snapshot, reads: () => reads };
+  const create = () => new StylesheetSnapshot(assets, new AbortController().signal, () => undefined);
+  return { snapshot: create(), create, document, sheet, assets, reads: () => reads, hashes: () => hashes };
 }
+
+test("reuse across captures requires the same resolved assets, appearance and cascade", async () => {
+  const { snapshot, create, document, sheet, assets, reads, hashes } = fixture(0);
+  const original = await snapshot.layoutFingerprint();
+  expect(await create().layoutFingerprint()).toBe(original);
+  expect(reads()).toBe(2);
+  expect(hashes()).toBe(1);
+
+  assets.bytes = "AAAB";
+  const changed = await create().layoutFingerprint();
+  expect(changed).not.toBe(original);
+  document.documentElement.className = "dark";
+  const themed = await create().layoutFingerprint();
+  expect(themed).not.toBe(changed);
+  document.styleSheets.push(sheet(1));
+  const layered = await create().layoutFingerprint();
+  expect(layered).not.toBe(themed);
+  document.styleSheets.reverse();
+  expect(await create().layoutFingerprint()).not.toBe(layered);
+  expect(hashes()).toBe(5);
+});
 
 test("layout fingerprint reads the new stylesheet revision after a replacement", async () => {
   const { snapshot, reads } = fixture(1);

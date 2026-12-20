@@ -1,4 +1,5 @@
 import { sha256Text } from "@/utils/sha256";
+import { layoutCheckpoint } from "@/document-engine/layout/checkpoint";
 import type { DocumentResourceContext } from "@/document-engine/resources/contracts";
 import { editorPDFIdentity } from "../../../shared/editor-pdf-contract";
 import { editorPDFPresentation } from "./presentation";
@@ -19,25 +20,33 @@ export async function serializePDFSnapshot(
   signal: AbortSignal,
   presentationRoot = root,
 ): Promise<EditorPDFSnapshot> {
+  const checkpoint = layoutCheckpoint(signal);
   const css = await abortable(resources.styles(), signal);
   signal.throwIfAborted();
   const page = document.implementation.createHTMLDocument();
-  page.documentElement.className = appearance;
-  page.documentElement.lang = "id";
+  const { documentElement, head, body } = page;
+  // Only the print host needs to parse the embedded CSS. Keep the serialization
+  // tree detached so Chromium doesn't build a second stylesheet here.
+  documentElement.remove();
+  documentElement.className = appearance;
+  documentElement.lang = "id";
   const style = page.createElement("style");
   style.textContent = css;
-  page.head.append(style);
+  head.append(style);
   const content = root.cloneNode(true) as HTMLElement;
   content.removeAttribute("style");
-  page.body.append(content);
+  body.append(content);
   const snapshot: EditorPDFSnapshot = {
     ...metadata,
     pages: metadata.projection.views.length,
-    html: "<!doctype html>" + page.documentElement.outerHTML,
+    html: "<!doctype html>" + documentElement.outerHTML,
     presentation: editorPDFPresentation(presentationRoot),
     fingerprint: "",
   };
-  snapshot.fingerprint = await sha256Text(editorPDFIdentity(snapshot));
+  await checkpoint();
+  const identity = editorPDFIdentity(snapshot);
+  await checkpoint();
+  snapshot.fingerprint = await sha256Text(identity);
   resources.assertCurrent();
   if (document.documentElement.className !== appearance)
     throw new EditorPDFPresentationChanged();

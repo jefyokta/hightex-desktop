@@ -39,6 +39,7 @@ const documentTests = process.env.HIGHTEX_PAGINATION_DOCUMENTS
                 : undefined,
     })
   : undefined;
+const twoChapters = process.env.HIGHTEX_CHAPTER_RESUME || process.env.HIGHTEX_PAGINATION_RESPONSIVENESS;
 const html = `<!doctype html><body style="margin:0;background:#f1f3f5"><div id="root"></div><script type="module">
 import React from 'react';import {createRoot} from 'react-dom/client';
 import {useEditor,EditorContent} from '@tiptap/react';
@@ -97,7 +98,7 @@ const configListeners=new Set();
 window.config={ready:async()=>structuredClone(config),get:()=>structuredClone(config),onChange:callback=>{configListeners.add(callback);return ()=>configListeners.delete(callback)},set:async patch=>{const editor={...config.editor,...patch.editor,pagination:true};Object.assign(config,patch,{editor});for(const callback of configListeners)callback(structuredClone(config));return structuredClone(config)}};
 window.feedbackTest={reports:[],copies:[],versionCalls:0,mode:'success'};
 Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.feedbackTest.copies.push(text)}}});
-window.hightex={version:async()=>{window.feedbackTest.versionCalls++;if(window.feedbackTest.versionFails)throw Error('Offline version fixture');return '1.5.0'},reportError:async report=>{window.feedbackTest.reports.push(report);if(window.feedbackTest.mode==='failure')throw Error('Offline report fixture');if(window.feedbackTest.mode==='deferred')await new Promise(resolve=>window.feedbackTest.resolve=resolve)},categories:async()=>[{id:1,name:'Fixture',variant:'thesis',chapters:[{chapter:'1',title:'Introduction'}${process.env.HIGHTEX_CHAPTER_RESUME ? ",{chapter:'2',title:'Methods'}" : ""}]}],cloud:{academic:{locked:async()=>false}}};
+window.hightex={version:async()=>{window.feedbackTest.versionCalls++;if(window.feedbackTest.versionFails)throw Error('Offline version fixture');return '1.5.0'},reportError:async report=>{window.feedbackTest.reports.push(report);if(window.feedbackTest.mode==='failure')throw Error('Offline report fixture');if(window.feedbackTest.mode==='deferred')await new Promise(resolve=>window.feedbackTest.resolve=resolve)},categories:async()=>[{id:1,name:'Fixture',variant:'thesis',chapters:[{chapter:'1',title:'Introduction'}${twoChapters ? ",{chapter:'2',title:'Methods'}" : ""}]}],cloud:{academic:{locked:async()=>false}}};
 window.hightex.categoryFormats=async()=> (await window.hightex.categories()).map(category=>({category}));
 window.hightex.holdCategoryFormat=async()=>{};
 window.hightex.onCategoryFormatChanged=()=>()=>{};
@@ -128,7 +129,7 @@ await db.chapters.put({id:'fixture.1',content:[
  {type:'bulletList',content:[{type:'listItem',content:[p('Satu')]},{type:'listItem',content:[p('Dua')]}]},
  p('Akhir bab.'),
 ]});
-${process.env.HIGHTEX_CHAPTER_RESUME ? "await db.chapters.put({id:'fixture.2',content:[p('Second chapter authored content')]});" : ""}
+${twoChapters ? "await db.chapters.put({id:'fixture.2',content:[p('Second chapter authored content')]});" : ""}
 ${process.env.HIGHTEX_EDITOR_PDF_REOPEN || process.env.HIGHTEX_EDITING_WORKFLOW || process.env.HIGHTEX_CHAPTER_RESUME ? "}" : ""}
 const doc=await new Document('fixture').warm({workspaceIdentity:false,forEditing:true});
 const chapter=doc.chapters.find(chapter=>chapter.getChapter()==='1');Document.setCurrentChapter(chapter);
@@ -427,6 +428,10 @@ app
       debugTimer.unref();
     }
     await until("window.ready&&window.editor");
+    if (process.env.HIGHTEX_PAGINATION_RESPONSIVENESS) {
+      await require("./editor-pagination-responsiveness.cjs").run({ execute, until, editorPDFTest });
+      return;
+    }
     if (process.env.HIGHTEX_EDITOR_SCROLL) {
       await require("./editor-scroll.cjs").run({ execute, until, win });
       return;

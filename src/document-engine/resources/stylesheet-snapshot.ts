@@ -1,20 +1,24 @@
+/// <reference lib="es2021.weakref" />
 import { sha256Text } from "@/utils/sha256";
 import { EditorPDFPresentationChanged } from "@/exception/editor-pdf-state-error";
 import type { DocumentAssetResolver, DocumentPresentation } from "./contracts";
 import { CategoryFormat } from "../category";
 
+interface LayoutFingerprint {
+  appearance: string;
+  css: readonly string[];
+  value: Promise<string>;
+}
+
 /** Captured stylesheet revisions and serialization, owned by one resource lifecycle. */
 export class StylesheetSnapshot implements DocumentPresentation {
+  private static recent?: WeakRef<LayoutFingerprint>;
   private sheets?: CSSStyleSheet[];
   private readonly revisions = new Map<CSSStyleSheet, string>();
   private captured = new Map<CSSStyleSheet, string>();
   private serializing?: Promise<string>;
   private serialized?: string;
-  private fingerprint?: {
-    appearance: string;
-    captured: Map<CSSStyleSheet, string>;
-    value: Promise<string>;
-  };
+  private fingerprint?: LayoutFingerprint;
 
   constructor(
     private readonly assets: DocumentAssetResolver,
@@ -150,10 +154,7 @@ export class StylesheetSnapshot implements DocumentPresentation {
       await this.styles();
     }
     const appearance = document.documentElement.className;
-    if (
-      this.fingerprint?.appearance === appearance &&
-      this.fingerprint.captured === this.captured
-    )
+    if (this.fingerprint?.appearance === appearance)
       return this.fingerprint.value;
     // Tiptap injects/removes equivalent base rules as views mount/unmount.
     // Pagination's persistent content CSS already owns these metrics.
@@ -163,9 +164,23 @@ export class StylesheetSnapshot implements DocumentPresentation {
           sheet.ownerNode instanceof Element &&
           sheet.ownerNode.hasAttribute("data-tiptap-style")
         ),
-    ).map((sheet) => this.captured.get(sheet));
+    ).map((sheet) => this.captured.get(sheet)!);
+    // Compare resolved bytes (including embedded fonts) in cascade order.
+    // A finished session must not keep the stylesheet or document alive.
+    const recent = StylesheetSnapshot.recent?.deref();
+    if (
+      recent?.appearance === appearance &&
+      recent.css.length === css.length &&
+      css.every((sheet, index) => sheet === recent.css[index])
+    ) {
+      this.fingerprint = recent;
+      return recent.value;
+    }
     const value = sha256Text(JSON.stringify([appearance, css]));
-    this.fingerprint = { appearance, captured: this.captured, value };
-    return value;
+    const fingerprint = { appearance, css, value };
+    this.fingerprint = fingerprint;
+    const digest = await value;
+    StylesheetSnapshot.recent = new WeakRef(fingerprint);
+    return digest;
   }
 }

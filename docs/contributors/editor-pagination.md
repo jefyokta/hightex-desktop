@@ -646,20 +646,35 @@ transport errors. These are distinct from the editor/compiler audits.
 
 ## Document numbering in the editor
 
-The live footer uses the document engine's final numbering metadata, including
-preceding parts and appendix resets. A local chapter page index is insufficient
-for this. `DocumentNumberingView` debounces work after the active layout is ready,
+The live footer uses the document engine's counters, including preceding parts
+and appendix resets. `DocumentNumberingView` debounces work after the active layout is ready,
 observes committed document sources, and cancels stale work on editing, navigation,
-resource changes or disable. It uses isolated read-only views through the same
-`DocumentRenderSession` lifecycle as export. It does not print, package a PDF, write
-source, mount another editable chapter or change selection/history.
+resource changes or disable.
+
+`DocumentRenderSession.chapterLabels` prepares the same document model and section
+order as export. A body chapter needs only page counts through that chapter on
+the Arabic counter. Each count uses the compiler's complete layout identity.
+Cache hits read the published count without parsing the plan or mounting HTML.
+Misses compile the section with the full reference and citation context, then
+release its view. The numbering pass yields between chapters when its time slice
+expires. Front matter, appendices, excluded chapters and a preceding template
+on the same counter use full composition. PDF export always composes every section.
 
 Numbering pending/error is separate from local pagination readiness. Initial
 labels remain empty until available; a refresh can retain previous labels while
 showing pending status. A failed document render exposes an error and retry rather
 than displaying invented offsets. Export independently freezes and renders its
 current source. `documentNumbering: false` selects local diagnostic labels for
-standalone layout fixtures; product page numbering uses the full document.
+standalone layout fixtures.
+
+Run `HIGHTEX_PAGINATION_RESPONSIVENESS=1` on `tests/integration/editor-pagination.cjs`
+to compare live body footers with cold and cached PDF captures and inspect frame
+gaps during editing, numbering, navigation and capture. Timings are observations
+from the isolated renderer. The fixture checks the work skipped and the output
+independently of machine speed. It also cancels capture after composition and
+checks cleanup. Add `HIGHTEX_EDITOR_PDF_PIPELINE=1` to print the same source
+with two different chapters active and compare page dimensions, word positions,
+link annotations, projection geometry and stored chapters.
 
 `retryEditorPagination()` retries the failed operation. A numbering failure
 queues a refresh in `DocumentNumberingView` while retaining the current chapter
@@ -720,6 +735,18 @@ source preservation, exact-snapshot debug export and close/cancel cleanup.
 `editor-affordances.css` and `editor-table-controls.css` own editor interaction
 styles. PDF capture freezes this same stylesheet graph. List indentation and
 table content must not acquire a second print-only implementation.
+
+Each resource session resolves its own stylesheet assets. A session may reuse
+the last completed layout fingerprint when the appearance and ordered layout
+CSS strings match exactly, including embedded asset bytes. A weak reference
+allows this entry to expire with its owners. PDF packaging still uses the full
+captured CSS and checks the current revision after serialization.
+
+Capture assembles the context bank offscreen and attaches it once before
+resource preparation and geometry reads. Only the HTML serialization tree
+stays detached to avoid parsing the embedded stylesheet again. Time slices
+between rendering, measuring, serialization and fingerprinting let the UI
+handle input and cancellation during a large capture.
 
 Continuation furniture stores planned coordinates in CSS custom properties.
 Assigning ordinary numeric `top`, `left` and `width` properties loses precision
