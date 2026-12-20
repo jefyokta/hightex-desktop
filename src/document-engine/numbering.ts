@@ -1,12 +1,48 @@
 import { formatPageNumber } from "@/utils/page-number";
 import { sectionGroup } from "@/utils/section-options";
 import { Counter } from "tjsn-parser";
-import type { DocumentSectionSlot, PageSection } from "@/types/document-engine";
+import type {
+  DocumentSection,
+  DocumentSectionSlot,
+  EditorSection,
+  PageSection,
+} from "@/types/document-engine";
 import { pageTargets } from "./page-content";
 import { AppendixPageLabels } from "./appendix-page-labels";
 
+/** Only preceding sections on the same counter can shift a body chapter's labels. */
+export function bodyNumberingChapters(
+  sections: readonly DocumentSection[],
+  chapter: string,
+) {
+  const body: EditorSection[] = [];
+  for (const section of sections) {
+    if (section.numbering === "arabic") {
+      if (section.kind !== "editor") return;
+      body.push(section);
+    }
+    if (section.kind === "editor" && section.chapter === chapter)
+      return section.numbering === "arabic" ? body : undefined;
+  }
+}
+
+export interface CountedChapter {
+  definition: EditorSection;
+  pageCount: number;
+  rendered?: never;
+}
+
+/** Physical offsets and link targets require full composition. Only expose the footer. */
+export function bodyChapterLabels(chapters: readonly CountedChapter[]) {
+  return numberSections(chapters).metadata.at(-1)!.labels;
+}
+
 /** Document offsets and labels never change a section's internal page breaks. */
 export function numberDocument(sections: readonly DocumentSectionSlot[]) {
+  return numberSections(sections);
+}
+
+function numberSections(sections: readonly (DocumentSectionSlot | CountedChapter)[]) {
   const metadata: PageSection[] = [],
     targets = new Map<string, string>();
   let physical = 1,
@@ -14,12 +50,14 @@ export function numberDocument(sections: readonly DocumentSectionSlot[]) {
     arabic = 1,
     appendix = 0,
     appendixPage = 0;
-  for (const { definition, rendered } of sections) {
-    if (!rendered && !(definition.kind === "template" && definition.index))
+  for (const slot of sections) {
+    const { definition, rendered } = slot;
+    const count = "pageCount" in slot ? slot.pageCount : rendered?.pages.length;
+    if (count === undefined && !(definition.kind === "template" && definition.index))
       throw Error(`Content section has not been rendered: ${definition.id}`);
     // An unmeasured index starts with one provisional page. Subsequent passes
     // use its actual page count, without rendering a throwaway placeholder.
-    const pages = rendered?.pages.length ?? 1;
+    const pages = count ?? 1;
     const section: PageSection = {
       id: definition.id,
       firstPage: physical,

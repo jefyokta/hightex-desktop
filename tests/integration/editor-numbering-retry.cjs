@@ -26,8 +26,8 @@ exports.run = async ({ execute, until }) => {
       sheets: [...document.querySelectorAll('.editor-pagination-sheet')],
       labels: pageState().numbering.labels,
     };
-    const render = DocumentRenderSession.prototype.render;
-    DocumentRenderSession.prototype.render = async function(signal, ...args) {
+    const render = DocumentRenderSession.prototype.chapterLabels;
+    DocumentRenderSession.prototype.chapterLabels = async function(signal, ...args) {
       retryTest.renders++;
       if (retryTest.fail) {
         retryTest.fail = false;
@@ -38,7 +38,7 @@ exports.run = async ({ execute, until }) => {
         retryTest.signal = signal;
         await new Promise(resolve => retryTest.release = resolve);
         // Even if a renderer finishes after cancellation, these labels must never appear.
-        return {sections: []};
+        return undefined;
       }
       return render.call(this, signal, ...args);
     };

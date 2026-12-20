@@ -3,6 +3,7 @@ import type { DocumentRenderModel } from "@/types/document-snapshot";
 import type { PaginationGeometry } from "@/editor/pagination/options";
 import type {
   SectionCompositionDefinition,
+  SectionLayoutIdentity,
   SectionLayoutResult,
 } from "../../../shared/section-layout";
 import { ReadOnlyChapter } from "@/editor/chapter/read-only-chapter";
@@ -77,10 +78,10 @@ export class ChapterLayoutCompiler {
 
   constructor(private readonly cache?: SectionLayoutCache) {}
 
-  async compile(
+  private async identity(
     input: ChapterLayoutInput,
     signal: AbortSignal,
-  ): Promise<CompiledChapter> {
+  ): Promise<SectionLayoutIdentity> {
     const { source, geometry, model } = input;
     const [sourceHash, optionsHash] = await abortable(
       Promise.all([
@@ -89,18 +90,44 @@ export class ChapterLayoutCompiler {
       ]),
       signal,
     );
-    const job = this.session.begin(
-      {
-        documentId: model.document.id,
-        sectionId: input.sectionId,
-        sourceHash,
-        optionsHash,
-        resourcesHash: input.resourcesHash,
-        presentationHash: input.presentationHash,
-      },
-      signal,
-    );
-    const cached = this.cache?.get(job.identity);
+    return {
+      documentId: model.document.id,
+      sectionId: input.sectionId,
+      sourceHash,
+      optionsHash,
+      resourcesHash: input.resourcesHash,
+      presentationHash: input.presentationHash,
+    };
+  }
+
+  /** Footer queries need no DOM or mutable plan when this exact revision is cached. */
+  async pageCount(input: ChapterLayoutInput, signal: AbortSignal) {
+    const identity = await this.identity(input, signal);
+    signal.throwIfAborted();
+    const count = this.cache?.pageCount(identity);
+    if (count !== undefined) return count;
+    const compiled = await this.compileSection(input, identity, signal);
+    try {
+      return compiled.result.pages;
+    } finally {
+      compiled.destroy();
+    }
+  }
+
+  async compile(input: ChapterLayoutInput, signal: AbortSignal) {
+    const identity = await this.identity(input, signal);
+    return this.compileSection(input, identity, signal, this.cache?.get(identity));
+  }
+
+  private async compileSection(
+    input: ChapterLayoutInput,
+    identity: SectionLayoutIdentity,
+    signal: AbortSignal,
+    cached?: ReturnType<SectionLayoutCache["get"]>,
+  ): Promise<CompiledChapter> {
+    const { source, geometry, model } = input;
+    const { optionsHash } = identity;
+    const job = this.session.begin(identity, signal);
     if (cached) {
       const template = document.createElement("template");
       template.innerHTML = cached.result.html;

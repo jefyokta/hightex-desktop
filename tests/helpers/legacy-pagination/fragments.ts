@@ -3,7 +3,7 @@ import { abortable } from "@/utils/abortable";
 import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { ReadOnlyChapter } from "@/editor/chapter/read-only-chapter";
 import { paginationFurniture } from "@/editor/pagination/presentation/decorations";
-import { layoutCheckpoint } from "@/editor/pagination/measurement/layout-snapshot";
+import { layoutCheckpoint } from "@/document-engine/layout/checkpoint";
 import {
   applyPageGeometry,
   type PaginationGeometry,

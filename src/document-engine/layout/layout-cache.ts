@@ -30,6 +30,16 @@ export class SectionLayoutCache {
   }
 
   get(identity: SectionLayoutIdentity) {
+    const entry = this.lookup(identity);
+    if (entry)
+      return { result: entry.result, plan: JSON.parse(entry.plan) as PageLayout };
+  }
+
+  pageCount(identity: SectionLayoutIdentity) {
+    return this.lookup(identity)?.result.pages;
+  }
+
+  private lookup(identity: SectionLayoutIdentity) {
     const key = sectionLayoutKey(identity),
       entry = this.entries.get(key);
     if (!entry) {
@@ -39,7 +49,7 @@ export class SectionLayoutCache {
     this.hits++;
     this.entries.delete(key);
     this.entries.set(key, entry);
-    return { result: entry.result, plan: JSON.parse(entry.plan) as PageLayout };
+    return entry;
   }
 
   set(result: Readonly<SectionLayoutResult>, plan: PageLayout) {

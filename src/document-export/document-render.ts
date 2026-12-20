@@ -5,7 +5,7 @@ import type {
   SectionOptions,
 } from "@/types/pagination/section-options";
 import type { DocumentResourceContext } from "@/document-engine/resources/contracts";
-import type { DocumentEngineOptions } from "@/types/document-engine";
+import type { DocumentEngineOptions, DocumentSection } from "@/types/document-engine";
 import { DocumentSections } from "@/document-engine/adapters/current-category";
 import { createEditorDocumentEngine } from "@/document-engine/adapters/editor-document";
 import type { DocumentEngine } from "@/document-engine";
@@ -19,6 +19,14 @@ import { resolveDocumentProfile } from "@/utils/document-profile";
 import type { CategoryFormat, CategoryTemplates } from "@/document-engine/category";
 import { categoryLegacyCitationRenderer } from "@/utils/citation";
 import { hxcStaticSection } from "@/document-engine/adapters/hxc-front-matter";
+import { layoutCheckpoint } from "@/document-engine/layout/checkpoint";
+import {
+  bodyNumberingChapters,
+  bodyChapterLabels,
+  type CountedChapter,
+} from "@/document-engine/numbering";
+import { EditorSectionRenderer } from "@/document-engine/renderers/editor";
+import { DocumentEngineError } from "@/exception/document-engine-error";
 import { TemplateSectionRenderer } from "@/document-engine/renderers/template";
 
 /** Frozen inputs shared by document composition and page-number metadata. No live view ownership. */
@@ -61,20 +69,87 @@ export class DocumentRenderSession {
     hooks?: (engine: DocumentEngine) => void,
   ) {
     const parts = await this.prepare(signal, options.watermark === true);
+    return this.renderPrepared(parts, signal, options, hooks);
+  }
+
+  /** Derive only the live footer. Export always assembles the complete document. */
+  async chapterLabels(signal: AbortSignal, chapter: string) {
+    const checkpoint = layoutCheckpoint(signal);
+    const parts = await this.prepare(signal);
+    const chapters = bodyNumberingChapters(parts.sections, chapter);
+    if (!chapters) {
+      const engine = await this.renderPrepared(parts, signal, {});
+      const id = this.sectionId(chapter);
+      return engine.sections.find((section) => section.id === id)?.labels;
+    }
+
     const { input } = this;
-    const format = input.format;
-    const presentation = format?.presentation;
-    const policies = this.sectionPolicies(options);
-    const sections = format && presentation
-      ? parts.sections.map((section) => {
-          const group = sectionGroup(section);
-          return {
+    const runId = crypto.randomUUID();
+    const policies = this.sectionPolicies({});
+    const counts: CountedChapter[] = [];
+    const renderer = new EditorSectionRenderer(
+      input.baseGeometry,
+      parts.model,
+      input.resources,
+      documentLayoutCache(),
+      input.format?.presentation?.digest,
+    );
+    try {
+      for (const section of chapters) {
+        await checkpoint();
+        try {
+          const definition = {
             ...section,
-            options: format.sectionOptions(
-              group, section.id, mergeSectionOptions(section.options, policies[group]),
-            ),
+            options: this.resolvedOptions(section, policies),
           };
-        })
+          const pageCount = await renderer.pageCount(definition, signal);
+          counts.push({ definition, pageCount });
+        } catch (cause) {
+          signal.throwIfAborted();
+          throw new DocumentEngineError(
+            {
+              runId,
+              documentId: input.data.id,
+              stage: "section",
+              sectionId: section.id,
+              sectionTitle: section.title,
+              sectionKind: section.kind,
+            },
+            cause,
+          );
+        }
+      }
+      return bodyChapterLabels(counts);
+    } finally {
+      renderer.destroy();
+    }
+  }
+
+  private resolvedOptions(
+    section: DocumentSection,
+    policies: NonNullable<DocumentEngineOptions["sections"]>,
+  ) {
+    const group = sectionGroup(section);
+    const override = policies[group];
+    const format = this.input.format;
+    if (!format?.presentation && !override) return section.options;
+    const merged = mergeSectionOptions(section.options, override);
+    return format?.presentation ? format.sectionOptions(group, section.id, merged) : merged;
+  }
+
+  private async renderPrepared(
+    parts: DocumentSections,
+    signal: AbortSignal,
+    options: DocumentEngineOptions,
+    hooks?: (engine: DocumentEngine) => void,
+  ) {
+    const { input } = this;
+    const presentation = input.format?.presentation;
+    const policies = this.sectionPolicies(options);
+    const sections = presentation
+      ? parts.sections.map((section) => ({
+          ...section, options: this.resolvedOptions(section, policies),
+        }))
       : parts.sections;
     this.engine = createEditorDocumentEngine(
       input.baseGeometry,

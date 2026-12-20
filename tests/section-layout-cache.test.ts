@@ -51,6 +51,7 @@ test("consumers reuse the published object while compatibility plans stay isolat
   expect(selected.plan.pages).toBe(1);
   selected.plan.pages = 7;
   expect(cache.get(identity)!.plan.pages).toBe(1);
+  expect(cache.pageCount(identity)).toBe(ready.pages);
   const session = new SectionLayoutSession(() => {}),
     job = session.begin(identity);
   expect(session.publish(job, selected.result)).toBe(ready);
@@ -59,8 +60,11 @@ test("consumers reuse the published object while compatibility plans stay isolat
     "optionsHash",
     "presentationHash",
     "resourcesHash",
-  ] as const)
-    expect(cache.get({ ...identity, [field]: "e".repeat(64) })).toBeUndefined();
+  ] as const) {
+    const changed = { ...identity, [field]: "e".repeat(64) };
+    expect(cache.get(changed)).toBeUndefined();
+    expect(cache.pageCount(changed)).toBeUndefined();
+  }
   session.dispose();
 });
 
@@ -75,9 +79,11 @@ test("memory is bounded and LRU eviction never changes a consumer's selected res
   cache.get(first.identity);
   cache.set(third, { pages: 1, breaks: [] });
   expect(cache.get(second.identity)).toBeUndefined();
+  expect(cache.pageCount(second.identity)).toBeUndefined();
   expect(cache.get(first.identity)!.result).toBe(first);
   expect(cache.stats.bytes).toBeLessThanOrEqual(probe.stats.bytes * 2 + 20);
   cache.clear();
+  expect(cache.pageCount(first.identity)).toBeUndefined();
   expect(cache.stats.entries).toBe(0);
   expect(first.html).toContain("tiptap");
 });

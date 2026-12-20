@@ -49,10 +49,7 @@ export class EditorSectionRenderer implements SectionRenderer<EditorSection> {
     );
   }
 
-  async render(
-    definition: EditorSection,
-    { signal }: SectionRenderContext,
-  ): Promise<RenderedSection> {
+  private async input(definition: EditorSection, signal: AbortSignal) {
     this.presentation ??= this.resources.layoutFingerprint();
     const geometry = sectionGeometry(this.base, definition.options);
     const source = chapterSnapshotSource(
@@ -73,24 +70,34 @@ export class EditorSectionRenderer implements SectionRenderer<EditorSection> {
       ]),
       signal,
     );
-    const compiled = await this.compiler.compile(
-      {
-        sectionId: `${this.model.document.id}.${definition.chapter}`,
-        source,
-        model: this.model,
-        geometry,
-        className: definition.className,
-        categoryDigest: this.categoryDigest,
-        counter: definition.counter,
-        composition: definition.composition,
-        images: this.images,
-        context: this.context,
-        sourceTargets: this.sourceTargets,
-        resourcesHash,
-        presentationHash,
-      },
-      signal,
-    );
+    return {
+      sectionId: `${this.model.document.id}.${definition.chapter}`,
+      source,
+      model: this.model,
+      geometry,
+      className: definition.className,
+      categoryDigest: this.categoryDigest,
+      counter: definition.counter,
+      composition: definition.composition,
+      images: this.images,
+      context: this.context,
+      sourceTargets: this.sourceTargets,
+      resourcesHash,
+      presentationHash,
+    };
+  }
+
+  async pageCount(definition: EditorSection, signal: AbortSignal) {
+    return this.compiler.pageCount(await this.input(definition, signal), signal);
+  }
+
+  async render(
+    definition: EditorSection,
+    { signal }: SectionRenderContext,
+  ): Promise<RenderedSection> {
+    const input = await this.input(definition, signal);
+    const { geometry } = input;
+    const compiled = await this.compiler.compile(input, signal);
     const { result, paper, root } = compiled;
     try {
       const outline = editorSectionOutline(compiled, definition, root);
