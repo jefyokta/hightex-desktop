@@ -159,7 +159,7 @@ test("equivalent imports reuse legacy metadata, preserve custom fields and count
 });
 
 test("a browser delivery and library import reuse escaped titles and preserve custom metadata", async () => {
-  const bibtex = "@book{web,title={A \\& B},author={Jane Doe},date={2025},custom={研究},file={private.pdf}}";
+  const bibtex = "@book{web,title={A \\& {B}},author={Jane Doe},date={2025},custom={研究},file={private.pdf}}";
   const request = {
     id: "browser", workspaceId: "workspace",
     reference: validateExternalReferenceInput({ format: "bibtex", bibtex }),
@@ -218,12 +218,12 @@ test("metadata and author edits reject new duplicates without rewriting existing
   const current = new CiteUtils(bib).setId("source");
   const records = [
     { key: "source", bib },
-    { key: "title-match", bib: bib.replace("Original", "Other") },
+    { key: "title-match", bib: bib.replace("Original", "Akses Referensi Digital") },
     { key: "author-match", bib: bib.replace("Jane", "John") },
   ];
   await db.cite.bulkPut(records);
   await expect(references.updateDetails(current, {
-    ...referenceEditValues(current), title: "Other",
+    ...referenceEditValues(current), title: "Akses Referensi Digital",
   })).rejects.toThrow("title-match");
   await expect(references.updateAuthors(current, [
     { firstName: "John", lastName: "Doe" },

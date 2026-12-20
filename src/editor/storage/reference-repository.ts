@@ -71,10 +71,15 @@ function referenceIdentity(bib: string) {
       return JSON.stringify([
         type,
         metadataSignature(citation),
-        // Different importers escape TeX punctuation differently.
-        Object.keys(fields).sort().map((field) => [
-          field, fields[field].replace(/\\([%&#_$])/g, "$1"),
-        ]),
+        Object.keys(fields).sort().map((field) => {
+          // Different importers escape TeX punctuation differently.
+          const value = fields[field].replace(/\\([%&#_$])/g, "$1");
+          // BibLaTeX adds braces around capitalized words on edit. Ignore those
+          // groups only when the resulting text exactly matches the parsed title.
+          if (field === "title" && data.title && value.replace(/[{}]/g, "") === data.title)
+            return [field, data.title];
+          return [field, value];
+        }),
       ]);
     }
   } catch {
