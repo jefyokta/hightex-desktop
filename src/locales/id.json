@@ -1796,6 +1796,7 @@
       "invalid_year": "Masukkan tahun antara 1 dan 9999.",
       "save_failed": "Referensi belum berhasil disimpan. Perubahan Anda masih tersedia.",
       "edit_missing": "Referensi ini sudah dihapus. Tutup panel dan muat ulang pustaka.",
+      "edit_duplicate": "Perubahan ini akan menduplikasi referensi “{key}”. Gunakan referensi tersebut atau ubah metadata.",
       "edit_conflict": "Referensi ini berubah di tempat lain. Batalkan pengeditan lalu buka kembali sebelum mengubahnya.",
       "edit_unreadable": "Referensi tersimpan belum dapat dibaca untuk diedit.",
       "types": {
@@ -1869,8 +1870,7 @@
     "import": "Impor sitasi",
     "copy": "Salin sitasi",
     "delete": "Hapus sitasi",
-    "imported": "Berhasil mengimpor {count} sitasi{skipped}.",
-    "skipped_invalid": ", {count} tidak valid dilewati",
+    "imported": "{added} sitasi baru, {reused} sudah tersedia, {skipped} tidak valid.",
     "error": {
       "no_bibtex_content": "Tidak ada konten BibTeX yang diberikan.",
       "no_valid_citations": "Tidak ada sitasi valid yang ditemukan.",
@@ -1900,8 +1900,7 @@
       "no_references": "Referensi Zotero tidak ditemukan.",
       "select_reference": "Pilih minimal satu referensi Zotero.",
       "no_matching_references": "Tidak ada referensi Zotero yang cocok.",
-      "no_valid_imported": "Tidak ada referensi valid yang diimpor.",
-      "imported": "Berhasil mengimpor {count} referensi."
+      "no_valid_imported": "Tidak ada referensi valid yang diimpor."
     },
     "load_failed": "Referensi belum berhasil dimuat. Silakan coba lagi.",
     "delete_title": "Hapus referensi ini?",

@@ -14,6 +14,10 @@ const labels: Record<string, LocaleKey> = {
   dataset: "citation.viewer.types.dataset",
 };
 
+export function referenceTypeLabel(type: string) {
+  return t(labels[type] ?? "citation.viewer.types.reference");
+}
+
 export function ReferenceType({ type }: { type: string }) {
-  return <span >{t(labels[type] ?? "citation.viewer.types.reference")}</span>;
+  return <span>{referenceTypeLabel(type)}</span>;
 }

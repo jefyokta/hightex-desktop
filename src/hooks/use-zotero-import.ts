@@ -1,7 +1,6 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { useConfig } from "./use-config";
 import { useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
 import { useMultiSelect } from "@/hooks/use-multi-select";
 import { ApplicationError } from "@/exception/interfaces/application-error";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
@@ -156,7 +155,6 @@ export function useZoteroImport(
           description: t("citation.zotero.no_valid_imported"),
         });
       }
-      toast.success(t("citation.zotero.imported", { count }));
       clear();
       setOpen(false);
     } catch (error) {

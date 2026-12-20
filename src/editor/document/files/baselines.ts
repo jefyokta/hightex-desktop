@@ -5,11 +5,23 @@ import {
   documentRenderFingerprint,
   documentRenderModel,
 } from "../render-model";
+import { contentAssets } from "@/utils/content-assets";
 import { readImportModel } from "@/utils/htx/import-model";
 import { documentFileRevision } from "./revision";
 import type { ChapterBuffer, FileBaseline } from "./contracts";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
 import { DocumentCategoryFormat } from "../../storage/document-category-format";
+
+// Earlier files included unused library entries. They do not participate in
+// local save status, but the original archive remains intact for cloud hashes.
+function fileContent(archive: ReturnType<typeof readImportModel>): DocumentRenderModel {
+  const used = contentAssets(archive.chapters).references;
+  return {
+    ...archive,
+    references: Object.fromEntries(Object.entries(archive.references)
+      .filter(([key]) => used.has(key))),
+  };
+}
 
 /** Own the persisted revision of a file, independently of the open editor session. */
 export class FileBaselines {
@@ -27,8 +39,9 @@ export class FileBaselines {
     if (!document?.file) return;
 
     const previous = await this.records.get(document.file);
-    const model = readImportModel(bytes);
-    const source = sourceBytes === bytes ? model : readImportModel(sourceBytes);
+    const archive = readImportModel(bytes);
+    const model = fileContent(archive);
+    const source = sourceBytes === bytes ? archive : readImportModel(sourceBytes);
     await this.records.put({
       filePath: document.file,
       documentId,
@@ -50,7 +63,7 @@ export class FileBaselines {
     if (bytes) {
       const archive = readImportModel(bytes);
       categoryFormatDigest = DocumentCategoryFormat.archiveIdentity(archive.manifest)?.digest;
-      model = archive;
+      model = fileContent(archive);
     } else {
       const snapshot = await readDocumentSnapshot(documentId, {
         draft: documentDrafts.get(documentId)?.document,

@@ -1,4 +1,5 @@
 import type { DocumentSnapshot } from "@/types/document-snapshot";
+import { ReferenceRepository } from "./reference-repository";
 import { HighTexDB } from "./hightex-db";
 import { HighTexExportError } from "@/exception/hightex-export";
 import { previewDocumentDraft } from "../document-drafts";
@@ -20,6 +21,7 @@ export async function readDocumentSnapshot(
     draft?: HighTexDocument;
     draftOriginal?: HighTexDocument;
     keywords?: boolean;
+    liveEditor?: boolean;
   } = {},
   db = HighTexDB.getInstance(),
 ): Promise<DocumentSnapshot> {
@@ -63,14 +65,9 @@ export async function readDocumentSnapshot(
             : resolved,
         ),
         chapters,
-        cites: await db.cite
-          .filter(
-            (cite) =>
-              !cite.documentId ||
-              cite.documentId === documentId ||
-              assets.references.has(cite.key),
-          )
-          .toArray(),
+        cites: await new ReferenceRepository(db).documentRecords(
+          assets.references, options.liveEditor,
+        ),
         aliases: await db.aliases
           .where("documentId")
           .equals(documentId)

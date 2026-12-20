@@ -71,7 +71,7 @@ export function useCitationLibrary() {
 
   const importBibtex = useCallback(
     async (content: string): Promise<number> => {
-      const { records, skipped, errors } =
+      const { added, reused, skipped, errors } =
         await repository.importBibtex(content);
       if (errors.length) {
         toast.error(errors.join(" "), { id: feedbackToastId });
@@ -79,15 +79,11 @@ export function useCitationLibrary() {
       }
       toast.success(
         t("citation.imported", {
-          count: records.length,
-          skipped:
-            skipped > 0
-              ? t("citation.skipped_invalid", { count: skipped })
-              : "",
+          added, reused, skipped,
         }),
         { id: feedbackToastId },
       );
-      return records.length;
+      return added + reused;
     },
     [repository],
   );

@@ -116,6 +116,7 @@ export class EditorLayoutSource {
         const snapshot = await readDocumentRenderSnapshot(
           chapter.getDocumentId(),
           revision.signal,
+          { liveEditor: true },
         );
         const format = await DocumentCategoryFormat.readCustom(snapshot.document, known);
         const category = format?.category ?? await Document.resolveCategory(

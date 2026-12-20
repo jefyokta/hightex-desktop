@@ -33,6 +33,7 @@ function fixture(initialImages: unknown[] = []) {
         },
       }),
     },
+    "./reference-repository": { ReferenceRepository: class {} },
     "./hightex-db": {
       HighTexDB: { getInstance: () => ({ documents: { get: () => read() } }) },
     },

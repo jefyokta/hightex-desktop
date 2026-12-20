@@ -9,7 +9,7 @@ export const contentAssets = (chapters: HighTexChapter[]) => {
       anchors.add(node.attrs.id);
     if (node.type === "image" && typeof node.attrs?.src === "string")
       images.add(node.attrs.src);
-    if (node.type === "cite" && typeof node.attrs?.cite === "string")
+    if (node.type === "cite" && !node.attrs?.manual && typeof node.attrs?.cite === "string")
       node.attrs.cite
         .split("|")
         .filter(Boolean)

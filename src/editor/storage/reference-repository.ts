@@ -9,6 +9,7 @@ import {
   referenceEditValues,
   type ReferenceEditValues,
 } from "@/utils/reference-edit";
+import { bibEntries } from "@/utils/citation-serialization";
 import { t } from "@/utils/lang";
 import type { UsageChapter } from "../document/reference-usage";
 
@@ -20,12 +21,10 @@ export interface ReferenceUsage {
 
 export interface ReferenceImportResult {
   records: CiteRecord[];
+  added: number;
+  reused: number;
   skipped: number;
   errors: string[];
-}
-
-export interface ReferenceImportOptions {
-  reuseEquivalent?: boolean;
 }
 
 function metadataSignature(citation: CiteUtils) {
@@ -47,6 +46,43 @@ function metadataSignature(citation: CiteUtils) {
   });
 }
 
+// Compare normalized publication data and preserve distinctions lost by the
+// CSL parser (e.g. custom fields). Never infer equivalence from a DOI alone.
+function referenceIdentity(bib: string) {
+  try {
+    const entries = bibEntries(bib);
+    if (entries.length === 1) {
+      const { type, properties } = entries[0];
+      const citation = new CiteUtils(bib);
+      const data = citation.getCite();
+      const fields = { ...properties };
+      // The parsed metadata retains name order and normalizes "Last, First".
+      if (data.author?.length) delete fields.author;
+      if (data.editor?.length) delete fields.editor;
+      for (const [alias, field] of [
+        ["year", "date"], ["journal", "journaltitle"], ["address", "location"],
+        ["issue", "number"], ["language", "langid"],
+      ]) {
+        if (alias in fields && !(field in fields)) {
+          fields[field] = fields[alias];
+          delete fields[alias];
+        }
+      }
+      return JSON.stringify([
+        type,
+        metadataSignature(citation),
+        // Different importers escape TeX punctuation differently.
+        Object.keys(fields).sort().map((field) => [
+          field, fields[field].replace(/\\([%&#_$])/g, "$1"),
+        ]),
+      ]);
+    }
+  } catch {
+    // Old archives can contain unparseable entries. Keep their original bytes.
+  }
+  return `raw:${bib}`;
+}
+
 /** Workspace reference persistence; UI and editor pickers share the same import/delete rules. */
 export class ReferenceRepository {
   constructor(private readonly db = HighTexDB.getInstance()) {}
@@ -61,104 +97,83 @@ export class ReferenceRepository {
     );
   }
 
-  /** Archive/copy/recovery imports preserve publication bytes and reuse this document's records. */
-  async importDocument(documentId: string, incoming: readonly CiteRecord[]) {
-    return this.db.transaction("rw", this.db.cite, async () => {
-      const owned = await this.db.cite
-        .where("documentId")
-        .equals(documentId)
-        .toArray();
-      const byBib = new Map<string, CiteRecord>();
-      for (const record of owned)
-        if (!byBib.has(record.bib)) byBib.set(record.bib, record);
-      const keys = new Map<string, string>();
-      const records = new Map<string, CiteRecord>();
-      const additions = new Map<string, CiteRecord>();
-      for (const input of incoming) {
-        let record = byBib.get(input.bib);
-        if (!record) {
-          let key = input.key;
-          for (
-            let suffix = 1;
-            additions.has(key) || (await this.db.cite.get(key));
-            suffix++
-          )
-            key = `${input.key}_${suffix}`;
-          record = { key, bib: input.bib, documentId };
-          byBib.set(input.bib, record);
-          additions.set(key, record);
-        }
-        keys.set(input.key, record.key);
-        records.set(record.key, record);
+  /** The live editor overlays an unsaved chapter on a cached document model.
+   * Only this model needs keys beyond the committed chapters. */
+  documentRecords(keys: ReadonlySet<string>, liveEditor = false) {
+    return liveEditor ? this.db.cite.toArray() : this.get([...keys].sort());
+  }
+
+  /** Reserve keys and match the entire batch inside the caller's write transaction. */
+  private async store(incoming: readonly CiteRecord[]) {
+    const additions: CiteRecord[] = [];
+    const records: CiteRecord[] = [];
+    if (!incoming.length) return { records, added: 0, reused: 0 };
+
+    const stored = await this.db.cite.toArray();
+    const keys = new Set(stored.map(({ key }) => key));
+    const byIdentity = new Map<string, CiteRecord>();
+    const identities = new Map<string, string>();
+    const identity = (bib: string) => {
+      const cached = identities.get(bib);
+      if (cached) return cached;
+      const signature = referenceIdentity(bib);
+      identities.set(bib, signature);
+      return signature;
+    };
+    // Dexie reads in primary-key order. Prefer a workspace entry over a legacy
+    // document entry and keep the first key within each group.
+    for (const record of stored) {
+      const signature = identity(record.bib);
+      const existing = byIdentity.get(signature);
+      if (!existing || (existing.documentId && !record.documentId))
+        byIdentity.set(signature, record);
+    }
+    for (const input of incoming) {
+      const signature = identity(input.bib);
+      let record = byIdentity.get(signature);
+      if (!record) {
+        let key = input.key;
+        for (let suffix = 1; keys.has(key); suffix++)
+          key = `${input.key}_${suffix}`;
+        keys.add(key);
+        record = { key, bib: input.bib };
+        additions.push(record);
+        byIdentity.set(signature, record);
       }
-      await this.db.cite.bulkPut([...additions.values()]);
-      return { keys, records: [...records.values()] };
+      records.push(record);
+    }
+    if (additions.length) await this.db.cite.bulkAdd(additions);
+    return {
+      records,
+      added: additions.length,
+      reused: records.length - additions.length,
+    };
+  }
+
+  async importDocument(incoming: readonly CiteRecord[]) {
+    return this.db.transaction("rw", this.db.cite, async () => {
+      const { records } = await this.store(incoming);
+      const keys = new Map(incoming.map(({ key }, i) => [key, records[i].key]));
+      return { keys, records: [...new Set(records)] };
     });
   }
 
-  async importBibtex(
-    content: string,
-    { reuseEquivalent = false }: ReferenceImportOptions = {},
-  ): Promise<ReferenceImportResult> {
-    if (!content.trim())
-      return {
-        records: [],
-        skipped: 0,
-        errors: [t("citation.error.no_bibtex_content")],
-      };
+  async importBibtex(content: string): Promise<ReferenceImportResult> {
+    const failed = (errors: string[], skipped = 0): ReferenceImportResult =>
+      ({ records: [], added: 0, reused: 0, skipped, errors });
+    if (!content.trim()) return failed([t("citation.error.no_bibtex_content")]);
     const parsed = parseBibtexInput(content);
-    if (parsed.errors.length)
-      return { records: [], skipped: 0, errors: parsed.errors };
-    const entries = parsed.entries.filter((entry) =>
-      isCitationValid(entry.cite),
-    );
+    if (parsed.errors.length) return failed(parsed.errors);
+    const entries = parsed.entries.filter((entry) => isCitationValid(entry.cite));
     const skipped = parsed.entries.length - entries.length;
     if (!entries.length)
-      return {
-        records: [],
-        skipped,
-        errors: [t("citation.error.no_valid_citations")],
-      };
+      return failed([t("citation.error.no_valid_citations")], skipped);
 
-    return this.db.transaction("rw", this.db.cite, async () => {
-      const stored = await this.db.cite.toArray();
-      const keys = new Set(stored.map((record) => record.key));
-      const signatures = new Map<string, CiteRecord>();
-      if (reuseEquivalent) {
-        for (const record of stored) {
-          try {
-            signatures.set(
-              metadataSignature(new CiteUtils(record.bib)),
-              record,
-            );
-          } catch {
-            // An unreadable record stays intact and cannot establish equivalence.
-          }
-        }
-      }
-      const records: CiteRecord[] = [];
-      const additions: CiteRecord[] = [];
-      for (const entry of entries) {
-        const signature = reuseEquivalent
-          ? metadataSignature(new CiteUtils(entry.bib))
-          : undefined;
-        const existing = signature ? signatures.get(signature) : undefined;
-        if (existing) {
-          records.push(existing);
-          continue;
-        }
-        let key = entry.key;
-        for (let suffix = 1; keys.has(key); suffix++)
-          key = `${entry.key}_${suffix}`;
-        keys.add(key);
-        const record = { key, bib: entry.bib };
-        records.push(record);
-        additions.push(record);
-        if (signature) signatures.set(signature, record);
-      }
-      await this.db.cite.bulkPut(additions);
-      return { records, skipped, errors: [] };
-    });
+    return this.db.transaction("rw", this.db.cite, async () => ({
+      ...(await this.store(entries)),
+      skipped,
+      errors: [],
+    }));
   }
 
   async updateAuthors(citation: CiteUtils, authors: CitationAuthor[]) {
@@ -176,7 +191,16 @@ export class ReferenceRepository {
       if (metadataSignature(current) !== metadataSignature(citation))
         throw Error(t("citation.viewer.edit_conflict"));
       const bib = bibliographyWithDetails(record.bib, current, values);
-      if (bib !== record.bib) await this.db.cite.update(record.key, { bib });
+      if (bib === record.bib) return;
+      const next = referenceIdentity(bib);
+      if (next !== referenceIdentity(record.bib)) {
+        const duplicate = await this.db.cite
+          .filter((other) => other.key !== record.key && referenceIdentity(other.bib) === next)
+          .first();
+        if (duplicate)
+          throw Error(t("citation.viewer.edit_duplicate", { key: duplicate.key }));
+      }
+      await this.db.cite.update(record.key, { bib });
     });
   }
 

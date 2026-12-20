@@ -606,7 +606,9 @@ async function captureScreenshot(name) {
       "variable save clears modified status",
     );
     await execute(
-      "await window.db.cite.put({key:'saved-status-reference',documentId:'save-as',bib:'@book{status,title={Status}}'})",
+      `await window.db.cite.put({key:'saved-status-reference',bib:'@book{status,title={Status},author={Writer},year={2026}}'});
+       window.currentEditor.commands.insertContentAt(window.currentEditor.state.doc.content.size,
+         {type:'paragraph',content:[{type:'cite',attrs:{cite:'saved-status-reference'}}]})`,
     );
     await until(
       () => execute("return window.saveState().modified"),

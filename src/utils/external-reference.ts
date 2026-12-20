@@ -47,11 +47,12 @@ export function externalReferenceCitation(
 export function externalReferenceBibliography(
   original: CiteUtils,
   values: ReferenceEditValues,
+  sourceBib?: string,
 ): string {
   if (!/^\d{1,4}$/.test(values.year.trim()) || Number(values.year) < 1)
     throw Error(t("citation.viewer.invalid_year"));
   const bib = bibliographyWithDetails(
-    citationBibtex(original.getCite(), "text"),
+    sourceBib ?? citationBibtex(original.getCite(), "text"),
     original,
     values,
   );
@@ -70,7 +71,9 @@ export async function saveExternalReference(
     const citation = externalReferenceCitation(request);
     if (!isCitationValid(citation))
       return { error: t("citation.viewer.required_fields"), retryable: false };
-    bibtex = citationBibtex(citation.getCite(), "text");
+    bibtex = "format" in request.reference
+      ? request.reference.bibtex
+      : citationBibtex(citation.getCite(), "text");
   } catch (cause) {
     return {
       error: cause instanceof Error ? cause.message : String(cause),
@@ -78,9 +81,7 @@ export async function saveExternalReference(
     };
   }
   try {
-    const result = await repository.importBibtex(bibtex, {
-      reuseEquivalent: true,
-    });
+    const result = await repository.importBibtex(bibtex);
     return result.errors.length || result.records.length !== 1
       ? {
           error: result.errors.join(" ") || t("citation.external.failed"),

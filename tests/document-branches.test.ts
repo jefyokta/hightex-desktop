@@ -1,12 +1,14 @@
 import "fake-indexeddb/auto";
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import Dexie from "dexie";
+import { strToU8, zipSync } from "fflate";
 import { indexedDB, IDBKeyRange } from "fake-indexeddb";
 import { HighTexDB } from "../src/editor/storage/hightex-db";
 import { Exporter } from "../src/utils/htx/exporter";
 import { archiveSha256 } from "../src/utils/htx/import-model";
 import {
   createDocumentBranch,
+  documentBranchRevision,
   mergeDocumentBranch,
 } from "../src/editor/storage/document-branches";
 import {
@@ -188,3 +190,26 @@ test.each([false, true])(
     }
   },
 );
+
+test.each([false, true])("pre-filter branch revisions still require unchanged cited metadata (changed: %s)", async (changed) => {
+  const used = "@book{used,title={Main publication}}";
+  const extra = "@book{extra,title={Unused publication}}";
+  await db.cite.bulkPut([{ key: "used", bib: used }, { key: "extra", bib: extra }]);
+  await db.chapters.put({ id: "main.1", content: [
+    { type: "paragraph", content: [{ type: "cite", attrs: { cite: "used" } }] },
+  ] });
+  const { entries } = await new Exporter("main").buildExport();
+  entries["files/assets/references.json"] = strToU8(JSON.stringify({ extra, used }));
+  const branch = await createDocumentBranch("main", "Former revision");
+  expect(await db.cite.count()).toBe(2);
+  await db.documents.update(branch.id, {
+    parentRevision: await documentBranchRevision(zipSync(entries)),
+  });
+  if (changed) {
+    await db.cite.update("used", { bib: used.replace("Main", "Revised") });
+    await expect(mergeDocumentBranch(branch.id)).rejects.toThrow();
+  } else {
+    await mergeDocumentBranch(branch.id);
+    expect(await db.cite.count()).toBe(2);
+  }
+});

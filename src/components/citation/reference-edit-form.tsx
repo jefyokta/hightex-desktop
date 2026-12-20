@@ -13,7 +13,7 @@ import {
 } from "@/utils/reference-edit";
 import { t, type LocaleKey } from "@/utils/lang";
 import { CitationNameFields } from "./citation-name-fields";
-import { ReferenceType } from "./reference-type";
+import { referenceTypeLabel } from "./reference-type";
 
 const fields: [
   keyof Omit<ReferenceEditValues, "authors" | "editors" | "type">,
@@ -136,7 +136,7 @@ export function ReferenceEditForm({
               )}
               {types.map((type) => (
                 <option key={type} value={type}>
-                  <ReferenceType type={type} />
+                  {referenceTypeLabel(type)}
                 </option>
               ))}
             </NativeSelect>

@@ -83,9 +83,7 @@ export function useReferencePicker({
       );
       if (request.current !== token) return;
 
-      const imported = await repository.importBibtex(bib, {
-        reuseEquivalent: true,
-      });
+      const imported = await repository.importBibtex(bib);
       if (request.current !== token) return;
       if (imported.errors.length) {
         toast.error(imported.errors.join(" "));

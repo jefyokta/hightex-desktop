@@ -1,3 +1,4 @@
+import { liveQuery } from "dexie";
 import { useConfig } from "@/hooks/use-config";
 import { ReferencePicker } from "@/components/citation/reference-picker";
 import { useAppLanguage } from "@/hooks/use-app-language";
@@ -108,26 +109,18 @@ export const Citation: React.FC<NodeViewProps> = ({
   }, [open, selectedReference, loaded]);
 
   useEffect(() => {
-    let mounted = true;
-
-    const loadCites = async () => {
-      if (node.attrs.manual) {
-        if (mounted) setLoaded({ ids: citeIds, records: [] });
-        return;
-      }
-      try {
-        const result = await repository.get(citeIds);
-        if (mounted) setLoaded({ ids: citeIds, records: result });
-      } catch {
-        if (mounted) setLoaded({ ids: citeIds, records: [], error: true });
-      }
-    };
-    void loadCites();
-
-    return () => {
-      mounted = false;
-    };
-  }, [citeIds, node.attrs.manual, repository]);
+    if (node.attrs.manual) {
+      setLoaded({ ids: citeIds, records: [] });
+      return;
+    }
+    // CSL already observes the document. Only its open details need raw records.
+    if (source && !open) return;
+    const subscription = liveQuery(() => repository.get(citeIds)).subscribe({
+      next: (records) => setLoaded({ ids: citeIds, records }),
+      error: () => setLoaded({ ids: citeIds, records: [], error: true }),
+    });
+    return () => subscription.unsubscribe();
+  }, [citeIds, node.attrs.manual, repository, source, open]);
 
   const citation: { status: CitationStatus; text: string } = (() => {
     if (resolved) return { status: resolved.missing.length ? "error" : "ready", text: resolved.tokens.map(({ text }) => text).join("") };

@@ -52,6 +52,22 @@ Referensi lokal yang masih dipakai dalam dokumen tidak dapat dihapus. HighTex
 menampilkan dokumen dan bab yang menggunakannya, termasuk sitasi berkelompok dan
 sitasi di dalam tabel.
 
+## Pustaka bersama dalam satu workspace
+
+HighTex memakai kembali referensi yang sama saat Anda mengimpor BibTeX,
+memilih sumber dari Zotero atau browser, maupun membuka salinan dokumen.
+Perbedaan key dan urutan kolom BibTeX tidak membuat entri baru. Jika metadata
+berbeda, misalnya judul atau tahun terbit, kedua entri tetap disimpan meskipun
+DOI sama. Duplikat lama tetap tersedia dengan key masing-masing.
+
+Setelah impor, lihat jumlah sitasi baru, sitasi yang sudah tersedia, dan entri
+tidak valid. Jika semua sitasi sudah tersedia, Anda dapat langsung menggunakannya.
+
+File `.hightex` hanya membawa referensi yang dikutip dalam dokumen, termasuk
+versi bab yang tersimpan. Menghapus dokumen tidak menghapus referensinya dari
+pustaka. Gunakan **Hapus sitasi tak terpakai** untuk meninjau dan membersihkan
+referensi yang sudah tidak digunakan.
+
 ## Melihat detail dan membuka sumber
 
 Di **Pustaka Sitasi**, klik judul referensi atau **Lihat detail**. Tombol
@@ -70,9 +86,11 @@ tidak menambahkan metadata yang belum tersedia.
 Untuk memperbaiki referensi pustaka, tekan **Edit referensi** di panel detail.
 Judul, jenis referensi, penulis/editor, detail publikasi, DOI, dan URL
 dapat diubah. Tekan **Simpan** untuk menyimpan atau **Batal** untuk membuang
-perubahan. Perubahan berlaku di semua dokumen yang menggunakan referensi
-tersebut; key referensi tetap sama. Referensi dalam snapshot dokumen yang
-dibagikan tetap hanya-baca.
+perubahan. Perubahan berlaku di semua dokumen, cabang, dan salinan pemulihan
+yang menggunakan key tersebut. Snapshot yang sudah dibagikan tetap hanya-baca.
+
+Jika perubahan akan membuat duplikat, HighTex menampilkan key referensi yang
+sudah ada. Gunakan referensi itu atau perbaiki isian sebelum menyimpan kembali.
 
 Jika penyimpanan gagal, isian tetap tersedia untuk dicoba kembali. Jika referensi
 sudah diubah di tempat lain, batalkan pengeditan dan buka kembali detailnya

@@ -1796,6 +1796,7 @@
       "invalid_year": "Enter a year between 1 and 9999.",
       "save_failed": "The reference could not be saved. Your changes are still available.",
       "edit_missing": "This reference has been deleted. Close this panel and refresh the library.",
+      "edit_duplicate": "These changes would duplicate reference “{key}”. Use that reference or change the metadata.",
       "edit_conflict": "This reference changed elsewhere. Cancel editing and reopen it before making changes.",
       "edit_unreadable": "The stored reference could not be read for editing.",
       "types": {
@@ -1869,8 +1870,7 @@
     "import": "Import citations",
     "copy": "Copy citation",
     "delete": "Delete citation",
-    "imported": "Imported {count} citation(s){skipped}.",
-    "skipped_invalid": ", skipped {count} invalid",
+    "imported": "{added} new citations, {reused} already available, {skipped} invalid.",
     "error": {
       "no_bibtex_content": "No BibTeX content provided.",
       "no_valid_citations": "No valid citations found.",
@@ -1900,8 +1900,7 @@
       "no_references": "No Zotero references found.",
       "select_reference": "Select at least one Zotero reference.",
       "no_matching_references": "No matching Zotero references.",
-      "no_valid_imported": "No valid references imported.",
-      "imported": "Imported {count} reference(s)."
+      "no_valid_imported": "No valid references imported."
     },
     "load_failed": "References could not be loaded. Please try again.",
     "delete_title": "Delete this reference?",

@@ -22,6 +22,7 @@ deadline.unref();
 const key = "local_a_internal_cite31";
 const html = `<!doctype html><html><body style="padding:24px"><div id="root"></div><script type="module">
 import React from 'react';import {createRoot} from 'react-dom/client';
+import {Toaster} from 'sonner';
 import {MemoryRouter,Routes,Route} from 'react-router-dom';
 import {Editor} from '@tiptap/core';import {EditorContent} from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';import {Cite} from '/src/editor/extensions/citation/index.ts';
@@ -61,7 +62,7 @@ await db.chapters.bulkPut([
 ]);
 window.storedBefore=JSON.stringify(await db.chapters.toArray());
 const editing=window.editing=new Editor({element:document.createElement('div'),extensions:[StarterKit,Cite],content:{type:'doc',content:(await db.chapters.get('a.1')).content}});
-await events.create({editor:editing,chapter:{getId:()=> 'a.1',getDocumentId:()=> 'a',getContent:async()=> (await db.chapters.get('a.1')).content,document:{}}});
+await events.create({editor:editing,chapter:{getId:()=> 'a.1',getDocumentId:()=> 'a',sourceContent:content=>content,document:{}}});
 window.snapshot={references:Object.fromEntries((await db.cite.toArray()).map(record=>[record.key,record.bib])),chapters:await db.chapters.where('id').startsWith('a.').toArray()};
 window.navigations=[];window.sidebarTabs=Object.keys(tabs);
 const root=createRoot(document.getElementById('root'));let revision=0;
@@ -70,7 +71,7 @@ window.show=kind=>{
   React.createElement('div',{style:{width:380}},React.createElement(EditorContent,{editor:editing})),
   React.createElement('div',{style:{width:360}},React.createElement(Sidebar)))
   :kind==='snapshot'?React.createElement('div',{style:{maxWidth:520}},React.createElement(SnapshotReferenceList,{snapshot,onNavigate:location=>navigations.push(location)}))
-  :React.createElement(Library);
+  :React.createElement(React.Fragment,null,React.createElement(Library),React.createElement(Toaster));
  root.render(React.createElement(ConfigContextProvider,null,React.createElement(MemoryRouter,{key:++revision,initialEntries:[kind==='editor'?'/document/a/1':'/library']},
   React.createElement(ConfirmProvider,null,React.createElement(MultiSelectProvider,null,React.createElement(ParamsContextProvider,null,
    React.createElement(EditorContext.Provider,{value:{editor:kind==='editor'?editing:null,setEditor:()=>{}}},
@@ -210,32 +211,42 @@ app
     );
 
     await execute("show('editor')");
-    await until(`document.querySelector(${JSON.stringify(count(2))})`);
+    const viewer = "[data-reference-viewer]";
+    const usageCount = (value) => `${viewer} [data-citation-usage="${value}"]`;
+    const openUsage = async (expected) => {
+      await until(`document.querySelector(${JSON.stringify(row + " h2 button")})`);
+      await execute(`document.querySelector(${JSON.stringify(row + " h2 button")}).click()`);
+      await until("document.querySelector('[data-reference-viewer] [role=tab]')");
+      await execute(`[...document.querySelectorAll('[data-reference-viewer] [role=tab]')]
+        .find(tab=>tab.textContent==='Penggunaan')
+        .dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}))`);
+      await until(`document.querySelector(${JSON.stringify(usageCount(expected))})`);
+    };
+    await openUsage(2);
+    await execute("document.querySelector('[data-reference-viewer] [data-slot=dialog-close]').click()");
+    await until("!document.querySelector('[data-reference-viewer]')");
     await execute(
       `editing.commands.insertContentAt(editing.state.doc.content.size-1,{type:'cite',attrs:{cite:${JSON.stringify(key)}}})`,
     );
-    await until(`document.querySelector(${JSON.stringify(count(3))})`);
     assert.equal(
       await execute("db.chapters.toArray().then(value=>JSON.stringify(value))"),
       await execute("storedBefore"),
     );
-    await clickUsage();
-    await until(
-      `document.querySelector(${JSON.stringify(row + " [data-slot=collapsible-content] button")})`,
-    );
-    assert(
-      !(await execute(
-        `document.querySelector(${JSON.stringify(row)}).innerText.includes('Thesis B')`,
-      )),
-    );
     const source = await execute("JSON.stringify(editing.getJSON())");
+    await until("editing.view.dom.innerText.includes('2026')");
+    await execute(`(async()=>{
+      const record = await db.cite.get(${JSON.stringify(key)});
+      await db.cite.update(record.key,{bib:record.bib.replace("2026","2031")});
+    })()`);
+    await until("editing.view.dom.innerText.includes('2031')&&!editing.view.dom.innerText.includes('2026')");
+    assert.equal(await execute("JSON.stringify(editing.getJSON())"), source);
+    assert(await execute(`snapshot.references[${JSON.stringify(key)}].includes('2026')`));
+    await openUsage(3);
+    assert(!(await execute("document.querySelector('[data-reference-viewer]').innerText.includes('Thesis B')")));
     await execute(
-      `[...document.querySelectorAll(${JSON.stringify(row + " [data-slot=collapsible-content] button")})].find(button=>button.innerText.includes('Introduction')).click()`,
+      `[...document.querySelectorAll('[data-reference-viewer] [data-slot=collapsible-content] button')].find(button=>button.innerText.includes('Introduction')).click()`,
     );
-    assert.equal(
-      await execute("editing.state.selection.node?.type.name"),
-      "cite",
-    );
+    await until("editing.state.selection.node?.type.name==='cite'");
     assert.equal(await execute("JSON.stringify(editing.getJSON())"), source);
     writeFileSync(
       path.join(artifacts, "editor.png"),
@@ -277,7 +288,7 @@ app
       JSON.stringify({
         result: "PASS",
         scope:
-          "workspace/editor/snapshot reference rows, scoped counts, unsaved buffer, source navigation, read failure/retry and no writes/flush",
+          "workspace/editor/snapshot reference rows, scoped counts, unsaved buffer, live publication edits, source navigation, read failure/retry and no chapter writes/flush",
         artifacts,
       }),
     );

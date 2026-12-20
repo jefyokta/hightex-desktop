@@ -1,5 +1,4 @@
 import { CiteUtils } from "bibtex.js";
-import { plugins } from "./citation-engine";
 import {
   citationAuthors,
   citationNameData,
@@ -8,7 +7,7 @@ import {
 import { referenceDetails } from "./reference-details";
 import { isCitationValid } from "./citation";
 import { t } from "./lang";
-import { citationBibtex } from "./citation-serialization";
+import { bibEntries, citationBibtex, serializeBibEntry, type BibEntry } from "./citation-serialization";
 
 export interface ReferenceEditValues {
   title: string;
@@ -55,12 +54,6 @@ export function referenceEditValues(citation: CiteUtils): ReferenceEditValues {
   };
 }
 
-interface BibEntry {
-  type: string;
-  label: string;
-  properties: Record<string, string>;
-}
-
 // CSL fields and their equivalent BibTeX/BibLaTeX properties. Remove only aliases
 // for fields the user changed; retain untouched dates, custom properties and names.
 const fields = {
@@ -92,17 +85,15 @@ export function bibliographyWithDetails(
     (field) => JSON.stringify(values[field]) !== JSON.stringify(before[field]),
   );
   const typeChanged = values.type !== before.type;
-  const entries: BibEntry[] = plugins.input.chainLink(bib);
-  if (!Array.isArray(entries) || entries.length !== 1 || !entries[0].properties)
+  const entries = bibEntries(bib);
+  if (entries.length !== 1)
     throw Error(t("citation.viewer.edit_unreadable"));
   const entry = entries[0];
   const properties = { ...entry.properties };
   delete properties.abstract;
   delete properties.abstractnote;
   const serialize = (type = entry.type) =>
-    `@${type}{${entry.label},\n${Object.entries(properties)
-      .map(([field, value]) => `\t${field} = {${value}},`)
-      .join("\n")}\n}\n`;
+    serializeBibEntry({ type, label: entry.label, properties });
   if (!changed.length && !typeChanged) {
     return "abstract" in entry.properties || "abstractnote" in entry.properties
       ? serialize()

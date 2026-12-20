@@ -244,7 +244,6 @@ export class HighTexDB extends Dexie {
         this.images,
         this.documentVariables,
         this.aliases,
-        this.cite,
       ],
       async () => {
         await this.documents.bulkDelete(ids);
@@ -255,7 +254,6 @@ export class HighTexDB extends Dexie {
             this.images.where("documentId").equals(id).delete(),
             this.documentVariables.where("documentId").equals(id).delete(),
             this.aliases.where("documentId").equals(id).delete(),
-            this.cite.where("documentId").equals(id).delete(),
           ]),
         );
       },

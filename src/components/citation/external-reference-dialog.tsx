@@ -151,8 +151,8 @@ export function ExternalReferenceDialog() {
               onSaved={() => setRevision((value) => value + 1)}
               onSave={async (original, values) => {
                 const result = await repository.importBibtex(
-                  externalReferenceBibliography(original, values),
-                  { reuseEquivalent: true },
+                  externalReferenceBibliography(original, values,
+                    "format" in request.reference ? request.reference.bibtex : undefined),
                 );
                 if (result.errors.length || result.records.length !== 1)
                   throw Error(

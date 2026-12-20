@@ -1,5 +1,6 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { liveQuery } from "dexie";
+import { ReferenceRepository } from "./reference-repository";
 import { HighTexDB } from "./hightex-db";
 import { contentAssets } from "@/utils/content-assets";
 import { isStaticVar } from "@/utils/is-static-var";
@@ -27,6 +28,7 @@ export function observeDocumentSources(
   } = {},
 ) {
   const db = HighTexDB.getInstance();
+  const repository = new ReferenceRepository(db);
   let stopped = false;
   let initial = true;
   let baseline: string;
@@ -65,14 +67,7 @@ export function observeDocumentSources(
         const assets = contentAssets(chapters);
         const [documents, references, aliases, variables] = await Promise.all([
           db.documents.bulkGet(ids),
-          db.cite
-            .filter(
-              (row) =>
-                !row.documentId ||
-                ids.includes(row.documentId) ||
-                assets.references.has(row.key),
-            )
-            .toArray(),
+          repository.documentRecords(assets.references, Boolean(options.chapterBuffer)),
           db.aliases.where("documentId").anyOf(ids).toArray(),
           db.documentVariables
             .where("documentId")

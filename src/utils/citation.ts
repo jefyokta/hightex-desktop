@@ -1,6 +1,6 @@
 import { bibToObject, CiteUtils } from "bibtex.js";
 import { Cite, plugins } from "./citation-engine";
-import { citationBibtex } from "./citation-serialization";
+import { bibEntries, citationBibtex, serializeBibEntry } from "./citation-serialization";
 export type CitationFormat = { template: string; inline?: string; bibliography?: string };
 
 export function documentCitationFormat(style: string, inline: string, bibliography: string) {
@@ -82,27 +82,15 @@ const normalizeBibtexKeys = (content: string) => {
   );
 };
 
-const sanitizeCslItem = (item: any) => {
-  const ignoredFields = new Set([
-    "abstract",
-    "abstractNote",
-    "file",
-    "attachments",
-    "itemType",
-    "itemID",
-    "libraryCatalog",
-    "dateAdded",
-    "dateModified",
-    "uri",
-    "extra",
-    "notes",
-    "tags",
-    "collections",
-    "rights",
-  ]);
+const ignoredFields = new Set([
+  "abstract", "abstractnote", "file", "attachments", "itemtype", "itemid",
+  "librarycatalog", "dateadded", "datemodified", "uri", "extra", "notes",
+  "tags", "collections", "rights",
+]);
 
+const sanitizeCslItem = (item: any) => {
   return Object.keys(item).reduce((acc: any, key) => {
-    if (ignoredFields.has(key)) return acc;
+    if (ignoredFields.has(key.toLowerCase())) return acc;
     acc[key] = item[key];
     return acc;
   }, {} as any);
@@ -163,7 +151,9 @@ export const parseBibtexInput = (content: string) => {
   }
 
   try {
-    const parsed = bibToObject(normalizeBibtexKeys(value)) as any[];
+    const input = normalizeBibtexKeys(value);
+    const parsed = bibToObject(input) as any[];
+    const sources = bibEntries(input);
     if (!Array.isArray(parsed) || parsed.length === 0) {
       return {
         entries: [] as ParsedCitation[],
@@ -171,7 +161,7 @@ export const parseBibtexInput = (content: string) => {
       };
     }
 
-    const entries = parsed.map((item) => {
+    const entries = parsed.map((item, index) => {
       const originalKey = String(item.id || item["citation-key"]);
       const key = normalizeBibKey(originalKey);
       const sanitized = sanitizeCslItem(item);
@@ -180,7 +170,17 @@ export const parseBibtexInput = (content: string) => {
         id: key,
         "citation-key": key,
       };
-      const bib = citationBibtex(normalized, "text");
+      // Keep fields that are lost in a CSL round trip, without retaining private
+      // Zotero metadata. Only pair entries when the parser kept their identity.
+      const source = sources[index];
+      const bib = source?.label === originalKey && sources.length === parsed.length
+        ? serializeBibEntry({
+            ...source,
+            label: key,
+            properties: Object.fromEntries(Object.entries(source.properties)
+              .filter(([field]) => !ignoredFields.has(field.toLowerCase()))),
+          })
+        : citationBibtex(normalized, "text");
       const cite = new CiteUtils(normalized).setId(key);
 
       return {

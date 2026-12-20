@@ -54,8 +54,23 @@ is not modified by saving references to the library.
 `citation-serialization.ts` scopes citation-js's Unicode output configuration to
 a synchronous conversion and restores it afterwards. Imported metadata and edits
 use this serializer because the bundled legacy converter drops unsupported
-Unicode scripts in ASCII mode. The repository compares the serialized incoming
-representation with persisted metadata when reusing equivalent references.
+Unicode scripts in ASCII mode. BibTeX imports retain publication properties
+that CSL cannot represent, while filtering abstracts and internal Zotero fields.
+
+## Workspace ownership
+
+`ReferenceRepository` matches each import against the current workspace and
+the earlier entries in its batch inside one Dexie write transaction. Both CSL
+metadata and additional BibTeX fields participate. A matching DOI alone cannot
+establish equivalence. Unreadable archive entries match only identical bytes.
+New records have no document owner. Existing keys and legacy ownership markers
+remain intact. Only the library's usage-checked cleanup may remove them.
+
+Document imports remap grouped citations before storing chapters. Portable
+snapshots include the keys used across all stored chapter versions. The live
+editor also resolves references in its unsaved buffer. Edits to shared metadata
+affect every local consumer, including branches and recovery copies. Opening a
+shared snapshot continues to use its own archived metadata.
 
 ## Verification
 

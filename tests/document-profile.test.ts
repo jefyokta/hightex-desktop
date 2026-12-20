@@ -398,6 +398,12 @@ describe("file-backed opening", () => {
   test("autosave recovery reuses concurrent identical drafts but retains edits to an existing recovery", async () => {
     const id = await storedFile();
     const original = (await db.documents.get(id))!;
+    await db.cite.put({ key: "shared", bib: "@book{shared,title={Shared source}}" });
+    await db.chapters.put({
+      id: `${id}.1`,
+      content: [{ type: "paragraph", content: [{ type: "cite", attrs: { cite: "shared" } }] }],
+    });
+    source = (await new Exporter(id).buildExport()).buffer;
     const before = await captureDraft(db, id);
     const firstService = new DocumentRecoveries(),
       secondService = new DocumentRecoveries();
@@ -427,6 +433,9 @@ describe("file-backed opening", () => {
       JSON.stringify((await db.chapters.get(`${first.id}.1`))?.content),
     ).toContain("Edited recovery");
     expect((await firstService.preserve(original, source)).id).toBe(third.id);
+    expect(await db.cite.count()).toBe(1);
+    const restored = await db.chapters.get(`${third.id}.1`);
+    expect(restored?.content[0].content?.[0].attrs?.cite).toBe("shared");
     expect(await db.documents.count()).toBe(3);
     expect(await captureDraft(db, id)).toEqual(before);
   });
@@ -619,6 +628,42 @@ describe("file-backed opening", () => {
     expect(await db.documents.count()).toBe(1);
   });
 
+  test("old library extras do not dirty files and new archives carry only cited keys across versions", async () => {
+    const id = await storedFile();
+    const files = new DocumentFileSource();
+    const bib = (key: string) => `@book{${key},title={${key}},author={Writer},year={2026}}`;
+    await db.cite.bulkPut([
+      { key: "private", bib: bib("private") },
+      { key: "unused", documentId: id, bib: bib("unused") },
+      { key: "used", bib: bib("used") },
+      { key: "historical", documentId: "other", bib: bib("historical") },
+    ]);
+    const previous = unzipSync(source);
+    previous["files/assets/references.json"] = new TextEncoder().encode(
+      JSON.stringify({ private: bib("private"), unused: bib("unused") }),
+    );
+    await files.saved(id, zipSync(previous));
+    expect((await files.status(id)).modified).toBe(false);
+    await db.cite.update("private", { bib: bib("changed") });
+    expect((await files.status(id)).modified).toBe(false);
+    expect((await readDocumentSnapshot(id, { liveEditor: true })).cites).toHaveLength(4);
+    await db.chapters.put({
+      id: `${id}.1.v1`,
+      content: [{ type: "paragraph", content: [
+        { type: "cite", attrs: { cite: "used|historical" } },
+        { type: "cite", attrs: { manual: true, cite: "private", text: "Manual", year: "2025" } },
+      ] }],
+    });
+    const saved = (await new Exporter(id).buildExport()).buffer;
+    expect(parseHighTexV2(saved).references).toEqual({
+      used: bib("used"), historical: bib("historical"),
+    });
+    await files.saved(id, saved);
+    expect((await files.status(id)).modified).toBe(false);
+    await db.cite.update("historical", { bib: bib("revised") });
+    expect((await files.status(id)).modified).toBe(true);
+  });
+
   test("a missing file keeps the draft and cannot mark unsaved content as clean", async () => {
     const id = await storedFile();
     const files = new DocumentFileSource();
@@ -695,6 +740,13 @@ describe("file-backed opening", () => {
       documentId: id,
       bib: "@book{status,title={Updated}}",
     });
+    expect((await files.status(id)).modified).toBe(false);
+    await db.chapters.put({ id: `${id}.1`, content: [
+      { type: "paragraph", content: [{ type: "cite", attrs: { cite: "status-cite" } }] },
+    ] });
+    await files.saved(id, (await new Exporter(id).buildExport()).buffer);
+    expect((await files.status(id)).modified).toBe(false);
+    await db.cite.update("status-cite", { bib: "@book{status,title={Edited}}" });
     expect((await files.status(id)).modified).toBe(true);
     await files.saved(id, (await new Exporter(id).buildExport()).buffer);
     expect((await files.status(id)).modified).toBe(false);
@@ -1479,9 +1531,8 @@ test("import as copy remaps document data and assets without changing the existi
   const references = chapter?.content[0].content?.[1].attrs?.cite.split(
     "|",
   ) as string[];
-  expect(references).toHaveLength(2);
-  for (const key of references)
-    expect((await db.cite.get(key))?.documentId).toBe(copy.id);
+  expect(references).toEqual(["first", "second"]);
+  expect(await db.cite.count()).toBe(2);
   const image = await db.images.get(
     chapter?.content[0].content?.[2].attrs?.src,
   );
@@ -1494,6 +1545,11 @@ test("import as copy remaps document data and assets without changing the existi
   const secondCopy = await importer.import("copy");
   expect(secondCopy.id).not.toBe(copy.id);
   expect(await db.documents.count()).toBe(3);
+  expect(await db.cite.count()).toBe(2);
+  await db.deleteDocument("original");
+  expect(await db.cite.toArray()).toEqual(originalReferences);
+  const exported = parseHighTexV2((await new Exporter(copy.id).buildExport()).buffer);
+  expect(Object.keys(exported.references)).toEqual(["first", "second"]);
 });
 
 test("v1 migration preserves old records as backup without assigning the global profile to old documents", async () => {

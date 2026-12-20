@@ -10,13 +10,14 @@ import {
 export async function readDocumentRenderSnapshot(
   documentId: string,
   signal: AbortSignal,
-  { includeDraft = false }: { includeDraft?: boolean } = {},
+  { includeDraft = false, liveEditor = false }: { includeDraft?: boolean; liveEditor?: boolean } = {},
 ) {
   const pending = includeDraft ? documentDrafts.get(documentId) : undefined;
   const snapshot = await abortable(readDocumentSnapshot(documentId, {
     draft: pending?.document,
     draftOriginal: pending?.original,
     keywords: includeDraft,
+    liveEditor,
   }), signal);
   const profile = await abortable(getWorkspaceAuthorProfile(), signal);
   snapshot.document = {

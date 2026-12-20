@@ -102,6 +102,8 @@ test("automatic import uses Desktop validation, preserves incomplete metadata an
       imports.push(content);
       return {
         records: [{ key: "stored", bib: content }],
+        added: 1,
+        reused: 0,
         skipped: 0,
         errors: [],
       };
@@ -157,6 +159,8 @@ test("direct saves retain long bibliography fields without inheriting the legacy
       expect(content).toContain(note.trim());
       return {
         records: [{ key: "long", bib: content }],
+        added: 1,
+        reused: 0,
         skipped: 0,
         errors: [],
       };

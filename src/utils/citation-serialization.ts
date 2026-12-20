@@ -1,9 +1,24 @@
 import { Cite, plugins } from "./citation-engine";
 
-interface BibEntry {
+export interface BibEntry {
   type: string;
   label: string;
   properties: Record<string, string>;
+}
+
+/** Read fields before CSL conversion, which drops unrecognized BibTeX properties. */
+export function bibEntries(bib: string): BibEntry[] {
+  const entries = plugins.input.chainLink(bib);
+  return Array.isArray(entries) && entries.every((entry) =>
+    entry && typeof entry.type === "string" && typeof entry.label === "string" &&
+    entry.properties && typeof entry.properties === "object"
+  ) ? entries : [];
+}
+
+export function serializeBibEntry({ type, label, properties }: BibEntry) {
+  return `@${type}{${label},\n${Object.entries(properties)
+    .map(([field, value]) => `\t${field} = {${value}},`)
+    .join("\n")}\n}\n`;
 }
 
 /** Keep Unicode publication text: citation-js's ASCII mode drops unsupported scripts. */

@@ -78,6 +78,15 @@ exports.run = async ({ execute, until, win, artifacts, errors }) => {
   );
   assert.deepEqual(await execute("zoteroExports"), ["UNTITLED"]);
   assert.equal(await execute("db.cite.count()"), 4);
+  await execute("document.querySelector('[data-tour=reference-zotero]').click()");
+  await until("document.querySelector('[role=checkbox][aria-label=UNTITLED]')");
+  await execute("document.querySelector('[role=checkbox][aria-label=UNTITLED]').click()");
+  await until("[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='Impor yang Dipilih'&&!button.disabled)");
+  await click("Impor yang Dipilih");
+  await until("!document.querySelector('[role=dialog]')");
+  await until("document.body.innerText.includes('0 sitasi baru, 1 sudah tersedia, 0 tidak valid.')");
+  assert.deepEqual(await execute("zoteroExports"), ["UNTITLED", "UNTITLED"]);
+  assert.equal(await execute("db.cite.count()"), 4);
   assert(
     (
       await execute(
@@ -95,7 +104,8 @@ exports.run = async ({ execute, until, win, artifacts, errors }) => {
     missingTitleItemVisible: true,
     searchByKey: true,
     childAndMissingKeyItemsExcluded: true,
-    exportedKeys: ["UNTITLED"],
+    exportedKeys: ["UNTITLED", "UNTITLED"],
+    duplicateReused: true,
     referencePersisted: true,
     sourceUnchanged: true,
     errors,

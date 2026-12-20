@@ -173,6 +173,34 @@ test("two imports with colliding image/citation IDs do not overwrite each other 
   expect((await db.cite.get("same-ref"))?.bib).toBe("Original global");
 });
 
+test("cloud drafts share sources across nested citation groups and retain missing targets", async () => {
+  const entries = unzipSync(await archive());
+  const bib = "@book{one,title={Publication},author={Doe, Jane},year={2026}}";
+  const second = "@book{two,title={Second},author={Writer},year={2025}}";
+  entries["files/assets/references.json"] = strToU8(JSON.stringify({
+    a: bib, b: second, c: bib.replace("one,", "alternate,"),
+  }));
+  entries["files/chapters/1.json"] = strToU8(JSON.stringify([{
+    type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{
+      type: "paragraph", content: [{ type: "cite", attrs: { cite: "a|b|c|absent", citeA: true } }],
+    }] }] }],
+  }]));
+  await db.cite.put({ key: "existing", bib });
+  for (const id of ["first", "second"]) {
+    const prepared = await prepareCloudDraft(zipSync(entries), id, categories);
+    await installCloudDraft(db, prepared, await captureDraft(db, id));
+    const stored = (await db.chapters.get(`${id}.1`))!;
+    const cite = stored.content[0].content![0].content![0].content![0].content![0];
+    expect(cite.attrs?.citeA).toBe(true);
+    const keys = cite.attrs?.cite.split("|");
+    expect(keys).toHaveLength(3);
+    expect(keys[0]).toBe("existing");
+    expect((await db.cite.get(keys[1]))?.bib).toBe(second);
+    expect(await db.cite.get(keys[2])).toBeUndefined();
+    expect(await db.cite.count()).toBe(2);
+  }
+});
+
 test("concurrent local edits abort replacement without removing any old content", async () => {
   await db.documents.put(local);
   const before = await captureDraft(db, "draft");

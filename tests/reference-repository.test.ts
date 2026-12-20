@@ -10,8 +10,9 @@ import { citationAuthors } from "../src/utils/citation-authors";
 import {
   externalReferenceBibliography,
   externalReferenceCitation,
+  saveExternalReference,
 } from "../src/utils/external-reference";
-import { validateExternalReference } from "../shared/external-reference";
+import { validateExternalReference, validateExternalReferenceInput } from "../shared/external-reference";
 
 Dexie.dependencies.indexedDB = indexedDB;
 Dexie.dependencies.IDBKeyRange = IDBKeyRange;
@@ -138,77 +139,96 @@ test("usage identifies documents and chapters for nested and grouped citations",
   expect(await references.usage("unused")).toEqual([]);
 });
 
-test("imports keep explicit duplicates separate but can reuse equivalent Zotero metadata", async () => {
-  const bib =
-    "@book{source,author={Doe, Jane},title={Original},year={2026},doi={10.1234/source}}";
-  await db.cite.put({ key: "document-owned", documentId: "a", bib });
-  const reused = await references.importBibtex(
-    bib.replace("{source,", "{zotero-key,"),
-    { reuseEquivalent: true },
-  );
-  expect(reused.records.map((record) => record.key)).toEqual([
-    "document-owned",
+test("equivalent imports reuse legacy metadata, preserve custom fields and count each input", async () => {
+  const bib = "@book{source,author={Doe, Jane},title={Original},year={2026},doi={10.1234/source},custom={Alpha}}";
+  await db.cite.put({ key: "legacy", documentId: "a", bib });
+  const equivalent = '@book{other, title="Original", doi={10.1234/source}, date={2026}, custom={Alpha}, author={Jane Doe}}';
+  const result = await references.importBibtex([
+    equivalent, bib, bib.replace("Alpha", "Beta"), bib.replace("Original", "Revised"),
+    bib.replace("Alpha", "Beta"), "@book{invalid,title={No author}}",
+  ].join("\n"));
+  expect(result).toMatchObject({ added: 2, reused: 3, skipped: 1, errors: [] });
+  expect(result.records.map(({ key }) => key)).toEqual([
+    "legacy", "legacy", "source", "source_1", "source",
   ]);
-  expect(reused.records[0].documentId).toBe("a");
-  expect(await db.cite.count()).toBe(1);
-  const explicit = await references.importBibtex(
-    bib.replace("{source,", "{document-owned,"),
-  );
-  expect(explicit.records.map((record) => record.key)).toEqual([
-    "document-owned_1",
-  ]);
-  const changed = await references.importBibtex(
-    bib.replace("Original", "Revised title"),
-    { reuseEquivalent: true },
-  );
-  expect(changed.records.map((record) => record.key)).toEqual(["source"]);
+  expect((await db.cite.get("source"))?.bib).toContain("custom = {Beta}");
+  expect(await db.cite.get("legacy")).toEqual({ key: "legacy", documentId: "a", bib });
   expect(await db.cite.count()).toBe(3);
-  expect((await db.cite.get("document-owned"))?.bib).toBe(bib);
+  const retry = await references.importBibtex(equivalent);
+  expect(retry).toMatchObject({ added: 0, reused: 1, skipped: 0, errors: [] });
 });
 
-test("concurrent imports reserve unique keys in the same transaction", async () => {
+test("a browser delivery and library import reuse escaped titles and preserve custom metadata", async () => {
+  const bibtex = "@book{web,title={A \\& B},author={Jane Doe},date={2025},custom={研究},file={private.pdf}}";
+  const request = {
+    id: "browser", workspaceId: "workspace",
+    reference: validateExternalReferenceInput({ format: "bibtex", bibtex }),
+  };
+  expect(await saveExternalReference(request, references)).toEqual({ key: "web" });
+  const imported = await references.importBibtex(
+    "@book{library,title={A & B},year={2025},author={Doe, Jane},custom={研究}}",
+  );
+  expect(imported).toMatchObject({ added: 0, reused: 1 });
+  expect(imported.records[0].bib).toContain("custom = {研究}");
+  expect(imported.records[0].bib).not.toContain("private.pdf");
+  expect(await db.cite.count()).toBe(1);
+});
+
+test("concurrent library and archive imports share a single record", async () => {
   const bib = "@book{source,author={Writer},title={Title},year={2026}}";
-  const imported = await Promise.all([
-    references.importBibtex(bib),
-    references.importBibtex(bib),
+  const [first, second, archive] = await Promise.all([
+    references.importBibtex(bib), references.importBibtex(bib),
+    references.importDocument([{ key: "archive", bib }]),
   ]);
-  expect(
-    imported
-      .flatMap((result) => result.records.map((record) => record.key))
-      .sort(),
-  ).toEqual(["source", "source_1"]);
-  expect(await db.cite.count()).toBe(2);
+  expect(first.added + second.added).toBe(1);
+  expect(first.records[0].key).toBe(second.records[0].key);
+  expect(archive.keys.get("archive")).toBe(first.records[0].key);
+  expect(await db.cite.count()).toBe(1);
 });
 
-test("document imports reuse exact bibliography within one owner without changing other references", async () => {
+test("workspace keys take precedence without rewriting old duplicates or overwriting collisions", async () => {
   const bib = "@book{original,title={Preserved publication}}";
-  await db.cite.bulkPut([
+  const legacy = [
     { key: "existing", documentId: "a", bib },
     { key: "global", bib },
+    { key: "other-global", bib },
     { key: "collision", documentId: "b", bib: "Other publication" },
-  ]);
-  const imported = await references.importDocument("a", [
+  ];
+  await db.cite.bulkPut(legacy);
+  const imported = await references.importDocument([
     { key: "archive-v2-first", bib },
-    { key: "archive-v2-duplicate", bib },
+    { key: "archive-v2-duplicate", bib: bib.replace("original", "another") },
     { key: "collision", bib: "@book{changed,title={Changed publication}}" },
+    { key: "raw", bib: "Other publication" },
+    { key: "different", bib: "Other publication!" },
   ]);
   expect([...imported.keys]).toEqual([
-    ["archive-v2-first", "existing"],
-    ["archive-v2-duplicate", "existing"],
-    ["collision", "collision_1"],
+    ["archive-v2-first", "global"], ["archive-v2-duplicate", "global"],
+    ["collision", "collision_1"], ["raw", "collision"], ["different", "different"],
   ]);
   expect(imported.records.map((record) => record.key)).toEqual([
-    "existing",
-    "collision_1",
+    "global", "collision_1", "collision", "different",
   ]);
-  expect(await db.cite.count()).toBe(4);
-  expect((await db.cite.get("collision"))?.bib).toBe("Other publication");
-  expect((await db.cite.get("global"))?.documentId).toBeUndefined();
-  const next = await references.importDocument("a", [
-    { key: "third-archive", bib },
-  ]);
-  expect(next.keys.get("third-archive")).toBe("existing");
-  expect(await db.cite.count()).toBe(4);
+  expect(await db.cite.bulkGet(legacy.map(({ key }) => key))).toEqual(legacy);
+  expect(await db.cite.count()).toBe(6);
+});
+
+test("metadata and author edits reject new duplicates without rewriting existing usages", async () => {
+  const bib = "@book{source,author={Doe, Jane},title={Original},year={2026}}";
+  const current = new CiteUtils(bib).setId("source");
+  const records = [
+    { key: "source", bib },
+    { key: "title-match", bib: bib.replace("Original", "Other") },
+    { key: "author-match", bib: bib.replace("Jane", "John") },
+  ];
+  await db.cite.bulkPut(records);
+  await expect(references.updateDetails(current, {
+    ...referenceEditValues(current), title: "Other",
+  })).rejects.toThrow("title-match");
+  await expect(references.updateAuthors(current, [
+    { firstName: "John", lastName: "Doe" },
+  ])).rejects.toThrow("author-match");
+  expect(await db.cite.bulkGet(records.map(({ key }) => key))).toEqual(records);
 });
 
 test("document reference imports roll back with their draft and serialize concurrent imports", async () => {
@@ -216,25 +236,23 @@ test("document reference imports roll back with their draft and serialize concur
   await expect(
     Promise.resolve(
       db.transaction("rw", db.cite, async () => {
-        await references.importDocument("a", [{ key: "rolled-back", bib }]);
+        await references.importDocument([{ key: "rolled-back", bib }]);
         throw Error("draft rejected");
       }),
     ),
   ).rejects.toThrow("draft rejected");
   expect(await db.cite.count()).toBe(0);
   const imported = await Promise.all([
-    references.importDocument("a", [{ key: "first-archive", bib }]),
-    references.importDocument("a", [{ key: "second-archive", bib }]),
+    references.importDocument([{ key: "first-archive", bib }]),
+    references.importDocument([{ key: "second-archive", bib }]),
   ]);
   expect(imported[0].records[0].key).toBe(imported[1].records[0].key);
   expect(await db.cite.count()).toBe(1);
-  await references.importDocument("recovery", [
+  await references.importDocument([
     { key: "recovery-archive", bib },
   ]);
-  expect(await db.cite.count()).toBe(2);
-  expect((await db.cite.where("documentId").equals("a").first())?.bib).toBe(
-    bib,
-  );
+  expect(await db.cite.count()).toBe(1);
+  expect(await db.cite.toArray()).toEqual([{ key: imported[0].records[0].key, bib }]);
 });
 
 test("metadata edits persist under the existing key and owner without changing document citations", async () => {
@@ -322,8 +340,8 @@ test("external references import through the library owner, reuse retries and pr
     citation,
     referenceEditValues(citation),
   );
-  const first = await references.importBibtex(bib, { reuseEquivalent: true });
-  const retry = await references.importBibtex(bib, { reuseEquivalent: true });
+  const first = await references.importBibtex(bib);
+  const retry = await references.importBibtex(bib);
   expect(first.errors).toEqual([]);
   expect(first.records).toHaveLength(1);
   expect(retry.records[0].key).toBe(first.records[0].key);

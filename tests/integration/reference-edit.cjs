@@ -37,6 +37,17 @@ exports.run = async ({
     0,
   );
   await screenshot("edit-light.png");
+  await execute(`(async()=>{
+    const { bib } = await db.cite.get("stored-key");
+    await db.cite.put({ key: "already-stored", bib: bib
+      .replace("Designing better research", "Other title")
+      .replace("abstract={Keep this abstract},", "") });
+  })()`);
+  await input("title", "Other title");
+  await save();
+  await until('document.querySelector("[data-reference-edit] [role=alert]")?.textContent.includes("already-stored")');
+  assert.equal(await execute('document.querySelector("[data-reference-edit] [name=title]").value'), "Other title");
+  assert.deepEqual(await execute('db.cite.get("stored-key")'), original);
   await input("title", "Discarded edit");
   await cancel();
   await until('!document.querySelector("[data-reference-edit]")');
@@ -181,7 +192,7 @@ exports.run = async ({
     JSON.stringify({
       result: "PASS",
       scope:
-        "editable library/editor fields, cancel, validation, real IndexedDB save/reopen and live updates, unchanged key/owner/custom metadata, pending-save close guard, failure/retry, stale edit conflict, read-only snapshot and dark/narrow layout",
+        "editable library/editor fields, cancel, duplicate edit rejection, validation, real IndexedDB save/reopen and live updates, unchanged key/owner/custom metadata, pending-save close guard, failure/retry, stale edit conflict, read-only snapshot and dark/narrow layout",
       artifacts,
     }),
   );

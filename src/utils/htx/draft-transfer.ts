@@ -248,7 +248,6 @@ export const prepareDraftImport = async (
     references: [...referenceKeys].map(([key, mapped]) => ({
       key: mapped,
       bib: model.references[key],
-      documentId: id,
     })),
   };
 };
@@ -300,20 +299,16 @@ export const installDraft = async (
       expected
     )
       throw new CloudError("local_changed");
-    const references = await new ReferenceRepository(db).importDocument(
-      id,
-      prepared.references,
-    );
+    const references = await new ReferenceRepository(db).importDocument(prepared.references);
     const rewrite = (node: JSONContent): JSONContent => ({
       ...node,
       ...(node.type === "cite" && typeof node.attrs?.cite === "string"
         ? {
             attrs: {
               ...node.attrs,
-              cite: node.attrs.cite
+              cite: [...new Set(node.attrs.cite
                 .split("|")
-                .map((key) => references.keys.get(key) ?? key)
-                .join("|"),
+                .map((key) => references.keys.get(key) ?? key))].join("|"),
             },
           }
         : {}),

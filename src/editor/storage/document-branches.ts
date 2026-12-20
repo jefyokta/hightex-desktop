@@ -3,6 +3,7 @@ import { HighTexDB } from "./hightex-db";
 import { Manager } from "@/editor/manager";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { t } from "@/utils/lang";
+import { SchemaWritter } from "@/utils/htx/schema/schema-writter";
 import { Exporter } from "@/utils/htx/exporter";
 import { archiveSha256, readImportModel } from "@/utils/htx/import-model";
 import { contentFingerprint } from "@/utils/htx/content-fingerprint";
@@ -76,6 +77,36 @@ const matchesLegacyRevision = async (
   );
   return (await archiveSha256(buffer)) === branch.parentRevision;
 };
+
+/** Old parent digests included unused global and document-owned references.
+ * Rebuild that exact input for conflict checks only, never for file output. */
+async function matchesParent(
+  archive: Awaited<ReturnType<Exporter["buildExport"]>>,
+  branch: HighTexDocument,
+  db: HighTexDB,
+) {
+  const matches = async (candidate: typeof archive) =>
+    branch.parentRevision?.startsWith(REVISION_PREFIX)
+      ? (await documentBranchRevision(candidate.buffer)) === branch.parentRevision
+      : matchesLegacyRevision(candidate, branch);
+  if (await matches(archive)) return true;
+
+  const used = readImportModel(archive.buffer).references;
+  const extra = await db.cite.filter(({ documentId, key }) =>
+    (!documentId || documentId === archive.document.id) && !Object.prototype.hasOwnProperty.call(used, key)
+  ).toArray();
+  if (!extra.length) return false;
+  const references = [...Object.entries(used).map(([key, bib]) => ({ key, bib })), ...extra];
+  references.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+  const writer = new SchemaWritter();
+  writer.putReference(references);
+  const entries = { ...archive.entries, ...writer.getEntries() };
+  return matches({
+    ...archive,
+    entries,
+    buffer: zipSync(entries, { level: 9, mtime: new Date(1980, 0, 1) }),
+  });
+}
 
 export async function listDocumentBranches(
   documentId: string,
@@ -235,11 +266,7 @@ export async function mergeDocumentBranch(branchId: string) {
   }
 
   const mainArchive = await new Exporter(main.id).buildExport();
-  const matches = branch.parentRevision.startsWith(REVISION_PREFIX)
-    ? (await documentBranchRevision(mainArchive.buffer)) ===
-      branch.parentRevision
-    : await matchesLegacyRevision(mainArchive, branch);
-  if (!matches) {
+  if (!(await matchesParent(mainArchive, branch, db))) {
     throw new ShouldNotified({
       message: t("editor.branches.merge_conflict"),
       description: t("editor.branches.merge_conflict_description"),
