@@ -82,6 +82,7 @@ const CitationRow = ({
         const target = event.target;
         if (
           !(target instanceof Element) ||
+          !event.currentTarget.contains(target) ||
           target.closest("button, a, .library-usage, .library-actions")
         )
           return;

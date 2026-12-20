@@ -36,6 +36,14 @@ exports.run = async ({
     ),
     0,
   );
+  await execute(
+    'document.querySelector(\'[data-reference-edit] [name="title"]\').click()',
+  );
+  await execute("new Promise(resolve=>setTimeout(resolve,120))");
+  assert(
+    await execute('!!document.querySelector("[data-reference-edit]")'),
+    "Clicking inside the edit form must not close the viewer dialog",
+  );
   await screenshot("edit-light.png");
   await execute(`(async()=>{
     const { bib } = await db.cite.get("stored-key");
