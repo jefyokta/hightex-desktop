@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   FORM_DRAFT_KEY,
   LEGACY_FORM_DRAFT_PREFIX,
+  autoGuidance,
   emptyWorkspaceFormDraft,
   formDraftData,
   formDraftSelection,
@@ -36,6 +37,16 @@ const legacy = (inputs: object, choices = {}) =>
     inputs,
     choices,
   });
+
+test("B2 defaults to automatic per stage and keeps an explicit blank card across reloads", () => {
+  const draft = emptyWorkspaceFormDraft();
+  expect(autoGuidance(draft)).toBeTrue();
+  draft.values["proposal.autoGuidance"] = "no";
+  const restored = readWorkspaceFormDraft(storage({ [FORM_DRAFT_KEY]: JSON.stringify(draft) }));
+  expect(autoGuidance(restored)).toBeFalse();
+  expect(autoGuidance({ ...restored, stage: "defense" })).toBeTrue();
+  expect(formDraftSelection(restored)).toContainEqual({ code: "B2" });
+});
 
 test("migration shares matching inputs and keeps conflicting values for an explicit choice", () => {
   const saved = {

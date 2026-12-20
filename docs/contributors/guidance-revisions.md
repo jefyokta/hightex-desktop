@@ -23,7 +23,8 @@ Deploy the nullable `submissions.guidance_card` JSON migration before using
 the new completion fields. The review transaction saves optional stage,
 chapters and summary. Form B2 reads completed reviews from the bound student's
 Cloud history, independently of archive retention. Its workspace draft remembers
-only the opt-in per stage. Rows are derived at runtime. The preview and print
+the automatic or blank choice per stage. Linked documents default to automatic.
+Rows are derived at runtime. The preview and print
 route measure the same B2 table with loaded fonts and keep the numbered entries
 in one PDF per historical advisor and role.
 

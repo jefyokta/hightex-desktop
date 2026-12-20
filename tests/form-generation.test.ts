@@ -231,7 +231,7 @@ describe("optional B2 guidance history", () => {
   const proposal = review("2", { reviewedAt: "2026-09-03 00:00:01",
     guidanceCard: { stage: "proposal", chapters: "Bab I", summary: "Revisi metode" } });
   const defense = review("3", { guidanceCard: { stage: "defense", chapters: null, summary: null } });
-  test("blank by default, one numbered row per completed submission, including purged archives", () => {
+  test("blank without history, one numbered row per completed submission, including purged archives", () => {
     const input = fixture();
     expect(buildFormFiles(input).filter(file => file.code === "B2").every(file => !file.card)).toBe(true);
     const history = cardHistory([proposal, legacy, legacy, defense, review("4", {status:"on_review"})], "proposal", "2026-09-02");

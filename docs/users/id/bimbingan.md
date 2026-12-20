@@ -46,9 +46,15 @@ dipindahkan otomatis ke paragraf dalam versi dokumen yang lebih baru.
 
 ## Mencetak kartu Bimbingan B2
 
-Di **Formulir**, pilih dokumen dan tahap. Centang B2 untuk memasukkan kartu
-ke ZIP. Biarkan **Isi kartu otomatis dari riwayat Bimbingan** mati jika ingin
-mencetak kartu kosong. Kartu kosong bisa dibuat tanpa koneksi Cloud.
+Di **Formulir**, pilih dokumen dan tahap. Semua formulir yang sesuai dengan
+tahap itu awalnya dicentang. Centang judul kelompok untuk memilih seluruh
+kelompok atau ubah pilihan satu per satu. Klik nama formulir untuk melihat
+pratinjau tanpa mengubah isi ZIP.
+
+Untuk dokumen yang terhubung ke Cloud, **Isi dari riwayat Bimbingan** pada B2
+otomatis aktif. Lepas centang ini untuk mencetak kartu kosong. Biarkan B2
+tercentang agar kartunya tetap masuk ke ZIP. Aplikasi mengingat pilihan
+Proposal dan Sidang secara terpisah. Dokumen lokal menghasilkan kartu kosong.
 
 Jika diaktifkan, setiap review selesai mendapat satu nomor dan tanggal selesai
 dalam WIB. Kolom bab dan komentar yang dilewati pembimbing tetap kosong.

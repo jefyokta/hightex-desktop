@@ -339,6 +339,7 @@ export function Forms() {
                   >
                     <FormWorkspace
                       key={document.id}
+                      cloud={profile.isCloud}
                       proposalDate={contexts.proposal.data.eventDate}
                       document={document}
                       context={contexts[draft.stage]}

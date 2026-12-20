@@ -442,7 +442,7 @@ body:has(.workspace-shell) [data-advisor-history-dialog] input[type="search"] {
 .workspace-panel:has(.forms-desk) { container: form-panel / size; }
 .forms-output {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 19rem;
+  grid-template-columns: minmax(0, 1fr) clamp(19rem, 34cqi, 23rem);
   gap: 24px;
   align-items: start;
 }
@@ -482,7 +482,6 @@ body:has(.workspace-shell) [data-advisor-history-dialog] input[type="search"] {
   .forms-package { grid-column: 1; }
 }
 .workspace .workspace-forms :is([data-form-data-review], [data-tour="forms-selection"], [data-form-recovery]) [data-slot="button"][data-variant="secondary"],
-.workspace-forms .forms-choice.workspace-current,
 .workspace .workspace-forms [data-form-recovery] [data-slot="select-trigger"] {
   background: var(--background);
 }
@@ -506,14 +505,41 @@ body:has(.workspace-shell) [data-advisor-history-dialog] input[type="search"] {
   background: var(--workspace-brand);
   color: var(--workspace-brand-ink);
 }
-.workspace-forms .forms-choice:not(.workspace-current):hover { background: var(--accent); }
-.workspace-forms .forms-choice.workspace-current button { color: var(--workspace-brand-text); }
-.workspace-forms .forms-choice [data-slot="checkbox"][data-state="checked"] {
+.workspace .forms-group [data-slot="checkbox"] {
+  border-color: color-mix(in oklab, var(--foreground) 35%, transparent);
+  background: var(--background);
+}
+.workspace .forms-group [data-slot="checkbox"]:is([data-state="checked"], [data-state="indeterminate"]) {
+  border-color: transparent;
   background: var(--workspace-brand);
   color: var(--workspace-brand-ink);
 }
-.workspace-forms .forms-choice [data-slot="checkbox"]:not([data-state="checked"]) {
-  background: var(--input);
+.forms-choice:has([data-view-form]:hover) { background: var(--workspace-soft); }
+.forms-code {
+  width: 2.8rem;
+  flex: none;
+  font-size: 11px;
+  line-height: 1.75;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-radius: 5px;
+  color: var(--muted-foreground);
+  background: var(--muted);
+}
+.forms-choice [data-view-form] svg { color: var(--muted-foreground); opacity: .5; }
+.forms-choice[data-previewing="true"] {
+  background: color-mix(in oklab, var(--workspace-brand) 10%, var(--background));
+  box-shadow: inset 3px 0 var(--workspace-brand);
+}
+.forms-choice[data-previewing="true"] [data-view-form] { font-weight: 600; }
+.forms-choice[data-previewing="true"] .forms-code {
+  background: var(--workspace-ink);
+  color: var(--background);
+}
+.forms-choice [data-view-form]:is([aria-pressed="true"], :hover, :focus-visible) svg {
+  opacity: 1;
+  color: var(--workspace-brand-text);
 }
 .workspace-forms [data-form-field] input { min-height: 36px; }
 .workspace-forms .workspace-review-trigger { width: 100%; }

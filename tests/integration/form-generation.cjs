@@ -251,12 +251,6 @@ app
       "proposal",
       "Returning to proposal restores the proposal output stage",
     );
-    await chooseDocument("Implementasi machine learning untuk klasifikasi");
-    console.log("DOCUMENT selected");
-    await until(
-      "document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Advisor One.')",
-    );
-    console.log("PREVIEW loaded");
     await execute(`
       const session = { sessionId: "session", accountId: "12", serverUrl: "fixture" };
       const items = Array.from({length: 7}, (_, i) => ({
@@ -268,14 +262,45 @@ app
       window.hightex.cloud = {context:async()=>session, binding:async()=>({...session, localDocumentId:"doc-a", serverDocumentId:"server"})};
       window.hightex.submission = {context:async()=>({ok:true,data:session}), history:async()=>({ok:true, data:{session,documentId:"server",ownerId:"12",items}})};
     `);
+    await chooseDocument("Implementasi machine learning untuk klasifikasi");
+    console.log("DOCUMENT selected");
+    await until(
+      "document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Advisor One.')",
+    );
+    console.log("PREVIEW loaded");
     await click('[data-view-form="B2"]');
     await until("document.querySelector('iframe')?.contentDocument?.querySelector('.form-guidance')");
-    assert.equal(await execute("return document.querySelector('[data-guidance-auto]').getAttribute('aria-checked')"), "false");
-    await click('[data-guidance-auto]');
+    const checked = selector => execute("return document.querySelector("+JSON.stringify(selector)+").getAttribute('aria-checked')");
+    assert.equal(await checked('[data-guidance-auto]'), "true");
+    assert.equal(await checked('[data-include-form=B2]'), "true");
     await until("document.querySelector('iframe')?.contentDocument?.querySelectorAll('.form-guidance').length===2", 15000);
-    await until("document.querySelector('iframe')?.contentDocument?.body.innerText.includes('Perjelas metode 6')");
+    await until("document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Perjelas metode 6')");
     await execute("document.querySelector('#forms-package').scrollIntoView({block:'start',behavior:'instant'});await new Promise(r=>setTimeout(r,500))");
     writeFileSync(path.join(profile,"b2-history.png"), (await win.webContents.capturePage()).toPNG());
+    await click('[data-guidance-period]');
+    await until("document.querySelector('[data-period=from]') && !document.querySelector('iframe')");
+    await setValue('[data-period=from]', '2026-09-03');
+    await setValue('[data-period=to]', '2026-09-04');
+    await until("document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Perjelas metode 3')");
+    assert.equal(await execute("return document.querySelector('iframe').contentDocument.body.innerText.includes('Perjelas metode 4')"), false);
+    await click('[data-guidance-period]');
+    await click('[data-include-form=B1]');
+    assert.equal(await checked('[data-form-group=B]'), "mixed");
+    assert.equal(await checked('[data-form-group=TA]'), "true");
+    await click('[data-form-group=B]');
+    assert.equal(await checked('[data-include-form=B1]'), "true");
+    await click('[data-form-group=TA]');
+    assert.equal(await checked('[data-include-form=TA07]'), "false");
+    await click('[data-view-form=TA07]');
+    assert.equal(await checked('[data-include-form=TA07]'), "false", "Previewing a form does not add it to the ZIP");
+    await click('[data-select-all]');
+    assert.equal(await checked('[data-form-group=TA]'), "true");
+    await click('[data-select-all]');
+    assert.equal(await checked('[data-form-group=B]'), "false");
+    assert.equal(await execute("return !!document.querySelector('[data-guidance-auto]')"), false);
+    await click('[data-select-all]');
+    await click('[data-view-form=B2]');
+    await until("document.querySelector('iframe')?.contentDocument?.querySelectorAll('.form-guidance').length===2");
     const card = await execute("return window.fixtureInput('proposal')");
     card.selection = [{ code: "B2" }];
     card.guidance = [{
@@ -300,7 +325,7 @@ app
     writeFileSync(path.join(profile, "long-card.pdf"), longCard);
     const longText = execFileSync("pdftotext", [path.join(profile, "long-card.pdf"), "-"], { encoding:"utf8" });
     assert.deepEqual(longText.match(/Line\d+/g), card.guidance[0].rows[0].summary.split("\n"));
-    console.log("B2: checked opt-in, 13 rows, blank second advisor and long continuation");
+    console.log("B2: checked automatic history, 13 rows, blank second advisor and long continuation");
     await click('[data-guidance-auto]');
     await until("document.querySelector('iframe')?.contentDocument?.querySelectorAll('[data-faculty-blank=guidance-comment]').length===6");
     await click('[data-view-form="TA07"]');
@@ -502,6 +527,7 @@ app
       `const buttons=[...document.querySelectorAll('button')];buttons.find(button=>button.textContent.trim()==='Sidang Akhir').click()`,
     );
     await until("document.querySelector('[data-view-form=TA10]')");
+    assert.equal(await checked("[data-guidance-auto]"), "true", "Defense enables automatic B2 independently");
     await setValue(
       '[data-form-field="defense.eventPlace"] input',
       "Ruang Sidang",
@@ -519,6 +545,7 @@ app
     await until(
       "document.querySelector('[data-view-form=B0]') && document.querySelector('[data-view-form=B1]')",
     );
+    assert.equal(await checked("[data-guidance-auto]"), "false", "Remember blank proposal cards");
     await click('[data-view-form="B3"]');
     await until(
       "document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('BUKTI PERBAIKAN')",
@@ -656,7 +683,12 @@ app
       await execute("return window.legacyDrafts"),
       "Migration never overwrites old drafts",
     );
+    await click('[data-guidance-auto]');
+    await until("document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Perjelas metode 6')");
+    await execute("document.querySelector('#forms-package').scrollIntoView({block:'start',behavior:'instant'});await new Promise(r=>setTimeout(r,500))");
+    writeFileSync(path.join(profile, "form-picker.png"), (await win.webContents.capturePage()).toPNG());
     await win.setSize(500, 950);
+    await execute("document.querySelector('#forms-package').scrollIntoView({block:'start',behavior:'instant'})");
     await new Promise((resolve) => setTimeout(resolve, 300));
     assert.equal(
       await execute("return document.documentElement.scrollWidth<=innerWidth"),
@@ -666,6 +698,11 @@ app
       path.join(profile, "mobile.png"),
       (await win.webContents.capturePage()).toPNG(),
     );
+    await execute("window.hightex.cloud.binding=async()=>null");
+    await chooseDocument("Legacy document");
+    await until("document.body.innerText.includes('Dokumen belum terhubung ke Cloud')");
+    assert.equal(await execute("return document.querySelector('button[type=submit]').disabled"), false,
+      "An unlinked document can still export a blank B2");
     const longMinutes = await service.generate(
       await execute("return window.longMinutes"),
     );

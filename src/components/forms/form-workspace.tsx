@@ -1,6 +1,6 @@
 import { GuidanceHistory, useGuidanceHistory } from "./guidance-history";
-import { Fragment, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { Download, Loader2 } from "lucide-react";
+import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { Download, Eye, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import {
   type FormSelection,
 } from "@/forms/model";
 import {
+  autoGuidance,
   formDraftSelection,
   type WorkspaceFormDraft,
 } from "@/forms/draft";
@@ -27,6 +28,7 @@ import { scrollToFormSection } from "@/components/forms/form-navigation";
 
 export function FormWorkspace({
   document,
+  cloud,
   proposalDate,
   context,
   draft,
@@ -35,6 +37,7 @@ export function FormWorkspace({
   setBusy,
 }: {
   document: HighTexDocument;
+  cloud: boolean;
   proposalDate: string;
   context: FormInputContext;
   draft: WorkspaceFormDraft;
@@ -55,22 +58,32 @@ export function FormWorkspace({
   const current = forms.some((form) => form.code === activeCode)
     ? activeCode
     : forms[0].code;
+  const included = new Set(selection.map(item => item.code));
+  const hasCard = included.has("B2");
+  const showCard = hasCard || current === "B2";
   const history = useGuidanceHistory(document.id, draft.stage, proposalDate,
-    draft.values[`${draft.stage}.autoGuidance`] === "yes");
+    cloud && showCard && autoGuidance(draft));
   const blocked = history.enabled && !history.cards;
+  const previewForm = (code: FormCode) => {
+    setActiveCode(code);
+    if (jumpRef.current?.offsetWidth) {
+      scrollToFormSection(jumpRef.current.closest(".forms-reader"));
+      jumpRef.current.focus({ preventScroll: true });
+    }
+  };
   const input = useMemo<FormPrintInput>(
     () => ({
       documentId: document.id,
-      guidance: history.cards,
+      guidance: hasCard ? history.cards : undefined,
       stage: draft.stage,
       data,
       selection,
     }),
-    [document.id, draft.stage, data, selection, history.cards],
+    [document.id, draft.stage, data, selection, hasCard, history.cards],
   );
   const preview = useMemo<FormPrintInput>(
-    () => ({ ...input, selection: [{ code: current }] }),
-    [input, current],
+    () => ({ ...input, guidance: current === "B2" ? history.cards : undefined, selection: [{ code: current }] }),
+    [input, current, history.cards],
   );
   const sheets = buildFormSheets(input);
   const problems = formPackageProblems(
@@ -85,7 +98,7 @@ export function FormWorkspace({
       source.title.trim() &&
       sheets.length &&
       !draft.conflicts.length &&
-      !invalid.length && !(blocked && selection.some(item => item.code === "B2")),
+      !invalid.length && !(blocked && hasCard),
   );
 
   const choose = (next: FormSelection[]) =>
@@ -132,21 +145,21 @@ export function FormWorkspace({
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold">{t("forms.package")}</h2>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs text-muted-foreground">
-              {t("forms.zip_count", { count: sheets.length })}
-            </span>
-            <Button
-              data-tour="forms-export"
-              type="submit"
-              className="workspace-primary"
-              disabled={!ready || busy}
-            >
-              {busy ? <Loader2 className="animate-spin" /> : <Download />}
-              {t(busy ? "forms.exporting" : "forms.download_zip")}
-            </Button>
+          <div>
+            <h2 className="text-sm font-semibold">{t("forms.package")}</h2>
+            <p aria-live="polite" className="mt-0.5 text-xs text-muted-foreground">
+              {t("forms.chosen", { count: selection.length, total: forms.length })} · {t("forms.zip_count", { count: sheets.length })}
+            </p>
           </div>
+          <Button
+            data-tour="forms-export"
+            type="submit"
+            className="workspace-primary"
+            disabled={!ready || busy}
+          >
+            {busy ? <Loader2 className="animate-spin" /> : <Download />}
+            {t(busy ? "forms.exporting" : "forms.download_zip")}
+          </Button>
         </div>
         {!ready && (
           <div
@@ -173,7 +186,7 @@ export function FormWorkspace({
               >
                 {t("forms.migration_title")}
               </button>
-            ) : blocked && selection.some(item => item.code === "B2") ? (
+            ) : blocked && hasCard ? (
               <p>{t("guidance_card.check")}</p>
             ) : !sheets.length ? (
               <p>{t("forms.choose_forms")}</p>
@@ -189,90 +202,82 @@ export function FormWorkspace({
         <fieldset
           data-tour="forms-selection"
           disabled={busy}
-          className="min-w-0 rounded-xl bg-muted p-3"
+          aria-label={t("forms.choose_forms")}
+          className="min-w-0 space-y-3"
         >
-          <div className="flex items-center justify-between gap-1 px-1 pb-2">
-            <span className="text-xs font-semibold">
-              {t("forms.choose_forms")}
-            </span>
-            <div className="flex gap-1">
-              <Button
-                type="button"
-                variant="secondary"
-                size="xs"
-                onClick={() => choose(defaultSelection(draft.stage))}
-              >
-                {t("forms.all")}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="xs"
-                onClick={() => choose([])}
-              >
-                {t("forms.clear")}
-              </Button>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-1 border-t pt-2">
+            <h3 className="text-xs font-semibold">{t("forms.choose_forms")}</h3>
+            <Button
+              type="button"
+              variant="link"
+              size="xs"
+              data-select-all
+              onClick={() => choose(selection.length === forms.length ? [] : defaultSelection(draft.stage))}
+            >
+              {t(selection.length === forms.length ? "forms.clear_selection" : "forms.select_all")}
+            </Button>
           </div>
-          <div className="space-y-1">
-            {forms.map((form) => {
-              const selected = selection.some(
-                (item) => item.code === form.code,
-              );
-              return (
-                <Fragment key={form.code}>
-                  <div
-                    className={`forms-choice relative flex items-center gap-3 rounded-lg px-2.5 ${current === form.code ? "workspace-current" : ""}`}
-                  >
-                    <Checkbox
-                      checked={selected}
-                      aria-label={`${formLabel(form.code)} ${form.title}`}
-                      onCheckedChange={(checked) =>
-                        choose(
-                          checked
-                            ? [...selection, { code: form.code }]
-                            : selection.filter(
-                                (item) => item.code !== form.code,
-                              ),
-                        )
-                      }
-                    />
-                    <button
-                      type="button"
-                      className="min-w-0 flex-1 py-2 text-left"
-                      aria-pressed={current === form.code}
-                      data-view-form={form.code}
-                      onClick={() => {
-                        setActiveCode(form.code);
-                        if (jumpRef.current?.offsetWidth) {
-                          scrollToFormSection(
-                            jumpRef.current.closest(".forms-reader"),
-                          );
-                          jumpRef.current.focus({ preventScroll: true });
-                        }
-                      }}
-                    >
-                      <span className="text-xs font-semibold">
-                        {formLabel(form.code)}
-                      </span>
-                      <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
-                        {form.title}
-                      </span>
-                    </button>
-                  </div>
-                  {form.code === "B2" && <GuidanceHistory history={history} toggle={value => {
-                    setActiveCode("B2");
-                    setDraft(state => ({ ...state, values: {
-                      ...state.values, [`${state.stage}.autoGuidance`]: value ? "yes" : "no",
-                    } }));
-                  }} />}
-                </Fragment>
-              );
-            })}
-          </div>
-          <p className="px-2 pt-3 text-xs leading-relaxed text-muted-foreground">
-            {t("forms.zip_hint")}
-          </p>
+          <p className="text-xs text-muted-foreground">{t("forms.zip_hint")}</p>
+          {(["B", "TA"] as const).map(prefix => {
+            const group = forms.filter(form => form.code.startsWith(prefix));
+            const count = group.filter(form => included.has(form.code)).length;
+            const title = t(prefix === "B" ? "forms.administration_group" : "forms.examination");
+            return (
+              <div key={prefix} className="forms-group overflow-hidden rounded-xl border">
+                <label className="flex cursor-pointer items-center gap-3 bg-muted px-3 py-2.5 text-xs font-semibold">
+                  <Checkbox
+                    data-form-group={prefix}
+                    aria-label={title}
+                    checked={count === 0 ? false : count === group.length ? true : "indeterminate"}
+                    onCheckedChange={checked => choose(forms
+                      .filter(form => form.code.startsWith(prefix) ? checked === true : included.has(form.code))
+                      .map(({ code }) => ({ code })))}
+                  />
+                  <span className="flex-1">{title}</span>
+                  <span className="font-normal text-muted-foreground tabular-nums">{count} / {group.length}</span>
+                </label>
+                {group.map(({ code, title }) => {
+                  const active = current === code;
+                  const label = formLabel(code);
+                  return (
+                    <div key={code} data-previewing={active} className="forms-choice border-t">
+                      <div className="flex items-center gap-3 px-3">
+                        <Checkbox
+                          checked={included.has(code)}
+                          data-include-form={code}
+                          aria-label={t("forms.include", { name: label + " " + title })}
+                          onCheckedChange={checked => choose(checked
+                            ? [...selection, { code }]
+                            : selection.filter(item => item.code !== code))}
+                        />
+                        <button
+                          type="button"
+                          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 py-2 text-left text-xs leading-snug focus-visible:outline-ring"
+                          aria-pressed={active}
+                          aria-label={t("forms.view", { name: label + " " + title })}
+                          data-view-form={code}
+                          onClick={() => previewForm(code)}
+                        >
+                          <span className="forms-code">{label}</span>
+                          <span className="min-w-0 flex-1">{title}</span>
+                          <Eye className="size-3.5 shrink-0" aria-hidden />
+                        </button>
+                      </div>
+                      {code === "B2" && showCard && cloud && (
+                        <GuidanceHistory history={history} toggle={value => {
+                          setActiveCode("B2");
+                          setDraft(state => ({
+                            ...state,
+                            values: { ...state.values, [`${state.stage}.autoGuidance`]: value ? "yes" : "no" },
+                          }));
+                        }} />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
         </fieldset>
         {message && (
           <p

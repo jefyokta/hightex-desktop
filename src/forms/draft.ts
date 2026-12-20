@@ -257,6 +257,11 @@ export function updateFormDraft(
   };
 }
 
+/** Each stage starts with history enabled unless the user explicitly chose a blank B2. */
+export function autoGuidance(draft: WorkspaceFormDraft) {
+  return draft.values[`${draft.stage}.autoGuidance`] !== "no";
+}
+
 export const formDraftSelection = (
   draft: WorkspaceFormDraft,
 ): FormSelection[] => {
