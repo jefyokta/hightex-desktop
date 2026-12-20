@@ -188,7 +188,25 @@ app
       );
       await execute("editor.commands.undo();closeMenu()");
 
+      await execute("editor.commands.setTextSelection(1);editor.commands.keyboardShortcut('Mod-Alt-4');frame()");
+      assert.equal(await execute("JSON.stringify(editor.getJSON())"), before);
+      await execute("rightClick('#before')");
+      await until("document.querySelector('[data-editor-context-menu]')");
+      assert(await execute("parseFloat(getComputedStyle(document.querySelector('#before')).textIndent)>0"));
+      await clickAction("Hapus inden");
+      await until("document.querySelector('h4#before')");
+      assert.equal(await execute("getComputedStyle(document.querySelector('#before')).textIndent"), "0px");
+      await execute("editor.commands.undo();frame()");
+      await until("document.querySelector('p#before')");
+      await execute("editor.commands.redo();rightClick('#before')");
+      await until("document.querySelector('[data-editor-context-menu]')");
+      await clickAction("Tambahkan inden");
+      assert.equal(await execute("JSON.stringify(editor.getJSON())"), before);
+
+      await execute("editor.commands.setTextSelection(2);editor.commands.insertContent('!');editor.commands.undo()");
+      assert.equal(await execute("JSON.stringify(editor.getJSON())"), before);
       await execute("rightClick('#heading strong')");
+      assert(!(await execute("menu.getState().items.some(item=>item.label==='Heading 4')")));
       assert(
         await execute(
           "menu.getState().items.some(item=>item.label==='Heading 3')",
@@ -390,7 +408,7 @@ app
         result: "PASS",
         scope: hoverOnly
           ? "portalled menu hover stability, unwrap/undo and cleanup"
-          : "image/caption targeting, unwrap/undo, plain image deletion, heading/list/table actions, menu layout and cleanup",
+          : "image/caption targeting, unwrap/undo, plain image deletion, indentation toggle and undo/redo, heading/list/table actions, menu layout and cleanup",
         geometry,
         artifacts,
       }),

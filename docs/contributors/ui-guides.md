@@ -165,8 +165,8 @@ formatting, document metadata/keywords, figures/tables, equations, citations and
 bibliography, cross-references/aliases, variables/symbols, review/save/PDF and the
 sidebar. Both locale files contain the explanations and literal syntax examples.
 
-The writing outline contains H1–H3. H4 is a paragraph style without indentation,
-not an outline or table-of-contents level. Navigation shortcuts use Mod (Command
+The writing outline contains H1–H3. The paragraph context menu toggles first-line
+indentation. The editor stores unindented paragraphs as H4 for compatibility. Navigation shortcuts use Mod (Command
 on Mac, Ctrl elsewhere): Mod+number selects an available schema chapter;
 Mod+0 opens the document appendix, and Mod+N advances to the next chapter. Toolbar arrows move to adjacent chapters.
 

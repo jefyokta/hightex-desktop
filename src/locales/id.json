@@ -1110,7 +1110,6 @@
       "toolbar_redo": "Ulangi",
       "toolbar_heading_2": "Heading 2",
       "toolbar_heading_3": "Heading 3",
-      "toolbar_heading_4": "Heading 4",
       "toolbar_bold": "Tebal",
       "toolbar_italic": "Miring",
       "toolbar_underline": "Garis bawah",
@@ -1463,7 +1462,8 @@
       "paragraph": "Paragraf",
       "heading_2": "Heading 2",
       "heading_3": "Heading 3",
-      "heading_4": "Heading 4",
+      "remove_indent": "Hapus inden",
+      "add_indent": "Tambahkan inden",
       "outdent_item": "Kurangi indentasi item",
       "indent_item": "Tambah indentasi item",
       "toggle_bullet_list": "Nyalakan/matikan daftar poin",
@@ -2430,16 +2430,16 @@
     "editorGuides": {
       "writing": {
         "name": "Mulai menulis dan struktur bab",
-        "summary": "Pelajari paragraf, H2/H3 untuk hierarki, dan H4 sebagai paragraf tanpa indent.",
+        "summary": "Pelajari cara mengatur inden paragraf dan menyusun hierarki dengan H2 dan H3.",
         "steps": {
           "paragraphs": {
             "title": "Mulai dari paragraf isi",
-            "description": "Klik paragraf di bawah judul bab untuk mulai menulis. Enter membuat paragraf baru; Shift+Enter membuat baris baru dalam paragraf yang sama. Hindari merapikan posisi dengan spasi berulang; hasil halaman mengikuti format dokumen."
+            "description": "Klik kanan paragraf isi dan pilih Hapus inden agar baris pertama rata kiri. Pilih Tambahkan inden untuk mengembalikannya. Enter membuat paragraf baru dan Shift+Enter membuat baris baru dalam paragraf yang sama."
           },
           "headings": {
             "title": "Susun hierarki dengan H2 dan H3",
-            "description": "Judul bab (H1) disiapkan HighTex. Untuk subbab dan anak subbab, pilih H2 atau H3; tulis judulnya tanpa nomor karena penomoran otomatis. H4 bukan tingkat hierarki, melainkan paragraf tanpa indent; H4 tidak masuk outline atau daftar isi.",
-            "example": "H2: Metode Penelitian\nH3: Pengumpulan Data\nH4: Paragraf tanpa indent, di luar hierarki"
+            "description": "HighTex menyiapkan judul bab (H1). Pilih H2 untuk subbab dan H3 untuk anak subbab. Tulis judul tanpa nomor karena penomoran otomatis.",
+            "example": "H2: Metode Penelitian\nH3: Pengumpulan Data"
           }
         }
       },

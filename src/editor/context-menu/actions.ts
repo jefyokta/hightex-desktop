@@ -10,6 +10,7 @@ import { FigureTableAction } from "./actions/figure-table-action";
 import { BlockMathAction } from "./actions/block-math-action";
 import { InlineMathAction } from "./actions/inline-math-action";
 import { TableAction } from "./actions/table-action";
+import { ParagraphAction } from "./actions/paragraph-action";
 import { HeadingAction } from "./actions/heading-action";
 import { ListItemAction } from "./actions/list-item-action";
 
@@ -23,6 +24,7 @@ export class ContextMenuActions {
       new InlineMathAction(),
       new TableAction(),
       new HeadingAction(),
+      new ParagraphAction(),
       new ListItemAction(),
     ],
     private readonly defaults: ContextMenuActionProvider = new DefaultNodeAction(),

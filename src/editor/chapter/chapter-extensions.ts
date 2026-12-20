@@ -2,7 +2,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 
-import { Heading } from "../extensions/heading";
+import { Heading, SectionHeading } from "../extensions/heading";
 import { ForceHeading } from "../extensions/force-heading";
 import { ListItem } from "../extensions/list-item";
 
@@ -154,7 +154,8 @@ export class ChapterExtensions {
   private getNonChapter() {
     const hasPlaceholder = this.placeHolder[this.chapter.getChapter()];
     return [
-      StarterKit.configure({ blockquote: false }),
+      StarterKit.configure({ blockquote: false, heading: false }),
+      SectionHeading,
       Subscript,
       Superscript,
       Variable,

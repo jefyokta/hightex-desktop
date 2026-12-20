@@ -34,10 +34,10 @@ const table: JSONContent = {
   ],
 };
 
-function context(content: JSONContent[]): ContextMenuContext {
+function context(content: JSONContent[], chapter = "attachment"): ContextMenuContext {
   const editor = new Editor({
     element: null,
-    extensions: ChapterExtensions.contentSchema("attachment"),
+    extensions: ChapterExtensions.contentSchema(chapter),
     content: { type: "doc", content },
   });
   editors.push(editor);
@@ -106,11 +106,50 @@ test("a new node action inherits matching from the parent without changing the r
   ).toEqual([t("editor.context_menu.delete")]);
 });
 
+test("indent toggles one body paragraph without losing its ID, marks or selection", () => {
+  const current = context([{
+    type: "paragraph", attrs: { id: "body" },
+    content: [{ type: "text", text: "Body", marks: [{ type: "bold" }] }],
+  }]);
+  const { editor } = current;
+  const actions = new ContextMenuActions();
+  editor.commands.setTextSelection({ from: 1, to: 3 });
+  const before = editor.getJSON();
+  expect(editor.commands.toggleParagraphIndent()).toBe(true);
+  const block = editor.state.doc.firstChild!;
+  expect(block.attrs).toMatchObject({ id: "body", level: 4 });
+  expect(editor.state.selection.toJSON()).toMatchObject({ anchor: 1, head: 3 });
+  const reopened = context(editor.getJSON().content!);
+  expect(actions.collect(reopened).map((item) => item.label)).toEqual([
+    t("editor.context_menu.add_indent"), t("editor.context_menu.delete"),
+  ]);
+  expect(reopened.editor.commands.toggleParagraphIndent()).toBe(true);
+  expect(reopened.editor.getJSON()).toEqual(before);
+});
+
+test("body indentation excludes headings, nested paragraphs, special sections and mixed selections", () => {
+  for (const level of [1, 2, 3]) {
+    const current = context([{ type: "heading", attrs: { level } }]);
+    expect(current.editor.can().toggleParagraphIndent()).toBe(false);
+  }
+  for (const current of [
+    context([table]),
+    context([{ type: "bulletList", content: [{ type: "listItem", content: [paragraph] }] }]),
+    context([paragraph], "abstract"),
+    context([paragraph], "foreword"),
+  ]) {
+    expect(current.editor.can().toggleParagraphIndent?.() ?? false).toBe(false);
+  }
+  const mixed = context([paragraph, paragraph]);
+  mixed.editor.commands.setTextSelection({ from: 1, to: 8 });
+  expect(mixed.editor.can().toggleParagraphIndent()).toBe(false);
+});
+
 test("table actions do not leak into paragraph and image menus", () => {
   const actions = new ContextMenuActions();
   expect(
     actions.collect(context([paragraph])).map((item) => item.label),
-  ).toEqual([t("editor.context_menu.delete")]);
+  ).toEqual([t("editor.context_menu.remove_indent"), t("editor.context_menu.delete")]);
   const current = context([
     { type: "image", attrs: { src: "stored-image", width: 200 } },
     paragraph,
@@ -303,7 +342,7 @@ test.each(["blockMath", "mathInline"])(
 );
 
 test("nodes without a specific provider receive default deletion delegated to the clicked target", () => {
-  const current = context([paragraph]);
+  const current = context([paragraph], "abstract");
   let deleted = false;
   const actions = new ContextMenuActions().collect({
     ...current,
@@ -367,7 +406,7 @@ test("default actions do not expose the removed preview panel", () => {
     { ...paragraph, attrs: { id: "paragraph-source" } },
   ]);
   const actions = new ContextMenuActions().collect(current);
-  expect(actions.map((item) => item.key)).toEqual(["delete-node"]);
+  expect(actions.map((item) => item.key)).toEqual(["toggle-paragraph-indent", "delete-node"]);
 });
 
 test("specific delete replaces only its default while additional shared actions remain", () => {

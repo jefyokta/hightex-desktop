@@ -7,7 +7,6 @@ import {
   LoaderCircle,
   Heading2,
   Heading3,
-  Heading4,
   Image,
   Italic,
   List,
@@ -75,7 +74,6 @@ export const NavBar: React.FC<{ findReplace: React.ReactNode; onFind(): void; se
       isOrderedList: ctx.editor?.isActive("orderedList") ?? false,
       isH2: ctx.editor?.isActive("heading", { level: 2 }) ?? false,
       isH3: ctx.editor?.isActive("heading", { level: 3 }) ?? false,
-      isH4: ctx.editor?.isActive("heading", { level: 4 }) ?? false,
       isTable: ctx.editor?.isActive("figureTable") ?? false,
       isGrid: ctx.editor ? activeTable(ctx.editor.state)?.figure === null : false,
       isImage: ctx.editor?.isActive("imageFigure"),
@@ -206,14 +204,6 @@ export const NavBar: React.FC<{ findReplace: React.ReactNode; onFind(): void; se
                 active={state?.isH3}
                 onClick={() =>
                   editor.chain().focus().setHeading({ level: 3 }).run()
-                }
-              />
-              <Button
-                title={t("editor.inline.toolbar_heading_4")}
-                icon={Heading4}
-                active={state?.isH4}
-                onClick={() =>
-                  editor.chain().focus().setHeading({ level: 4 }).run()
                 }
               />
             </ButtonGroup>

@@ -1110,7 +1110,6 @@
       "toolbar_redo": "Redo",
       "toolbar_heading_2": "Heading 2",
       "toolbar_heading_3": "Heading 3",
-      "toolbar_heading_4": "Heading 4",
       "toolbar_bold": "Bold",
       "toolbar_italic": "Italic",
       "toolbar_underline": "Underline",
@@ -1463,7 +1462,8 @@
       "paragraph": "Paragraph",
       "heading_2": "Heading 2",
       "heading_3": "Heading 3",
-      "heading_4": "Heading 4",
+      "remove_indent": "Remove indentation",
+      "add_indent": "Add indentation",
       "outdent_item": "Outdent item",
       "indent_item": "Indent item",
       "toggle_bullet_list": "Toggle bullet list",
@@ -2430,16 +2430,16 @@
     "editorGuides": {
       "writing": {
         "name": "Start writing and structure chapters",
-        "summary": "Learn paragraphs, H2/H3 for hierarchy and H4 for paragraphs without indentation.",
+        "summary": "Learn how to indent paragraphs and structure chapters with H2 and H3.",
         "steps": {
           "paragraphs": {
             "title": "Start with body paragraphs",
-            "description": "Click a paragraph below the chapter title to write. Enter starts a new paragraph; Shift+Enter adds a line within the same paragraph. Avoid repeated spaces for alignment; the document format controls the page layout."
+            "description": "Right-click a body paragraph and choose Remove indentation to align the first line with the left margin. Choose Add indentation to restore it. Enter starts a new paragraph and Shift+Enter adds a line break."
           },
           "headings": {
             "title": "Structure the outline with H2 and H3",
-            "description": "HighTex prepares the chapter title (H1). Choose H2 for sections and H3 for subsections; enter their titles without numbers because numbering is automatic. H4 is a paragraph style without indentation, outside the hierarchy; it does not appear in the outline or table of contents.",
-            "example": "H2: Research Methods\nH3: Data Collection\nH4: A paragraph without indentation, outside the hierarchy"
+            "description": "HighTex prepares the chapter title (H1). Choose H2 for sections and H3 for subsections. Enter titles without numbers because numbering is automatic.",
+            "example": "H2: Research Methods\nH3: Data Collection"
           }
         }
       },

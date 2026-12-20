@@ -30,7 +30,7 @@ export const editorGuides = [
   },
   {
     id: "editor-writing-basics",
-    revision: 2,
+    revision: 3,
     name: "guide.editorGuides.writing.name",
     summary: "guide.editorGuides.writing.summary",
     scope: "editor",
