@@ -1,3 +1,4 @@
+import type { CardRow } from "@/forms/guidance";
 import { name } from "@/utils/name";
 import {
   displayDate,
@@ -178,11 +179,15 @@ export function InternshipCompletion({ data }: { data: FormData }) {
   );
 }
 export function GuidanceCard({
+  rows,
+  advisor,
   data,
   recipient,
 }: {
   data: FormData;
-  recipient: PersonKey;
+  recipient?: PersonKey;
+  rows?: CardRow[];
+  advisor?: string;
 }) {
   return (
     <>
@@ -190,8 +195,8 @@ export function GuidanceCard({
       <Details
         rows={[
           [
-            PERSON_LABELS[recipient].toUpperCase(),
-            name(data.people[recipient].name),
+            recipient ? PERSON_LABELS[recipient].toUpperCase() : "PEMBIMBING",
+            name(advisor ?? (recipient ? data.people[recipient].name : "")),
           ],
         ]}
       />
@@ -220,12 +225,12 @@ export function GuidanceCard({
           </tr>
         </thead>
         <tbody>
-          {Array.from({ length: 6 }, (_, i) => (
+          {Array.from({ length: rows?.length ?? 6 }, (_, i) => (
             <tr key={i}>
-              <td>BAB</td>
-              <td />
-              <td data-faculty-blank="guidance-comment" />
-              <td />
+              <td>{rows?.[i]?.chapters ?? "BAB"}</td>
+              <td>{rows?.[i]?.number}</td>
+              <td data-faculty-blank={rows?.[i] ? undefined : "guidance-comment"}>{rows?.[i]?.summary}</td>
+              <td>{rows?.[i]?.date.split("-").reverse().join("/")}</td>
               <td data-faculty-blank="proposal-initials" />
               <td data-faculty-blank="defense-initials" />
             </tr>
@@ -249,7 +254,8 @@ export function GuidanceCard({
           </tr>
         </tbody>
       </table>
-      <Details rows={[["PEMBIMBING II", name(data.people.advisor2.name)]]} />
+      <Details rows={[["PEMBIMBING II", name(!recipient ? "" : recipient === "advisor2"
+        ? advisor ?? data.people.advisor2.name : data.people.advisor2.name)]]} />
       <div className="form-notes">
         <p>Keterangan:</p>
         <p>*) Diisi oleh pembimbing</p>

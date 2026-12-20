@@ -1,3 +1,4 @@
+import { validCards, type CardHistory } from "./guidance";
 import { resolveAuthorProfile } from "../utils/author-profile";
 
 export type FormStage = "proposal" | "defense";
@@ -45,12 +46,14 @@ export interface FormSelection {
   code: FormCode;
 }
 export interface FormPrintInput {
+  guidance?: CardHistory[];
   documentId: string;
   stage: FormStage;
   data: FormData;
   selection: FormSelection[];
 }
 export interface FormSheet {
+  card?: CardHistory;
   code: FormCode;
   recipient?: PersonKey;
 }
@@ -62,9 +65,9 @@ export interface FormFile extends FormSheet {
 export function buildFormFiles(input: FormPrintInput): FormFile[] {
   return buildFormSheets(input).map((sheet) => ({
     ...sheet,
-    filename: `${formLabel(sheet.code)}${sheet.recipient ? `-${PERSON_LABELS[sheet.recipient].replace(/[ /]+/g, "-")}` : ""}.pdf`,
-    label: `${formLabel(sheet.code)}${sheet.recipient ? ` · ${PERSON_LABELS[sheet.recipient]}` : ""}`,
-    pages: 1,
+    filename: `${formLabel(sheet.code)}${sheet.recipient ? `-${PERSON_LABELS[sheet.recipient].replace(/[ /]+/g, "-")}` : ""}${sheet.card ? "-" + sheet.card.recipientId : ""}.pdf`,
+    label: `${formLabel(sheet.code)}${sheet.recipient ? ` · ${PERSON_LABELS[sheet.recipient]}` : ""}${sheet.card ? " · " + (sheet.card.name || "Pembimbing tidak tercatat") : ""}`,
+    pages: Math.max(1, Math.ceil((sheet.card?.rows.length ?? 0) / 6)),
   }));
 }
 export const PERSON_LABELS: Record<PersonKey, string> = {
@@ -163,8 +166,15 @@ export const buildFormSheets = (input: FormPrintInput): FormSheet[] =>
     (form) =>
       form.stages.includes(input.stage) &&
       input.selection.some((choice) => choice.code === form.code),
-  ).flatMap((form) =>
-    form.recipients
+  ).flatMap<FormSheet>((form) =>
+    form.code === "B2" && input.guidance
+      ? ADVISORS.flatMap<FormSheet>((recipient) => {
+          const cards = input.guidance!.filter(card => card.recipient === recipient);
+          if (cards.length) return cards.map(card => ({ code: form.code, recipient, card }));
+          return formRecipients(form.code, input.data).includes(recipient)
+            ? [{ code: form.code, recipient }] : [];
+        }).concat(input.guidance.filter(card => card.recipient === "unknown").map(card => ({ code: form.code, card })))
+      : form.recipients
       ? formRecipients(form.code, input.data).map((recipient) => ({
           code: form.code,
           recipient,
@@ -306,6 +316,7 @@ export function validatePrintInput(input: FormPrintInput): boolean {
   try {
     return (
       Boolean(input) &&
+      (input.guidance === undefined || validCards(input.guidance)) &&
       typeof input.documentId === "string" &&
       input.documentId.length <= 256 &&
       ["proposal", "defense"].includes(input.stage) &&

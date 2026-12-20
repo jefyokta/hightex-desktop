@@ -33,13 +33,14 @@ type DataField =
 export type DraftField =
   | (typeof SHARED_FORM_FIELDS)[number]
   | "internId"
-  | `${FormStage}.${(typeof STAGE_FORM_FIELDS)[number] | "choices"}`;
+  | `${FormStage}.${(typeof STAGE_FORM_FIELDS)[number] | "choices" | "autoGuidance"}`;
 const fields: DraftField[] = [
   ...SHARED_FORM_FIELDS,
   "internId",
   ...stages.flatMap((stage) => [
     ...STAGE_FORM_FIELDS.map((field) => `${stage}.${field}` as DraftField),
     `${stage}.choices` as const,
+    `${stage}.autoGuidance` as const,
   ]),
 ];
 export type DraftConflict = {

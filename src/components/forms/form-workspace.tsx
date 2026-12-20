@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { GuidanceHistory, useGuidanceHistory } from "./guidance-history";
+import { Fragment, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -26,6 +27,7 @@ import { scrollToFormSection } from "@/components/forms/form-navigation";
 
 export function FormWorkspace({
   document,
+  proposalDate,
   context,
   draft,
   setDraft,
@@ -33,6 +35,7 @@ export function FormWorkspace({
   setBusy,
 }: {
   document: HighTexDocument;
+  proposalDate: string;
   context: FormInputContext;
   draft: WorkspaceFormDraft;
   setDraft: Dispatch<SetStateAction<WorkspaceFormDraft>>;
@@ -52,14 +55,18 @@ export function FormWorkspace({
   const current = forms.some((form) => form.code === activeCode)
     ? activeCode
     : forms[0].code;
+  const history = useGuidanceHistory(document.id, draft.stage, proposalDate,
+    draft.values[`${draft.stage}.autoGuidance`] === "yes");
+  const blocked = history.enabled && !history.cards;
   const input = useMemo<FormPrintInput>(
     () => ({
       documentId: document.id,
+      guidance: history.cards,
       stage: draft.stage,
       data,
       selection,
     }),
-    [document.id, draft.stage, data, selection],
+    [document.id, draft.stage, data, selection, history.cards],
   );
   const preview = useMemo<FormPrintInput>(
     () => ({ ...input, selection: [{ code: current }] }),
@@ -78,7 +85,7 @@ export function FormWorkspace({
       source.title.trim() &&
       sheets.length &&
       !draft.conflicts.length &&
-      !invalid.length,
+      !invalid.length && !(blocked && selection.some(item => item.code === "B2")),
   );
 
   const choose = (next: FormSelection[]) =>
@@ -166,6 +173,8 @@ export function FormWorkspace({
               >
                 {t("forms.migration_title")}
               </button>
+            ) : blocked && selection.some(item => item.code === "B2") ? (
+              <p>{t("guidance_card.check")}</p>
             ) : !sheets.length ? (
               <p>{t("forms.choose_forms")}</p>
             ) : !source.name.trim() || !source.nim.trim() ? (
@@ -211,46 +220,53 @@ export function FormWorkspace({
                 (item) => item.code === form.code,
               );
               return (
-                <div
-                  key={form.code}
-                  className={`forms-choice relative flex items-center gap-3 rounded-lg px-2.5 ${current === form.code ? "workspace-current" : ""}`}
-                >
-                  <Checkbox
-                    checked={selected}
-                    aria-label={`${formLabel(form.code)} ${form.title}`}
-                    onCheckedChange={(checked) =>
-                      choose(
-                        checked
-                          ? [...selection, { code: form.code }]
-                          : selection.filter(
-                              (item) => item.code !== form.code,
-                            ),
-                      )
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="min-w-0 flex-1 py-2 text-left"
-                    aria-pressed={current === form.code}
-                    data-view-form={form.code}
-                    onClick={() => {
-                      setActiveCode(form.code);
-                      if (jumpRef.current?.offsetWidth) {
-                        scrollToFormSection(
-                          jumpRef.current.closest(".forms-reader"),
-                        );
-                        jumpRef.current.focus({ preventScroll: true });
-                      }
-                    }}
+                <Fragment key={form.code}>
+                  <div
+                    className={`forms-choice relative flex items-center gap-3 rounded-lg px-2.5 ${current === form.code ? "workspace-current" : ""}`}
                   >
-                    <span className="text-xs font-semibold">
-                      {formLabel(form.code)}
-                    </span>
-                    <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
-                      {form.title}
-                    </span>
-                  </button>
-                </div>
+                    <Checkbox
+                      checked={selected}
+                      aria-label={`${formLabel(form.code)} ${form.title}`}
+                      onCheckedChange={(checked) =>
+                        choose(
+                          checked
+                            ? [...selection, { code: form.code }]
+                            : selection.filter(
+                                (item) => item.code !== form.code,
+                              ),
+                        )
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="min-w-0 flex-1 py-2 text-left"
+                      aria-pressed={current === form.code}
+                      data-view-form={form.code}
+                      onClick={() => {
+                        setActiveCode(form.code);
+                        if (jumpRef.current?.offsetWidth) {
+                          scrollToFormSection(
+                            jumpRef.current.closest(".forms-reader"),
+                          );
+                          jumpRef.current.focus({ preventScroll: true });
+                        }
+                      }}
+                    >
+                      <span className="text-xs font-semibold">
+                        {formLabel(form.code)}
+                      </span>
+                      <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
+                        {form.title}
+                      </span>
+                    </button>
+                  </div>
+                  {form.code === "B2" && <GuidanceHistory history={history} toggle={value => {
+                    setActiveCode("B2");
+                    setDraft(state => ({ ...state, values: {
+                      ...state.values, [`${state.stage}.autoGuidance`]: value ? "yes" : "no",
+                    } }));
+                  }} />}
+                </Fragment>
               );
             })}
           </div>
@@ -288,7 +304,7 @@ export function FormWorkspace({
             {t("forms.package")}
           </Button>
         </div>
-        {invalid.length ? (
+        {current === "B2" && blocked ? <p role="status">{t("guidance_card.check")}</p> : invalid.length ? (
           <p className="rounded-xl bg-muted p-5 text-sm text-muted-foreground">
             {t("forms.data_fix_before_export")} ·{" "}
             {invalid.map((item) => item.field.label).join(", ")}

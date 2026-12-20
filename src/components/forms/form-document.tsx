@@ -1,3 +1,4 @@
+import type { CardRow } from "@/forms/guidance";
 import { formTitle, type FormFile, type FormPrintInput } from "@/forms/model";
 import { Letterhead } from "./form-elements";
 import {
@@ -21,9 +22,11 @@ import {
 function FormContent({
   input,
   file,
+  rows,
 }: {
   input: FormPrintInput;
   file: FormFile;
+  rows?: CardRow[];
 }) {
   const { data, stage } = input;
   switch (file.code) {
@@ -32,7 +35,7 @@ function FormContent({
     case "B1":
       return <InternshipCompletion data={data} />;
     case "B2":
-      return <GuidanceCard data={data} recipient={file.recipient!} />;
+      return <GuidanceCard rows={rows} advisor={file.card?.name} data={data} recipient={file.recipient} />;
     case "B3":
       return (
         <RevisionProof data={data} stage={stage} recipient={file.recipient!} />
@@ -68,11 +71,13 @@ function FormContent({
 }
 /** Authored HTML templates. PDF files are design references only. */
 export function FormDocument({
+  pages,
   input,
   file,
 }: {
   input: FormPrintInput;
   file: FormFile;
+  pages?: CardRow[][];
 }) {
   const heading =
     file.code === "TA04"
@@ -82,28 +87,31 @@ export function FormDocument({
         : formTitle(file.code).toUpperCase();
   return (
     <div className="forms-pages">
-      <article
-        className={`forms-paper form-${file.code.toLowerCase()}`}
-        data-form-code={file.code}
-        style={{
-          width: file.code === "B1" ? "596.52pt" : "596.04pt",
-          height: "936pt",
-        }}
-      >
-        <Letterhead />
-        <div className="form-code">
-          <span>
-            Form{" "}
-            {file.code.startsWith("TA")
-              ? `TA ${file.code.slice(2)}`
-              : file.code}
-          </span>
-        </div>
-        <h1 className="form-heading">{heading}</h1>
-        <div className="form-body">
-          <FormContent input={input} file={file} />
-        </div>
-      </article>
+      {(pages ?? [undefined]).map((rows, index) => (
+        <article
+          key={index}
+          className={`forms-paper form-${file.code.toLowerCase()}`}
+          data-form-code={file.code}
+          style={{
+            width: file.code === "B1" ? "596.52pt" : "596.04pt",
+            height: "936pt",
+          }}
+        >
+          <Letterhead />
+          <div className="form-code">
+            <span>
+              Form{" "}
+              {file.code.startsWith("TA")
+                ? `TA ${file.code.slice(2)}`
+                : file.code}
+            </span>
+          </div>
+          <h1 className="form-heading">{heading}</h1>
+          <div className="form-body">
+            <FormContent input={input} file={file} rows={rows} />
+          </div>
+        </article>
+      ))}
     </div>
   );
 }

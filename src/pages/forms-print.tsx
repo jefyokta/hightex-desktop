@@ -1,9 +1,11 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { guidancePages } from "@/forms/guidance-layout";
 import { FormDocument } from "@/components/forms/form-document";
 import {
   buildFormFiles,
   validatePrintInput,
+  type FormFile,
   type FormPrintInput,
 } from "@/forms/model";
 import fontCss from "@/assets/fonts/style.css?url";
@@ -16,6 +18,7 @@ export function FormsPrint() {
     input: FormPrintInput;
     index: number;
   }>();
+  const [layout, setLayout] = useState<{ file: FormFile; pages: ReturnType<typeof guidancePages> }>();
   const [error, setError] = useState("");
   const params = new URLSearchParams(window.location.search);
   const request = params.get("request") ?? "";
@@ -43,6 +46,7 @@ export function FormsPrint() {
         setError("Data formulir tidak valid.");
         return;
       }
+      setError("");
       setPayload({ input, index });
     };
     const listener = (event: MessageEvent) => {
@@ -136,6 +140,10 @@ export function FormsPrint() {
         ),
       );
       if (!active) return;
+      if (file.card && layout?.file !== file) {
+        setLayout({ file, pages: guidancePages(paper, file.card.rows) });
+        return;
+      }
       for (const sheet of root.current!.querySelectorAll<HTMLElement>(
         ".forms-paper",
       )) {
@@ -157,7 +165,7 @@ export function FormsPrint() {
             type: "forms:rendered",
             request,
             index: payload.index,
-            pages: file.pages,
+            pages: layout?.file === file ? layout.pages.length : file.pages,
           },
           window.location.origin,
         );
@@ -177,13 +185,13 @@ export function FormsPrint() {
       pageStyle.remove();
       window.removeEventListener("resize", resize);
     };
-  }, [payload, file, request, pdf]);
+  }, [payload, file, request, pdf, layout]);
   return (
     <>
       {error && <p role="alert">{error}</p>}
       <div id="forms-render" ref={root}>
         {payload && file && (
-          <FormDocument key={file.filename} input={payload.input} file={file} />
+          <FormDocument pages={layout?.file === file ? layout.pages : undefined} key={file.filename} input={payload.input} file={file} />
         )}
       </div>
     </>

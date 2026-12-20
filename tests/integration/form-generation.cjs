@@ -21,9 +21,11 @@ setTimeout(() => {
 }, 180000).unref();
 const fixture = `<!doctype html><html><body style="margin:0"><main id="root"></main><script type="module">
 import React from 'react';import {createRoot} from 'react-dom/client';import {MemoryRouter,Routes,Route} from 'react-router-dom';import {AppLayout} from '/src/layouts/app-layout.tsx';import {UserContext} from '/src/context/user-context.tsx';import {AuthModalProvider} from '/src/context/auth-modal-context.tsx';import {TooltipProvider} from '/src/components/ui/tooltip.tsx';import {Forms} from '/src/pages/forms.tsx';import {ConfirmProvider} from '/src/context/confrim-context.tsx';import {HighTexDB} from '/src/editor/storage/hightex-db.ts';import {documentFormData,defaultSelection} from '/src/forms/model.ts';import '/src/App.css';import '/src/css/workspace.css';
+import {setCurrentLanguage} from '/src/utils/lang.ts';setCurrentLanguage('id');
 window.config={get:()=>({language:'id'})};window.hightex={};window.workspaces={state:async()=>({activeId:'fixture',profiles:[{id:'fixture',name:'Fixture',type:'cloud'}]}),onChange:()=>()=>{}};window.profile={get:async()=>({name:'Student A',nim:'123456',cv:'',isCloud:true})};
 const db=HighTexDB.getInstance();await db.open();
 const doc={id:'doc-a',title:'Implementasi _machine learning_ untuk klasifikasi',altTitle:'',category:'1',keywords:{indonesian:[],english:[]},profile:{name:'Student A',nim:'123456',advisorName:'Advisor One',advisorNip:'NIP-A',secondAdvisor:{name:'Advisor Two',nip:'NIP-B'},cv:'',committee:{chair:{id:'chair',name:'Chair Person',nip:'NIP-C'},examiner1:{id:'examiner-1',name:'Examiner One',nip:'NIP-E1'},examiner2:{id:'examiner-2',name:'Examiner Two',nip:'NIP-E2'}}},config:{kaprodi:{name:'Head Person',nip:'NIP-H'},consentDate:new Date(2026,10,2),validityDate:new Date(2026,10,3)}};
+window.profile.get=async()=>({...((await db.documents.get('doc-a')).profile),isCloud:true});
 const legacy={...doc,id:'legacy',title:'Legacy document',profile:undefined,config:{}};
 const kp={...doc,id:'kp',title:'Laporan _internship_ KP',profile:{...doc.profile,advisorName:'KP Advisor'},config:{intern:{validity:new Date(2026,10,2)}}};
 await db.documents.bulkPut([doc,legacy,kp]);window.db=db;window.original=JSON.stringify(await db.documents.toArray());
@@ -139,6 +141,7 @@ app
     const origin = `http://127.0.0.1:${server.address().port}`;
     console.log("SERVER", origin);
     const model = load(path.resolve(__dirname, "../../src/forms/model.ts"), {
+      "./guidance": load(path.resolve(__dirname, "../../src/forms/guidance.ts"), {}),
       "../utils/author-profile": load(
         path.resolve(__dirname, "../../src/utils/author-profile.ts"),
         {},
@@ -254,6 +257,54 @@ app
       "document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Advisor One.')",
     );
     console.log("PREVIEW loaded");
+    await execute(`
+      const session = { sessionId: "session", accountId: "12", serverUrl: "fixture" };
+      const items = Array.from({length: 7}, (_, i) => ({
+        id: String(i + 1), documentId: "server", ownerId:"12", recipientId:"24",
+        recipientRoles:{primary_advisor:"Pembimbing I"}, recipientName:"Advisor One",
+        status:"reviewed", reviewedAt:"2026-09-0"+(i+1)+" 08:00:00",
+        guidanceCard: i ? {stage:"proposal", chapters:"Bab I", summary:"Perjelas metode "+i} : null,
+      }));
+      window.hightex.cloud = {context:async()=>session, binding:async()=>({...session, localDocumentId:"doc-a", serverDocumentId:"server"})};
+      window.hightex.submission = {context:async()=>({ok:true,data:session}), history:async()=>({ok:true, data:{session,documentId:"server",ownerId:"12",items}})};
+    `);
+    await click('[data-view-form="B2"]');
+    await until("document.querySelector('iframe')?.contentDocument?.querySelector('.form-guidance')");
+    assert.equal(await execute("return document.querySelector('[data-guidance-auto]').getAttribute('aria-checked')"), "false");
+    await click('[data-guidance-auto]');
+    await until("document.querySelector('iframe')?.contentDocument?.querySelectorAll('.form-guidance').length===2", 15000);
+    await until("document.querySelector('iframe')?.contentDocument?.body.innerText.includes('Perjelas metode 6')");
+    await execute("document.querySelector('#forms-package').scrollIntoView({block:'start',behavior:'instant'});await new Promise(r=>setTimeout(r,500))");
+    writeFileSync(path.join(profile,"b2-history.png"), (await win.webContents.capturePage()).toPNG());
+    const card = await execute("return window.fixtureInput('proposal')");
+    card.selection = [{ code: "B2" }];
+    card.guidance = [{
+      recipient: "advisor1", recipientId: "24", name: "Advisor One",
+      rows: Array.from({ length: 13 }, (_, index) => ({
+        number: index + 1, date: "2026-09-01", chapters: index ? "I" : "",
+        summary: index ? "Masukan" + index : "",
+      })),
+    }];
+    const cards = unzipSync(await service.generate(card));
+    const filename = "B2-Pembimbing-I-24.pdf";
+    assert.equal((await PDFDocument.load(cards[filename])).getPageCount(), 3);
+    writeFileSync(path.join(profile, filename), cards[filename]);
+    const printed = execFileSync("pdftotext", [path.join(profile, filename), "-"], { encoding: "utf8" });
+    assert.equal(printed.match(/Masukan\d+/g)?.length, 12);
+    assert.equal(printed.match(/01\/09\/2026/g)?.length, 13);
+    assert.equal((await PDFDocument.load(cards["B2-Pembimbing-II.pdf"])).getPageCount(), 1);
+    card.guidance[0].rows = [{number:1, chapters:"Bab I", date:"2026-09-02",
+      summary: Array.from({length:80}, (_, i) => "Line" + (i + 1)).join("\n")}];
+    const longCard = unzipSync(await service.generate(card))[filename];
+    assert((await PDFDocument.load(longCard)).getPageCount() > 1);
+    writeFileSync(path.join(profile, "long-card.pdf"), longCard);
+    const longText = execFileSync("pdftotext", [path.join(profile, "long-card.pdf"), "-"], { encoding:"utf8" });
+    assert.deepEqual(longText.match(/Line\d+/g), card.guidance[0].rows[0].summary.split("\n"));
+    console.log("B2: checked opt-in, 13 rows, blank second advisor and long continuation");
+    await click('[data-guidance-auto]');
+    await until("document.querySelector('iframe')?.contentDocument?.querySelectorAll('[data-faculty-blank=guidance-comment]').length===6");
+    await click('[data-view-form="TA07"]');
+    await until("document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('BERITA ACARA')");
     assert.equal(
       await execute(
         "return document.querySelector('#forms-field-title em')?.textContent",
@@ -315,12 +366,7 @@ app
     await execute(
       "[...document.querySelectorAll('[data-form-data-review] button')].find(button=>button.textContent.includes('IPK')).click()",
     );
-    assert.equal(
-      await execute(
-        "return document.activeElement===document.querySelector('[data-form-field=\"gpa\"] input')",
-      ),
-      true,
-    );
+    await until("document.activeElement===document.querySelector('[data-form-field=\"gpa\"] input')", 3000);
     await setValue('[data-form-field="gpa"] input', "3,75");
     await until(
       "document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('BERITA ACARA')",
@@ -410,6 +456,7 @@ app
       await window.db.documents.update('doc-a',{
         profile:{...window.beforeLongMinutes.profile,advisorName:people.advisor1.name,advisorNip:people.advisor1.nip,secondAdvisor:{...people.advisor2},committee:{chair:{...people.chair},examiner1:{...people.examiner1},examiner2:{...people.examiner2}}}
       });
+      window.dispatchEvent(new Event("focus"));
     `);
     await until(
       "document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Wijayakusuma')",
@@ -426,9 +473,15 @@ app
       true,
       "TA07 long names and NIPs must align across each signature row",
     );
+    // A fitted single sheet may have spare space. Exercise scroll limits at full width.
+    await click('[data-form-preview] button:last-child');
+    await until("document.querySelector('[data-fit=width]') && (()=>{const el=document.querySelector('iframe').contentDocument.querySelector('#forms-render');return el.scrollHeight>el.clientHeight})()", 3000);
     await execute(`
       const frame=document.querySelector('iframe');const doc=frame.contentDocument;const viewport=doc.querySelector('#forms-render');
-      viewport.scrollTop=viewport.scrollHeight;const workspace=document.querySelector('#workspace-content');workspace.scrollTop=workspace.scrollHeight;
+      const workspace=document.querySelector('#workspace-content');
+      workspace.scrollTo({top:workspace.scrollHeight,behavior:"instant"});
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      viewport.scrollTo({top:viewport.scrollHeight,behavior:"instant"});
     `);
     assert.equal(
       await execute(`
@@ -440,7 +493,7 @@ app
       "Workspace and preview scrolling must stop at their actual bottom edges",
     );
     await execute(
-      `await window.db.documents.put(window.beforeLongMinutes);document.querySelector('#workspace-content').scrollTop=0`,
+      `await window.db.documents.put(window.beforeLongMinutes);window.dispatchEvent(new Event("focus"));document.querySelector('#workspace-content').scrollTop=0`,
     );
     await until(
       "document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Advisor One.')",
@@ -552,7 +605,7 @@ app
       "Form UI must not mutate documents",
     );
     await execute(
-      "await window.db.documents.update('doc-a',{profile:{...(await window.db.documents.get('doc-a')).profile,advisorName:'Advisor Updated',committee:{...(await window.db.documents.get('doc-a')).profile.committee,examiner1:{name:'Examiner Updated',nip:'NIP-E1-UPDATED'}}}})",
+      "await window.db.documents.update('doc-a',{profile:{...(await window.db.documents.get('doc-a')).profile,advisorName:'Advisor Updated',committee:{...(await window.db.documents.get('doc-a')).profile.committee,examiner1:{name:'Examiner Updated',nip:'NIP-E1-UPDATED'}}}});window.dispatchEvent(new Event('focus'))",
     );
     await until(
       "document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Advisor Updated.') && document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Examiner Updated.')",
@@ -646,7 +699,7 @@ app
     );
     await until("document.querySelector('[role=dialog]')");
     await execute(
-      "[...document.querySelectorAll('[role=dialog] button')].find(button=>button.textContent.trim()==='Confirm').click()",
+      "[...document.querySelectorAll('[role=dialog] button')].find(button=>button.textContent.trim()==='Konfirmasi').click()",
     );
     await until(
       "Object.keys(JSON.parse(localStorage.getItem('hightex:forms:workspace:v1')).values).length===0",

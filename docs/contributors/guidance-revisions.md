@@ -4,6 +4,29 @@ The desktop keeps authored drafts in workspace IndexedDB. Submission review read
 immutable server snapshots; it never imports a student's submission into the
 reviewer's document library.
 
+## Review phases and B2
+
+The assigned reviewer starts the review before writing. During `on_review`,
+general comments are visible to the student as soon as saved. Only
+`can_create` permits new instructions. Management of existing threads and
+student progress use independent capabilities and continue after completion.
+
+When the API advertises `supports_range`, the desktop maps text selections
+to UTF-16 offsets in source text leaves. The server checks both endpoints
+and the quote against the archived chapter. The preview paints CSS highlights
+without changing the document or the printed output. Unmapped content retains
+the existing block picker. The editor checks the original snapshot and current
+source before navigating to a block. It never transfers an anchor to a new
+submission.
+
+Deploy the nullable `submissions.guidance_card` JSON migration before using
+the new completion fields. The review transaction saves optional stage,
+chapters and summary. Form B2 reads completed reviews from the bound student's
+Cloud history, independently of archive retention. Its workspace draft remembers
+only the opt-in per stage. Rows are derived at runtime. The preview and print
+route measure the same B2 table with loaded fonts and keep the numbered entries
+in one PDF per historical advisor and role.
+
 ## Revision ownership
 
 `shared/guidance-contract.ts` defines revision requests, source anchors, status,
@@ -44,7 +67,7 @@ if local storage fails, it sends nothing and keeps edits in memory with a visibl
 message. Refresh retries storage. An unreadable record remains untouched. Closing
 while storage is unavailable cannot guarantee recovery of unsaved in-memory edits.
 Drafts remain on that device/profile; they are not cloud-synchronized or encrypted
-separately from the browser profile. No storage or server schema migration is used.
+separately from the browser profile. Range anchors reuse the existing revision JSON field.
 
 Authorization/session errors use the review page's existing access handler.
 Its user/workspace/online lifecycle unmounts review content on account changes,

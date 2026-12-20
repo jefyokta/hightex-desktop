@@ -1,3 +1,4 @@
+import { cardHistory } from "../src/forms/guidance";
 import { describe, expect, test } from "bun:test";
 import { migrateDocumentCommittee } from "../src/utils/document-committee";
 import {
@@ -217,5 +218,52 @@ describe("local form generation", () => {
     const input = fixture();
     input.data.name = "x".repeat(2_000_001);
     expect(validatePrintInput(input)).toBe(false);
+  });
+});
+
+describe("optional B2 guidance history", () => {
+  const review = (id: string, patch: Partial<SubmissionSummary> = {}): SubmissionSummary => ({
+    id, documentId: "doc-a", status: "reviewed", ownerId: "12", title: "", studentName: null,
+    recipientId: "24", recipientName: "Advisor A", recipientRoles: { primary_advisor: "Pembimbing I" },
+    snapshotPurgedAt: "2026-10-01", reviewedAt: "2026-09-01 18:00:00", createdAt: null, ...patch,
+  });
+  const legacy = review("1");
+  const proposal = review("2", { reviewedAt: "2026-09-03 00:00:01",
+    guidanceCard: { stage: "proposal", chapters: "Bab I", summary: "Revisi metode" } });
+  const defense = review("3", { guidanceCard: { stage: "defense", chapters: null, summary: null } });
+  test("blank by default, one numbered row per completed submission, including purged archives", () => {
+    const input = fixture();
+    expect(buildFormFiles(input).filter(file => file.code === "B2").every(file => !file.card)).toBe(true);
+    const history = cardHistory([proposal, legacy, legacy, defense, review("4", {status:"on_review"})], "proposal", "2026-09-02");
+    expect(history.groups[0].rows).toEqual([
+      { number: 1, date: "2026-09-02", chapters: "", summary: "" },
+      { number: 2, date: "2026-09-03", chapters: "Bab I", summary: "Revisi metode" },
+    ]);
+    expect(history.needsPeriod).toBe(false);
+    expect(validatePrintInput({ ...input, guidance: history.groups })).toBe(true);
+    expect(cardHistory([legacy], "proposal", "2026-09-01").groups).toHaveLength(0);
+  });
+  test("requires dates only for unclassified proposal history and keeps defense cumulative", () => {
+    expect(cardHistory([legacy], "proposal", "").needsPeriod).toBe(true);
+    expect(cardHistory([proposal], "proposal", "").needsPeriod).toBe(false);
+    const period = { from: "2026-09-02", to: "2026-09-02" };
+    expect(cardHistory([legacy, proposal], "proposal", "", period).groups[0].rows).toHaveLength(1);
+    expect(cardHistory([legacy, proposal, defense], "defense", "").groups[0].rows).toHaveLength(3);
+  });
+  test("includes older unassigned reviews without attributing them to current advisors", () => {
+    const result = cardHistory([review("1", {recipientId:null, recipientName:null, recipientRoles:{}})], "defense", "");
+    const input = { ...fixture("defense"), guidance: result.groups };
+    expect(validatePrintInput(input)).toBe(true);
+    expect(buildFormFiles(input).find(file => file.card)?.recipient).toBeUndefined();
+    expect(result.groups[0].rows[0].date).toBe("2026-09-02");
+  });
+  test("keeps historical advisors separate, including replacements and missing dates", () => {
+    const result = cardHistory([legacy, review("2", { recipientId:"25" }),
+      review("3", { recipientId:"26", recipientRoles:{ secondary_advisor:"Pembimbing II" } }),
+      review("4", { reviewedAt:null })], "defense", "");
+    expect(result.unavailable).toBe(1);
+    const files = buildFormFiles({ ...fixture("defense"), guidance: result.groups }).filter(file => file.code === "B2");
+    expect(new Set(files.map(file => file.filename)).size).toBe(3);
+    expect(files.every(file => file.card?.rows[0].number === 1)).toBe(true);
   });
 });

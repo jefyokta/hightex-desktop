@@ -338,6 +338,8 @@ export function Forms() {
                     className="forms-output"
                   >
                     <FormWorkspace
+                      key={document.id}
+                      proposalDate={contexts.proposal.data.eventDate}
                       document={document}
                       context={contexts[draft.stage]}
                       draft={draft}

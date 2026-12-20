@@ -5,12 +5,31 @@ dari server. Dosen dapat memilih pengajuan dalam antrean atau melihat riwayat
 mahasiswa bimbingannya. Pengajuan hanya dapat diperiksa oleh pembimbing tujuan
 yang masih memiliki penugasan aktif.
 
-## Daftar revisi
+## Memeriksa pengajuan
 
-Buka snapshot pengajuan, lalu pilih **Daftar revisi**. Pembimbing memilih bagian
-dokumen melalui pencarian lokasi, menulis arahan, dan menyimpan revisi. Kutipan
-sumber tetap mengacu pada snapshot yang diajukan, meskipun mahasiswa melanjutkan
-penulisan dokumen lokalnya.
+Pilih **Mulai review** untuk memberi masukan. Naskah pengajuan hanya dapat
+dibaca, dipilih, dan disalin. Isi dan formatnya tetap terkunci.
+
+- Buka **Masukan** untuk menulis komentar umum tanpa memilih teks.
+- Untuk meminta revisi, pilih teks dalam satu bab, klik **Beri komentar**,
+  tulis arahan, lalu simpan. Setiap sorotan memiliki arahan. Jika seleksi tidak
+  dikenali, gunakan pencarian bagian dokumen di panel Masukan.
+- Klik sorotan untuk membaca arahan dan tanggapan. Klik kutipan pada daftar
+  revisi untuk menuju sumber. Gunakan **Sembunyikan yang selesai** untuk
+  memusatkan perhatian pada revisi yang masih terbuka.
+
+Mahasiswa bisa langsung membaca masukan tersimpan. Muat ulang panel untuk
+melihat perubahan. Saat menyelesaikan review, pembimbing boleh mengisi tahap,
+bab, dan komentar khusus untuk kartu B2. Semua isian ini opsional. Setelah
+review selesai, naskah, arahan awal, komentar umum, dan isian kartu terkunci.
+
+## Mengerjakan revisi
+
+Setelah review selesai, **Kerjakan revisi** membuka draf lokal yang terhubung
+ke dokumen Cloud. Di editor, buka **Masukan** dan pilih pengajuan yang ingin
+ditinjau. Jika sumber berubah, gunakan kutipan atau buka pengajuan asli.
+**Buat salinan lokal** membuat dokumen baru dari arsip tanpa menimpa draf atau
+menautkan salinan itu ke Cloud.
 
 Mahasiswa dapat memilih **Kerjakan**, menulis tanggapan, lalu **Siap diperiksa**.
 Pembimbing menentukan apakah revisi sudah selesai atau perlu dibuka kembali.
@@ -24,6 +43,26 @@ memakai identitas tindakan yang sama selama panel masih terbuka.
 Riwayat revisi tetap tersedia ketika arsip pengajuan telah dibersihkan. Sumber
 lengkap dari arsip yang sudah dibersihkan tidak dapat dibuka. Revisi tidak
 dipindahkan otomatis ke paragraf dalam versi dokumen yang lebih baru.
+
+## Mencetak kartu Bimbingan B2
+
+Di **Formulir**, pilih dokumen dan tahap. Centang B2 untuk memasukkan kartu
+ke ZIP. Biarkan **Isi kartu otomatis dari riwayat Bimbingan** mati jika ingin
+mencetak kartu kosong. Kartu kosong bisa dibuat tanpa koneksi Cloud.
+
+Jika diaktifkan, setiap review selesai mendapat satu nomor dan tanggal selesai
+dalam WIB. Kolom bab dan komentar yang dilewati pembimbing tetap kosong.
+Paraf dan persetujuan selalu diisi manual. Periksa daftar per pembimbing dan
+pratinjau sebelum mengunduh.
+
+Kartu Proposal memakai tahap dari pembimbing. Riwayat tanpa tahap mengikuti
+tanggal seminar proposal. Jika tanggal itu belum ada, tentukan rentang tanggal
+sendiri. Kartu Sidang mencakup seluruh tahap. Rentang manual mengambil semua
+review dalam kedua tanggal batas. Pengajuan lama tanpa identitas pembimbing
+muncul di lembar tersendiri. Review tanpa tanggal selesai ditandai di panel.
+
+Cloud mempertahankan dua arsip selesai terbaru per pembimbing aktif. Komentar,
+kutipan, dan data kartu tetap tersedia setelah arsip lengkap dibersihkan.
 
 ## Bandingkan pengajuan
 
