@@ -5,7 +5,7 @@ import { WorkspaceGuide } from "@/components/dashboard/workspace-guide";
 import { useUIGuide } from "@/hooks/use-ui-guide";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { Cloud, HardDrive, Menu, Settings, WifiOff } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { workspacePageLabel } from "@/components/dashboard/navigation";
 import { PageHeaderSlotContext } from "@/components/dashboard/page-header-slot";
@@ -18,6 +18,7 @@ import {
 import { isMac } from "@/utils/is-mac";
 import { HighTexDB } from "@/editor/storage/hightex-db";
 import { Manager } from "@/editor/manager";
+import { useUser } from "@/hooks/use-user";
 import { useOnline } from "@/hooks/use-online";
 import { useWorkspaces } from "@/hooks/use-workspaces";
 import { t } from "@/utils/lang";
@@ -58,6 +59,13 @@ const WorkspaceLayout = () => {
   );
   const online = useOnline();
   const { state: workspaceState, error: workspaceError } = useWorkspaces();
+  const { user } = useUser();
+  const accountId = user && user.id;
+  // Keep unsent notes in memory while navigating, scoped to this workspace and account.
+  const cloudNotes = useMemo(
+    () => ({ current: new Map<string, string>() }),
+    [workspaceState?.activeId, accountId],
+  );
   const [recent, setRecent] = useState<HighTexDocument[]>([]);
   const [navigationOpen, setNavigationOpen] = useState(false);
 
@@ -184,7 +192,7 @@ const WorkspaceLayout = () => {
                   key={pathname}
                   className="workspace-body mx-auto min-h-full w-full max-w-6xl space-y-5 pb-10"
                 >
-                  <Outlet />
+                  <Outlet context={{ cloudNotes }} />
                 </div>
               </PageHeaderSlotContext.Provider>
             </div>

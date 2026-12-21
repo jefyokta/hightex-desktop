@@ -97,6 +97,7 @@ export function CloudVersionCard({
           <div className="grid w-full gap-1">
             <Button
               variant="secondary"
+              className="h-auto py-1.5 whitespace-normal"
               size="sm"
               onClick={() => onDownload({ kind: "latest" })}
               disabled={!online || busy}

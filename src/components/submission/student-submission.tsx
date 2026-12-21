@@ -1,3 +1,6 @@
+import { CloudDocumentPicker } from "@/components/cloud/cloud-document-picker";
+import { useCloudDocumentSelection } from "@/hooks/use-cloud-document-selection";
+import { useDocumentEditorOpen } from "@/hooks/use-document-editor-open";
 import { useIPC } from "@/hooks/use-ipc";
 import { getCloudErrorCode } from "../../../sharable-types/cloud-error";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -61,7 +64,11 @@ export const StudentSubmission = ({
   const [bindings, setBindings] = useState<Record<string, CloudBinding | null>>(
     {},
   );
-  const [selected, setSelected] = useState("");
+  const {
+    selectedId: selected,
+    setSelectedId: setSelected,
+    selectDefault,
+  } = useCloudDocumentSelection();
   const [recipients, setRecipients] = useState<SubmissionRecipient[]>([]);
   const [recipientId, setRecipientId] = useState("");
   const [current, setCurrent] =
@@ -139,16 +146,8 @@ export const StudentSubmission = ({
     );
     setAttempt(pending);
     setLoaded(true);
-    setSelected((previous) =>
-      local.some((doc) => doc.id === previous)
-        ? previous
-        : (local.find(
-            (doc) => mapped[doc.id]?.serverDocumentId === latest?.document_id,
-          )?.id ??
-          local[0]?.id ??
-          ""),
-    );
-  }, []);
+    selectDefault(local, mapped, latest?.document_id);
+  }, [selectDefault]);
 
   useEffect(() => {
     alive.current = true;
@@ -192,6 +191,9 @@ export const StudentSubmission = ({
     selectedDoc &&
     bindings[selectedDoc.id]?.serverDocumentId === current.document_id,
   );
+  const { editorOpen, checkEditor } = useDocumentEditorOpen(
+    loaded && linked ? selected : undefined,
+  );
   const recipient = recipients.find((item) => item.id === recipientId);
   const latestToRecipient = recipientSubmissionHistory(
     { documentId: current?.document_id ?? "", recipientId },
@@ -214,13 +216,16 @@ export const StudentSubmission = ({
           : "submission_student.readiness.busy",
       ),
     !busy && !loaded && t("submission_student.readiness.load_failed"),
-    loaded && !selectedDoc && t("submission_student.readiness.no_document"),
+    loaded && !selectedDoc && t(selected && docs.length
+      ? "remote.selection_missing"
+      : "submission_student.readiness.no_document"),
+    editorOpen && t("submission_student.errors.editor_open"),
     loaded &&
       selectedDoc &&
       !category &&
       t("submission_student.readiness.unknown_category"),
     loaded && kp && t("submission_student.errors.kp_unsupported"),
-    loaded && selectedDoc && !linked && t("submission_student.link_first"),
+    loaded && selectedDoc && !kp && !linked && t("submission_student.link_first"),
     loaded && active && t("submission_student.errors.active_submission"),
     loaded &&
       linked &&
@@ -244,19 +249,19 @@ export const StudentSubmission = ({
       )
         return;
       if (kp) throw new Error("submission_error:kp_unsupported");
-      if (await useIPC("editor").editor.has(selectedDoc.id))
-        throw new Error("submission_error:editor_open");
+      if (await checkEditor(selectedDoc.id)) return;
       if (
         !(await confirm({
-          title: t("submission_student.confirm_title"),
+          title: t("submission_student.confirm_title", {
+            title: selectedDoc.title || t("common.untitled_document"),
+          }),
           confirmText: t("submission_student.submit"),
           desc: `${t("submission_student.recipient")}: ${recipient.name}. ${t("submission_student.confirm_description")}`,
         }))
       )
         return;
       await assertCurrent(session);
-      if (await useIPC("editor").editor.has(selectedDoc.id))
-        throw new Error("submission_error:editor_open");
+      if (await checkEditor(selectedDoc.id)) return;
       const artifact = await exportCloudArtifact(
         selectedDoc.id,
         session,
@@ -526,10 +531,24 @@ export const StudentSubmission = ({
                       ))}
                     </ul>
                   )}
-                  {loaded && selectedDoc && !linked && (
+                  {editorOpen && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => void run("check-editor", async () => {
+                        await checkEditor(selected);
+                      })}
+                    >
+                      <RefreshCw />
+                      {t("submission_student.check_editor")}
+                    </Button>
+                  )}
+                  {loaded && selectedDoc && !kp && !linked && (
                     <Link
                       className="inline-block underline underline-offset-4"
                       to="/dashboard/projects/cloud"
+                      state={{ localDocumentId: selected }}
                     >
                       {t("submission_student.open_cloud")}
                     </Link>
@@ -550,7 +569,7 @@ export const StudentSubmission = ({
                     session={session}
                     serverDocumentId={current.document_id}
                     recipientId={recipient.id}
-                    disabled={busy || !online}
+                    disabled={busy || !online || editorOpen}
                   />
                 )}
             </div>
@@ -607,31 +626,14 @@ export const StudentSubmission = ({
                     >
                       {t("submission_student.document")}
                     </label>
-                    <Select
-                      value={selected}
-                      onValueChange={setSelected}
-                      disabled={busy || !docs.length}
-                    >
-                      <SelectTrigger
-                        id="submission-document"
-                        className="w-full min-w-0"
-                      >
-                        <SelectValue
-                          placeholder={t("submission_student.choose_document")}
-                        />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {docs.map((doc) => (
-                          <SelectItem key={doc.id} value={doc.id}>
-                            <ParsedItalic
-                              text={
-                                doc.title || t("common.untitled_document")
-                              }
-                            />
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <CloudDocumentPicker
+                      id="submission-document"
+                      documents={docs}
+                      selected={selectedDoc}
+                      onChange={setSelected}
+                      disabled={busy}
+                      placeholder={t("submission_student.choose_document")}
+                    />
                   </div>
                   <div className="min-w-0 space-y-2">
                     <label

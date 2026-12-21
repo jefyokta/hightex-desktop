@@ -16,7 +16,8 @@ interface Props {
   online: boolean;
   busy: boolean;
   pullingSha: string | null;
-  canRestore: boolean;
+  loaded: boolean;
+  restoreTarget?: HighTexDocument;
   trigger: React.RefObject<HTMLButtonElement | null>;
   wide: boolean;
   open: boolean;
@@ -47,7 +48,8 @@ export function CloudVersionHistory({
   online,
   busy,
   pullingSha,
-  canRestore,
+  loaded,
+  restoreTarget,
   wide,
   trigger,
   open: historyOpen,
@@ -55,7 +57,11 @@ export function CloudVersionHistory({
   onDownload,
   onRestore,
 }: Props) {
-  const historyList = (
+  const historyList = !loaded ? (
+    <p role="status" className="p-2 text-sm text-muted-foreground">
+      {t(online && busy ? "common.loading" : "remote.history_unavailable")}
+    </p>
+  ) : (
     <HistoryList
       archives={archives}
       online={online}
@@ -63,7 +69,7 @@ export function CloudVersionHistory({
       pullingSha={pullingSha}
       onPull={onDownload}
       onRestore={onRestore}
-      canRestore={canRestore}
+      restoreTarget={restoreTarget}
     />
   );
 
@@ -119,7 +125,7 @@ function HistoryList({
   pullingSha,
   onPull,
   onRestore,
-  canRestore,
+  restoreTarget,
 }: {
   archives: CloudCommit[];
   online: boolean;
@@ -127,7 +133,7 @@ function HistoryList({
   pullingSha: string | null;
   onPull: (sha: string) => void;
   onRestore: (sha: string) => void;
-  canRestore: boolean;
+  restoreTarget?: HighTexDocument;
 }) {
   if (!archives.length) {
     return (
@@ -158,11 +164,11 @@ function HistoryList({
               {formatDate(commit.created_at)}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col items-start gap-2">
             <Button
               variant="outline"
               size="sm"
-              className="shrink-0"
+              className="h-auto max-w-full py-1 whitespace-normal"
               onClick={() => commit.sha256 && onPull(commit.sha256)}
               disabled={!online || busy || !commit.sha256}
               aria-label={t("remote.download_version", {
@@ -176,10 +182,16 @@ function HistoryList({
               )}
               {t("remote.copy")}
             </Button>
+            {restoreTarget && (
+              <p className="text-xs text-muted-foreground wrap-anywhere">
+                {t("remote.restore_target", { title: restoreTarget.title || t("remote.untitled") })}
+              </p>
+            )}
             <Button
-              variant="ghost"
+              variant="destructive"
               size="sm"
-              disabled={!online || busy || !canRestore || !commit.sha256}
+              className="h-auto max-w-full py-1 whitespace-normal"
+              disabled={!online || busy || !restoreTarget || !commit.sha256}
               onClick={() => commit.sha256 && onRestore(commit.sha256)}
             >
               {t("remote.restore")}

@@ -10,7 +10,19 @@ export function isReviewRoute(value: unknown): value is ReviewRoute {
   return typeof value === "string" && /^\/dashboard\/submissions\/[a-zA-Z0-9_-]{1,128}\/[a-zA-Z0-9_-]{1,128}\?panel=revisions$/.test(value);
 }
 
+type DocumentRoute = `${(typeof workspaceSectionRoutes)["cloud" | "submissions"]}?localDocumentId=${string}`;
+
+export function workspaceRoute(
+  section: WorkspaceSection | ReviewRoute,
+  documentId: string,
+): ApplicationRoute {
+  if (isReviewRoute(section)) return section;
+  if (section === "categories") return workspaceSectionRoutes.categories;
+  return `${workspaceSectionRoutes[section]}?localDocumentId=${encodeURIComponent(documentId)}`;
+}
+
 export type ApplicationRoute =
+  | DocumentRoute
   | ReviewRoute
   | "/profile"
   | (typeof workspaceSectionRoutes)[WorkspaceSection];
@@ -20,6 +32,12 @@ export function isWorkspaceSection(value: unknown): value is WorkspaceSection {
 }
 
 export function isApplicationRoute(value: unknown): value is ApplicationRoute {
+  if (typeof value !== "string") return false;
+  for (const route of [workspaceSectionRoutes.cloud, workspaceSectionRoutes.submissions]) {
+    const prefix = route + "?localDocumentId=";
+    if (value.startsWith(prefix))
+      return /^(?:[A-Za-z0-9_.!~*'()-]|%[0-9A-Fa-f]{2})+$/.test(value.slice(prefix.length));
+  }
   return (
     value === "/profile" || isReviewRoute(value) ||
     Object.values(workspaceSectionRoutes).some((route) => route === value)

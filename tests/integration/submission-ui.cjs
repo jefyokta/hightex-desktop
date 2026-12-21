@@ -284,10 +284,17 @@ app
     await execute(`window.reset('editor')`);
     await loaded();
     await chooseRecipient();
+    await until("document.querySelector('#submission-readiness').innerText.includes('Tutup editor dokumen terlebih dahulu')");
+    assert.equal(await execute("document.body.innerText.includes('Siap disimpan dan diajukan')"), false);
+    assert.equal(await execute("document.querySelector('button[aria-describedby=submission-readiness]').disabled"), true);
+    await execute("window.editorOpen=false;window.dispatchEvent(new Event('focus'))");
+    await until("!document.querySelector('button[aria-describedby=submission-readiness]').disabled");
     await clickText("Simpan dan ajukan review");
-    await until(
-      `document.body.textContent.includes('Tutup editor dokumen terlebih dahulu')`,
-    );
+    await until("document.querySelector('[data-confirm-action]') !== null");
+    const confirmation = await execute("document.querySelector('[role=dialog]').innerText");
+    assert.ok(confirmation.includes("Dokumen mahasiswa") && confirmation.includes("Advisor A"));
+    await execute("document.querySelector('[data-confirm-cancel]').click()");
+    await until("!document.querySelector('[role=dialog]')");
     assert.equal(await execute("window.calls.prepare"), 0);
     await execute(`window.reset('invalid')`);
     await loaded();

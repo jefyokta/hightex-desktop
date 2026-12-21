@@ -28,8 +28,8 @@ import { DeepLinkService } from "@main/service/deep-link-service";
 import { ApplicationRuntime } from "./application-runtime";
 import { WorkspaceRuntime } from "../workspaces/runtime";
 import {
-  workspaceSectionRoutes,
-  type WorkspaceSection, isReviewRoute, type ReviewRoute,
+  workspaceRoute,
+  type WorkspaceSection, type ReviewRoute,
   type ApplicationRoute,
 } from "../../shared/application-navigation";
 import { registerWorkspaceHandlers } from "../workspaces/handlers";
@@ -351,8 +351,8 @@ export class Application {
     await this.openMainRoute("/profile");
   }
 
-  public async openWorkspaceSection(section: WorkspaceSection | ReviewRoute) {
-    await this.openMainRoute(isReviewRoute(section) ? section : workspaceSectionRoutes[section]);
+  public async openWorkspaceSection(section: WorkspaceSection | ReviewRoute, documentId: string) {
+    await this.openMainRoute(workspaceRoute(section, documentId));
   }
 
   private async openMainRoute(route: ApplicationRoute) {

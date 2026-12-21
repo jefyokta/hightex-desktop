@@ -123,12 +123,19 @@ app
     const exports = {};
     vm.runInNewContext(
       transpile("export class NavigationHost { " + methods.join("\n") + " }"),
-      { exports, workspaceSectionRoutes: navigation.workspaceSectionRoutes },
+      { exports, workspaceRoute: navigation.workspaceRoute },
     );
     const host = new exports.NavigationHost();
     const entry = `import React from 'react';import {createRoot} from 'react-dom/client';import {MemoryRouter,useLocation} from 'react-router-dom';
 import {MainWindowNavigation} from '/src/components/application-navigation.tsx';
-function View(){const location=useLocation();return <><MainWindowNavigation/><p id="route">{location.pathname}</p></>}
+import {useCloudDocumentSelection} from '/src/hooks/use-cloud-document-selection.ts';
+function View(){
+ const location=useLocation();
+ const {selectedId,setSelectedId,selectDefault}=useCloudDocumentSelection();
+ React.useEffect(()=>selectDefault([{id:"other"},{id:"editor-a"}],{other:{serverDocumentId:"current"}},"current"),[selectDefault]);
+ window.selectOther=()=>setSelectedId("other");
+ return <><MainWindowNavigation/><p id="route">{location.pathname}</p><p id="selected">{selectedId}</p></>
+}
 window.mountNavigation=()=>createRoot(document.getElementById('root')).render(<MemoryRouter initialEntries={[new URLSearchParams(location.search).get('initial')||'/']}><View/></MemoryRouter>);
 if(!new URLSearchParams(location.search).has('defer'))window.mountNavigation();`;
     vite = await createServer({
@@ -190,7 +197,7 @@ if(!new URLSearchParams(location.search).has('defer'))window.mountNavigation();`
       {
         "@main/windows/editor-window": {
           EditorWindow: {
-            getFromWindow: (window) => (window === editor ? {} : undefined),
+            getFromWindow: (window) => (window === editor ? { document: { id: "editor-a" } } : undefined),
           },
         },
         "@main/utilities/ipc-main": {
@@ -216,12 +223,21 @@ if(!new URLSearchParams(location.search).has('defer'))window.mountNavigation();`
       main.webContents.executeJavaScript(
         'document.getElementById("route")?.textContent',
       );
+    const selected = () => main.webContents.executeJavaScript(
+      'document.getElementById("selected")?.textContent',
+    );
     await open("cloud");
     await until(
       async () => (await route()) === "/dashboard/projects/cloud",
       "new main window cloud route",
     );
-    assert.deepEqual(report.createdRoutes, ["/dashboard/projects/cloud"]);
+    assert.deepEqual(report.createdRoutes, ["/dashboard/projects/cloud?localDocumentId=editor-a"]);
+    await until(async () => (await selected()) === "editor-a", "editor selection on launch");
+    await main.webContents.executeJavaScript("window.selectOther()");
+    await until(async () => (await selected()) === "other", "explicit choice");
+    await open("cloud");
+    await until(async () => (await selected()) === "editor-a", "same-page editor selection");
+    await main.webContents.executeJavaScript("window.selectOther()");
     assert.ok(main.isVisible());
     step(
       "Real editor preload and handler create/show the main window at the cloud route",
@@ -234,6 +250,7 @@ if(!new URLSearchParams(location.search).has('defer'))window.mountNavigation();`
       async () => (await route()) === "/dashboard/submissions",
       "existing main window submission route",
     );
+    await until(async () => (await selected()) === "editor-a", "submission editor selection");
     await until(() => !main.isMinimized(), "restored main window");
     assert.equal(main.id, first);
     assert.ok(main.isVisible());
@@ -279,8 +296,8 @@ if(!new URLSearchParams(location.search).has('defer'))window.mountNavigation();`
       "recreated main window",
     );
     assert.deepEqual(report.createdRoutes, [
-      "/dashboard/projects/cloud",
-      "/dashboard/submissions",
+      "/dashboard/projects/cloud?localDocumentId=editor-a",
+      "/dashboard/submissions?localDocumentId=editor-a",
     ]);
     step(
       "Profile navigation remains supported and a destroyed main window is recreated for submissions",

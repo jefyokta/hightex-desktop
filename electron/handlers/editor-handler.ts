@@ -59,11 +59,12 @@ export class EditorHandler {
       "editor:open-workspace-section",
       async (event, section: unknown) => {
         const window = BrowserWindow.fromWebContents(event.sender);
-        if (!window || !EditorWindow.getFromWindow(window))
+        const state = window && EditorWindow.getFromWindow(window);
+        if (!state)
           throw Error("Open workspace sections from an editor window.");
         if (!isWorkspaceSection(section) && !isReviewRoute(section))
           throw Error("Invalid workspace section");
-        await application.openWorkspaceSection(section);
+        await application.openWorkspaceSection(section, state.document.id);
       },
     );
 

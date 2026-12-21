@@ -1,5 +1,9 @@
+import { formatDate } from "@/components/cloud/version-time";
+import { useCloudDocumentSelection } from "./use-cloud-document-selection";
+import { useDocumentEditorOpen } from "@/hooks/use-document-editor-open";
 import { useIPC } from "@/hooks/use-ipc";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
 import { CloudError } from "@/exception/cloud-error";
 import { CategoryPackageUnavailable } from "@/exception/category-package-error";
@@ -26,13 +30,42 @@ export interface RemoteDocumentNotice {
   action?: { label: string; run(): void };
 }
 
+/** Local drafts outlive a reconnect, but are discarded on account/workspace change. */
+export function useCloudDraft() {
+  const selection = useCloudDocumentSelection();
+  const workspace = useOutletContext<{
+    cloudNotes: React.MutableRefObject<Map<string, string>>;
+  } | null>();
+  const [notes, setNotes] = useState(
+    () => workspace?.cloudNotes.current ?? new Map<string, string>(),
+  );
+  useEffect(() => {
+    if (workspace) workspace.cloudNotes.current = notes;
+  }, [notes, workspace]);
+  const { selectedId } = selection;
+  const setCommitMessage = (message: string) => {
+    setNotes((previous) => {
+      const next = new Map(previous);
+      if (message) next.set(selectedId, message);
+      else next.delete(selectedId);
+      return next;
+    });
+  };
+  return { ...selection, commitMessage: notes.get(selectedId) ?? "", setCommitMessage };
+}
+
 /** Own the screen's request lifecycle; file installation belongs to the cloud domain. */
-export function useRemoteDocuments(online: boolean) {
+export function useRemoteDocuments(online: boolean, draft: ReturnType<typeof useCloudDraft>) {
   const alive = useRef(true);
   const operation = useRef(false);
   const [snapshot, setSnapshot] = useState<CloudDocumentsSnapshot>();
-  const [selectedId, setSelectedId] = useState("");
-  const [commitMessage, setCommitMessage] = useState("");
+  const {
+    selectedId,
+    setSelectedId,
+    selectDefault,
+    commitMessage,
+    setCommitMessage,
+  } = draft;
   const [task, setTask] = useState<RemoteDocumentTask | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [notice, setNotice] = useState<RemoteDocumentNotice | null>(null);
@@ -60,17 +93,9 @@ export function useRemoteDocuments(online: boolean) {
     const next = await readCloudDocuments();
     if (!(await isCurrent(next.session))) return;
     setSnapshot(next);
-    setSelectedId((previous) => {
-      if (next.documents.some((document) => document.id === previous))
-        return previous;
-      const current = next.commits.find((commit) => commit.type === "current");
-      const linked = next.documents.find(
-        (document) =>
-          next.bindings[document.id]?.serverDocumentId === current?.document_id,
-      );
-      return linked?.id ?? next.documents[0]?.id ?? "";
-    });
-  }, [isCurrent]);
+    const current = next.commits.find((commit) => commit.type === "current");
+    selectDefault(next.documents, next.bindings, current?.document_id);
+  }, [isCurrent, selectDefault]);
 
   const run = useCallback(
     async (task: RemoteDocumentTask, action: () => Promise<void>) => {
@@ -118,6 +143,9 @@ export function useRemoteDocuments(online: boolean) {
   const selectedDocument = documents.find(
     (document) => document.id === selectedId,
   );
+  const { editorOpen, checkEditor } = useDocumentEditorOpen(
+    online && loaded ? selectedDocument?.id : undefined,
+  );
   const selectedBinding = snapshot?.bindings[selectedId];
   const isLinked = Boolean(
     current && selectedBinding?.serverDocumentId === current.document_id,
@@ -144,6 +172,7 @@ export function useRemoteDocuments(online: boolean) {
 
   const download = async (target: CloudDownloadTarget = { kind: "latest" }) => {
     if (
+      !loaded ||
       !snapshot ||
       !current ||
       (target.kind === "restore" && !selectedDocument)
@@ -171,11 +200,18 @@ export function useRemoteDocuments(online: boolean) {
             ensureCurrent: () => ensureCurrent(snapshot.session),
             confirmReplacement: (document) =>
               confirm({
-                title: `Ganti salinan lokal “${document.title}”?`,
-                desc:
-                  target.kind === "restore"
-                    ? "Isi akan diganti dengan versi riwayat. Salinan saat ini dibackup terlebih dahulu. Versi dasar sinkronisasi tetap dipertahankan."
-                    : "Paket cloud menggantikan isi lokal. Salinan saat ini dibackup terlebih dahulu.",
+                title: t("remote.replace_local_title", {
+                  title: document.title || t("remote.untitled"),
+                }),
+                desc: target.kind === "restore"
+                  ? t("remote.replace_history", {
+                      date: formatDate(
+                        archives.find((entry) => entry.sha256 === target.sha256)?.created_at,
+                      ),
+                    })
+                  : t("remote.replace_latest"),
+                confirmText: t("remote.replace_local"),
+                destructive: true,
               }),
           },
         );
@@ -188,14 +224,11 @@ export function useRemoteDocuments(online: boolean) {
             return;
           case "rollback-failed":
             setNotice({
-              message:
-                "Penerimaan cloud gagal. Ada perubahan lokal baru sehingga rollback otomatis dihentikan; backup sebelumnya tetap tersedia di folder cloud-backups aplikasi.",
+              message: t("remote.rollback_failed"),
             });
             return;
           case "saved":
-            toast.success(
-              `“${result.document.title}” berhasil disimpan sebagai dokumen lokal.`,
-            );
+            toast.success(t("remote.saved_local", { title: result.document.title }));
             await load();
         }
       },
@@ -206,23 +239,25 @@ export function useRemoteDocuments(online: boolean) {
     if (!snapshot || !selectedDocument || !loaded) return;
     await run({ kind: "push", force }, async () => {
       if (isIntern) throw new CloudError("kp_unsupported");
-      if (await useIPC("editor").editor.has(selectedId))
+      if (await checkEditor(selectedId))
         throw new CloudError("editor_open");
       const replace = Boolean(current && !isLinked);
       if (force && !current) return;
       if (
         (force || replace) &&
         !(await confirm({
-          title: force
-            ? "Timpa versi cloud dengan dokumen lokal ini?"
-            : "Ganti dokumen pada slot cloud akun ini?",
-          desc: force
-            ? `Force push akan menggantikan seluruh isi cloud dengan “${selectedDocument.title || "Tanpa judul"}”, termasuk perubahan dari perangkat lain. Versi cloud saat ini dibackup ke perangkat ini sebelum dikirim. Riwayat server menyimpan maksimal empat versi sebelumnya.`
-            : "Server menyediakan satu slot dokumen untuk akun ini. Versi cloud saat ini dibackup sebelum diganti dengan dokumen yang dipilih. Draft lokal lainnya tetap tersimpan.",
+          title: t("remote.replace_cloud_title", {
+            title: selectedDocument.title || t("remote.untitled"),
+          }),
+          desc: t(force ? "remote.replace_cloud_force" : "remote.replace_cloud_description"),
+          confirmText: t("remote.replace_cloud"),
+          destructive: true,
         }))
       )
         return;
 
+      if ((force || replace) && (await checkEditor(selectedId)))
+        throw new CloudError("editor_open");
       const response = await uploadCloudDocument(
         {
           session: snapshot.session,
@@ -236,19 +271,17 @@ export function useRemoteDocuments(online: boolean) {
       );
       if (response.status === "conflict") {
         setNotice({
-          message:
-            "Versi cloud berubah sejak versi dasar draft ini. Perubahan lokal tetap tersimpan. Unduh cloud sebagai salinan untuk dibandingkan.",
+          message: t("remote.conflict"),
           action: {
-            label: "Unduh salinan cloud",
+            label: t("remote.download_copy"),
             run: () => void download({ kind: "copy" }),
           },
         });
         return;
       }
+      if (!alive.current) return;
       toast.success(
-        response.changed
-          ? "Perubahan tersimpan di cloud."
-          : "Dokumen cloud sudah memuat versi ini.",
+        t(response.changed ? "remote.saved_cloud" : "remote.cloud_unchanged"),
       );
       setCommitMessage("");
       await load();
@@ -256,14 +289,15 @@ export function useRemoteDocuments(online: boolean) {
   };
 
   function pushHint() {
-    if (!online) return "Butuh koneksi internet untuk menyimpan.";
-    if (busy) return "Tunggu proses yang sedang berjalan selesai.";
+    if (!online) return t("remote.offline_save");
+    if (busy) return t("submission_student.readiness.busy");
     if (!loaded || !snapshot)
-      return "Muat ulang status cloud sebelum menyimpan.";
+      return t("remote.refresh_first");
     if (!selectedDocument)
-      return "Buat atau pilih dokumen lokal terlebih dahulu.";
+      return t(selectedId ? "remote.selection_missing" : "remote.select_first");
     if (isIntern)
-      return "KP tersedia secara lokal; sinkronisasi KP menunggu dukungan server.";
+      return t("cloud.errors.kp_unsupported");
+    if (editorOpen) return t("cloud.errors.editor_open");
     return "";
   }
 
@@ -286,6 +320,7 @@ export function useRemoteDocuments(online: boolean) {
     loaded,
     notice,
     dismissNotice: () => setNotice(null),
+    editorOpen,
     pushHint: pushHint(),
     refresh,
     download,

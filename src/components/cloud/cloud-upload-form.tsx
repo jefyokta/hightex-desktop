@@ -2,20 +2,14 @@ import { LoaderCircle, UploadCloud } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { CloudDocumentPicker } from "./cloud-document-picker";
 import { Textarea } from "@/components/ui/textarea";
 import type { CloudCommit } from "@/cloud/documents";
 import type { RemoteDocumentTask } from "@/hooks/use-remote-documents";
-import { ParsedItalic } from "@/utils/parse-italic";
 import { t } from "@/utils/lang";
 
 interface Props {
+  online: boolean;
   documents: HighTexDocument[];
   selectedId: string;
   selectedDocument?: HighTexDocument;
@@ -26,6 +20,7 @@ interface Props {
   loaded: boolean;
   busy: boolean;
   task: RemoteDocumentTask | null;
+  editorOpen: boolean;
   pushHint: string;
   commitMessage: string;
   onSelectDocument(id: string): void;
@@ -34,6 +29,7 @@ interface Props {
 }
 
 export function CloudUploadForm({
+  online,
   documents,
   selectedId,
   selectedDocument,
@@ -44,6 +40,7 @@ export function CloudUploadForm({
   loaded,
   busy,
   task,
+  editorOpen,
   pushHint,
   commitMessage,
   onSelectDocument,
@@ -64,35 +61,24 @@ export function CloudUploadForm({
           <label htmlFor="cloud-doc-select" className="text-sm font-medium">
             {t("remote.document_label")}
           </label>
-          <Select
-            value={selectedId}
-            onValueChange={onSelectDocument}
-            disabled={!documents.length || busy}
-          >
-            <SelectTrigger
-              id="cloud-doc-select"
-              className="w-full border-0 bg-card pl-3.5"
-            >
-              <SelectValue
-                placeholder={
-                  !loaded
-                    ? t("common.loading")
-                    : documents.length
-                      ? t("remote.choose_document")
-                      : t("remote.no_local_document")
-                }
-              />
-            </SelectTrigger>
-            <SelectContent>
-              {documents.map((doc) => (
-                <SelectItem key={doc.id} value={doc.id}>
-                  <ParsedItalic text={doc.title || t("remote.untitled")} />
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <CloudDocumentPicker
+            id="cloud-doc-select"
+            documents={documents}
+            selected={selectedDocument}
+            onChange={onSelectDocument}
+            disabled={busy}
+            placeholder={
+              !online
+                ? t("splash.offline")
+                : !loaded
+                  ? t(task ? "common.loading" : "remote.cloud_status_unavailable")
+                  : documents.length
+                    ? t("remote.choose_document")
+                    : t("remote.no_local_document")
+            }
+          />
 
-          {selectedDocument && loaded && (
+          {selectedDocument && loaded && !editorOpen && (
             <div role="status" className="text-sm">
               <p className="font-medium">
                 {isIntern
@@ -138,7 +124,7 @@ export function CloudUploadForm({
             maxLength={255}
             rows={2}
             placeholder={t("remote.commit_placeholder")}
-            disabled={busy}
+            disabled={busy || !selectedDocument}
             className="min-h-16 resize-y bg-card"
           />
         </div>
@@ -200,7 +186,7 @@ export function CloudUploadForm({
             {t("remote.advisor_review_ready")}
           </p>
           <Button variant="secondary" size="sm" asChild>
-            <Link to="/dashboard/submissions">
+            <Link to="/dashboard/submissions" state={{ localDocumentId: selectedId }}>
               {t("remote.open_review_request")}
             </Link>
           </Button>

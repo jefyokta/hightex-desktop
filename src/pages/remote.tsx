@@ -2,7 +2,7 @@ import { useAppLanguage } from "@/hooks/use-app-language";
 import { useUser } from "@/hooks/use-user";
 import { useOnline } from "@/hooks/use-online";
 import { useWorkspaces } from "@/hooks/use-workspaces";
-import { useRemoteDocuments } from "@/hooks/use-remote-documents";
+import { useCloudDraft, useRemoteDocuments } from "@/hooks/use-remote-documents";
 import { LoginGate } from "@/components/login-gate";
 import { Page } from "@/components/dashboard/page";
 import { Disclosure } from "@/components/ui/disclosure";
@@ -34,12 +34,20 @@ export const RemoteDocuments = () => {
       "local";
   if (local || !user) return <LoginGate />;
   return (
-    <RemoteDocumentsContent key={`${user.id}:${online}`} online={online} />
+    <RemoteWorkspace key={`${state.activeId}:${user.id}`} online={online} />
   );
 };
 
-const RemoteDocumentsContent = ({ online }: { online: boolean }) => {
-  const cloud = useRemoteDocuments(online);
+function RemoteWorkspace({ online }: { online: boolean }) {
+  const draft = useCloudDraft();
+  return <RemoteDocumentsContent key={String(online)} online={online} draft={draft} />;
+}
+
+function RemoteDocumentsContent({ online, draft }: {
+  online: boolean;
+  draft: ReturnType<typeof useCloudDraft>;
+}) {
+  const cloud = useRemoteDocuments(online, draft);
   const history = useCloudHistoryPanel();
   const {
     current,
@@ -136,6 +144,7 @@ const RemoteDocumentsContent = ({ online }: { online: boolean }) => {
           <div className="min-w-0 space-y-4">
             <CloudUploadForm
               documents={cloud.documents}
+              online={online}
               selectedId={cloud.selectedId}
               selectedDocument={cloud.selectedDocument}
               current={current}
@@ -145,6 +154,7 @@ const RemoteDocumentsContent = ({ online }: { online: boolean }) => {
               loaded={loaded}
               busy={busy}
               task={task}
+              editorOpen={cloud.editorOpen}
               pushHint={cloud.pushHint}
               commitMessage={cloud.commitMessage}
               onSelectDocument={cloud.setSelectedId}
@@ -191,7 +201,8 @@ const RemoteDocumentsContent = ({ online }: { online: boolean }) => {
               online={online}
               busy={busy}
               pullingSha={pullingSha}
-              canRestore={Boolean(cloud.selectedDocument)}
+              loaded={loaded}
+              restoreTarget={cloud.selectedDocument}
               open={history.open}
               onOpenChange={history.setOpen}
               onDownload={(sha256) =>
@@ -204,4 +215,4 @@ const RemoteDocumentsContent = ({ online }: { online: boolean }) => {
       </Page>
     </main>
   );
-};
+}

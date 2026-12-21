@@ -5,7 +5,7 @@ import ts from "typescript";
 import {
   isWorkspaceSection, isReviewRoute,
   isApplicationRoute,
-  workspaceSectionRoutes,
+  workspaceRoute, workspaceSectionRoutes,
 } from "../shared/application-navigation";
 
 test("workspace navigation rejects non-editor senders and arbitrary targets before opening the main window", async () => {
@@ -32,7 +32,7 @@ test("workspace navigation rejects non-editor senders and arbitrary targets befo
           return {
             EditorWindow: {
               getFromWindow: (window: unknown) =>
-                window === editorWindow ? {} : undefined,
+                window === editorWindow ? { document: { id: "doc A&B" } } : undefined,
             },
           };
         if (id === "@main/utilities/ipc-main")
@@ -60,8 +60,8 @@ test("workspace navigation rejects non-editor senders and arbitrary targets befo
     },
   );
   exports.EditorHandler!.register({
-    openWorkspaceSection: async (section: string) => {
-      opened.push(section);
+    openWorkspaceSection: async (section: Parameters<typeof workspaceRoute>[0], id: string) => {
+      opened.push(workspaceRoute(section, id));
     },
   });
   const navigate = handlers.get("editor:open-workspace-section")!;
@@ -78,7 +78,14 @@ test("workspace navigation rejects non-editor senders and arbitrary targets befo
   await navigate({ sender: "editor-sender" }, "cloud");
   await navigate({ sender: "editor-sender" }, "submissions");
   await navigate({ sender: "editor-sender" }, "categories");
-  expect(opened).toEqual(["cloud", "submissions", "categories"]);
+  expect(opened).toEqual([
+    "/dashboard/projects/cloud?localDocumentId=doc%20A%26B",
+    "/dashboard/submissions?localDocumentId=doc%20A%26B",
+    "/dashboard/categories",
+  ]);
+  expect(opened.every(isApplicationRoute)).toBeTrue();
+  expect(isApplicationRoute(opened[0] + "&redirect=elsewhere")).toBeFalse();
+  expect(isApplicationRoute("/dashboard/categories?localDocumentId=abc")).toBeFalse();
   expect(isApplicationRoute(workspaceSectionRoutes.categories)).toBeTrue();
   expect(isApplicationRoute(workspaceSectionRoutes.cloud)).toBeTrue();
   expect(isApplicationRoute(workspaceSectionRoutes.submissions)).toBeTrue();
