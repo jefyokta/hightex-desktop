@@ -39,7 +39,7 @@ const documentTests = process.env.HIGHTEX_PAGINATION_DOCUMENTS
                 : undefined,
     })
   : undefined;
-const twoChapters = process.env.HIGHTEX_CHAPTER_RESUME || process.env.HIGHTEX_PAGINATION_RESPONSIVENESS;
+const twoChapters = process.env.HIGHTEX_CHAPTER_RESUME || process.env.HIGHTEX_PAGINATION_RESPONSIVENESS || process.env.HIGHTEX_TABLE_REVEAL;
 const html = `<!doctype html><body style="margin:0;background:#f1f3f5"><div id="root"></div><script type="module">
 import React from 'react';import {createRoot} from 'react-dom/client';
 import {useEditor,EditorContent} from '@tiptap/react';
@@ -247,15 +247,17 @@ window.mountChapterFixture=(activeChapter=chapter,pagination=true)=>{
 window.mountChapterFixture();
 function ApplicationProbe(){window.applicationEditor=useCurrentEditor().editor;window.applicationPDF=useDocumentPDFRequest();window.navigate=useNavigate();${process.env.HIGHTEX_CHAPTER_RESUME ? "window.applicationRoute=useLocation();" : ""}return null}
 ${process.env.HIGHTEX_EDITOR_SIDEBAR ? "function SidebarEditorFixture(){return React.createElement(DocumentSettingsProvider,{documentId:'fixture'},React.createElement(MultiSelectProvider,null,React.createElement('div',{className:'flex h-screen w-full'},React.createElement(ExpandableSideBar),React.createElement(ApplicationEditor))))}" : ""}
-window.mountApplication=(initial='/document/fixture/1')=>reactRoot.render(
- React.createElement(ConfigContextProvider,null,
+window.mountApplication=(initial='/document/fixture/1',strict=false)=>{
+ const application=React.createElement(ConfigContextProvider,null,
   React.createElement(TooltipProvider,null,
    React.createElement(MemoryRouter,{key:initial,initialEntries:[initial]},
     React.createElement(EditorProvider,null,
      React.createElement(ParamsContextProvider,null,
       React.createElement(ExpandableSideBarContextProvider,null,
        React.createElement(ApplicationProbe),
-       React.createElement(Routes,null,React.createElement(Route,{path:'/document/:id/:chapter?/:version?',element:React.createElement(${process.env.HIGHTEX_EDITOR_SIDEBAR ? "SidebarEditorFixture" : "ApplicationEditor"})})))))))));
+       React.createElement(Routes,null,React.createElement(Route,{path:'/document/:id/:chapter?/:version?',element:React.createElement(${process.env.HIGHTEX_EDITOR_SIDEBAR ? "SidebarEditorFixture" : "ApplicationEditor"})}))))))));
+ reactRoot.render(strict ? React.createElement(React.StrictMode,null,application) : application);
+};
 window.applicationLayout=()=>paginationKey.getState(applicationEditor.state).layout;
 window.applicationChapter=()=>getEditorChapter(applicationEditor)?.getId();
 </script>`;
@@ -504,6 +506,10 @@ app
         artifacts,
         editorPDFTest,
       });
+      return;
+    }
+    if (process.env.HIGHTEX_TABLE_REVEAL) {
+      await require("./editor-table-reveal.cjs").run({ execute, until });
       return;
     }
     if (process.env.HIGHTEX_TABLE_UI) {

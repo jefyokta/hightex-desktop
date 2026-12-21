@@ -39,6 +39,7 @@ import { EditorContextMenu } from "@/editor/context-menu";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { TableMenu } from "@/editor/components/table-menu";
+import { refreshTableColumns } from "@/editor/extensions/table/presentation";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { t } from "@/utils/lang";
 import { toast } from "sonner";
@@ -656,6 +657,12 @@ const EditorComponent = ({
       setEditor((current) => (current === editor ? null : current));
     };
   }, [editor, setEditor]);
+
+  // The chapter was populated while hidden, when tables had no width budget.
+  // Fit them on reveal before the first paint and pagination measurement.
+  useLayoutEffect(() => {
+    if (ready && editor && !editor.isDestroyed) refreshTableColumns(editor.view);
+  }, [editor, ready]);
 
   useEffect(() => {
     if (ready && editor && !editor.isDestroyed)
