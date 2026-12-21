@@ -99,7 +99,6 @@ export async function reviewConfigOwner() {
         ...current,
         ...patch,
         editor: { ...current.editor, ...patch.editor },
-        previewer: { ...current.previewer, ...patch.previewer },
         export: { ...current.export, ...patch.export },
         zotero: { ...current.zotero, ...patch.zotero },
       };

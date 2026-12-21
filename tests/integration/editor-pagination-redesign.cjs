@@ -141,28 +141,6 @@ async function recordAbstractLayout({ execute, until }) {
   return result;
 }
 
-async function recordAbstractReference(execute) {
-  return execute(`
-    const {prepareDocumentExport}=await import('/src/document-export/source/prepare-document.ts');
-    const {legacyAbstractComposition}=await import('/tests/helpers/legacy-abstract-composition.tsx');
-    const input=await prepareDocumentExport(archiveContext,new AbortController().signal);
-    const references=legacyAbstractComposition({document:input.data,category:input.category,model:input.model});
-    const host=document.createElement('div');host.className='document-template-content';host.style.cssText='position:absolute;left:-100000px;top:0;width:'+input.baseGeometry.contentWidth+'px';
-    document.body.append(host);
-    try {
-      const results=[];
-      for(const reference of references){
-        host.replaceChildren(reference.section);await document.fonts.ready;
-        const origin=host.getBoundingClientRect(),rect=node=>{const box=node.getBoundingClientRect();return {top:box.top-origin.top,left:box.left-origin.left,width:box.width,height:box.height}};
-        const children=Array.from(reference.section.children),index=children.indexOf(reference.body);
-        results.push({chapter:reference.chapter,role:'Existing template composition reference, not replacement body renderer',width:origin.width,
-          prefix:children.slice(0,index).map(node=>({tag:node.tagName,text:node.textContent,rect:rect(node)})),body:rect(reference.body),suffix:children.slice(index+1).map(node=>({tag:node.tagName,text:node.textContent,rect:rect(node)})),html:reference.section.outerHTML});
-      }
-      return results;
-    } finally {host.remove()}
-  `);
-}
-
 exports.run = async (context) => {
   const { execute, until, artifacts, files, importArchive } = context;
   const report = {
@@ -213,7 +191,6 @@ exports.run = async (context) => {
       ...(await importArchive(execute, file)),
     };
     report.composition = await compositionProbe(execute);
-    report.abstractReference = await recordAbstractReference(execute);
     await execute(
       `window.redesignAuditView=${probes.auditView.toString()};await (${probes.installImageAudit.toString()})()`,
     );

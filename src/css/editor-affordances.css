@@ -85,7 +85,7 @@
     color: var(--editor-ink);
   }
 
-  .dark [data-editor-canvas] :is(.editor-note, .editor-comment) {
+  .dark [data-editor-canvas] .editor-note {
     background-color: color-mix(in srgb, var(--marker-color) 24%, transparent);
     mix-blend-mode: normal;
   }
@@ -105,12 +105,8 @@
   }
 }
 
-.editor-note,
-.editor-comment {
-  background-color: var(--marker-color);
-}
-
 .editor-note {
+  background-color: var(--marker-color);
   mix-blend-mode: multiply;
 }
 

@@ -5,7 +5,6 @@ import { renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { PDFService } from "./pdf-service";
 import type { IpcMainEvent } from "electron";
 import { StrippedArg } from "@main/utilities/stripped-arg";
-import { Snapshot } from "@main/database/models/snapshot";
 import { describeError } from "../../src/exception/error-description";
 import {
   resolveCategoryPreviewInput,
@@ -115,11 +114,6 @@ export class CLIService {
   }
 
   private async compile() {
-    if (this.strippedArgs.find((r) => r.key === "s" || r.key === "snapshot")) {
-      await this.compileSnapshot();
-      return;
-    }
-
     const resultPath = this.option("result");
     const id = this.requestArgument(0, "id");
 
@@ -201,18 +195,6 @@ export class CLIService {
     }
   }
 
-  private async compileSnapshot() {
-    const snapshotId =
-      this.requestArgument(0, "snapshot") ?? this.requestArgument(0, "s");
-    const saveTo =
-      this.requestArgument(1, "out") ?? this.requestArgument(1, "output");
-    const snapshot = Snapshot.with("comments").find(snapshotId);
-    if (!snapshot) {
-      this.markFailure();
-      console.error("Snapshot not found");
-    }
-    console.log(snapshotId, saveTo);
-  }
   private async getDocuments(): Promise<CliDocument[]> {
     if (!this.window || this.window.isDestroyed()) {
       throw new Error("CLI document commands require a renderer window.");

@@ -3,8 +3,8 @@
 Editor toolbar, workspace PDF actions and Split now use this pipeline. The
 `experimental:editor-pdf:*` namespace and existing class names are retained for
 transport compatibility. Pagination is the editor's single mode; retaining these
-names does not expose a second product paginator. Legacy PDF IPC is kept for
-remaining compatibility consumers, including the deferred cloud viewer.
+names does not expose a second product paginator. The legacy Paged.js pipeline
+and `hightex:pdf` IPC have been removed.
 
 The renderer creates final document pages; Electron only prints the captured page
 set. The entry point is `captureDocumentPDF` in [capture.ts](../../src/document-export/capture.ts).
@@ -72,7 +72,7 @@ Source preparation is separate:
 - [document-render.ts](../../src/document-export/document-render.ts) owns section assembly, engine execution
   and disposal, shared by PDF capture and document numbering.
 - [capture.ts](../../src/document-export/capture.ts) packages that render as a portable snapshot. It does
-  not create a ZIP or call the legacy paginator.
+  not create a ZIP or call a separate paginator.
 
 `source/document-snapshot.ts` owns the shared export read: wait for queued autosave,
 build the portable model, then fingerprint it. The stored records/workspace profile
@@ -102,8 +102,8 @@ fingerprint and the final resource/theme check. Historical materialized pages ar
 adapted by `tests/helpers/capture-materialized-pages.ts` into canonical contexts
 before serialization. Their separate print wrapper stylesheet and transport v1/v2
 are removed. The experimental API, print host and debugger have one v3 path;
-the original legacy PDF API remains separate and unchanged. The snapshot format
-marker is unrelated to the IndexedDB schema version.
+the legacy PDF transport has been removed. The snapshot format marker is
+unrelated to the IndexedDB schema version.
 
 Capture builds a context/local-page to physical-page index alongside the view
 list. Target and link placement uses that index, retaining the first physical
@@ -113,8 +113,7 @@ numeric order and does not change recorded geometry or native print batching.
 `main.tsx` loads the internal print route directly, without importing `App` or its
 editor/dashboard router. `EditorPDFPrint` loads inspection controls only in debug
 mode. Normal application windows still load `App`; both paths use the same root
-config provider and custom comment element. Print startup does not assemble or
-replan document content.
+config provider. Print startup does not assemble or replan document content.
 
 Within one `DocumentResources` lifecycle, its `StylesheetSnapshot` owns CSS
 serialization and revision checks; resource fetching stays with `DocumentResources`.
@@ -213,6 +212,7 @@ it once. No save → reload → second save of the complete document is needed.
 The compiler, snapshot layout and source are unchanged by batching. Repeated table furniture remains
 the existing planner's responsibility. `PageFragments` and its fragment/list/table slicing helpers now live under
 `tests/helpers/legacy-pagination/`, solely for historical diagnostic fixtures.
+The product path has no legacy pagination fallback.
 Production source-readiness text capture belongs to `chapter/rendered-text.ts`.
 
 Editor controls have an explicit `data-editor-ui` boundary and are non-editable.

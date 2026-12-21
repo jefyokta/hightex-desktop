@@ -43,7 +43,7 @@ see [Guidance revisions and submission comparison](./guidance-revisions.md).
 | `src/`                                                             | React renderer, pages, UI, editor, document compiler, localization, and renderer utilities |
 | `src/editor/`                                                      | Editor state, document model integration, extensions, and IndexedDB storage                |
 | `src/document-engine/`, `src/document-export/`                     | Shared document layout/composition, immutable capture and PDF export                       |
-| `src/compiler/`                                                    | Retained legacy rendering and shared templates                                             |
+| `src/compiler/`                                                    | Shared templates, sheets, static pages and print resources                                 |
 | `src/workspaces/`                                                  | Workspace state and data transfer                                                          |
 | `src/components/ui/`                                               | Shared UI primitives; reuse these before adding another component library                  |
 | `electron/main/`                                                   | Electron application startup and runtime                                                   |
@@ -150,8 +150,8 @@ implementation before relying on a note for a new change.
   product constraints.
 - [Editor and document persistence](./editor-persistence.md) — IndexedDB,
   autosave, flush, and portable archive boundaries.
-- [Document rendering pipeline](./document-rendering.md) — resolver order,
-  Paged.js lifecycle, and export boundary.
+- [Document rendering pipeline](./document-rendering.md) — canonical capture,
+  print-view transport, and export boundary.
 - [Experimental editor page view](./editor-pagination.md) — layout rules,
   document isolation, limitations and verification.
 - [HighTex file formats](./files.md) — portable document and snapshot formats.

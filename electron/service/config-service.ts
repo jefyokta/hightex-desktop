@@ -5,12 +5,6 @@ const DEFAULT_CONFIG: ConfigShape = {
   language: "en",
   theme: "system",
 
-  previewer: {
-    autoUpdate: false,
-    layoutIndicator: true,
-    scope: "current",
-  },
-
   editor: {
     spellCheck: false,
     preferCloudProfile: true,
@@ -42,10 +36,6 @@ export class ConfigService {
         ...(saved?.editor || {}),
         pagination: true,
       },
-      previewer: {
-        ...DEFAULT_CONFIG.previewer,
-        ...(saved?.previewer || {}),
-      },
       export: {
         ...DEFAULT_CONFIG.export,
         ...(saved?.export || {}),
@@ -71,10 +61,6 @@ export class ConfigService {
         ...current.editor,
         ...(patch.editor || {}),
         pagination: true,
-      },
-      previewer: {
-        ...current.previewer,
-        ...(patch.previewer || {}),
       },
       export: {
         ...current.export,

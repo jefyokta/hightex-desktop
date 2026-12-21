@@ -52,9 +52,6 @@ export function abstractCompositionInput(english: boolean) {
           value={{
             document: context,
             profile: resolveDocumentProfile(data),
-            ready: true,
-            pageMode: "full",
-            inFrame: false,
           }}
         >
           <Sheet />

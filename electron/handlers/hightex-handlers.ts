@@ -11,13 +11,10 @@ import { WorkspaceRuntime } from "../workspaces/runtime";
 import { ServerService } from "../service/server-service";
 import { LoggerService } from "../service/logger-service";
 import { DocumentProfileService } from "../service/document-profile-service";
-import { PDFService } from "../service/pdf-service";
 import { CategoryService } from "../service/category-service";
 import { CategoryFormatService } from "../service/category-format-service";
 import { CategoryFormatHandlers } from "./category-format-handlers";
 import { IPCMain } from "@main/utilities/ipc-main";
-import { ShouldSilent } from "@main/exception/should-silent";
-import { ExportTimeout } from "@main/exception/export-timeout";
 import { ConfigService } from "@main/service/config-service";
 import {
   documentService,
@@ -170,24 +167,6 @@ export class HighTexHandler {
     IPCMain.handle("hightex:readFile", async (_ev, filePath: string) => {
       return await fs.promises.readFile(filePath);
     });
-    IPCMain.handle(
-      "hightex:pdf:silent",
-      async (_event, id: string, wm = false) => {
-        if (!id) {
-          throw new ShouldSilent("Document id is required for PDF export.");
-        }
-        try {
-          const pdf = new PDFService(wm);
-          const result = await pdf.generateSilently(id);
-          return result;
-        } catch (error) {
-          LoggerService.write(error, "hightex:pdf");
-          throw error instanceof Error
-            ? new ShouldSilent(error.message)
-            : new ShouldSilent("Unable to export PDF.");
-        }
-      },
-    );
     IPCMain.handle("file:save", (_, fileName: string, file: Uint8Array) => {
       const filePath = path.join(
         ConfigService.get().export.saveFolder,
@@ -196,43 +175,6 @@ export class HighTexHandler {
       writeFileSync(filePath, file);
       return filePath;
     });
-    IPCMain.handle(
-      "hightex:pdf",
-      async (event, id: string, wm = false, requestId?: string) => {
-        if (!id) {
-          throw new Error("Document id is required for PDF export.");
-        }
-
-        const progress = (status: string, value?: number) => {
-          event.sender.send("hightex:pdf:progress", {
-            status,
-            progress: value,
-            requestId,
-          });
-        };
-
-        try {
-          progress("Opening print view...", 5);
-          const pdf = new PDFService(wm);
-          const result = await pdf.exportPDF(id, progress);
-          progress(
-            result === null ? "Export canceled" : "Export complete",
-            result === null ? 0 : 100,
-          );
-          return result;
-        } catch (error) {
-          LoggerService.write(error, "hightex:pdf");
-          progress("PDF export failed", 0);
-          if (error instanceof ExportTimeout) {
-            throw new Error(`${error.message}\nRender log: ${error.logFile}`);
-          }
-          throw error instanceof Error
-            ? new Error(error.message)
-            : new Error("Unable to export PDF.");
-        }
-      },
-    );
-
     IPCMain.handle("hightex:prefetch", async (event) => {
       const send = (status: string, progress: number) => {
         event.sender.send("hightex:prefetch:progress", {

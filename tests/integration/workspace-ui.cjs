@@ -74,7 +74,7 @@ window.profileSaves=0;window.profile={get:async()=>({...emptyAuthorProfile(),nam
 window.opened=[];window.editor={open:async(id)=>{window.opened.push(id)},has:async()=>false};
 window.pdf=[];window.exports=[];window.cancelExport=false;
 window.ipcRenderer={invoke:async(channel,...args)=>{if(channel==='hightex:export'){window.exports.push(args[1]);return {canceled:window.cancelExport}}return []}};
-window.hightex={version:async()=>'1.3.0',categories:async()=>[{id:1,name:'Skripsi',variant:'thesis',chapters:[{chapter:'1',title:'Pendahuluan'}]},{id:2,name:'Proposal',variant:'proposal',chapters:[{chapter:'1',title:'Pendahuluan'}]}],onPdfProgress:()=>()=>{}};
+window.hightex={version:async()=>'1.3.0',categories:async()=>[{id:1,name:'Skripsi',variant:'thesis',chapters:[{chapter:'1',title:'Pendahuluan'}]},{id:2,name:'Proposal',variant:'proposal',chapters:[{chapter:'1',title:'Pendahuluan'}]}]};
 window.editorPDFExperimental={
   onProgress:()=>()=>{},
   export:async snapshot=>{window.pdf.push([snapshot.documentId, snapshot.pages]);return null},

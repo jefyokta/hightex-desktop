@@ -1,8 +1,8 @@
 export {};
 
 declare global {
-  interface CategoryDraftPrintPayload {
-    kind: "category-draft";
+  interface DocumentDraftPrintPayload {
+    kind: "category-draft" | "document-draft";
     snapshot: EditorPDFSnapshot;
   }
 

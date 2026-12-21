@@ -30,7 +30,6 @@ import { TableBorder } from "../extensions/table/border";
 import { Placeholder } from "@tiptap/extensions";
 import { createAliasPlugin } from "../plugins/alias-hint-plugin";
 import { Extension, generateHTML, type JSONContent } from "@tiptap/core";
-import { Comment } from "../extensions/comment";
 import { Note } from "../extensions/note";
 import { assertSupportedContent } from "@/utils/document-content";
 import { NodeIdentity } from "../extensions/uuid/identity-extension";
@@ -144,7 +143,6 @@ export class ChapterExtensions {
             }),
           ]
         : []),
-      Comment,
       Note,
       NodeIdentity,
       ChapterClipboard,

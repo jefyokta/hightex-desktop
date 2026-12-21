@@ -1,8 +1,6 @@
 import { expect, test } from "bun:test";
 import { EventEmitter } from "node:events";
-import { PDFDocument } from "pdf-lib";
 import { loadSource } from "./helpers/load-source";
-import type { Engine } from "../src/compiler/engine";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -17,28 +15,25 @@ function deferred<T>() {
 async function serviceFixture(
   options: {
     timeout?: number;
-    canceled?: boolean;
     load?: (win: FakeWindow) => Promise<void>;
-    print?: () => Promise<Uint8Array>;
     flush?: () => Promise<void>;
+    generate?: () => Promise<Uint8Array>;
   } = {},
 ) {
   const ipc = new EventEmitter();
   const windows: FakeWindow[] = [];
-  const writes: string[] = [];
-  const emptyPdf = await PDFDocument.create().then((pdf) => {
-    pdf.addPage();
-    return pdf.save();
-  });
+  const generated: { snapshot: EditorPDFSnapshot; signal: AbortSignal }[] = [];
+  const previewHandlers = new Map<string, (...args: any[]) => unknown>();
+  const bytes = new Uint8Array([37, 80, 68, 70]);
   class Window extends EventEmitter {
     destroyed = false;
     url = "";
-    printed = false;
     webContents = Object.assign(new EventEmitter(), {
       mainFrame: { processId: 1, routingId: windows.length + 1 },
-      printToPDF: async () => {
-        this.printed = true;
-        return options.print ? options.print() : emptyPdf;
+      ipc: {
+        handle: (channel: string, handler: (...args: any[]) => unknown) => {
+          previewHandlers.set(channel, handler);
+        },
       },
     });
     constructor() {
@@ -58,24 +53,30 @@ async function serviceFixture(
       this.emit("closed");
     }
   }
-  function publish(win: FakeWindow, error?: string, sender = win) {
+  function publish(
+    win: FakeWindow,
+    payload?: DocumentDraftPrintPayload | string,
+    sender = win,
+  ) {
     const url = new URL(win.url);
     const request = url.searchParams.get("printRequest");
     const id = decodeURIComponent(url.pathname.split("/")[2]);
     ipc.emit(
-      `page:${error ? "error" : "payload"}:${id}:${request}`,
+      `page:${typeof payload === "string" ? "error" : "payload"}:${id}:${request}`,
       {
         sender: sender.webContents,
         senderFrame: sender.webContents.mainFrame,
       },
-      error ?? {
-        title: "Fixture title",
-        author: "Fixture author",
-        keywords: ["fixture"],
-        chapters: [],
-        detail: {},
-        hasWm: url.pathname.endsWith("/true"),
-      },
+      payload ??
+        ({
+          kind: "document-draft",
+          snapshot: {
+            documentId: id,
+            watermark: url.pathname.endsWith("/true")
+              ? new Uint8Array([1])
+              : undefined,
+          },
+        } as unknown as DocumentDraftPrintPayload),
     );
   }
   class Timeout extends Error {
@@ -85,68 +86,73 @@ async function serviceFixture(
   }
   const { PDFService } = loadSource<
     typeof import("../electron/service/pdf-service")
-  >(new URL("../electron/service/pdf-service.ts", import.meta.url), {
-    "node:fs/promises": {
-      mkdir: async () => {},
-      writeFile: async (file: string) => {
-        writes.push(file);
+  >(
+    new URL("../electron/service/pdf-service.ts", import.meta.url),
+    {
+      "node:fs/promises": {
+        mkdir: async () => {},
+        writeFile: async () => {},
       },
-    },
-    "node:path": await import("node:path"),
-    "node:crypto": await import("node:crypto"),
-    electron: {
-      BrowserWindow: Window,
-      ipcMain: ipc,
-      app: { getPath: () => "/tmp" },
-      dialog: {
-        showSaveDialog: async () => ({
-          canceled: options.canceled ?? false,
-          filePath: "/tmp/fixture.pdf",
-        }),
+      "node:path": await import("node:path"),
+      "node:crypto": await import("node:crypto"),
+      electron: {
+        BrowserWindow: Window,
+        ipcMain: ipc,
+        app: { getPath: () => "/tmp" },
       },
-    },
-    "pdf-lib": { PDFDocument },
-    "../main/application": {
-      Application: {
-        instance: {
-          preloadEntry: "",
-          resolveRendererUrl: (route: string) =>
-            `https://fixture.test/${route}`,
+      "../main/application": {
+        Application: {
+          instance: {
+            preloadEntry: "",
+            resolveRendererUrl: (route: string) =>
+              `https://fixture.test/${route}`,
+          },
+        },
+      },
+      "./logger-service": { LoggerService: { writeAsync: async () => {} } },
+      "./config-service": {
+        ConfigService: {
+          get: () => ({
+            export: {
+              exportTimeout: options.timeout ?? 2000,
+              saveFolder: "/tmp",
+            },
+          }),
+        },
+      },
+      "@main/exception/export-timeout": { ExportTimeout: Timeout },
+      "../windows/editor-window": {
+        EditorWindow: { flush: options.flush ?? (async () => {}) },
+      },
+      "./editor-pdf-experimental-service": {
+        EditorPDFExperimentalService: class {
+          async generate(snapshot: EditorPDFSnapshot, signal: AbortSignal) {
+            generated.push({ snapshot, signal });
+            return options.generate ? options.generate() : bytes;
+          }
         },
       },
     },
-    "./logger-service": { LoggerService: { writeAsync: async () => {} } },
-    "./config-service": {
-      ConfigService: {
-        get: () => ({
-          export: {
-            exportTimeout: options.timeout ?? 2000,
-            saveFolder: "/tmp",
-          },
-        }),
-      },
-    },
-    "@main/exception/export-timeout": { ExportTimeout: Timeout },
-    "../windows/editor-window": {
-      EditorWindow: { flush: options.flush ?? (async () => {}) },
-    },
-  }, { URLSearchParams });
+    { URLSearchParams, AbortSignal },
+  );
   return {
     service: new PDFService(),
     PDFService,
     ipc,
     windows,
-    writes,
+    generated,
+    previewHandlers,
+    bytes,
     publish,
   };
 }
 
 type FakeWindow = EventEmitter & {
   url: string;
-  printed: boolean;
   destroyed: boolean;
   webContents: EventEmitter & {
     mainFrame: { processId: number; routingId: number };
+    ipc: { handle(channel: string, handler: (...args: any[]) => unknown): void };
   };
   destroy(): void;
 };
@@ -170,18 +176,19 @@ test("same-document exports accept only their own request and renderer, preservi
   );
   const [first, second] = f.windows;
   expect(first.url).not.toBe(second.url);
+  expect(second.url).toContain("/document/doc/print/true?");
   f.publish(first, undefined, second);
   await Promise.resolve();
-  expect(first.printed).toBe(false);
-  expect(second.printed).toBe(false);
+  expect(f.generated).toHaveLength(0);
   f.publish(first);
-  const pdfA = await PDFDocument.load(await a);
-  expect(pdfA.getAuthor()).toBe("Fixture author");
-  expect(JSON.parse(pdfA.getSubject()!).hasWm).toBe(false);
-  expect(second.printed).toBe(false);
+  expect(await a).toBe(f.bytes);
+  expect(f.generated).toHaveLength(1);
+  expect(f.generated[0].snapshot.documentId).toBe("doc");
+  expect(f.generated[0].snapshot.watermark).toBeUndefined();
   f.publish(second);
-  const pdfB = await PDFDocument.load(await b);
-  expect(JSON.parse(pdfB.getSubject()!).hasWm).toBe(true);
+  expect(await b).toBe(f.bytes);
+  expect(f.generated).toHaveLength(2);
+  expect(f.generated[1].snapshot.watermark).toEqual(new Uint8Array([1]));
   expect(f.ipc.eventNames()).toEqual(["page:payload:doc"]);
   expect(
     f.windows.every(
@@ -212,38 +219,28 @@ test("a failed print-view load cleans up its window and request listeners", asyn
   expect(f.ipc.eventNames()).toEqual([]);
 });
 
-test("timeout also covers native printing and rejects export instead of returning cancellation", async () => {
+test("timeout also covers native generation and rejects export instead of returning cancellation", async () => {
   const f = await serviceFixture({
     timeout: 20,
-    print: () => new Promise(() => {}),
+    generate: () => new Promise(() => {}),
   });
-  await expect(f.service.exportPDF("doc")).rejects.toThrow("Export timeout");
+  await expect(f.service.generate("doc")).rejects.toThrow("Export timeout");
   expect(f.windows[0].destroyed).toBe(true);
-  expect(f.writes.filter((file) => file.endsWith(".pdf"))).toEqual([]);
   expect(f.ipc.eventNames()).toEqual([]);
-});
-
-test("canceling the save dialog creates no print window and does not flush or write a PDF", async () => {
-  let flushed = false;
-  const f = await serviceFixture({
-    canceled: true,
-    flush: async () => {
-      flushed = true;
-    },
-  });
-  expect(await f.service.exportPDF("doc")).toBeNull();
-  expect(flushed).toBe(false);
-  expect(f.windows).toEqual([]);
-  expect(f.writes).toEqual([]);
 });
 
 test("generation waits for pending editor saves before opening the print view", async () => {
   const gate = deferred<void>();
-  const f = await serviceFixture({ flush: () => gate.promise });
+  const f = await serviceFixture({
+    flush: () => gate.promise,
+    load: async () => {},
+  });
   const generated = f.service.generate("doc");
   await Promise.resolve();
   expect(f.windows).toEqual([]);
   gate.resolve();
+  await until(() => Boolean(f.windows[0]?.url));
+  f.publish(f.windows[0]);
   await generated;
   expect(f.windows).toHaveLength(1);
 });
@@ -269,32 +266,65 @@ test("closing a print window before readiness rejects its request", async () => 
   expect(f.ipc.eventNames()).toEqual([]);
 });
 
-test("tree-builder errors reject the resolver rather than leaving its promise pending", async () => {
-  const { TreeResolver } = loadSource<
-    typeof import("../src/compiler/resolver/tree-resolver")
-  >(new URL("../src/compiler/resolver/tree-resolver.ts", import.meta.url), {
-    "../builder/toa-builder": {
-      TOABuilder: class {
-        async create() {
-          throw new Error("Alias read failed");
-        }
-      },
-    },
-    "../builder/tof-builder": {
-      TOFBuilder: class {
-        create() {
-          return {};
-        }
-      },
-    },
-    "../builder/toc-builder": {},
-  });
-  await expect(
-    new TreeResolver().resolve({
-      config: { parser: { mode: "full" } },
-      root: { parentElement: {} },
-    } as unknown as Engine),
-  ).rejects.toThrow("Alias read failed");
+test("rejects a draft payload for another document or the wrong preview kind", async () => {
+  const f = await serviceFixture({ load: async () => {} });
+  const generated = f.service.generate("doc");
+  await until(() => Boolean(f.windows[0]?.url));
+  f.publish(f.windows[0], {
+    kind: "document-draft",
+    snapshot: { documentId: "other" },
+  } as unknown as DocumentDraftPrintPayload);
+  await expect(generated).rejects.toThrow(
+    "Print view did not return the requested document snapshot",
+  );
+  expect(f.windows[0].destroyed).toBe(true);
+  expect(f.generated).toHaveLength(0);
+
+  const category = await serviceFixture({ load: async () => {} });
+  const preview = category.service.generate("doc", undefined, {
+    identity: { categoryId: 1 },
+  } as unknown as CategoryPackageArchive);
+  await until(() => Boolean(category.windows[0]?.url));
+  category.publish(category.windows[0], {
+    kind: "document-draft",
+    snapshot: { documentId: "doc" },
+  } as unknown as DocumentDraftPrintPayload);
+  await expect(preview).rejects.toThrow(
+    "HXC preview did not return the requested document snapshot",
+  );
+});
+
+test("category preview binds the hidden window to the requested document package", async () => {
+  const archive = {
+    identity: { categoryId: 2 },
+  } as unknown as CategoryPackageArchive;
+  const f = await serviceFixture({ load: async () => {} });
+  const generated = f.service.generate("doc", undefined, archive);
+  await until(() => Boolean(f.windows[0]?.url));
+  expect(f.windows[0].url).toContain("hxcPreview=1");
+  const handler = f.previewHandlers.get("hightex:category-format:preview");
+  expect(handler).toBeDefined();
+  const win = f.windows[0];
+  const request = new URL(win.url).searchParams.get("printRequest");
+  expect(
+    handler!(
+      { senderFrame: win.webContents.mainFrame },
+      request,
+      "2",
+    ),
+  ).toBe(archive);
+  expect(() =>
+    handler!({ senderFrame: win.webContents.mainFrame }, request, "3"),
+  ).toThrow("HXC preview does not match this document");
+  expect(() =>
+    handler!({ senderFrame: win.webContents.mainFrame }, "other", "2"),
+  ).toThrow("HXC preview does not match this document");
+  f.publish(win, {
+    kind: "category-draft",
+    snapshot: { documentId: "doc" },
+  } as unknown as DocumentDraftPrintPayload);
+  expect(await generated).toBe(f.bytes);
+  expect(f.generated).toHaveLength(1);
 });
 
 test("print image readiness waits for decode and reports failed images", async () => {

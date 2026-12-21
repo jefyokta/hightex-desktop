@@ -6,7 +6,6 @@ import { UserProvider } from "@/context/user-context";
 import { AuthModalProvider } from "@/context/auth-modal-context";
 import { LogoutModalProvider } from "@/context/logout-modal-context";
 import { ConfirmProvider } from "@/context/confrim-context";
-import { AskProvider } from "@/context/ask-context";
 import { MultiSelectProvider } from "@/context/multi-select-context";
 import { LoginModal } from "@/components/login-modal";
 import { WorkspaceWelcomeDialog } from "@/components/workspace-welcome-dialog";
@@ -33,30 +32,28 @@ export function ApplicationProviders({
   return (
     <ErrorProvider>
       <ConfirmProvider>
-        <AskProvider>
-          <MultiSelectProvider>
-            <WindowTitleSlave />
-            <OpenFileSlave />
-            <CliDocumentsSlave />
-            <UpdaterStatusListener />
-            <TooltipProvider>
-              <UserProvider>
-                <AuthModalProvider>
-                  <LogoutModalProvider>
-                    <ErrorSlave />
-                    <LoginModal />
-                    <WorkspaceWelcomeDialog />
-                    <WorkspaceAccessGuard>
-                      {!isEditorWindow && <ExternalReferenceDialog />}
-                      {children}
-                    </WorkspaceAccessGuard>
-                  </LogoutModalProvider>
-                </AuthModalProvider>
-              </UserProvider>
-              <Toaster position="bottom-right" theme={theme} />
-            </TooltipProvider>
-          </MultiSelectProvider>
-        </AskProvider>
+        <MultiSelectProvider>
+          <WindowTitleSlave />
+          <OpenFileSlave />
+          <CliDocumentsSlave />
+          <UpdaterStatusListener />
+          <TooltipProvider>
+            <UserProvider>
+              <AuthModalProvider>
+                <LogoutModalProvider>
+                  <ErrorSlave />
+                  <LoginModal />
+                  <WorkspaceWelcomeDialog />
+                  <WorkspaceAccessGuard>
+                    {!isEditorWindow && <ExternalReferenceDialog />}
+                    {children}
+                  </WorkspaceAccessGuard>
+                </LogoutModalProvider>
+              </AuthModalProvider>
+            </UserProvider>
+            <Toaster position="bottom-right" theme={theme} />
+          </TooltipProvider>
+        </MultiSelectProvider>
       </ConfirmProvider>
     </ErrorProvider>
   );

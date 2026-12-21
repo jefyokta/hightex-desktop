@@ -40,9 +40,6 @@ async function harness() {
       "node:fs": await import("node:fs"),
       "./pdf-service": { PDFService },
       "@main/utilities/stripped-arg": await import("../electron/utilities/stripped-arg"),
-      "@main/database/models/snapshot": {
-        Snapshot: { with: () => ({ find: () => undefined }) },
-      },
       "../../src/exception/error-description": { describeError },
       "../utilities/category-preview-input": await import(
         "../electron/utilities/category-preview-input"

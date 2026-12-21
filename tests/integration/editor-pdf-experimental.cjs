@@ -149,14 +149,6 @@ exports.prepare = ({ root, artifacts }) => {
       };
     }
   }
-  const legacyProfile = process.env.HIGHTEX_COMPARE_LEGACY
-    ? require("./legacy-export-profile.cjs").prepare({
-        root,
-        artifacts,
-        load,
-        dependencies,
-      })
-    : undefined;
   const handled = load("electron/exception/interface/handled.ts", {});
   const reporting = load("electron/exception/should-report.ts", {
     "./interface/handled": handled,
@@ -239,7 +231,7 @@ exports.prepare = ({ root, artifacts }) => {
           }
         }
         const metric = await win.webContents.executeJavaScript(
-          `({pages:document.querySelectorAll('[data-page-chrome]').length||document.querySelectorAll('.editor-page-fragment').length,paged:document.querySelectorAll('.pagedjs_page').length,images:Array.from(document.images).every(image=>image.complete&&image.naturalWidth>0&&image.src.startsWith('data:')),fonts:Array.from(document.fonts).every(font=>font.status!=='error'),paper:getComputedStyle(document.querySelector('[data-section-context],.editor-page-fragment')).backgroundColor,ink:getComputedStyle(document.querySelector('[data-section-context] .tiptap,.editor-page-fragment .tiptap,.document-template-content')).color,borders:Array.from(document.querySelectorAll('[data-section-context] tr,.editor-page-fragment tr')).every(row=>getComputedStyle(row).borderBottomColor==='rgb(0, 0, 0)'&&getComputedStyle(row).borderTopColor==='rgb(0, 0, 0)'),text:document.body.textContent})`,
+          `({pages:document.querySelectorAll('[data-page-chrome]').length||document.querySelectorAll('.editor-page-fragment').length,images:Array.from(document.images).every(image=>image.complete&&image.naturalWidth>0&&image.src.startsWith('data:')),fonts:Array.from(document.fonts).every(font=>font.status!=='error'),paper:getComputedStyle(document.querySelector('[data-section-context],.editor-page-fragment')).backgroundColor,ink:getComputedStyle(document.querySelector('[data-section-context] .tiptap,.editor-page-fragment .tiptap,.document-template-content')).color,borders:Array.from(document.querySelectorAll('[data-section-context] tr,.editor-page-fragment tr')).every(row=>getComputedStyle(row).borderBottomColor==='rgb(0, 0, 0)'&&getComputedStyle(row).borderTopColor==='rgb(0, 0, 0)'),text:document.body.textContent})`,
         );
         const bytes = await native(options);
         if (inspectPrint) await inspectPrint(win, bytes);
@@ -280,7 +272,6 @@ exports.prepare = ({ root, artifacts }) => {
     overrideNativePrint(callback) {
       nativeOverride = callback;
     },
-    legacyProfile: (url, input) => legacyProfile.generate(url, input),
     async generateNamedBatches(snapshot) {
       const instance = new host.EditorPDFHost(snapshot),
         signal = new AbortController().signal;
@@ -448,8 +439,6 @@ exports.prepare = ({ root, artifacts }) => {
       inspectPrint = callback;
     },
     async serve(req, res, vite) {
-      if (legacyProfile && (await legacyProfile.serve(req, res, vite)))
-        return true;
       if (
         new URL(req.url, "http://fixture").pathname !==
         "/experimental/editor-pdf/print"
@@ -592,8 +581,7 @@ exports.prepare = ({ root, artifacts }) => {
         metrics.every(
           (metric) =>
             metric.pages === metric.pdfPages &&
-            metric.paged === 0 &&
-            metric.images &&
+                        metric.images &&
             metric.fonts &&
             metric.paper === "rgb(255, 255, 255)" &&
             metric.ink === "rgb(0, 0, 0)" &&

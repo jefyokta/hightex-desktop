@@ -65,12 +65,10 @@ structure stays useful instead of becoming a second file listing.
 │   │   └── storage/           # IndexedDB persistence adapters
 │   ├── document-engine/       # Shared content layout and document composition
 │   ├── document-export/       # Source capture, PDF transport and print installation
-│   ├── compiler/              # Retained legacy pipeline and shared templates
+│   ├── compiler/              # Shared templates, sheets and print resources
 │   │   ├── builder/           # Static document sections and indexes
-│   │   ├── engine/            # Rendering lifecycle and resolver order
-│   │   ├── handlers/          # Paged.js handlers
-│   │   ├── resolver/          # Content and DOM transformation passes
-│   │   └── sheets/            # Printable front-matter sections
+│   │   ├── sheets/            # Printable front-matter sections
+│   │   └── static-pages/      # Static page builders
 │   ├── forms/                 # Form generation and review logic
 │   ├── locales/               # English and Indonesian messages
 │   ├── types/                 # Renderer and global TypeScript contracts
@@ -95,8 +93,9 @@ structure stays useful instead of becoming a second file listing.
   reusable visual controls belong in `src/components/`, with cross-feature
   primitives in `src/components/ui/`.
 - Keep shared layout/composition in `src/document-engine/` and export preparation
-  in `src/document-export/`. Retained legacy builders/resolvers/Paged.js handlers
-  remain in `src/compiler/`; do not restart their maintenance as a new layout path.
+  in `src/document-export/`. Shared templates, sheets and static page builders
+  remain in `src/compiler/`; they are inputs to the shared layout path, not a
+  separate paginator.
 - Add tests under `tests/`, mirroring the behavior or contract being tested.
   Keep Electron-launching or external-service fixtures under
   `tests/integration/`.
@@ -199,7 +198,7 @@ and `SettingSwitch` controls; it does not import the route or its licensing,
 updater, and maintenance dependencies.
 
 All preference sections read and save through `useConfig`. `ConfigPatch` describes
-partial fields within the editor, previewer, export, and Zotero sections.
+partial fields within the editor, export, and Zotero sections.
 `ConfigService` merges these patches in the main process; controls must not send
 an older copy of unrelated settings, especially after awaiting a folder picker.
 The root `ConfigContextProvider` remains the sole config subscription owner.
@@ -266,10 +265,9 @@ Product editor/workspace/Split PDF rendering uses the shared document engine and
 canonical editor pagination. Immutable capture, composition, resources and source
 identity belong to their existing owners; Electron owns native printing, assembly,
 and file output. Keep asynchronous image/font readiness, cancellation, and
-request-to-document association intact. Legacy PDF/types/IPC and the retained
-Paged.js pipeline remain for their existing consumers; they are not the current
-editor PDF authority. See [document engine](./document-engine.md) and
-[legacy rendering](./document-rendering.md) for their separate responsibilities.
+request-to-document association intact. Paged.js and the legacy PDF stack have
+been removed. See [document engine](./document-engine.md) and
+[document rendering](./document-rendering.md).
 
 ## Cloud and other remote services
 

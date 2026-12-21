@@ -1,69 +1,64 @@
 # Document Rendering Pipeline
 
-HighTex renders documents in the browser rather than compiling LaTeX. The
-renderer builds source content from a document model, resolves document
-features, paginates the result with Paged.js, and then coordinates export with
-the Electron main process.
+HighTex renders documents in the renderer and has one canonical layout path for
+editable sections and PDF output. Paged.js, the legacy print pipeline and the
+legacy `hightex:pdf` export IPC have been removed.
 
 ## Pipeline overview
 
-1. A printable view waits until its document and author profile are ready.
-2. `Engine` receives a parser context, output elements, and rendering options.
-   The parser can process a single chapter or a full document.
-3. `EnginePipeline` warms shared reference data and runs resolvers in order:
-   parser, static chapters, code blocks, KaTeX, headings, captions, citations,
-   links, variables, images, DOM preprocessing, and tree processing.
-4. `Engine.createPaged` waits for print images and fonts, then runs the Paged.js
-   previewer into the output element.
-5. Full-document renders update table-of-figures and table-of-contents page
-   numbers, finish the CV page, notify the renderer, and publish export
-   metadata to the main process.
+1. Source preparation freezes the input. `prepareEditorExport` waits for pending
+   editor saves and captures the committed Tiptap source; `prepareDocumentExport`
+   reads the stored document and workspace profile without an active editor.
+2. `DocumentRenderSession` builds sections and runs `DocumentEngine` with the
+   shared layout compiler. Editable sections use `EditorSectionRenderer`;
+   generated templates use `TemplateSectionRenderer`.
+3. `DocumentResources` owns fonts, images and the captured stylesheet snapshot.
+   Layout waits for required resources before recording geometry and resolves
+   recoverable content fallbacks as diagnostics without mutating source.
+4. `captureDocumentContexts` serializes canonical contexts and ordered physical
+   pages into an `EditorPDFSnapshot`. The snapshot contains immutable render
+   output and source identity, not a live editor or measuring view.
+5. Renderer callers submit the snapshot through `experimental:editor-pdf:*` to
+   `EditorPDFExperimentalService`, which installs it in the print host, prints
+   native page batches, assemblies vector pages and saves the file atomically.
 
-The resolver order is defined in
-`src/compiler/engine/engine-pipeline.ts`. A resolver can depend on output
-created by earlier steps, so ordering changes require tests and visual
-verification.
+The live editor uses the same layout compiler through its pagination adapter.
+See [the canonical PDF flow](./editor-pdf-experimental.md) and the
+[document engine](./document-engine.md) for the detailed owners and contracts.
 
-## Modes and lifecycle
+## Print view and CLI transport
 
-- **Full mode** renders a document, including its static pages and document-wide
-  navigation metadata.
-- **Single mode** renders a chapter without producing the full-document export
-  payload.
+`PDFService` is the hidden-window transport used by the CLI and category preview
+commands. It opens `/document/:id/print/:waterMark?` with a request UUID. The
+`PrintLayout` route renders `DocumentDraftPreview`, which calls
+`captureDocumentPDF` and returns a `DocumentDraftPrintPayload` on the
+document/request IPC channel. `PDFService` validates document and payload kind,
+then delegates to `EditorPDFExperimentalService.generate` under a timeout and
+cancels or cleans up the window, listeners and guards on completion or failure.
 
-The printable views create an engine for the current render and destroy it
-during effect cleanup. The engine checks its active state between asynchronous
-steps so an obsolete render cannot continue after its view is replaced.
-Preserve this cancellation behavior when adding asynchronous resource work.
-
-Print routes may run in an editor iframe or a dedicated PDF window, with
-different API availability and initialization. See
-[IPC APIs in iframes](./iframe-ipc.md) before adding `window.*` API dependencies
-to printable views, resolvers, or their shared helpers.
-
-The engine waits for fonts and image resources before pagination and before
-signaling completion. If a render fails, report it through the existing print
-error path. Do not treat a partially rendered page as a successful export.
+Category preview binds the same hidden window to the requested category package
+through `hxcPreview=1` and the request-scoped `hightex:category-format:preview`
+IPC handler; the payload kind must be `category-draft`.
 
 ## Export boundary
 
 The renderer sends a document-scoped payload using the channels created by
-`src/utils/print-request.ts`. Electron's PDF service coordinates the print
-window and its request lifecycle. Keep renderer layout work and main-process
-file writing in their respective processes; avoid saving files directly from
-the renderer.
+`src/utils/print-request.ts`. Electron coordinates window lifecycle, native PDF
+printing, page assembly, metadata and file writing. Keep renderer layout work and
+main-process file writing in their respective processes; avoid saving files
+directly from the renderer.
 
-Progress and completion events must remain associated with the matching
-document/request so concurrent exports cannot consume each other's results.
-When changing export behavior, cover failures, cancellation, timeout, and
-window cleanup in addition to the successful PDF case.
+Progress and completion events remain associated with the matching document and
+request so concurrent exports cannot consume each other's results. Failures,
+cancellation, timeout and window cleanup are covered by
+`tests/pdf-generation.test.ts`.
 
 ## How to verify rendering changes
 
-- Run relevant unit tests, including `tests/pdf-generation.test.ts` and
-  `tests/print-store.test.ts`.
-- Check both a single chapter and a full document when the changed resolver
-  affects both.
+- Run relevant unit tests, including `tests/pdf-generation.test.ts` and the
+  bounded fixtures selected in [editor pagination](./editor-pagination.md).
+- Check both a single chapter and a full document when a change affects both
+  editor layout and PDF output.
 - Verify images and fonts have loaded before assessing pagination.
 - Compare output page counts, page breaks, table of contents, figure/table
   lists, references, and CV/profile content where relevant.

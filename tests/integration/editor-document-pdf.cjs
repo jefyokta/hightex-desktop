@@ -442,7 +442,6 @@ exports.run = async ({
       metrics.every(
         (metric) =>
           metric.pages === metric.pdfPages &&
-          metric.paged === 0 &&
           metric.images,
       ),
     );

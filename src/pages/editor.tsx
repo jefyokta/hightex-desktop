@@ -45,7 +45,6 @@ import { toast } from "sonner";
 import { FrozenChapter } from "@/components/editor/non-tiptap-editor/frozen-chapter";
 import { BubbleMenu } from "@/components/editor/bubble-menu";
 import { useConfig } from "@/hooks/use-config";
-import { CommentSlave } from "@/slaves/comment-slave";
 import { uniqId } from "@/utils/uniq-id";
 import { ZoomUI } from "@/components/editor/zoom-ui";
 import { LoadingDocument } from "@/components/editor/loading-document";
@@ -702,7 +701,6 @@ const EditorComponent = ({
         {!composite && chapter.getDecorator()}
         <BubbleMenu editor={editor} />
         <TableMenu editor={editor} />
-        <CommentSlave />
       </div>
     </>
   );

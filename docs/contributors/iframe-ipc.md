@@ -34,7 +34,6 @@ access to the parent, but does not copy its APIs into the child.
 | Context                                                           | API availability                                                                                                            |
 | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Application or editor `BrowserWindow` with the configured preload | Uses its own exposed APIs; individual calls can still fail.                                                                 |
-| Editor preview route loaded through an iframe's `src`             | Has a separate window. Only explicitly supplied APIs or frame-aware helpers are available.                                  |
 | Form or submission preview iframe                                 | Receives initialization data through its preview message protocol.                                                          |
 | Dedicated PDF `BrowserWindow`                                     | Receives the configured preload and uses its PDF request protocol. This differs from an iframe showing the same route.      |
 | React portal into an iframe document                              | React code still executes in the parent JavaScript context. The DOM destination does not change the code's global `window`. |
@@ -67,26 +66,21 @@ Submitted snapshots must keep their recorded author profile. Do not use the
 live workspace helper to replace snapshot data. See
 `src/pages/submission-print.tsx` for the snapshot preview path.
 
-### Legacy printable frames
+### Document templates
 
-The editor sidebar no longer embeds the legacy preview iframe. Chapter navigation
-uses the toolbar picker, and paginated content is presented in the editor itself.
-Legacy printable routes still exist for their remaining consumers. Passing
-`hightex` into an embedded frame does not supply `profile`, `config`, `file`,
-`session`, or the rest of the preload namespaces.
+The editor presents paginated chapters directly. The document engine supplies
+the document and resolved author profile to built-in templates through
+`PrintableContextProvider`. Template components read them with `usePrintable()`.
+The draft print window uses `DocumentDraftPreview` to capture the stored document
+and send its snapshot on the request-specific print channel.
 
-`src/hooks/use-printable.tsx` resolves the printable API through
-`useIPC("hightex")`, with a bounded wait if it is not yet available. The wait
-belongs to that printable flow; namespace selection is shared by all renderer
-callers. Snapshot-local adapters take precedence over parent workspace APIs.
+### Form and submission previews
 
 Do not depend on an `onLoad` assignment being ready during the child's module
 evaluation or initial effects: child scripts can execute before the parent's
 iframe load handler. Wait for the established initialization contract before
 starting dependent work. Reinitialize after navigation or reload and cancel
 pending work when the frame is replaced.
-
-### Form and submission previews
 
 Prefer letting the parent perform IPC and sending only the resulting data to
 the frame. Existing examples are:
@@ -95,12 +89,8 @@ the frame. Existing examples are:
   `forms:ready`; the parent sends `forms:init` with the form input.
 - `src/components/submission/snapshot-viewer.tsx` and
   `src/pages/submission-print.tsx`: the frame announces
-  `snapshot:preview:ready`; the parent fetches categories through its API and
-  sends `snapshot:preview:init` with the snapshot data.
-
-The submission frame supplies small local adapters for shared print code.
-Those adapters do not provide the full Electron API despite their `Window`
-type assertions. Do not assume other methods exist on them.
+  `snapshot:preview:ready`. The parent sends `snapshot:preview:init` with the
+  prepared PDF snapshot. The frame mounts it and reports completion or failure.
 
 For a new message flow, verify the expected `event.source`, origin, message
 type, request ID, and payload before accepting data. Use an explicit target
@@ -152,9 +142,7 @@ Providing an API to a child does not grant access to another workspace.
 
 For changes to code shared by a window and iframe:
 
-1. Exercise the actual iframe route, including both single-chapter and
-   full-document previews when applicable. Testing the route only as a
-   top-level window misses this failure mode.
+1. Exercise the actual iframe route inside the form or submission viewer.
 2. Leave APIs absent in the iframe fixture unless the real parent supplies
    them. A test that installs every `window.*` API in every frame can hide the
    bug. Capture runtime errors and unhandled promise rejections.
@@ -170,11 +158,10 @@ Useful existing coverage:
 
 ```sh
 bun test tests/workspace-author-profile.test.ts
-env -u ELECTRON_RUN_AS_NODE ./node_modules/.bin/electron tests/integration/editor-preview-profile.cjs
 ```
 
-The integration fixture exercises real single-chapter and full-document print
-routes with the profile API present only on the parent. It does not establish
+The workspace author-profile unit check exercises profile resolution shared by
+editor and document export. It does not establish
 coverage for every other preload namespace. Follow the setup guidance in
 [Testing and verification](./testing.md) for other Electron fixtures.
 

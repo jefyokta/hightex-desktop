@@ -14,10 +14,6 @@ import { SessionHandler } from "../handlers/session-handlers";
 import { HighTexHandler } from "../handlers/hightex-handlers";
 import { ZoteroHandler } from "../handlers/zotero-handler";
 import { FileOpenManager } from "../managers/file-open-manager";
-import { SharingHandler } from "../handlers/sharing-handler";
-import { DatabaseBootstraper } from "@main/database/core/bootstrapper";
-import { NetworkService } from "@main/service/network-service";
-import { SnapshotHandler } from "@main/handlers/snapshot-handler";
 import { LoggerService } from "@main/service/logger-service";
 import { CLIService } from "@main/service/cli-service";
 import { getCliArgs, isCliInvocation } from "./cli-args";
@@ -451,7 +447,6 @@ export class Application {
   }
 
   private async onReady() {
-    await this.prepareCoreServices();
     this.registerHandlers();
     appEvent.addListener("unauthorized", () => {
       void SessionHandler.user();
@@ -473,7 +468,6 @@ export class Application {
   }
 
   public async prepareCliMode() {
-    await this.prepareCoreServices();
     this.registerHandlers();
     this.updater.register();
 
@@ -485,11 +479,6 @@ export class Application {
       this.win.destroy();
     }
     this.win = null;
-  }
-
-  private async prepareCoreServices() {
-    new DatabaseBootstraper().tap();
-    NetworkService.tap();
   }
 
   private async handleDeepLink(url: string) {
@@ -577,11 +566,9 @@ export class Application {
     SessionHandler.register();
     ProfileHandler.register(this);
     HighTexHandler.register();
-    SnapshotHandler.register();
     ZoteroHandler.register();
     registerExternalReferenceHandlers(this);
     DocumentErrorHandler.register();
-    SharingHandler.register();
     FileSystemHandler.register();
   }
 

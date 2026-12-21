@@ -66,9 +66,6 @@ export class DocumentSections {
           value={{
             document: this.context,
             profile,
-            ready: true,
-            pageMode: "full",
-            inFrame: false,
           }}
         >
           <FrontPages />

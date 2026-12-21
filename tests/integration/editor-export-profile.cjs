@@ -126,20 +126,6 @@ exports.run = async ({
       );
     }
   }
-  if (process.env.HIGHTEX_COMPARE_LEGACY) {
-    const input = await execute(
-      "return {id:archiveContext.id,profile:await window.profile.get(),picture:await window.profile.picture(),categories:await window.hightex.categories(),config:window.config.get()}",
-    );
-    console.log("Archive profile: legacy start");
-    report.legacy = await editorPDFTest.legacyProfile(
-      win.webContents.getURL(),
-      input,
-    );
-    report.sourceUnchangedAfterLegacy = await execute(
-      "return archiveBefore===await archiveSavedSource(archiveContext.id)",
-    );
-    assert.equal(report.sourceUnchangedAfterLegacy, true);
-  }
   save();
   console.log(
     "PASS archive export profile:",

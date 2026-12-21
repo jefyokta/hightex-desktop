@@ -18,7 +18,7 @@ Code follows the ownership boundary rather than the feature's experimental label
 
 The pagination root contains the editor plugin, state, scheduling, input and
 diagnostics. Files are moved with their consumers; old paths have no forwarding
-modules. IPC names and the legacy PDF path remain independent.
+modules. Export transport stays behind the shared IPC contract.
 
 `DocumentEngine` assembles an immutable document through two explicit adapters:
 
@@ -144,7 +144,7 @@ request cancellation and disposal. It has no storage, application singleton,
 Electron, PDF IPC or file-writing dependency. Renderers are constructor inputs;
 `adapters/editor-document.ts` wires the application implementations. The current
 category adapter reuses the existing templates and generated-content formatters.
-The legacy Paged.js engine is independent and is not called by this engine.
+Paged.js and the legacy PDF engine have been removed; this engine is the single layout authority.
 
 The end-to-end entry points and renderer call sites are documented in
 [the PDF flow](editor-pdf-experimental.md). Capture source preparation,
@@ -376,7 +376,7 @@ pending work. Engine instances are single-use.
 `captureDocumentPDF(source, signal, engine => { ... })` exposes subscriptions before
 the engine starts. UI progress and native fixtures use the same event contract.
 There are no aliases for the former colon events, `references`, or `ready`.
-The legacy Paged.js pipeline and IPC are independent of this experimental engine.
+The legacy Paged.js pipeline and IPC have been removed.
 
 Contracts live in `src/types/document-engine.ts`; the exception lives in
 `src/exception/document-engine-error.ts`. Recoverable input problems publish

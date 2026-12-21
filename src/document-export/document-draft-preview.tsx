@@ -5,24 +5,33 @@ import { Storage } from "@/editor/storage";
 import { printChannel, reportPrintError } from "@/utils/print-request";
 import { captureDocumentPDF } from "./capture";
 
-export function CategoryDraftPreview({
+export function DocumentDraftPreview({
   id,
   request,
   watermarked,
+  categoryFormat,
 }: {
   id: string;
   request: string;
   watermarked: boolean;
+  categoryFormat: boolean;
 }) {
   useEffect(() => {
     const task = new AbortController();
     const { signal } = task;
     void (async () => {
-      const data = await Storage.instance.getDocument(id);
-      if (!data) throw Error("Document not found");
-      const archive = await useIPC("hightex").hightex.previewCategoryFormat(request, data.category);
-      signal.throwIfAborted();
-      const format = await CategoryFormat.read(archive.bytes, archive.identity);
+      let format: CategoryFormat | undefined;
+      if (categoryFormat) {
+        const data = await Storage.instance.getDocument(id);
+        if (!data) throw Error("Document not found");
+        const archive = await useIPC("hightex").hightex.previewCategoryFormat(
+          request,
+          data.category,
+        );
+        signal.throwIfAborted();
+        format = await CategoryFormat.read(archive.bytes, archive.identity);
+        signal.throwIfAborted();
+      }
       const snapshot = await captureDocumentPDF(
         id,
         signal,
@@ -31,12 +40,15 @@ export function CategoryDraftPreview({
         format,
       );
       signal.throwIfAborted();
-      const payload: CategoryDraftPrintPayload = { kind: "category-draft", snapshot };
+      const payload: DocumentDraftPrintPayload = {
+        kind: categoryFormat ? "category-draft" : "document-draft",
+        snapshot,
+      };
       useIPC("ipcRenderer").ipcRenderer.send(printChannel("payload", id), payload);
     })().catch((error) => {
       if (!signal.aborted) reportPrintError(id, error);
     });
     return () => task.abort();
-  }, [id, request, watermarked]);
+  }, [id, request, watermarked, categoryFormat]);
   return null;
 }

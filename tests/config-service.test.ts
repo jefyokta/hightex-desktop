@@ -102,7 +102,6 @@ test("section patches preserve settings owned by other controls", () => {
   service.set({ export: { saveFolder: "/fixture/exports" } });
   service.set({ zotero: { enabled: true, port: 23120 } });
   service.set({ zotero: { host: "localhost" } });
-  service.set({ previewer: { scope: "full" } });
 
   expect(service.get().export).toEqual({
     saveDialog: true,
@@ -114,9 +113,13 @@ test("section patches preserve settings owned by other controls", () => {
     port: 23120,
     host: "localhost",
   });
-  expect(service.get().previewer).toEqual({
-    scope: "full",
-    autoUpdate: false,
-    layoutIndicator: true,
-  });
+});
+
+test("retired preview settings are unnecessary for new and existing workspaces", () => {
+  expect(fixture().service.get()).not.toHaveProperty("previewer");
+  const legacy = { previewer: { scope: "full" }, editor: { spellCheck: true } };
+  const { service } = fixture(legacy);
+  service.set({ theme: "dark" });
+  expect(service.get().editor).toMatchObject({ spellCheck: true, pagination: true });
+  expect(service.get().theme).toBe("dark");
 });

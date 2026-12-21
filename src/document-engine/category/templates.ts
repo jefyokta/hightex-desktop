@@ -80,7 +80,6 @@ export class CategoryTemplates {
     return url;
   }
 
-  /** An HTML sharing snapshot must outlive the print window that created it. */
   async embedAssets(scope: "all" | "images" = "all") {
     const { archive } = this.format;
     const embedded = new Map<string, string>();

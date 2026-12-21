@@ -4,7 +4,7 @@ The product uses one pagination path for the editor, toolbar PDF export,
 workspace PDF export and Split compilation. All call the canonical capture and
 native print pipeline. Pagination is always enabled, including saved settings
 from the former opt-in version; the UI no longer switches to continuous mode.
-Legacy PDF code and IPC remain for compatibility and the deferred cloud viewer.
+The legacy Paged.js pipeline and `hightex:pdf` IPC have been removed.
 This integration does not turn bounded fixture results into whole-corpus or
 release acceptance.
 
@@ -48,8 +48,7 @@ views. The print host selects a bounded run from one canonical context per nativ
 print. `PDFPageAssembly` crops the native strip into selectable physical pages and
 rebuilds final internal destinations. Debug still selects individual pages.
 Debug HTML uses the same frozen snapshot with page navigation. The retained
-experimental transport namespace accepts canonical v3 only; the legacy PDF
-implementation and IPC are separate.
+experimental transport namespace accepts canonical v3 only.
 
 Every editable section now uses the canonical context renderer, with optional
 template composition. Capture does not reuse the active editor's plan or wrapper
@@ -112,7 +111,7 @@ still follows the complete acceptance contract.
 The editor does not calculate preceding chapters' page offsets. Its node views
 also differ from compiler-resolved citations, references, equations and generated
 content. Therefore matching the
-paper dimensions does not establish parity with Paged.js.
+paper dimensions does not establish equivalence with PDF output.
 
 ## Configuration API
 
@@ -495,7 +494,7 @@ the overall deadline also fail the process. Timing and heartbeat observations
 include fixture construction and full-document geometry audits; they are
 diagnostics, not measurements of human typing latency or an acceptance
 threshold. This suite does not
-compare editor output with Paged.js.
+compare editor output with PDF capture.
 
 Replay selected seeds or one case:
 
@@ -506,143 +505,35 @@ env -u ELECTRON_RUN_AS_NODE HIGHTEX_PAGINATION_CASE=seed-7-mixed \
   node_modules/.bin/electron tests/integration/editor-pagination-stress.cjs
 ```
 
-## Comparison with production Paged.js
+## Comparison with PDF capture
 
 ```sh
 env -u ELECTRON_RUN_AS_NODE node_modules/.bin/electron \
   tests/integration/editor-pagination-compare.cjs
 ```
 
-Requires `pdftotext` and `pdftoppm` (Poppler) on PATH for native PDF coverage
-verification and raster previews.
-Both surfaces read the same normalized chapter JSON in an isolated temporary
-profile. The print surface uses the real compiler pipeline, print styles and
-`BaseHandler`, rather than a simplified Paged.js renderer. Generated bibliography
-pages are counted separately from the editable chapter. Different page breaks
-and page counts are allowed.
-The normalized editor JSON and the chapter content read by the compiler must
-have identical SHA-256 hashes. Both hashes are recorded for every case; a
-mismatch fails the comparison before output is accepted.
+The shared audit helpers in `editor-pagination-compare.cjs` compare the live
+editor surface with the canonical captured PDF surfaces using the same normalized
+chapter JSON in an isolated temporary profile. The legacy Paged.js comparison
+baseline and compiler/BaseHandler runner have been removed.
 
-Six cases cover paragraph/heading transitions, nested ordered lists with custom
-starts, merged table headers with a multi-page cell, images/tall math/citations/
-variables/references, code with explicit breaks, and a nested table after a long
-prelude. The audits check:
+Audits cover paragraph/heading transitions, nested ordered lists with custom
+starts, merged table headers with multi-page cells, images/math/citations/
+variables/references, code with explicit breaks, and nested tables after a long
+prelude. They check source marker completeness and ordering, content bounds,
+paragraph/heading text reassembly, image/caption placement, list and table
+continuation furniture, heading lookahead, explicit breaks, resolved labels, and
+native PDF marker preservation.
 
-- Unique source markers remain complete and appear once, except intentional
-  repeated headers/captions. Ordering is checked within paragraphs and serial
-  flows, allowing independent table cells to interleave across pages.
-- Visible characters and atomic nodes stay within content bounds on all pages.
-  Suspect Range rectangles are checked character by character to exclude
-  collapsed trailing whitespace. Repeated editor table furniture is included.
-  Hidden KaTeX accessibility text is excluded.
-- Paragraphs/headings containing only text and hard breaks are reassembled by
-  stable fixture IDs, then compared against their full source text. This catches
-  missing ordinary characters even when all coverage markers survive. It is
-  separate from PDF marker coverage and does not assert exact PDF glyph text.
-- Images must load, remain visible and share a page with their complete caption.
-- List starts, original table headers/captions and table numbering survive
-  continuation, including header repetition in standalone/nested tables. A
-  standalone Grid is not required to acquire a Table caption.
-- Consecutive headings stay on the same page as the next heading/content marker.
-  Multi-line heading chains and three-line paragraphs have regression coverage:
-  heading lookahead includes every heading line and follows the paragraph
-  planner's rule that short paragraphs move whole.
-- Explicit breaks advance to a later page. Resolved citation, variable and
-  reference labels agree and are all present.
-- Native PDF text extraction retains the source markers. This catches content
-  still present in the Paged.js DOM but absent from the printed page.
+The checks reject deliberately damaged output: removed or duplicated markers,
+removed ordinary characters, text outside page bounds, displaced table furniture,
+and inconsistent break detection. Reproduction JSON and report artifacts stay in
+the temporary comparison directory. The expanded suite remains opt-in through
+`HIGHTEX_PAGINATION_COMPARE_EXTENDED=1`.
 
-Deliberately removing/duplicating a marker, removing an ordinary source character,
-moving text beyond its page, shifting repeated table furniture outside the paper,
-and giving the break checker two markers on the same page verify that the audit
-rejects damaged output. Input preservation and renderer/compiler errors are
-also checked. The editor must pass every checked property; a shared failure is
-not accepted simply because the baseline has the same problem.
-
-The temporary `comparison/report.html` compares full-sheet editor screenshots
-with rasterized native compiler PDF pages, alongside per-case JSON, compiler
-PDFs and extracted PDF text. The visual baseline is the actual printed PDF;
-Paged.js DOM geometry is recorded separately in the audit. Capture expands the
-viewport height until the whole sheet fits and verifies the sheet's aspect ratio.
-`report.json` records baseline
-failures, editor regressions and improvements separately. A missing PDF marker
-or failed explicit break selects the corresponding source marker on both
-surfaces, where possible; otherwise previews show the first clipping page, or
-page 2 when there is no problem. Run a single case with
-`HIGHTEX_PAGINATION_CASE=numbered-nested-lists`.
-
-On macOS, the six same-input editor comparisons passed, while four compiler/
-Paged.js cases required review. Chapter page counts exclude the compiler's
-additional generated bibliography page:
-
-| Case                                   | Editor pages | Compiler pages | Compiler/Paged.js findings                            |
-| -------------------------------------- | -----------: | -------------: | ----------------------------------------------------- |
-| Paragraphs and headings                |            6 |              6 | No checked failures                                   |
-| Nested numbered lists                  |            5 |              5 | No checked failures                                   |
-| Merged headers and long cell           |           12 |             14 | 64 markers absent from PDF; 6 text-boundary findings  |
-| Images, math, citations and references |            6 |              6 | 1 inline-math boundary finding                        |
-| Code and explicit breaks               |            4 |              4 | 1 explicit break stays on the same page               |
-| Nested table after long prelude        |            7 |              6 | 42 markers absent from PDF; 13 text-boundary findings |
-
-The table markers remained present in compiler source HTML and the Paged.js DOM;
-their absence from native PDF text coincided with text positioned outside the
-paper's horizontal bounds. This distinguishes output loss from missing input.
-Selected full-sheet screenshots and PDF rasters were also inspected: paragraph
-typography and list labels were readable, and the editor's continuation captions
-and merged headers remained visible. The continuation suffix and some break
-positions differ between the two surfaces. This visual sample is not an audit of
-every page. The process exit status gates editor quality and evidence integrity;
-it does not mean the compiler baseline passed.
-
-These findings apply to these synthetic fixtures and this compiler/Paged.js
-pipeline. Painted glyph bounds are approximated by browser rectangles; broader
-document/platform coverage is still needed before release acceptance.
-
-Run the expanded comparison separately:
-
-```sh
-env -u ELECTRON_RUN_AS_NODE HIGHTEX_PAGINATION_COMPARE_EXTENDED=1 \
-  node_modules/.bin/electron tests/integration/editor-pagination-compare.cjs
-```
-
-This adds empty paragraphs and consecutive headings, headerless standalone
-tables with empty cells, standalone tables with headers, body rowspans containing
-multiple paragraphs, forced breaks
-inside table cells, list/table/code nesting, oversized images with long captions,
-Unicode with mixed marks and hard breaks, consecutive/edge breaks, multiple
-nested tables inside one cell, and mixed chapters from seeds `13,97,509,65537`.
-All inputs must pass schema validation before loading. Reproduction JSON and
-screenshots are retained on comparison errors as well as quality findings.
-
-The figure-table node view normalizes its first row into header cells. The
-headerless fixture therefore uses a standalone table and asserts that its
-normalized input still contains only body cells before counting this coverage.
-
-The expanded macOS run passed all 20 editor comparisons across 177 chapter pages,
-1,308 full-text paragraph/heading blocks and 65 heading/content pairs. No checked
-editor content, geometry,
-figure-caption, table continuation, list numbering or resolved-label failures were
-found. The compiler/Paged.js baseline had findings in 14 cases, including content
-loss and duplication in the mixed/rowspan fixtures, separated consecutive
-headings, and missing continuation headers in standalone/nested tables. These are
-findings in the
-complete HighTex compiler pipeline; they do not isolate responsibility to the
-Paged.js library itself. Explicit consecutive breaks can produce different blank
-page counts, which are reported rather than required to match.
-
-The isolated performance fixture also records native Electron `insertText` to the
-next animation frame with pagination off/on, restoring the same chapter JSON per
-mode. It samples 30 burst inputs and 20 inputs spaced 170 ms apart per mode on
-400 paragraphs and 60 table rows. Exact document JSON and paginated glyph bounds
-must remain correct after insertion. `performance-report.json` retains every
-sample and the cache/transaction diagnostics. This includes IPC and frame wait;
-it is not physical keyboard-to-paint latency and has no release acceptance
-threshold.
-
-Run Electron fixtures sequentially: Vite still reserves its default WebSocket
-port with HMR disabled, so concurrent fixture startups can emit development
-transport errors. These are distinct from the editor/compiler audits.
+These findings apply to the synthetic fixtures and the recorded browser/font
+environment; broader document and platform coverage is still required before
+release acceptance.
 
 ## Document numbering in the editor
 
@@ -761,16 +652,15 @@ comparison tolerance or an independent export layout.
 document ID. The ID path waits for committed storage, resolves the existing
 category and builds a snapshot context without warming or activating an editor.
 `generateDocumentPDF` owns cancellation of its experimental native byte request.
-The main service validates, prints and assembles through the existing PDF path;
-the legacy PDF service and IPC remain available.
+The main service validates, prints and assembles through the canonical PDF path.
 
 Split reads canonical section IDs and page ranges from PDF subject metadata.
 Chapters I–III and the last numbered chapter are public; intervening chapters
 are private. Other sections, including bibliography, appendices and CV, are
 public. Signed statement/consent uploads replace those named sections. The
 original validity section is retained, and the plagiarism upload is inserted
-with the signed uploads after the cover. Legacy `ExportPayload` PDFs retain
-their detail-based split path, with numerical chapter sorting.
+with the signed uploads after the cover. Canonical PDF subjects supply chapter
+ranges and page metadata for split output.
 
 `SplitPages` detaches internal destinations while copying, then maps links to
 pages actually present in each output. Excluded or unresolved destinations use
@@ -785,9 +675,9 @@ The sidebar contains citations, document settings and variables. Chapters and
 headings use the existing toolbar picker. The former chapter tree and iframe
 preview components, their context-menu preview action and editor frame listeners
 are removed. Guide selectors and descriptions follow the current controls.
-Legacy printable routes, PDF service, metadata types and IPC are retained for
-their remaining consumers. Release acceptance remains separate from the product
-integration and the bounded evidence recorded for it.
+The legacy Paged.js printable routes, PDF service, metadata types and IPC have
+been removed. Release acceptance remains separate from the product integration
+and the bounded evidence recorded for it.
 
 ## Shared export lifecycle
 

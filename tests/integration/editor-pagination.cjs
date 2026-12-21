@@ -93,7 +93,7 @@ import '/src/App.css';import '/src/css/editor.css';import 'katex/dist/katex.css'
 ${process.env.HIGHTEX_BOUNDED_PROFILE?.startsWith("abstract-") ? "import {abstractCompositionInput} from '/tests/helpers/abstract-composition-input.tsx';window.abstractCompositionInput=abstractCompositionInput;" : ""}
 ${process.env.HIGHTEX_COMPOSITE_APP ? "import '/src/document-engine/adapters/current-category.tsx';import '/src/document-export/capture.ts';import '/src/document-export/print/install-snapshot.ts';" : ""}
 ${process.env.HIGHTEX_EDITOR_PDF_DARK ? "document.documentElement.classList.add('dark');" : ""}
-const config={language:'en',theme:'light',editor:{pagination:true},previewer:{scope:'current',autoUpdate:false,layoutIndicator:true}};
+const config={language:'en',theme:'light',editor:{pagination:true}};
 const configListeners=new Set();
 window.config={ready:async()=>structuredClone(config),get:()=>structuredClone(config),onChange:callback=>{configListeners.add(callback);return ()=>configListeners.delete(callback)},set:async patch=>{const editor={...config.editor,...patch.editor,pagination:true};Object.assign(config,patch,{editor});for(const callback of configListeners)callback(structuredClone(config));return structuredClone(config)}};
 window.feedbackTest={reports:[],copies:[],versionCalls:0,mode:'success'};
@@ -329,17 +329,6 @@ app
           await vite.transformIndexHtml(
             req.url,
             require("./editor-page-plan.cjs").printHTML,
-          ),
-        );
-      } else if (
-        req.url === "/comparison-print.html" &&
-        process.env.HIGHTEX_PAGINATION_COMPARE
-      ) {
-        res.setHeader("content-type", "text/html");
-        res.end(
-          await vite.transformIndexHtml(
-            "/comparison-print.html",
-            require("./editor-pagination-compare.cjs").printHTML,
           ),
         );
       } else if (req.url === "/") {
@@ -992,10 +981,6 @@ app
       });
       return;
     }
-    if (process.env.HIGHTEX_COMPILER_PARSER) {
-      await require("./compiler-parser.cjs").runParser({ execute });
-      return;
-    }
     if (documentTests) {
       if (editorPDFTest) editorPDFTest.connect(win.webContents.getURL());
       await documentTests.run({ execute, until, win, editorPDFTest });
@@ -1023,15 +1008,6 @@ app
     }
     if (process.env.HIGHTEX_PAGINATION_FEEDBACK) {
       await require("./editor-pagination-feedback.cjs").runFeedback({
-        execute,
-        until,
-        win,
-        artifacts,
-      });
-      return;
-    }
-    if (process.env.HIGHTEX_PAGINATION_COMPARE) {
-      await require("./editor-pagination-compare.cjs").runComparison({
         execute,
         until,
         win,

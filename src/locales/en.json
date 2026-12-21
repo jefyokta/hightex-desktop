@@ -157,7 +157,6 @@
     "general": "Entire submission",
     "failed": "The action did not complete. Refresh to check its outcome."
   },
-
   "workspace_profiles": {
     "title": "Workspaces",
     "description": "Keep documents and cloud accounts separate for each role.",
@@ -199,7 +198,7 @@
     "rename_description": "Choose a name that helps you recognize this workspace.",
     "rename_action": "Save name",
     "name_taken": "Another workspace already uses this name.",
-    "switch_hint": "HighTex asks whether to save or discard each open editor. Close preview and sharing windows first. Switching restarts HighTex; each workspace retains its data and login.",
+    "switch_hint": "HighTex asks whether to save or discard each open editor. Close preview windows first. Switching restarts HighTex; each workspace retains its data and login.",
     "name": "Workspace name",
     "language": "App language",
     "create": "Create workspace",
@@ -726,28 +725,6 @@
     "origin": "ORIGIN",
     "destination": "UNKNOWN DESTINATION"
   },
-  "present": {
-    "title": "Presentation Planner",
-    "subtitle": "Share your document for a presentation or discussion.",
-    "session_active": "Sharing session is active.",
-    "join": "Join",
-    "join_session": "Join a sharing Session",
-    "join_description": "Enter the invitation code shared by the host.",
-    "invitation_code": "invitation code",
-    "loading": "Loading",
-    "no_documents": "No documents available.",
-    "join_failed": "Failed to join sharing",
-    "type_advising": "Advising",
-    "type_proposal_seminar": "Proposal Seminar",
-    "type_final_defense": "Final Defense",
-    "pick_document": "Choose a document",
-    "documents_ready": "{count} documents ready to share",
-    "search_documents": "Search documents…",
-    "no_match": "No documents match.",
-    "session_setup": "Session setup",
-    "start_session": "Start session",
-    "invitation_hint": "Invitation codes appear after the session starts. To join another session, use Join."
-  },
   "lecturers": {
     "choose": "Choose a lecturer…",
     "search": "Search name or NIP…",
@@ -936,44 +913,6 @@
     "view_source_data": "View faculty details",
     "all": "All",
     "clear": "Clear"
-  },
-  "sharing": {
-    "advising": "Advising",
-    "proposal_seminar": "Proposal Seminar",
-    "final_defense": "Final Defense",
-    "uncategorized": "Uncategorized",
-    "type": "Sharing type",
-    "starting": "Starting…",
-    "start": "Start sharing",
-    "active_session": "Active session",
-    "stop": "Stop",
-    "open": "Open",
-    "session_type": "Session type",
-    "address": "Address",
-    "invitation_codes": "Invitation codes",
-    "comments_tab": "Comments",
-    "display_name": "Display name...",
-    "save_name": "Save",
-    "wants_you_to_see": "wants you to see",
-    "page": "page {page}",
-    "page_range": "pages {start}–{end}",
-    "selection": "Selection",
-    "clear_selection": "Clear selection",
-    "comment_placeholder": "Write a comment...",
-    "participants": "{count} participants",
-    "leave_session": "Leave session",
-    "back": "Back",
-    "role_host": "Host",
-    "role_anonymous": "Anonymous",
-    "role_leader": "Leader",
-    "role_main_advisor": "Main Advisor",
-    "role_second_advisor": "Second Advisor",
-    "role_member_1": "Member 1",
-    "role_member_2": "Member 2",
-    "status_connected": "Connected",
-    "status_connecting": "Connecting…",
-    "status_disconnected": "Disconnected",
-    "comment_locked": "Only invited participants can comment."
   },
   "language": {
     "english": "English",
@@ -1681,25 +1620,6 @@
       "copied": "Error details copied",
       "copy_failed": "Failed to copy error details"
     },
-    "frame": {
-      "not": {
-        "opened": "Frame not opened!",
-        "opened.desc": "Please open previewer first!"
-      }
-    },
-    "sharing": {
-      "not_sharing": "You are not sharing any document!",
-      "connect_failed_host": "Unable to connect to sharing host {host}:{port}",
-      "server_not_running": "Sharing server is not running on port {port}",
-      "connection_rejected": "Sharing connection rejected",
-      "not_established": "Sharing connection is not established",
-      "not_ready": "Sharing connection is not ready",
-      "missing_params": "Missing required params: {params}",
-      "failed_load_snapshot": "Failed to load snapshot ({status})",
-      "failed_load_image": "Failed to load image {id} ({status})",
-      "confirm_join_network": "Want to join to host network {ssid}?",
-      "ask_network_password": "Password for {ssid}"
-    },
     "document": {
       "not_created": "Document hasn't created yet",
       "not_found": "Document not found",
@@ -1721,20 +1641,12 @@
     "document_slave": {
       "not_found": "Document {id} not found!"
     },
-    "page_overflow": {
-      "title": "Page overflow!",
-      "description": "Found overflow on page {page}",
-      "see": "See"
-    },
     "image": {
       "in_figure_title": "Action not needed",
       "in_figure_desc": "The image is already inside a figure",
       "convert_error": "Image Convert Error"
     },
     "action_canceled": "Action Canceled",
-    "compiler": {
-      "error": "Compilation Error"
-    },
     "htx": {
       "export_failed": "HighTex export failed",
       "document_not_found_for_export": "Document not found for export.",
@@ -1946,39 +1858,6 @@
     "delete_failed": "The reference could not be deleted. Please try again.",
     "copied": "Citation copied",
     "copy_failed": "Unable to copy. Please try again."
-  },
-  "snapshots": {
-    "title": "Snapshots",
-    "count": "{count} saved snapshots",
-    "description": "Saved sharing sessions. Open one to review the document and comments.",
-    "timeline_title": "Snapshot timeline",
-    "latest": "Latest",
-    "archive_title": "Snapshot archive",
-    "archive_hint": "Snapshots are stored locally. Open one to review the document and comments without touching the original document.",
-    "refresh": "Refresh",
-    "loading": "Loading snapshots...",
-    "empty": "No snapshots saved yet.",
-    "unknown_time": "Unknown time",
-    "advising": "Advising",
-    "load_error": "Failed to load snapshots.",
-    "delete_title": "Delete {label}?",
-    "delete_description": "This will remove the snapshot record, related comments, and snapshot file.",
-    "delete": "Delete",
-    "deleting": "Deleting snapshot...",
-    "not_found": "Snapshot not found",
-    "deleted": "Snapshot deleted",
-    "delete_error": "Failed to delete snapshot",
-    "delete_failed": "The snapshot could not be deleted.",
-    "delete_snapshot": "Delete snapshot",
-    "snapshot": "Snapshot",
-    "loading_snapshot": "Loading snapshot",
-    "document": "Document {id}",
-    "unknown_author": "User",
-    "comments": "Comments",
-    "saved_comments": "{count} saved comments",
-    "minimize_comments": "Minimize comments",
-    "no_comments": "No comments in this snapshot.",
-    "open_comments": "Open comments"
   },
   "recovery": {
     "title": "Recovery",
@@ -2328,10 +2207,8 @@
     "cloud": "Cloud",
     "cloud_documents": "Cloud documents",
     "submissions": "Submissions",
-    "snapshots": "Snapshots",
     "tools": "Writing tools",
     "splitter": "Split documents",
-    "present": "Presentation",
     "forms": "Forms",
     "recent": "Recently updated",
     "no_recent": "Documents you update will appear here.",
@@ -2963,19 +2840,6 @@
           "title": "Check the data source",
           "description": "Search by name or NIP. Use the source filter to distinguish manual entries from file imports and cloud records."
         }
-      },
-      "snapshots": {
-        "name": "Sharing session snapshots",
-        "summary": "Revisit documents and comments from saved sessions.",
-        "refresh": {
-          "title": "Find saved sessions",
-          "description": "This page lists saved sharing sessions. Select Refresh to reload the list if a session is missing."
-        },
-        "open": {
-          "title": "Review session comments",
-          "description": "Select a session title to open the document and its comments. Check the title and time before deleting a snapshot as its comments will also be removed."
-        },
-        "empty": "When a snapshot is available, select its title to view the document and saved comments."
       }
     }
   },

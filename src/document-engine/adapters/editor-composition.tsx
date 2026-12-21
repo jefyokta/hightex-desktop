@@ -63,9 +63,6 @@ export function chapterCompositionDefinition(
       value={{
         document: context,
         profile: resolveDocumentProfile(data),
-        ready: true,
-        pageMode: "full",
-        inFrame: false,
       }}
     >
       <Sheet />

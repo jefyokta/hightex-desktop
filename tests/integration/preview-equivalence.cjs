@@ -50,7 +50,7 @@ window.addEventListener('message',event=>{
  const frame=document.querySelector('iframe');if(event.source!==frame?.contentWindow)return;
  if(event.data?.type==='snapshot:preview:ready'&&window.current)frame.contentWindow.postMessage({...window.current,type:'snapshot:preview:init',request:event.data.request},location.origin);
  if(event.data?.type==='snapshot:preview:error')window.error=event.data.diagnostic||'preview_failed';
- if(['page:rendered','snapshot:preview:rendered'].includes(event.data?.type))window.done=true;
+ if(event.data?.type==='snapshot:preview:rendered')window.done=true;
 });
 window.openFrame=async(url,payload)=>{
  document.querySelector('iframe')?.remove();window.done=false;window.error=null;window.current=payload ? await window.capture({...payload,documentId:"same-local-id"}) : null;
@@ -134,16 +134,12 @@ const waitForRender = async () => {
   }
   throw Error("Preview render timed out: " + JSON.stringify(await execute(
     `(()=>{const frame=document.querySelector("iframe");const doc=frame?.contentDocument;
-      return {src:frame?.src,pages:doc?.querySelectorAll(".pagedjs_page").length,
+      return {src:frame?.src,pages:doc?.querySelectorAll("[data-page-chrome]").length,
         root:doc?.querySelector("#root")?.innerHTML?.length,
         errors:frame?.contentWindow?.__errors,
         text:doc?.body?.innerText?.slice(0,300),error:window.error,current:Boolean(window.current)}})()`,
   )));
 };
-const legacyMetrics = () =>
-  execute(
-    `(()=>{const doc=document.querySelector('iframe').contentDocument;const cover=doc.querySelector('#cover');const page=doc.querySelector('.pagedjs_page');const style=getComputedStyle.call(doc.defaultView,cover);return {pages:doc.querySelectorAll('.pagedjs_page').length,text:Array.from(doc.querySelectorAll('.pagedjs_page_content')).map(page=>page.textContent.replace(/\\s+/g,' ').trim()),cv:doc.body.textContent.includes('Biography of Student A'),font:style.fontFamily,size:page?.getBoundingClientRect().width,images:Array.from(doc.querySelectorAll('.pagedjs_pages img')).map(img=>({loaded:img.complete&&img.naturalWidth>0,width:img.width,height:img.height}))}})()`,
-  );
 const metrics = () => execute(`(() => {
   const doc = document.querySelector("iframe").contentDocument;
   const pages = Array.from(doc.querySelectorAll("[data-page-chrome]"));
@@ -349,76 +345,6 @@ app
       ),
       "base64",
     );
-    if (process.argv.includes("--cloud-advisors")) {
-      const category = {
-        id: 1,
-        name: "thesis",
-        variant: "thesis",
-        chapters: [{ chapter: "1", title: "PENDAHULUAN" }],
-      };
-      const a = fixture(category, "Student A", image);
-      // An older bound draft has no advisors cached; the archive retains its
-      // own original advisor and must not adopt the current server assignment.
-      a.doc.profile.advisorName = "";
-      a.doc.profile.advisorNip = "";
-      await seed(a);
-      await execute(`window.categories=${js([category])};window.cloudLocked=true;
-        window.cloudAcademic={session:window.cloudSession,serverDocumentId:'server-doc',
-          author:{name:'Student A',nim:'A001',advisorName:'Cloud Primary',advisorNip:'PRIMARY-NIP',secondAdvisor:{name:'Cloud Secondary',nip:'SECOND-NIP'}},
-          committee:{leader:'Chair',member_1:'Examiner One',member_2:'Examiner Two',kaprodi:{name:'Head',nip:'HEAD'},dekan:{name:'Dean',nip:'DEAN'}}};`);
-      const preview = async () => {
-        await execute("window.openFrame('/document/same-local-id/print',null)");
-        await waitForRender();
-        return (await legacyMetrics()).text.join(" ");
-      };
-      const both = await preview();
-      for (const value of [
-        "Pembimbing Pertama",
-        "Pembimbing Kedua",
-        "Cloud Primary",
-        "PRIMARY-NIP",
-        "Cloud Secondary",
-        "SECOND-NIP",
-      ])
-        assert.ok(both.includes(value), `Cloud preview missing ${value}`);
-      await execute(`window.cloudAcademic.author.advisorName='Updated Primary';
-        delete window.cloudAcademic.author.secondAdvisor;`);
-      const single = await preview();
-      assert.ok(single.includes("Updated Primary"));
-      assert.ok(!single.includes("Cloud Primary"));
-      assert.ok(!single.includes("Cloud Secondary"));
-      assert.ok(!single.includes("Pembimbing Kedua"));
-      await execute("window.cloudOffline=true");
-      const offline = await preview();
-      assert.ok(offline.includes("Updated Primary"));
-      await execute("window.cloudOffline=false;window.cloudLocked=false");
-      const local = fixture(category, "Student A", image);
-      await seed(local);
-      const loads = await execute("window.academicLoads");
-      assert.ok((await preview()).includes("Campus Advisor"));
-      assert.equal(await execute("window.academicLoads"), loads);
-      const before = await stateOfDB();
-      await execute(`window.cloudLocked=true;window.openFrame('/submission/print/same-local-id?request=cloud-archive',{
-        file:new Uint8Array(${js(local.file)}),source:{kind:'local',filename:'archive.hightex'}})`);
-      await waitForRender();
-      const archive = (await metrics()).text.join(" ");
-      assert.ok(archive.includes("Campus Advisor"));
-      assert.ok(!archive.includes("Updated Primary"));
-      assert.equal(await execute("window.academicLoads"), loads);
-      assert.equal(await stateOfDB(), before);
-      console.log(
-        JSON.stringify({
-          cloudAdvisors: "passed",
-          emptyCacheRefreshed: true,
-          bothAdvisorsRendered: true,
-          changedAssignmentRefreshed: true,
-          offlineCacheRetained: true,
-          localAndArchiveIsolated: true,
-          artifacts: profilePath,
-        }),
-      );
-      return;
-    }
     for (const variant of ["thesis", "proposal", "intern"]) {
       const category = {
         id: 1,

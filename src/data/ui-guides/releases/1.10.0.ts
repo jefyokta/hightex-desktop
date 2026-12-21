@@ -127,30 +127,6 @@ export default {
       ],
     },
     {
-      id: "sharing-snapshots",
-      revision: 1,
-      scope: "workspace",
-      name: "guide.release1100.snapshots.name",
-      summary: "guide.release1100.snapshots.summary",
-      steps: [
-        {
-          id: "snapshot-refresh",
-          title: "guide.release1100.snapshots.refresh.title",
-          description: "guide.release1100.snapshots.refresh.description",
-          selectors: ['[data-tour="snapshot-refresh"]'],
-          route: "/dashboard/snapshots",
-        },
-        {
-          id: "snapshot-open",
-          title: "guide.release1100.snapshots.open.title",
-          description: "guide.release1100.snapshots.open.description",
-          selectors: ['[data-tour="snapshot-open"]', '[data-tour="snapshot-refresh"]'],
-          fallbackDescription: "guide.release1100.snapshots.empty",
-          route: "/dashboard/snapshots",
-        },
-      ],
-    },
-    {
       id: "workspace-preferences",
       revision: 1,
       scope: "workspace",

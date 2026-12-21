@@ -121,7 +121,6 @@ exports.run = async ({
   save();
   assert.equal(pdf.getPageCount(), snapshot.pages);
   assert.equal(metric.pages, metric.pdfPages);
-  assert.equal(metric.paged, 0);
   assert.equal(metric.images, true);
   assert.equal(metric.references.length, 1);
   assert.equal(metric.references[0].text, "Tabel ?");

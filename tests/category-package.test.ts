@@ -9,7 +9,6 @@ import { CategoryFormatCatalog } from "../electron/service/category-format-catal
 import { CategoryFormat } from "../src/document-engine/category";
 import { sha256Bytes } from "../src/utils/sha256";
 import { loadSource } from "./helpers/load-source";
-import type { Engine } from "../src/compiler/engine";
 import { CategoryDesktopUpdateRequired, CategoryPackageError } from "../src/exception/category-package-error";
 import { CategoryDesktopVersion } from "../src/document-engine/category/desktop-version";
 import { CategoryStyles } from "../src/document-engine/category/styles";
@@ -135,36 +134,7 @@ describe("category package archive", () => {
   });
 });
 
-test("the TOC presents generated lists in their configured print order", () => {
-  const labels = ["tot", "tof", "toa", "biblio", "attachment"];
-  const headings = new Map(labels.map((label) => [label, { id: label }]));
-  const entries: Node[] = [];
-  const placeholder = { replaceWith: (...rows: Node[]) => entries.push(...rows) };
-  const wrapper = {
-    querySelector: () => ({ id: "toc" }),
-    querySelectorAll: () => [],
-    style: { setProperty: () => {} },
-  };
-  const { TocBuilder } = loadSource<typeof import("../src/compiler/builder/toc-builder")>(
-    new URL("../src/compiler/builder/toc-builder.ts", import.meta.url),
-    {},
-    { document: {
-      createComment: () => placeholder,
-      querySelectorAll: () => [],
-      getElementById: (id: string) => headings.get(id),
-      querySelector: () => headings.get("attachment"),
-    } },
-  );
-  TocBuilder.createItem = (heading) => heading as HTMLDivElement;
-  const config = { category: {
-    format: { print: { indexes: ["tof", "tot", "toc", "toa"].map((anchor) => ({ anchor })) } },
-    index: () => wrapper,
-  } };
-  TocBuilder.create({ config, root: { querySelectorAll: () => [] } } as unknown as Engine);
-  expect(entries.map((row) => (row as HTMLElement).id)).toEqual(["tof", "tot", "toc", "toa", "biblio", "attachment"]);
-});
-
-test("sharing CSS contains HXC font bytes without depending on the print window", async () => {
+test("category CSS contains HXC font bytes without depending on the print window", async () => {
   const font = Uint8Array.of(0, 1, 2, 3);
   const files = { ...assets,
     "styles/thesis.css": strToU8('@font-face { src: url("font.woff2"); }'),

@@ -33,24 +33,6 @@ calling the decorated method.
 These helpers require the application confirmation provider to be mounted.
 They throw an error if used outside that application context.
 
-## Ask dialogs
-
-`ask` from `@/utils/ask` displays the shared text-entry dialog and resolves to
-`string | undefined`. `undefined` means the request was cancelled:
-
-```ts
-import { ask } from "@/utils/ask";
-
-const value = await ask({
-  title: t("example.enter_name"),
-  placeholder: t("example.name_placeholder"),
-});
-if (value === undefined) return;
-```
-
-Use the options form when a placeholder, default value, custom button text, or
-hidden input is needed. The provider must be mounted, or `ask` throws.
-
 ## Small formatting helpers
 
 - `truncate(text, max?)` shortens text longer than `max` and appends `...`.

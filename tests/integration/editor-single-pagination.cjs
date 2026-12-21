@@ -19,7 +19,6 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
   await execute(`
     setPages(false);await waitSaved();window.editor.sourceFile=async()=>undefined;window.application={isDev:false};
     window.legacyPDFCalls=[];window.ipcRenderer={invoke:async(channel)=>{legacyPDFCalls.push(channel);throw Error('Unexpected legacy IPC '+channel)}};
-    window.hightex.onPdfProgress=()=>{throw Error('Unexpected legacy progress subscription')};
     await db.chapters.put({id:'fixture.1',content:[{type:'heading',attrs:{level:1},content:[{type:'text',text:'Introduction'}]},p('MIGRATIONCURRENT. '+sentence.repeat(8)),{type:'orderedList',attrs:{start:7},content:[{type:'listItem',content:[p('MIGRATIONLIST satu')]},{type:'listItem',content:[p('MIGRATIONLIST dua')]}]},makeTable(4),p('MIGRATIONEND')]});
     ${previous ? `await db.chapters.bulkPut(${JSON.stringify(previous.fixtureSources)});` : ""}
     await window.config.set({editor:{pagination:false}});window.mountApplication();

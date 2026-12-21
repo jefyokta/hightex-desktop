@@ -10,8 +10,6 @@ import {
   Layers,
   Quote,
   SplitSquareVertical,
-  Presentation,
-  History,
   UsersRound,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -124,11 +122,6 @@ export const Sidebar = ({
                 )}
             </>
           )}
-          {item(
-            "/dashboard/snapshots",
-            <History size={17} />,
-            t("workspace.snapshots"),
-          )}
         </nav>
         <nav aria-label={t("workspace.tools")} className="space-y-0.5 px-1">
           <p className="workspace-eyebrow px-3 pb-2">{t("workspace.tools")}</p>
@@ -136,11 +129,6 @@ export const Sidebar = ({
             "/dashboard/splitter",
             <SplitSquareVertical size={17} />,
             t("workspace.splitter"),
-          )}
-          {item(
-            "/dashboard/present",
-            <Presentation size={17} />,
-            t("workspace.present"),
           )}
           {item(
             "/dashboard/forms",

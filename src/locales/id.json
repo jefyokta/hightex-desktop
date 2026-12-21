@@ -157,7 +157,6 @@
     "general": "Seluruh pengajuan",
     "failed": "Tindakan belum berhasil. Muat ulang untuk memeriksa hasilnya."
   },
-
   "workspace_profiles": {
     "title": "Workspace",
     "description": "Pisahkan dokumen dan akun cloud untuk tiap peran.",
@@ -199,7 +198,7 @@
     "rename_description": "Pilih nama agar workspace ini mudah dikenali.",
     "rename_action": "Simpan nama",
     "name_taken": "Nama ini sudah dipakai workspace lain.",
-    "switch_hint": "HighTex akan menanyakan apakah perubahan di setiap editor disimpan atau dibuang. Tutup jendela preview dan sharing terlebih dahulu. Pergantian memulai ulang HighTex; data dan login setiap workspace tetap tersimpan.",
+    "switch_hint": "HighTex akan menanyakan apakah perubahan di setiap editor disimpan atau dibuang. Tutup jendela preview terlebih dahulu. Pergantian memulai ulang HighTex; data dan login setiap workspace tetap tersimpan.",
     "name": "Nama workspace",
     "language": "Bahasa aplikasi",
     "create": "Buat workspace",
@@ -726,28 +725,6 @@
     "origin": "TITIK AWAL",
     "destination": "TUJUAN TIDAK DIKENAL"
   },
-  "present": {
-    "title": "Perencana Presentasi",
-    "subtitle": "Bagikan dokumen untuk presentasi atau diskusi bersama.",
-    "session_active": "Sesi berbagi lagi aktif.",
-    "join": "Gabung",
-    "join_session": "Gabung ke Sesi Berbagi",
-    "join_description": "Masukkan kode undangan yang dibagikan oleh host.",
-    "invitation_code": "kode undangan",
-    "loading": "Memuat",
-    "no_documents": "Tidak ada dokumen yang tersedia.",
-    "join_failed": "Gagal bergabung ke sesi berbagi",
-    "type_advising": "Bimbingan",
-    "type_proposal_seminar": "Seminar Proposal",
-    "type_final_defense": "Sidang Akhir",
-    "pick_document": "Pilih dokumen",
-    "documents_ready": "{count} dokumen siap dibagikan",
-    "search_documents": "Cari dokumen…",
-    "no_match": "Tidak ada dokumen yang cocok.",
-    "session_setup": "Pengaturan sesi",
-    "start_session": "Mulai sesi",
-    "invitation_hint": "Kode undangan muncul setelah sesi dimulai. Untuk bergabung ke sesi lain, pakai tombol Gabung."
-  },
   "lecturers": {
     "choose": "Pilih dosen…",
     "search": "Cari nama atau NIP…",
@@ -936,44 +913,6 @@
     "view_source_data": "Lihat data dosen",
     "all": "Semua",
     "clear": "Kosongkan"
-  },
-  "sharing": {
-    "comments_tab": "Komentar",
-    "advising": "Bimbingan",
-    "proposal_seminar": "Seminar Proposal",
-    "final_defense": "Sidang Akhir",
-    "uncategorized": "Tanpa Kategori",
-    "type": "Jenis sharing",
-    "starting": "Memulai…",
-    "start": "Mulai sharing",
-    "active_session": "Sesi aktif",
-    "stop": "Hentikan",
-    "open": "Buka",
-    "session_type": "Jenis sesi",
-    "address": "Alamat",
-    "invitation_codes": "Kode undangan",
-    "display_name": "Nama tampilan...",
-    "save_name": "Simpan",
-    "wants_you_to_see": "ingin kamu melihat",
-    "page": "halaman {page}",
-    "page_range": "halaman {start}–{end}",
-    "selection": "Pilihan",
-    "clear_selection": "Hapus pilihan",
-    "comment_placeholder": "Tulis komentar...",
-    "participants": "{count} peserta",
-    "leave_session": "Keluar dari sesi",
-    "back": "Kembali",
-    "role_host": "Host",
-    "role_anonymous": "Anonim",
-    "role_leader": "Ketua",
-    "role_main_advisor": "Pembimbing Utama",
-    "role_second_advisor": "Pembimbing Pendamping",
-    "role_member_1": "Anggota 1",
-    "role_member_2": "Anggota 2",
-    "status_connected": "Terhubung",
-    "status_connecting": "Menghubungkan…",
-    "status_disconnected": "Terputus",
-    "comment_locked": "Hanya peserta dengan kode undangan yang dapat berkomentar."
   },
   "language": {
     "english": "Inggris",
@@ -1671,25 +1610,6 @@
       "update_failed": "Gagal memperbarui kategori.",
       "unavailable": "Kategori dokumen (ID {id}) belum tersedia di cache, backup installer, atau server. Perbarui kategori di Pengaturan saat terhubung ke internet. Data dokumen tetap tersimpan."
     },
-    "frame": {
-      "not": {
-        "opened": "Frame belum dibuka!",
-        "opened.desc": "Silakan buka previewer dulu!"
-      }
-    },
-    "sharing": {
-      "not_sharing": "Kamu belum membagikan dokumen apa pun!",
-      "connect_failed_host": "Tidak dapat terhubung ke host berbagi {host}:{port}",
-      "server_not_running": "Server berbagi tidak berjalan di port {port}",
-      "connection_rejected": "Koneksi berbagi ditolak",
-      "not_established": "Koneksi berbagi belum tersambung",
-      "not_ready": "Koneksi berbagi belum siap",
-      "missing_params": "Parameter wajib tidak ditemukan: {params}",
-      "failed_load_snapshot": "Gagal memuat snapshot ({status})",
-      "failed_load_image": "Gagal memuat gambar {id} ({status})",
-      "confirm_join_network": "Ingin bergabung ke jaringan host {ssid}?",
-      "ask_network_password": "Kata sandi untuk {ssid}"
-    },
     "document": {
       "not_created": "Dokumen belum dibuat",
       "not_found": "Dokumen tidak ditemukan",
@@ -1721,20 +1641,12 @@
       "copied": "Detail error disalin",
       "copy_failed": "Gagal menyalin detail error"
     },
-    "page_overflow": {
-      "title": "Halaman meluap!",
-      "description": "Ditemukan luapan pada halaman {page}",
-      "see": "Lihat"
-    },
     "image": {
       "in_figure_title": "Tindakan tidak diperlukan",
       "in_figure_desc": "Gambar sudah berada di dalam figure",
       "convert_error": "Kesalahan Konversi Gambar"
     },
     "action_canceled": "Tindakan Dibatalkan",
-    "compiler": {
-      "error": "Kesalahan Kompilasi"
-    },
     "htx": {
       "export_failed": "Ekspor HighTex gagal",
       "document_not_found_for_export": "Dokumen tidak ditemukan untuk diekspor.",
@@ -1946,39 +1858,6 @@
     "delete_failed": "Referensi belum berhasil dihapus. Silakan coba lagi.",
     "copied": "Sitasi disalin",
     "copy_failed": "Belum berhasil menyalin. Silakan coba lagi."
-  },
-  "snapshots": {
-    "title": "Snapshot",
-    "count": "{count} snapshot tersimpan",
-    "description": "Sesi berbagi tersimpan. Buka untuk melihat dokumen dan komentarnya.",
-    "timeline_title": "Linimasa snapshot",
-    "latest": "Terbaru",
-    "archive_title": "Arsip snapshot",
-    "archive_hint": "Snapshot tersimpan lokal. Buka salah satu untuk meninjau dokumen dan komentar tanpa mengubah dokumen aslinya.",
-    "refresh": "Segarkan",
-    "loading": "Memuat snapshot...",
-    "empty": "Belum ada snapshot yang tersimpan.",
-    "unknown_time": "Waktu tidak diketahui",
-    "advising": "Bimbingan",
-    "load_error": "Gagal memuat snapshot.",
-    "delete_title": "Hapus {label}?",
-    "delete_description": "Ini bakal menghapus catatan snapshot, komentar terkait, dan file snapshot-nya.",
-    "delete": "Hapus",
-    "deleting": "Menghapus snapshot...",
-    "not_found": "Snapshot tidak ditemukan",
-    "deleted": "Snapshot berhasil dihapus",
-    "delete_error": "Gagal menghapus snapshot",
-    "delete_failed": "Snapshot tidak bisa dihapus.",
-    "delete_snapshot": "Hapus snapshot",
-    "snapshot": "Snapshot",
-    "loading_snapshot": "Memuat snapshot",
-    "document": "Dokumen {id}",
-    "unknown_author": "Pengguna",
-    "comments": "Komentar",
-    "saved_comments": "{count} komentar tersimpan",
-    "minimize_comments": "Perkecil komentar",
-    "no_comments": "Tidak ada komentar di snapshot ini.",
-    "open_comments": "Buka komentar"
   },
   "recovery": {
     "title": "Pemulihan",
@@ -2328,10 +2207,8 @@
     "cloud": "Cloud",
     "cloud_documents": "Dokumen cloud",
     "submissions": "Pengajuan review",
-    "snapshots": "Snapshot",
     "tools": "Alat bantu menulis",
     "splitter": "Pisahkan dokumen",
-    "present": "Presentasi",
     "forms": "Formulir",
     "recent": "Terakhir diperbarui",
     "no_recent": "Dokumen yang kamu perbarui akan muncul di sini.",
@@ -2963,19 +2840,6 @@
           "title": "Periksa sumber data",
           "description": "Cari nama atau NIP. Gunakan filter di samping pencarian untuk membedakan data yang diisi manual, diimpor dari berkas, atau berasal dari Cloud."
         }
-      },
-      "snapshots": {
-        "name": "Snapshot sesi berbagi",
-        "summary": "Temukan kembali dokumen dan komentar dari sesi tersimpan.",
-        "refresh": {
-          "title": "Temukan sesi tersimpan",
-          "description": "Halaman ini menampilkan snapshot sesi berbagi. Pilih Segarkan untuk memuat ulang daftar jika sesi yang dicari belum terlihat."
-        },
-        "open": {
-          "title": "Tinjau komentar sesi",
-          "description": "Klik judul sesi untuk membuka dokumen dan komentarnya. Periksa judul dan waktu sebelum menghapus snapshot karena komentar terkait juga akan dihapus."
-        },
-        "empty": "Saat snapshot tersedia, pilih judul sesi untuk melihat dokumen dan komentar yang tersimpan bersamanya."
       }
     }
   },

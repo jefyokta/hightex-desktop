@@ -77,7 +77,7 @@ preview. A folder without `manifest.json` is assembled in memory with the
 server's manifest order and fixed ZIP timestamp, so its digest is a deterministic
 preview identity, not a published release digest. [Maintainer tool](../../../tooling/hxc.ts),
 [preview input resolver](../../../electron/utilities/category-preview-input.ts),
-[Desktop CLI](../../../electron/service/cli-service.ts), [preview renderer](../../../src/document-export/category-draft-preview.tsx).
+[Desktop CLI](../../../electron/service/cli-service.ts), [preview renderer](../../../src/document-export/document-draft-preview.tsx).
 For validation and live preview inside VS Code, including the workspace-local
 [extension](./vscode.md), the same commands and constraints apply.
 

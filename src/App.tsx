@@ -30,18 +30,10 @@ import { Profile } from "./pages/profile";
 import { ProfileCV } from "./pages/profile-cv";
 import { Lecturers } from "./pages/lecturers";
 import { Editor } from "./pages/editor";
-import { FullDocument } from "./components/printable";
-import { Single } from "./components/printable/single";
 import { plugins } from "@/utils/citation-engine";
 // import { Print } from "./pages/print";
 import xml from "@/assets/locales-id-ID.xml?raw";
-import { Present } from "./pages/sharing";
-import { SharingLayout } from "./layouts/sharing-layout";
-import { SharingGuest } from "./pages/sharing-guest";
-import { SharingHost } from "./pages/sharing-host";
 import { NotificationHistory } from "./components/inbox/notification-history";
-import { Snapshot } from "./pages/snapshot";
-import { SnapshotViewer } from "./pages/snapshot-viewer";
 import { Splitter } from "./pages/splitter";
 import { Forms } from "./pages/forms";
 import { FormsPrint } from "./pages/forms-print";
@@ -137,14 +129,6 @@ function MainApplication() {
           <Route path="/submission/print/:id" element={<SubmissionPrint />} />
           <Route element={<MainLayout />}>
             <Route path="/" element={<Splash />} />
-            <Route element={<SharingLayout />}>
-              <Route path="/share/:host/:port" element={<SharingGuest />} />
-              <Route
-                path="/share/:host/:port/:code"
-                element={<SharingGuest />}
-              />
-              <Route path="/shared" element={<SharingHost />} />
-            </Route>
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<DashboardHome />} />
               <Route
@@ -157,13 +141,11 @@ function MainApplication() {
                 element={<Review />}
               />
 
-              <Route path="/dashboard/present" element={<Present />} />
               <Route path="/dashboard/projects/local" element={<Dashboard />} />
               <Route path="/dashboard/categories" element={<Categories />} />
               <Route path="/dashboard/citation" element={<Citation />} />
               <Route path="/dashboard/splitter" element={<Splitter />} />
               <Route path="/dashboard/notifications" element={<NotificationHistory />} />
-              <Route path="/dashboard/snapshots" element={<Snapshot />} />
               <Route path="/dashboard/forms" element={<Forms />} />
               <Route path="/dashboard/lecturers" element={<Lecturers />} />
               <Route
@@ -175,10 +157,6 @@ function MainApplication() {
               <Route path="/workspaces" element={<Workspaces />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/profile/cv" element={<ProfileCV />} />
-              <Route
-                path="/dashboard/snapshots/:id"
-                element={<SnapshotViewer />}
-              ></Route>
             </Route>
             <Route element={<EditorLayout />}>
               <Route
@@ -187,13 +165,10 @@ function MainApplication() {
               />
             </Route>
           </Route>
-          <Route element={<PrintLayout />}>
-            <Route
-              path="/document/:id/print/:waterMark?"
-              element={<FullDocument />}
-            />
-            <Route path="/print/:chapterId" element={<Single />} />
-          </Route>
+          <Route
+            path="/document/:id/print/:waterMark?"
+            element={<PrintLayout />}
+          />
         </Route>,
       ),
     ),

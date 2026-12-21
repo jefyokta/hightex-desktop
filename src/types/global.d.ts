@@ -1,5 +1,3 @@
-import { Chapter } from "@/editor/chapter";
-import { SnapshotRelation } from "@main/database/models/snapshot";
 import { JSONContent } from "@tiptap/core";
 import { CiteUtils } from "bibtex.js";
 import type {
@@ -53,12 +51,6 @@ declare global {
     language: SupportedLanguage;
     theme: ThemeMode;
 
-    previewer: {
-      autoUpdate: boolean;
-      layoutIndicator: boolean;
-      scope: "full" | "current";
-    };
-
     editor: {
       spellCheck?: boolean;
       preferCloudProfile?: boolean;
@@ -80,7 +72,7 @@ declare global {
     };
   };
 
-  type ConfigSection = "editor" | "previewer" | "export" | "zotero";
+  type ConfigSection = "editor" | "export" | "zotero";
   type ConfigPatch = Partial<Omit<ConfigShape, ConfigSection>> & {
     [Section in ConfigSection]?: Partial<ConfigShape[Section]>;
   };
@@ -114,15 +106,6 @@ declare global {
     ): Promise<ZoteroItem[]>;
     exportBibtex(host: string, port: number, itemKey: string): Promise<string>;
   }
-  type ExportPayloadChapter = { chapter: number; page: number };
-  type ExportPayload = {
-    title?: string;
-    author?: string;
-    chapters?: ExportPayloadChapter[];
-    hasWm?: boolean;
-    keywords?: string[];
-    detail: Record<number, { start: number; end: number }>;
-  };
   interface Window {
     externalReferences: import("../../shared/external-reference").ExternalReferencesAPI;
     application: {
@@ -185,13 +168,6 @@ declare global {
       onPrefetchProgress(
         cb: (data: { status: string; progress?: number }) => void,
       ): () => void;
-      onPdfProgress(
-        cb: (data: {
-          status: string;
-          progress?: number;
-          requestId?: string;
-        }) => void,
-      ): () => void;
       serverUrl(path?: string): Promise<string>;
       profile(): Promise<DocumentProfile>;
       onOpenFile(cb: (file: string) => void): () => void;
@@ -215,20 +191,11 @@ declare global {
         fileName: string;
         error?: any;
       }): Promise<void>;
-      snapshot: SnapshotApi;
       cloud: CloudAPI;
     };
 
     config: ConfigAPI;
     zotero: ZoteroAPI;
-    sharing: SharingAPI;
-    //cmn ada di frame yach
-    /**
-     * @deprecated
-     */
-    inFrame: boolean;
-    current: Chapter;
-    cites: CiteRecord[];
     profile: ProfileAPI;
     dialog: {
       selectFolder(): Promise<string | undefined>;
@@ -279,43 +246,6 @@ declare global {
     transferred: number;
     percent: number;
     bytesPerSecond: number;
-  }
-
-  interface SharingAPI {
-    stop(): Promisevoid<void>;
-    start(
-      payload: SharingPayload,
-    ): Promise<
-      Omit<SharingInformation, "document"> | { message: string; name: string }
-    >;
-    info(): Promise<SharingInformation | undefined>;
-    html(id: string): Promise<Snapshot>;
-    getSnapshot(): Promise<Snapshot>;
-    wifi: {
-      current(): Promise<WifiInformation | null>;
-      connect(
-        ssid: string,
-        pass: string,
-      ): Promise<{
-        changed: boolean;
-        network: WifiInformation;
-      }>;
-      scan(): Promise<WifiInformation[]>;
-    };
-  }
-
-  interface SnapshotApi {
-    document(
-      documentId: string,
-    ): Promise<WithRelation<SnapshotEntity, SnapshotRelation, "comments">[]>;
-    all(): Promise<
-      WithRelation<SnapshotEntity, SnapshotRelation, "comments">[]
-    >;
-    get(
-      snapId: string,
-    ): Promise<
-      WithRelation<SnapshotEntity, SnapshotRelation, "comments"> | undefined
-    >;
   }
 
   interface FileApi {

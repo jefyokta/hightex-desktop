@@ -1,8 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { BrowserWindow, ipcMain, dialog, app } from "electron";
-import { PDFDocument } from "pdf-lib";
+import { BrowserWindow, ipcMain, app } from "electron";
 import { Application } from "../main/application";
 import { LoggerService } from "./logger-service";
 import { ConfigService } from "./config-service";
@@ -10,8 +9,8 @@ import { ExportTimeout } from "@main/exception/export-timeout";
 import { EditorWindow } from "../windows/editor-window";
 
 type Progress = (message: string, value?: number) => void;
-type PrintPayload = ExportPayload | CategoryDraftPrintPayload;
-type PrintViewOptions = { categoryPreview?: CategoryPackageArchive; portableAssets?: boolean };
+type PrintPayload = DocumentDraftPrintPayload;
+type PrintViewOptions = { categoryPreview?: CategoryPackageArchive };
 
 export class PDFService {
   static DEFAULT_EXPORT_TIME_OUT = 120000;
@@ -106,7 +105,7 @@ export class PDFService {
     docId: string,
     progress: Progress | undefined,
     render: (win: BrowserWindow, payload: PrintPayload) => Promise<T>,
-    { categoryPreview, portableAssets }: PrintViewOptions = {},
+    { categoryPreview }: PrintViewOptions = {},
   ): Promise<T> {
     const timeout = this.timeout;
     await EditorWindow.flush(docId, timeout);
@@ -158,7 +157,6 @@ export class PDFService {
         progress?.("Loading print view...", 20);
         const query = new URLSearchParams({ printRequest: request });
         if (categoryPreview) query.set("hxcPreview", "1");
-        if (portableAssets) query.set("portableAssets", "1");
         const route = `document/${encodeURIComponent(docId)}/print${this.waterMark ? "/true" : ""}?${query}`;
         const [payload] = await Promise.all([
           waiting.promise,
@@ -179,98 +177,36 @@ export class PDFService {
     }
   }
 
-  private applyMetadata(
-    pdfDoc: PDFDocument,
-    payload: ExportPayload,
-    docId: string,
-  ) {
-    pdfDoc.setTitle(payload.title?.replace(/<[^>]*>/g, "") ?? "Untitled");
-    pdfDoc.setAuthor(payload.author ?? "HighTeX");
-    pdfDoc.setSubject(
-      JSON.stringify({
-        producer: "HighTex",
-        docId,
-        chapters: payload.chapters ?? [],
-        hasWm: payload.hasWm ?? false,
-        detail: payload.detail,
-      }),
-    );
-    pdfDoc.setCreator("HighTex");
-    pdfDoc.setProducer("HighTex");
-    pdfDoc.setKeywords(payload.keywords || []);
-    pdfDoc.setCreationDate(new Date());
-  }
-
-  private async createPdf(
-    win: BrowserWindow,
-    payload: ExportPayload,
+  async generate(
     docId: string,
     progress?: Progress,
+    categoryPreview?: CategoryPackageArchive,
   ) {
-    progress?.("Generating PDF...", 70);
-    const bytes = await win.webContents.printToPDF({
-      printBackground: true,
-      preferCSSPageSize: false,
-      pageSize: "A4",
-      displayHeaderFooter: false,
-      margins: { top: 0, bottom: 0, left: 0, right: 0 },
-    });
-    progress?.("Applying metadata...", 85);
-    const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true });
-    this.applyMetadata(pdf, payload, docId);
-    progress?.("Finalizing...", 95);
-    return pdf.save();
-  }
-
-  async generateHtml(docId: string): Promise<{ html: string; css: string }> {
-    return this.withPrintView(docId, undefined, (win) =>
-      win.webContents.executeJavaScript(
-        `
-      (() => ({
-        html: document.querySelector(".pagedjs_pages")?.outerHTML ?? "",
-        css: Array.from(document.querySelectorAll("style")).map(s => s.innerHTML).join("\\n"),
-      }))()
-    `,
-        true,
-      ), { portableAssets: true },
-    );
-  }
-
-  async generateSilently(docId: string) {
-    return this.generate(docId);
-  }
-
-  async generate(docId: string, progress?: Progress, categoryPreview?: CategoryPackageArchive) {
-    return this.withPrintView(docId, progress, async (win, payload) => {
-      if (!categoryPreview) {
-        if (!payload || "kind" in payload) throw Error("Invalid document print payload");
-        return this.createPdf(win, payload, docId, progress);
-      }
-      if (!payload || !("kind" in payload) || payload.kind !== "category-draft" || payload.snapshot?.documentId !== docId)
-        throw Error("HXC preview did not return the requested document snapshot");
-      const { EditorPDFExperimentalService } = await import("./editor-pdf-experimental-service");
-
-      progress?.("Generating PDF...", 70);
-      
-      return new EditorPDFExperimentalService().generate(payload.snapshot, AbortSignal.timeout(this.timeout));
-    },
+    return this.withPrintView(
+      docId,
+      progress,
+      async (_win, payload) => {
+        const expectedKind = categoryPreview ? "category-draft" : "document-draft";
+        if (
+          !payload ||
+          payload.kind !== expectedKind ||
+          payload.snapshot?.documentId !== docId
+        )
+          throw Error(
+            categoryPreview
+              ? "HXC preview did not return the requested document snapshot"
+              : "Print view did not return the requested document snapshot",
+          );
+        const { EditorPDFExperimentalService } = await import(
+          "./editor-pdf-experimental-service"
+        );
+        progress?.("Generating PDF...", 70);
+        return new EditorPDFExperimentalService().generate(
+          payload.snapshot,
+          AbortSignal.timeout(this.timeout),
+        );
+      },
       { categoryPreview },
     );
-  }
-
-  async exportPDF(docId: string, progress?: Progress) {
-    const result = await dialog.showSaveDialog({
-      title: "Export PDF",
-      defaultPath: path.join(
-        ConfigService.get().export.saveFolder,
-        `document-${docId}.pdf`,
-      ),
-      filters: [{ name: "PDF", extensions: ["pdf"] }],
-    });
-    if (result.canceled || !result.filePath) return null;
-    const buffer = await this.generate(docId, progress);
-    await fs.writeFile(result.filePath, buffer);
-    progress?.("Saving PDF file...", 100);
-    return { path: result.filePath, filename: path.basename(result.filePath) };
   }
 }

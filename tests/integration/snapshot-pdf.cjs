@@ -577,7 +577,6 @@ app
     const pages = await js("frameDoc().querySelectorAll('[data-page-chrome]').length");
     assert.ok(pages > 1);
     assert.ok(await js("frameDoc().body.innerText.includes('Chapter for Student A')"));
-    assert.equal(await js("frameDoc().querySelectorAll('.pagedjs_page').length"), 0);
     assert.ok(await js("frameDoc().documentElement.scrollHeight > frameDoc().documentElement.clientHeight"));
     const coverage = await js(`(() => {
       const doc = frameDoc();
@@ -594,7 +593,6 @@ app
       const images = [...doc.querySelectorAll("[data-print-context] img")];
       const text = doc.body.innerText;
       return {
-        paged: doc.querySelectorAll(".pagedjs_page").length,
         tableRows: rows.length,
         firstRow: rowPage("Row 1"),
         lastRow: rowPage("Row 90"),
@@ -619,7 +617,6 @@ app
         }),
       };
     })()`);
-    assert.equal(coverage.paged, 0);
     assert.ok(coverage.text.indexes, "Generated TOC/TOT/TOF/TOA pages are missing");
     assert.ok(coverage.links.length > 0, "Snapshot navigation links are missing");
     assert.ok(coverage.links.every(link => link.resolved),

@@ -254,23 +254,6 @@ contextBridge.exposeInMainWorld("hightex", {
       if (progressCallback === cb) progressCallback = null;
     };
   },
-  onPdfProgress: (
-    cb: (data: {
-      status: string;
-      progress?: number;
-      requestId?: string;
-    }) => void,
-  ) => {
-    const handler = (
-      _: any,
-      data: { status: string; progress?: number; requestId?: string },
-    ) => {
-      cb(data);
-    };
-
-    ipcRenderer.on("hightex:pdf:progress", handler);
-    return () => ipcRenderer.removeListener("hightex:pdf:progress", handler);
-  },
   refreshCategories: () => ipcRenderer.invoke("hightex:categories:refresh"),
   categoryFormats: () => ipcRenderer.invoke("hightex:category-format:list"),
   updateCategoryFormat: (categoryId: number, digest: string) =>
@@ -333,17 +316,6 @@ contextBridge.exposeInMainWorld("hightex", {
   },
   async saveContentError(props) {
     ipcRenderer.invoke("content:error", props);
-  },
-  snapshot: {
-    document(documentId) {
-      return ipcRenderer.invoke("snapshots:document", documentId);
-    },
-    all() {
-      return (ipcRenderer.invoke("snapshots") ?? []) as any;
-    },
-    get(snapId) {
-      return ipcRenderer.invoke("snapshot", snapId);
-    },
   },
   cloud: {
     academic: {
@@ -517,35 +489,6 @@ contextBridge.exposeInMainWorld("profile", {
     return () => ipcRenderer.removeListener("profile:changed", listener);
   },
 } satisfies Window["profile"]);
-
-contextBridge.exposeInMainWorld("sharing", {
-  start(payload) {
-    return ipcRenderer.invoke("sharing:start", payload);
-  },
-  info() {
-    return ipcRenderer.invoke("sharing:info");
-  },
-  stop() {
-    return ipcRenderer.invoke("sharing:stop");
-  },
-  html(docId: string) {
-    return ipcRenderer.invoke("sharing:html", docId);
-  },
-  async getSnapshot() {
-    return ipcRenderer.invoke("sharing:getSnapshot");
-  },
-  wifi: {
-    async connect(s, p) {
-      return await ipcRenderer.invoke("sharing:wifi.connect", s, p);
-    },
-    async current() {
-      return await ipcRenderer.invoke("sharing:wifi.current");
-    },
-    async scan() {
-      return await ipcRenderer.invoke("sharing:wifi");
-    },
-  },
-} satisfies SharingAPI);
 
 contextBridge.exposeInMainWorld("file", {
   async save(fileName: string, file: Uint8Array) {
