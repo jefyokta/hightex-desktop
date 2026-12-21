@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { AlertCircle, Loader2, RotateCcw } from "lucide-react";
+import { updateLayoutWarnings } from "@/editor/pagination/diagnostic";
 import { paginationKey } from "@/editor/pagination";
 import { ChapterContentError } from "@/exception/chapter-content-error";
 import { DocumentPresentationError } from "@/exception/document-presentation-error";
@@ -37,7 +38,7 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
     editor ?? undefined,
     () => setDetails(false),
   );
-  const notified = useRef("");
+  const warnings = useRef(new Map<string, PaginationDiagnostic>());
   const state = useEditorState({
     editor,
     selector: ({ editor }) => {
@@ -84,23 +85,34 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
       ? t("editor.pagination.citation_count", { count: diagnostics.length })
       : t("editor.pagination.pdf_needs_attention");
   useEffect(() => {
-    if (!state?.enabled) return;
-    // Unexpected failures are already emitted as ShouldReport by their layout owner.
-    const expected = diagnostics.filter((issue) => issue.level === "warning");
-    const key = JSON.stringify(expected);
-    if (!expected.length) {
-      notified.current = "";
+    if (!state?.enabled) {
+      if (warnings.current.size) toast.dismiss("document-layout-notice");
+      warnings.current.clear();
       return;
     }
-    if (notified.current === key) return;
-    notified.current = key;
+    const { current, added } = updateLayoutWarnings(
+      warnings.current,
+      diagnostics,
+      state.pending || Boolean(state.numbering?.pending && !diagnostics.length),
+    );
+    if (!added && current.size < warnings.current.size)
+      toast.dismiss("document-layout-notice");
+    warnings.current = current;
+    if (!added) return;
+    const { key, issue: first } = added;
     const notice = new DocumentPresentationError(
-      citationsOnly ? title : expected[0].contentKind
+      citationsOnly ? title : first.contentKind
         ? t("editor.pagination.content_hint")
-        : expected[0].message,
+        : first.message,
       <>
-        {expected[0].source && (
-          <PaginationSourceAction issue={expected[0]} navigate={navigate} />
+        {first.source && (
+          <PaginationSourceAction
+            issue={first}
+            navigate={diagnostic => {
+              const source = warnings.current.get(key)?.source;
+              if (source) void navigate({ ...diagnostic, source, nodeId: source.nodeId });
+            }}
+          />
         )}
         <Button
           size="sm"
@@ -116,7 +128,10 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
     );
     notice.setId("document-layout-notice");
     window.dispatchEvent(new ErrorEvent("error", { error: notice }));
-  }, [state?.enabled, diagnostics]);
+  }, [state?.enabled, state?.pending, state?.numbering?.pending, diagnostics]);
+  useEffect(() => () => {
+    toast.dismiss("document-layout-notice");
+  }, [editor]);
   if (!state?.enabled || (!working && !failed && !diagnostics.length))
     return null;
   const label = failed || diagnostics.length
