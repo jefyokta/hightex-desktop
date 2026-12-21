@@ -1194,7 +1194,8 @@
       "scanner_empty": "Belum ada hasil. Klik \"Mulai scan\".",
       "start_scan": "Mulai scan",
       "citation_missing": "Sumber ke-{number} tidak tersedia",
-      "citation_replace": "Ganti sumber"
+      "citation_replace": "Ganti sumber",
+      "citation_already_added": "Referensi ini sudah ada dalam sitasi."
     },
     "branches": {
       "title": "Versi dokumen",

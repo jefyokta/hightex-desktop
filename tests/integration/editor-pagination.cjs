@@ -508,6 +508,10 @@ app
       });
       return;
     }
+    if (process.env.HIGHTEX_REFERENCE_PICKER) {
+      await require("./editor-reference-picker.cjs").run({ execute, until });
+      return;
+    }
     if (process.env.HIGHTEX_TABLE_REVEAL) {
       await require("./editor-table-reveal.cjs").run({ execute, until });
       return;

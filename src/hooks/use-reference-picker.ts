@@ -11,11 +11,13 @@ export interface ReferenceSearchResult {
   key: string;
   title: string;
   description: string;
+  added: boolean;
 }
 
 interface ReferencePickerOptions {
   query: string;
   zotero?: ConfigShape["zotero"];
+  selectedKeys?: readonly string[];
   onChoose(key: string): void;
 }
 
@@ -23,6 +25,7 @@ interface ReferencePickerOptions {
 export function useReferencePicker({
   query,
   zotero,
+  selectedKeys,
   onChoose,
 }: ReferencePickerOptions) {
   const language = useAppLanguage();
@@ -39,7 +42,7 @@ export function useReferencePicker({
     return () => {
       if (request.current === token) request.current = undefined;
     };
-  }, [query, zotero?.enabled, zotero?.host, zotero?.port]);
+  }, [query, selectedKeys, zotero?.enabled, zotero?.host, zotero?.port]);
 
   const results = useMemo<ReferenceSearchResult[]>(
     () => [
@@ -48,24 +51,28 @@ export function useReferencePicker({
         .map((citation) => ({
           source: "local" as const,
           key: citation.getId(),
+          added: selectedKeys?.includes(citation.getId()) ?? false,
           title: citation.getTitle() ?? "",
           description: `${t("citation.local_source")} · ${citation.toCite()}`,
         })),
       ...remote.items.map((item) => ({
         source: "zotero" as const,
         key: item.key,
+        added: false,
         title: item.title || item.key,
         description: `Zotero · ${item.date ?? ""}`,
       })),
     ],
-    [search, query, remote.items, language],
+    [search, query, remote.items, language, selectedKeys],
   );
 
-  useEffect(() => setSelected(0), [query]);
-  const active = Math.min(selected, Math.max(0, results.length - 1));
+  useEffect(() => setSelected(0), [query, selectedKeys]);
+  const available = results.flatMap((result, index) => result.added ? [] : [index]);
+  const cursor = Math.min(selected, available.length - 1);
+  const active = available[cursor] ?? -1;
 
   const choose = async (result: ReferenceSearchResult) => {
-    if (pending.current) return;
+    if (pending.current || result.added) return;
     if (result.source === "local") {
       onChoose(result.key);
       return;
@@ -89,7 +96,14 @@ export function useReferencePicker({
         toast.error(imported.errors.join(" "));
         return;
       }
-      if (imported.records[0]) onChoose(imported.records[0].key);
+      const record = imported.records[0];
+      if (!record) return;
+      // The Zotero key can resolve to a different, already selected local key.
+      if (selectedKeys?.includes(record.key)) {
+        toast.info(t("editor.inline.citation_already_added"));
+        return;
+      }
+      onChoose(record.key);
     } catch (error) {
       if (request.current !== token) return;
       toast.error(t("citation.zotero.connection_failed"), {
@@ -104,12 +118,13 @@ export function useReferencePicker({
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.isComposing) return false;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      const direction = event.key === "ArrowDown" ? 1 : results.length - 1;
-      setSelected((active + direction) % Math.max(1, results.length));
+      if (!available.length) return false;
+      const direction = event.key === "ArrowDown" ? 1 : available.length - 1;
+      setSelected((cursor + direction) % available.length);
       return true;
     }
-    if (event.key === "Enter" && results[active]) {
-      void choose(results[active]);
+    if (event.key === "Enter" && results.length) {
+      if (active !== -1) void choose(results[active]);
       return true;
     }
     return false;

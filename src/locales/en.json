@@ -1194,7 +1194,8 @@
       "scanner_empty": "No results yet. Click \"Start scan\".",
       "start_scan": "Start scan",
       "citation_missing": "Source {number} unavailable",
-      "citation_replace": "Replace source"
+      "citation_replace": "Replace source",
+      "citation_already_added": "This reference is already in the citation."
     },
     "branches": {
       "title": "Document versions",

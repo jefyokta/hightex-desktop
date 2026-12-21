@@ -25,7 +25,7 @@ export const ReferencePicker = forwardRef<
   {
     query,
     zotero,
-    selectedKeys = [],
+    selectedKeys,
     autoFocus = false,
     onQueryChange,
     onDismiss,
@@ -43,7 +43,7 @@ export const ReferencePicker = forwardRef<
     retry,
     choose,
     onKeyDown,
-  } = useReferencePicker({ query, zotero, onChoose });
+  } = useReferencePicker({ query, zotero, selectedKeys, onChoose });
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     list.current
@@ -98,22 +98,21 @@ export const ReferencePicker = forwardRef<
             type="button"
             role="option"
             aria-selected={index === active}
-            disabled={busy}
+            disabled={busy || result.added}
             key={`${result.source}:${result.key}`}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => void choose(result)}
-            className={`block w-full rounded-lg px-3 py-2 text-left text-sm ${index === active ? "bg-accent" : "hover:bg-accent/50"}`}
+            className={`block w-full rounded-lg px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:text-muted-foreground ${index === active ? "bg-accent" : "enabled:hover:bg-accent/50"}`}
           >
             <span className="flex items-center gap-2" title={result.title}>
               <span className="min-w-0 flex-1 truncate font-medium">
                 {result.title}
               </span>
-              {result.source === "local" &&
-                selectedKeys.includes(result.key) && (
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {t("editor.inline.citation_added")}
-                  </span>
-                )}
+              {result.added && (
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {t("editor.inline.citation_added")}
+                </span>
+              )}
             </span>
             <span className="block truncate text-xs text-muted-foreground">
               {result.description}
