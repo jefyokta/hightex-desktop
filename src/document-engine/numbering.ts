@@ -34,7 +34,8 @@ export interface CountedChapter {
 
 /** Physical offsets and link targets require full composition. Only expose the footer. */
 export function bodyChapterLabels(chapters: readonly CountedChapter[]) {
-  return numberSections(chapters).metadata.at(-1)!.labels;
+  const { metadata } = numberSections(chapters);
+  return metadata[metadata.length - 1].labels;
 }
 
 /** Document offsets and labels never change a section's internal page breaks. */
