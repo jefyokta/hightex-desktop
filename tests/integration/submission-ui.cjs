@@ -605,6 +605,17 @@ app
       path.join(profile, "cloud-mobile.png"),
       (await win.webContents.capturePage()).toPNG(),
     );
+    await execute(`
+      window.hightex.cloud.pull = async () => {
+        const { Exporter } = await import('/src/utils/htx/exporter.ts');
+        const { buffer } = await new Exporter('local-a').buildExport();
+        return { status: 'downloaded', file: buffer, downloadId: 'fixture-copy' };
+      };
+      void 0;
+    `);
+    await clickText("Unduh sebagai salinan");
+    await until("document.getElementById('cloud-doc-select')?.innerText.includes('Salinan cloud')");
+    assert.equal(await execute("document.getElementById('cloud-commit-message').value"), "");
     console.log(
       JSON.stringify({
         submissionUI: "passed",

@@ -228,6 +228,10 @@ export function useRemoteDocuments(online: boolean, draft: ReturnType<typeof use
             });
             return;
           case "saved":
+            // A navigation from an editor during the download takes precedence.
+            setSelectedId(previous =>
+              previous === selectedId ? result.document.id : previous,
+            );
             toast.success(t("remote.saved_local", { title: result.document.title }));
             await load();
         }
