@@ -1,5 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { cloudDocumentLabels } from "@/cloud/document-labels";
+import { useAppLanguage } from "./use-app-language";
+
+export function useCloudDocumentLabels(documents: HighTexDocument[], categories: Category[]) {
+  const language = useAppLanguage();
+  return useMemo(
+    () => cloudDocumentLabels(documents, categories, language),
+    [documents, categories, language],
+  );
+}
 
 /** Keep the user's choice across cloud and review, even before it is linked. */
 export function useCloudDocumentSelection() {

@@ -17,7 +17,7 @@ interface Props {
   busy: boolean;
   pullingSha: string | null;
   loaded: boolean;
-  restoreTarget?: HighTexDocument;
+  restoreTarget?: string;
   trigger: React.RefObject<HTMLButtonElement | null>;
   wide: boolean;
   open: boolean;
@@ -133,7 +133,7 @@ function HistoryList({
   pullingSha: string | null;
   onPull: (sha: string) => void;
   onRestore: (sha: string) => void;
-  restoreTarget?: HighTexDocument;
+  restoreTarget?: string;
 }) {
   if (!archives.length) {
     return (
@@ -184,7 +184,7 @@ function HistoryList({
             </Button>
             {restoreTarget && (
               <p className="text-xs text-muted-foreground wrap-anywhere">
-                {t("remote.restore_target", { title: restoreTarget.title || t("remote.untitled") })}
+                {t("remote.restore_target", { title: restoreTarget })}
               </p>
             )}
             <Button

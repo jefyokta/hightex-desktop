@@ -1,5 +1,5 @@
 import { CloudDocumentPicker } from "@/components/cloud/cloud-document-picker";
-import { useCloudDocumentSelection } from "@/hooks/use-cloud-document-selection";
+import { useCloudDocumentLabels, useCloudDocumentSelection } from "@/hooks/use-cloud-document-selection";
 import { useDocumentEditorOpen } from "@/hooks/use-document-editor-open";
 import { useIPC } from "@/hooks/use-ipc";
 import { getCloudErrorCode } from "../../../sharable-types/cloud-error";
@@ -179,6 +179,7 @@ export const StudentSubmission = ({
       if (alive.current) setTask(null);
     }
   };
+  const labels = useCloudDocumentLabels(docs, categories);
   const selectedDoc = docs.find((doc) => doc.id === selected);
   const category = categories.find(
     (item) => String(item.id) === selectedDoc?.category,
@@ -253,7 +254,7 @@ export const StudentSubmission = ({
       if (
         !(await confirm({
           title: t("submission_student.confirm_title", {
-            title: selectedDoc.title || t("common.untitled_document"),
+            title: labels.label(selectedDoc),
           }),
           confirmText: t("submission_student.submit"),
           desc: `${t("submission_student.recipient")}: ${recipient.name}. ${t("submission_student.confirm_description")}`,
@@ -475,11 +476,7 @@ export const StudentSubmission = ({
                 </span>
                 <span className="mt-1 block text-sm font-medium [overflow-wrap:anywhere]">
                   {selectedDoc ? (
-                    <ParsedItalic
-                      text={
-                        selectedDoc.title || t("common.untitled_document")
-                      }
-                    />
+                    <ParsedItalic text={labels.label(selectedDoc)} />
                   ) : (
                     t("submission_student.choose_document")
                   )}
@@ -629,6 +626,7 @@ export const StudentSubmission = ({
                     <CloudDocumentPicker
                       id="submission-document"
                       documents={docs}
+                      details={labels.details}
                       selected={selectedDoc}
                       onChange={setSelected}
                       disabled={busy}

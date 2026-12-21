@@ -144,6 +144,7 @@ function RemoteDocumentsContent({ online, draft }: {
           <div className="min-w-0 space-y-4">
             <CloudUploadForm
               documents={cloud.documents}
+              details={cloud.labels.details}
               online={online}
               selectedId={cloud.selectedId}
               selectedDocument={cloud.selectedDocument}
@@ -185,7 +186,10 @@ function RemoteDocumentsContent({ online, draft }: {
           <div className="min-w-0 space-y-4">
             <CloudVersionCard
               current={current}
-              linkedDocument={cloud.linkedDocument}
+              linkedDocument={cloud.linkedDocument && {
+                id: cloud.linkedDocument.id,
+                title: cloud.labels.label(cloud.linkedDocument),
+              }}
               selectedBinding={cloud.selectedBinding}
               online={online}
               loaded={loaded}
@@ -202,7 +206,7 @@ function RemoteDocumentsContent({ online, draft }: {
               busy={busy}
               pullingSha={pullingSha}
               loaded={loaded}
-              restoreTarget={cloud.selectedDocument}
+              restoreTarget={cloud.selectedDocument && cloud.labels.label(cloud.selectedDocument)}
               open={history.open}
               onOpenChange={history.setOpen}
               onDownload={(sha256) =>

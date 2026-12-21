@@ -1,5 +1,5 @@
 import { formatDate } from "@/components/cloud/version-time";
-import { useCloudDocumentSelection } from "./use-cloud-document-selection";
+import { useCloudDocumentLabels, useCloudDocumentSelection } from "./use-cloud-document-selection";
 import { useDocumentEditorOpen } from "@/hooks/use-document-editor-open";
 import { useIPC } from "@/hooks/use-ipc";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -135,6 +135,7 @@ export function useRemoteDocuments(online: boolean, draft: ReturnType<typeof use
   }, [refresh]);
 
   const documents = snapshot?.documents ?? [];
+  const labels = useCloudDocumentLabels(documents, snapshot?.categories ?? []);
   const current = snapshot?.commits.find((commit) => commit.type === "current");
   const archives =
     snapshot?.commits.filter(
@@ -201,7 +202,7 @@ export function useRemoteDocuments(online: boolean, draft: ReturnType<typeof use
             confirmReplacement: (document) =>
               confirm({
                 title: t("remote.replace_local_title", {
-                  title: document.title || t("remote.untitled"),
+                  title: labels.label(document),
                 }),
                 desc: target.kind === "restore"
                   ? t("remote.replace_history", {
@@ -251,7 +252,7 @@ export function useRemoteDocuments(online: boolean, draft: ReturnType<typeof use
         (force || replace) &&
         !(await confirm({
           title: t("remote.replace_cloud_title", {
-            title: selectedDocument.title || t("remote.untitled"),
+            title: labels.label(selectedDocument),
           }),
           desc: t(force ? "remote.replace_cloud_force" : "remote.replace_cloud_description"),
           confirmText: t("remote.replace_cloud"),
@@ -307,6 +308,7 @@ export function useRemoteDocuments(online: boolean, draft: ReturnType<typeof use
 
   return {
     documents,
+    labels,
     selectedId,
     selectedDocument,
     selectedBinding,

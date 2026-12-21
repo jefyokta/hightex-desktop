@@ -18,7 +18,7 @@ import { timeAgo } from "./version-time";
 
 interface Props {
   current?: CloudCommit;
-  linkedDocument?: HighTexDocument;
+  linkedDocument?: Pick<HighTexDocument, "id" | "title">;
   selectedBinding?: CloudBinding | null;
   online: boolean;
   loaded: boolean;

@@ -11,6 +11,7 @@ import { t } from "@/utils/lang";
 interface Props {
   online: boolean;
   documents: HighTexDocument[];
+  details: ReadonlyMap<string, string>;
   selectedId: string;
   selectedDocument?: HighTexDocument;
   current?: CloudCommit;
@@ -31,6 +32,7 @@ interface Props {
 export function CloudUploadForm({
   online,
   documents,
+  details,
   selectedId,
   selectedDocument,
   current,
@@ -64,6 +66,7 @@ export function CloudUploadForm({
           <CloudDocumentPicker
             id="cloud-doc-select"
             documents={documents}
+            details={details}
             selected={selectedDocument}
             onChange={onSelectDocument}
             disabled={busy}
