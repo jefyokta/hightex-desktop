@@ -567,7 +567,7 @@ const EditorComponent = ({
   const alive = useRef(true);
   const contentError = useRef(false);
   const [navigationTarget, setNavigationTarget] = useState<string>();
-  const removeListeners = useRef<() => void>();
+  const disposeSession = useRef<() => void>();
   const extensions = useMemo(
     () => [
       ...chapter.extensions.get(config?.editor.aliasHint),
@@ -608,8 +608,13 @@ const EditorComponent = ({
           ? (x, y) => useIPC("application").application.inspectElement(x, y)
           : undefined,
       });
-      removeListeners.current = () => {
+      // Only a loaded chapter owns a session. Leave initial StrictMode cleanup
+      // to useEditor, which can reuse the instance before onCreate completes.
+      disposeSession.current = () => {
         contextMenu.destroy();
+        // This keyed chapter won't reuse the view. Release it before
+        // EditorContent resets node views and redraws the outgoing document.
+        editor.destroy();
       };
     },
 
@@ -645,7 +650,8 @@ const EditorComponent = ({
     alive.current = true;
     return () => {
       alive.current = false;
-      removeListeners.current?.();
+      disposeSession.current?.();
+      disposeSession.current = undefined;
       if (editor) Manager.emit("destroy", { editor });
       setEditor((current) => (current === editor ? null : current));
     };

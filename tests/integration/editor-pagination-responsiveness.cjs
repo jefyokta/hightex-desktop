@@ -69,11 +69,22 @@ exports.run = async ({ execute, until, editorPDFTest }) => {
     if (probe.e.state.doc !== ui.doc || !probe.e.state.selection.eq(ui.selection) || !await probe.saved())
       throw Error("Numbering changed the editor");
     ui.first=ui.state().numbering.labels;
+    // Removing the outgoing chapter must not rebuild its content first.
+    ui.addedNodes=0;
+    ui.outgoing=new MutationObserver(records=>{
+      for (const record of records) ui.addedNodes+=record.addedNodes.length;
+    });
+    ui.outgoing.observe(probe.e.view.dom,{childList:true});
     ui.begin=performance.now();
     navigate('/document/fixture/2');
   `);
   await until("window.applicationEditor?.isEditable && applicationChapter()==='fixture.2' && ui.state().result && !ui.state().pending");
   await execute("ui.activity.push({name:'switch',start:ui.begin,end:performance.now()})");
+  const outgoing = await execute(`
+    ui.outgoing.disconnect();
+    return {destroyed:probe.e.isDestroyed,addedNodes:ui.addedNodes};
+  `);
+  assert.deepEqual(outgoing, {destroyed:true,addedNodes:0}, "Outgoing chapter was rebuilt during navigation");
   await until(ready);
   const result = await execute(`
     const sections=ui.sections.splice(0);
