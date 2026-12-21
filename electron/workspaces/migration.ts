@@ -5,7 +5,9 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
+  rmSync,
   writeFileSync,
   cpSync,
 } from "node:fs";
@@ -20,8 +22,6 @@ import {
 } from "./migration-plan";
 import { canonicalWorkspaceSnapshot } from "../../shared/workspace-snapshot";
 import { normalizeWorkspaceServer, workspaceHost } from "./identity";
-import { Snapshot } from "../database/models/snapshot";
-import { Comment } from "../database/models/comment";
 import { LocalLecturer } from "../database/models/lecturer";
 
 interface LegacyData {
@@ -193,6 +193,7 @@ export class WorkspaceMigration {
     const backup = path.join(this.registry.root, "workspace-migration-v1");
     mkdirSync(backup, { recursive: true });
     let currentProfileId = "";
+    let staging: string | undefined;
     try {
       // Source data is retained. A failed attempt only overwrites inactive targets.
       writeFileSync(path.join(backup, "source.bin"), serialize(snapshot), {
@@ -225,6 +226,12 @@ export class WorkspaceMigration {
           source.close();
         }
       }
+      let workspaceDatabase: string | undefined;
+      if (existsSync(sqliteBackup)) {
+        staging = mkdtempSync(path.join(backup, "workspace-"));
+        workspaceDatabase = path.join(staging, "hightex.db");
+        this.prepareWorkspaceDatabase(sqliteBackup, workspaceDatabase);
+      }
       const state = this.registry.read();
       state.profiles = plan.profiles;
       this.registry.write(state); // Needed to serve the registered staging origins.
@@ -241,8 +248,8 @@ export class WorkspaceMigration {
         const directory = this.registry.directory(profile.id);
         mkdirSync(directory, { recursive: true });
         this.copyMainData(profile, assignments, legacyConfig, backup);
-        if (existsSync(sqliteBackup))
-          this.copySqlite(profile, assignments, sqliteBackup);
+        if (workspaceDatabase)
+          this.copySqlite(profile, workspaceDatabase);
         const selected = selectWorkspaceData(snapshot, assignments, profile.id);
         selected.tables.documents = selected.tables.documents.map((row) => {
           const document = row as unknown as HighTexDocument;
@@ -302,6 +309,13 @@ export class WorkspaceMigration {
       throw error;
     } finally {
       this.running = false;
+      if (staging) {
+        try {
+          rmSync(staging, { recursive: true, force: true });
+        } catch (error) {
+          console.warn("Could not remove temporary workspace database", error);
+        }
+      }
     }
   }
 
@@ -500,48 +514,25 @@ export class WorkspaceMigration {
     }
   }
 
-  private copySqlite(
-    profile: WorkspaceProfile,
-    assignments: Record<string, string>,
-    backup: string,
-  ) {
-    const directory = this.registry.directory(profile.id);
-    const target = path.join(directory, "hightex.db");
+  private prepareWorkspaceDatabase(backup: string, target: string) {
     copyFileSync(backup, target);
     const db = new Database(target);
     try {
-      const snapshots = new Snapshot(db);
-      const comments = new Comment(db);
+      // Retired sharing data stays in the original and its recovery backup.
+      db.pragma("secure_delete = ON");
+      db.exec("DROP TABLE IF EXISTS comments; DROP TABLE IF EXISTS snapshots;");
+    } finally {
+      db.close();
+    }
+  }
+
+  private copySqlite(profile: WorkspaceProfile, source: string) {
+    const target = path.join(this.registry.directory(profile.id), "hightex.db");
+    copyFileSync(source, target);
+    const db = new Database(target);
+    try {
       const lecturers = new LocalLecturer(db);
-      snapshots.boot();
-      comments.boot();
       lecturers.boot();
-      db.transaction(() => {
-        const rows = snapshots.get();
-        for (const row of rows) {
-          if ((assignments[row.documentId] ?? "local") !== profile.id) {
-            comments.where("snapshotId", row.id).delete();
-            snapshots.where("id", row.id).delete();
-          } else if (existsSync(row.filePath)) {
-            const destination = path.join(
-              directory,
-              "snapshots",
-              path.basename(row.filePath),
-            );
-            mkdirSync(path.dirname(destination), { recursive: true });
-            copyFileSync(row.filePath, destination);
-            snapshots.where("id", row.id).update({ filePath: destination });
-          }
-        }
-        if (profile.id !== "local") {
-          const snapshotIds = new Set(
-            snapshots.get().map((snapshot) => snapshot.id),
-          );
-          for (const comment of comments.get())
-            if (!snapshotIds.has(comment.snapshotId))
-              comments.where("id", comment.id).delete();
-        }
-      })();
       if (db.pragma("integrity_check", { simple: true }) !== "ok")
         throw Error("SQLite verification failed");
     } finally {

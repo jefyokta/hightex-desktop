@@ -8,6 +8,7 @@ if (process.argv.includes("--startup")) {
   const { createServer } = require("node:http");
   const {
     mkdtempSync,
+    readdirSync,
     readFileSync,
     writeFileSync,
     mkdirSync,
@@ -124,8 +125,10 @@ import {WorkspaceProfiles} from '/src/components/workspace-profiles.tsx';
 import {AuthModalProvider} from '/src/context/auth-modal-context.tsx';
 import {HighTexDB} from '/src/editor/storage/hightex-db.ts';
 import {captureWorkspaceData} from '/src/workspaces/snapshot.ts';
+import {setCurrentLanguage} from '/src/utils/lang.ts';
 import '/src/App.css';
 window.config={get:()=>({language:'id'}),onChange:()=>()=>{}};
+setCurrentLanguage(window.config.get().language);
 const db=HighTexDB.getInstance();await db.open();window.db=db;window.capture=()=>captureWorkspaceData(db);
 window.mount=target=>createRoot(document.getElementById('root')).render(React.createElement(React.StrictMode,null,React.createElement(WorkspaceMigrationPage,{target})));
 window.mountProfiles=()=>createRoot(document.getElementById('root')).render(React.createElement(AuthModalProvider,null,React.createElement(WorkspaceProfiles)));
@@ -241,44 +244,32 @@ window.ready=true;
       const registry = new WorkspaceRegistry(root, "https://cloud.test/api/");
       assert.equal(registry.read().migrationComplete, false);
       const sqlite = new Database(path.join(root, "hightex.db"));
-      const { Snapshot } = load(
-        path.join(project, "electron/database/models/snapshot.ts"),
-      );
-      const { Comment } = load(
-        path.join(project, "electron/database/models/comment.ts"),
+      // Old sharing tables can still exist even though the feature is gone.
+      const legacyFile = path.join(root, "snapshots", "a.hts");
+      mkdirSync(path.dirname(legacyFile));
+      writeFileSync(legacyFile, "legacy snapshot");
+      sqlite.exec(`
+        CREATE TABLE snapshots (id TEXT PRIMARY KEY, documentId TEXT, filePath TEXT);
+        CREATE TABLE comments (id TEXT PRIMARY KEY, snapshotId TEXT, text TEXT);
+        INSERT INTO comments VALUES ('note', 'old', 'legacy comment');
+      `);
+      sqlite.prepare("INSERT INTO snapshots VALUES ('old', 'a', ?)").run(legacyFile);
+      const checkOriginal = (db) => {
+        assert.deepEqual(
+          db.prepare("SELECT filePath, text FROM snapshots JOIN comments ON snapshots.id = comments.snapshotId").get(),
+          { filePath: legacyFile, text: "legacy comment" },
+        );
+      };
+      const backupDirectory = path.join(root, "workspace-migration-v1");
+      const checkCleanup = () => assert.ok(
+        !readdirSync(backupDirectory).some(name => name.startsWith("workspace-")),
+        "Temporary migration database was not released",
       );
       const { LocalLecturer } = load(
         path.join(project, "electron/database/models/lecturer.ts"),
       );
-      const snapshots = new Snapshot(sqlite),
-        comments = new Comment(sqlite),
-        lecturers = new LocalLecturer(sqlite);
-      snapshots.boot();
-      comments.boot();
+      const lecturers = new LocalLecturer(sqlite);
       lecturers.boot();
-      mkdirSync(path.join(root, "snapshots"));
-      for (const id of ["a", "b", "offline"]) {
-        const filePath = path.join(root, "snapshots", id + ".hts");
-        writeFileSync(filePath, "snapshot-" + id);
-        snapshots.create({
-          id,
-          filePath,
-          documentId: id,
-          type: "sharing",
-          updatedAt: null,
-        });
-        comments.create({
-          id: "comment-" + id,
-          snapshotId: id,
-          data: {
-            start: { uuid: id, offset: 0 },
-            end: { uuid: id, offset: 1 },
-          },
-          text: id,
-          role: "host",
-          participantId: "fixture",
-        });
-      }
       lecturers.create({
         id: "lecturer",
         name: "Shared legacy lecturer",
@@ -464,7 +455,8 @@ window.ready=true;
         "failed verification cannot activate staged data",
       );
       assert.equal(restarts, 0);
-      assert.equal(snapshots.get().length, 3);
+      checkOriginal(sqlite);
+      checkCleanup();
       await execute(
         sourceWindow,
         "document.querySelector('[data-migration-start]').click()",
@@ -514,11 +506,15 @@ window.ready=true;
       assert.ok(
         existsSync(path.join(root, "workspace-migration-v1/source.bin")),
       );
-      assert.equal(
-        snapshots.get().length,
-        3,
-        "legacy SQLite source is untouched",
-      );
+      checkOriginal(sqlite);
+      checkCleanup();
+      assert.equal(readFileSync(legacyFile, "utf8"), "legacy snapshot");
+      const backup = new Database(path.join(backupDirectory, "hightex.db"), { readonly: true });
+      try {
+        checkOriginal(backup);
+      } finally {
+        backup.close();
+      }
       assert.deepEqual(
         await execute(
           sourceWindow,
@@ -569,21 +565,16 @@ window.ready=true;
         const db = new Database(
           path.join(registry.directory(profile.id), "hightex.db"),
         );
-        const rows = new Snapshot(db).get(),
-          notes = new Comment(db).get();
-        assert.deepEqual(
-          rows.map((row) => row.documentId),
-          profile.id === "local"
-            ? ["offline"]
-            : profile.accountId === "1"
-              ? ["a"]
-              : ["b"],
-        );
-        assert.equal(notes.length, 1);
-        assert.equal(new LocalLecturer(db).get().length, 1);
-        assert.ok(rows[0].filePath.startsWith(registry.directory(profile.id)));
-        assert.ok(existsSync(rows[0].filePath));
-        db.close();
+        try {
+          assert.deepEqual(
+            db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('snapshots', 'comments')").all(),
+            [],
+          );
+          assert.ok(!existsSync(path.join(registry.directory(profile.id), "snapshots")));
+          assert.equal(new LocalLecturer(db).get().length, 1);
+        } finally {
+          db.close();
+        }
       }
       const configA = JSON.parse(
         readFileSync(path.join(registry.directory(cloudA.id), "config.json")),
