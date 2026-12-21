@@ -1,3 +1,5 @@
+import { useDocumentEditorOpen } from "@/hooks/use-document-editor-open";
+import { useDocumentSettings } from "@/hooks/use-document-settings";
 import { useIPC } from "@/hooks/use-ipc";
 import { useCallback, useEffect, useState } from "react";
 import type { Editor } from "@tiptap/core";
@@ -40,24 +42,29 @@ export function BranchManagerDialog({
 }) {
   const [branches, setBranches] = useState<HighTexDocument[]>([]);
   const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [currentDocument, setCurrentDocument] = useState<HighTexDocument>();
+  const [action, setAction] = useState<"open" | "create" | "merge" | "compare" | "remove">();
+  const busy = Boolean(action);
   const [compareBranchId, setCompareBranchId] = useState<string>();
   const viewport = useDialogViewport();
+  const settings = useDocumentSettings();
+  const currentBranchId = chapter.getDocumentId();
+  const current = branches.find((branch) => branch.id === currentBranchId);
+  const mainId = current?.parentId || currentBranchId;
+  const isMainEditor = mainId === currentBranchId;
+  const { editorOpen, checkEditor } = useDocumentEditorOpen(
+    open && !isMainEditor ? mainId : undefined,
+  );
+  const detailsPending = settings.dirty || settings.saving;
+  const mergeBlocked = isMainEditor || editorOpen;
 
   const refresh = useCallback(async () => {
     try {
-      const [list, current] = await Promise.all([
-        listDocumentBranches(chapter.getDocumentId()),
-        HighTexDB.getInstance().documents.get(chapter.getDocumentId()),
-      ]);
-      setBranches(list);
-      setCurrentDocument(current);
+      setBranches(await listDocumentBranches(currentBranchId));
     } catch (error) {
       console.error("Could not load document branches", error);
       toast.error(t("editor.branches.load_failed"));
     }
-  }, [chapter]);
+  }, [currentBranchId]);
 
   useEffect(() => {
     if (open) void refresh();
@@ -76,7 +83,7 @@ export function BranchManagerDialog({
 
   const switchTo = async (document: HighTexDocument) => {
     if (document.id === chapter.getDocumentId()) return;
-    setBusy(true);
+    setAction("open");
     try {
       await flushCurrent();
       onOpenChange(false);
@@ -85,12 +92,13 @@ export function BranchManagerDialog({
       console.error("Could not switch document branch", error);
       toast.error(t("editor.branches.switch_failed"));
     } finally {
-      setBusy(false);
+      setAction(undefined);
     }
   };
 
   const create = async (openBranch: boolean) => {
-    setBusy(true);
+    if (!current || !isMainEditor || detailsPending || busy) return;
+    setAction("create");
     try {
       await flushCurrent();
       const branch = await createDocumentBranch(chapter.getDocumentId(), name);
@@ -112,22 +120,24 @@ export function BranchManagerDialog({
         toast.warning(error.message, { description: error.description });
       else toast.error(t("editor.branches.create_failed"));
     } finally {
-      setBusy(false);
+      setAction(undefined);
     }
   };
 
   const merge = async (branch: HighTexDocument) => {
-    if (
-      !window.confirm(
-        t("editor.branches.merge_confirm", {
-          name: branch.branchName || branch.title,
-        }),
-      )
-    )
-      return;
-    setBusy(true);
+    if (!current || busy || mergeBlocked || detailsPending) return;
+    setAction("merge");
     try {
-      if (branch.id === chapter.getDocumentId()) await flushCurrent();
+      if (await checkEditor(mainId)) return;
+      if (
+        !window.confirm(
+          t("editor.branches.merge_confirm", {
+            name: branch.branchName || branch.title,
+          }),
+        )
+      )
+        return;
+      if (branch.id === currentBranchId) await flushCurrent();
       await mergeDocumentBranch(branch.id);
       await refresh();
       toast.success(
@@ -141,12 +151,12 @@ export function BranchManagerDialog({
         toast.warning(error.message, { description: error.description });
       else toast.error(t("editor.branches.merge_failed"));
     } finally {
-      setBusy(false);
+      setAction(undefined);
     }
   };
 
   const compare = async (branch: HighTexDocument) => {
-    setBusy(true);
+    setAction("compare");
     try {
       await flushCurrent();
       const mainId = branch.parentId;
@@ -160,7 +170,7 @@ export function BranchManagerDialog({
       console.error("Could not prepare branch comparison", error);
       toast.error(t("editor.branches.compare_failed"));
     } finally {
-      setBusy(false);
+      setAction(undefined);
     }
   };
 
@@ -174,22 +184,21 @@ export function BranchManagerDialog({
       )
     )
       return;
-    setBusy(true);
+    setAction("remove");
     try {
       await HighTexDB.getInstance().deleteDocument(branch.id);
       await refresh();
-      toast.success(t("dashboard.deleted"));
+      toast.success(t("dashboard.version_deleted"));
     } catch (error) {
       console.error("Could not delete document branch", error);
       toast.error(t("dashboard.action_failed"));
     } finally {
-      setBusy(false);
+      setAction(undefined);
     }
   };
 
-  const currentBranchId = chapter.getDocumentId();
-  const currentBranchName = currentDocument?.parentId
-    ? currentDocument.branchName || currentDocument.title
+  const currentBranchName = current?.parentId
+    ? current.branchName || current.title
     : t("editor.branches.main");
 
   return (
@@ -212,43 +221,68 @@ export function BranchManagerDialog({
           </DialogDescription>
           <p className="break-words pt-2 text-sm [overflow-wrap:anywhere]">
             {t("editor.branches.current_branch")}:{" "}
-            <strong>{currentBranchName}</strong>
+            <strong>{current ? currentBranchName : t("common.loading")}</strong>
           </p>
         </DialogHeader>
-        <div className="shrink-0 space-y-3 border-b p-5">
-          <Input
-            maxLength={64}
-            value={name}
-            placeholder={t("editor.branches.name_placeholder")}
-            onChange={(event) => setName(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !busy && name.trim()) {
-                event.preventDefault();
-                void create(false);
-              }
-            }}
-            disabled={busy}
-          />
-          <div className="flex flex-wrap justify-end gap-2">
+        {detailsPending && (
+          <div data-version-details className="mx-5 mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-muted p-3">
+            <p className="min-w-40 flex-1 text-sm">{t("editor.branches.pending_details")}</p>
             <Button
-              data-tour="branch-create"
-              variant="outline"
-              onClick={() => void create(false)}
-              disabled={busy || !name.trim()}
+              size="sm"
+              disabled={busy || settings.saving}
+              onClick={() => void settings.save()}
             >
-              {busy
-                ? t("editor.branches.creating")
-                : t("editor.branches.create")}
-            </Button>
-            <Button
-              data-tour="branch-create-open"
-              onClick={() => void create(true)}
-              disabled={busy || !name.trim()}
-            >
-              {t("editor.branches.create_and_open")}
+              {t("editor.expandable.setting.apply_details")}
             </Button>
           </div>
-        </div>
+        )}
+        {current && isMainEditor && (
+          <div className="shrink-0 space-y-3 border-b p-5">
+            <Input
+              maxLength={64}
+              value={name}
+              aria-label={t("editor.branches.name_placeholder")}
+              placeholder={t("editor.branches.name_placeholder")}
+              onChange={(event) => setName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !busy && !detailsPending && name.trim()) {
+                  event.preventDefault();
+                  void create(false);
+                }
+              }}
+              disabled={busy}
+            />
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                data-tour="branch-create"
+                variant="outline"
+                onClick={() => void create(false)}
+                disabled={busy || detailsPending || !name.trim()}
+              >
+                {action === "create"
+                  ? t("editor.branches.creating")
+                  : t("editor.branches.create")}
+              </Button>
+              <Button
+                data-tour="branch-create-open"
+                onClick={() => void create(true)}
+                disabled={busy || detailsPending || !name.trim()}
+              >
+                {t("editor.branches.create_and_open")}
+              </Button>
+            </div>
+          </div>
+        )}
+        {current && (!isMainEditor || branches.length > 1) && (
+          <div className="space-y-1 px-5 pt-4 text-sm text-muted-foreground" role="status">
+            {!isMainEditor && <p>{t("editor.branches.fork_from_main_description")}</p>}
+            {mergeBlocked && (
+              <p data-merge-blocked>
+                {t(isMainEditor ? "editor.branches.merge_from_version" : "editor.branches.close_main_description")}
+              </p>
+            )}
+          </div>
+        )}
         <div className="min-h-24 flex-1 space-y-2 overflow-y-auto p-5">
           {branches.map((branch) => {
             const isCurrent = branch.id === currentBranchId;
@@ -259,11 +293,11 @@ export function BranchManagerDialog({
             return (
               <div
                 key={branch.id}
-                className="flex items-center gap-3 rounded-xl border p-3"
+                className="flex flex-wrap items-center gap-2 rounded-xl border p-3"
               >
                 <GitBranch className="size-4 text-muted-foreground" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{branchName}</p>
+                <div className="min-w-20 flex-1">
+                  <p className="break-words font-medium [overflow-wrap:anywhere]">{branchName}</p>
                   {isCurrent && (
                     <p className="text-xs text-muted-foreground">
                       {t("editor.branches.current")}
@@ -295,13 +329,15 @@ export function BranchManagerDialog({
                     </Button>
                     <Button
                       variant="ghost"
-                      size="icon-sm"
+                      size={isCurrent ? "sm" : "icon-sm"}
+                      data-merge-version
                       title={t("editor.branches.merge_to_main")}
                       aria-label={t("editor.branches.merge_to_main")}
-                      disabled={busy}
+                      disabled={busy || mergeBlocked || detailsPending || !current}
                       onClick={() => void merge(branch)}
                     >
                       <GitMerge />
+                      {isCurrent && t("editor.branches.merge")}
                     </Button>
                     {!isCurrent && (
                       <Button

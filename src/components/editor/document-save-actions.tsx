@@ -62,7 +62,7 @@ export function DocumentSaveActions({
     <>
       <div
         data-writing-save
-        data-ui-tone={presentation.status === "modified" ? "neutral" : presentation.tone}
+        data-ui-tone={presentation.tone}
         className="flex items-center"
       >
         <ToolbarButton

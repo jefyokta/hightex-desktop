@@ -165,7 +165,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
           "
         >
           {/* Search Row */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 max-sm:flex-wrap">
             <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
 
             <input
@@ -193,7 +193,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
             {/* Match counter */}
             {searchTerm && (
               <span
-                className="text-[11px] text-muted-foreground whitespace-nowrap tabular-nums px-1"
+                className="text-[11px] text-muted-foreground whitespace-nowrap tabular-nums px-1 max-sm:order-last max-sm:basis-full"
                 aria-live="polite"
               >
                 {resultCount > 0
@@ -201,7 +201,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                       current: String(currentIndex + 1),
                       total: String(resultCount),
                     })
-                  : t("editor.findReplace.noResults")}
+                  : t("editor.findReplace.noResultsInChapter")}
               </span>
             )}
 

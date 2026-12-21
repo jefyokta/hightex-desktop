@@ -30,10 +30,13 @@ function saveStatus(state: DocumentSaveState): SaveStatus {
 
 export function describeSaveState(state: DocumentSaveState) {
   const status = saveStatus(state);
-  let hint = t("editor.save.local_hint");
-  if (state.externalChanged) hint = t("editor.save.external_hint");
-  else if (state.missing) hint = t("editor.save.missing_hint");
-  else if (state.modified) hint = t("editor.save.modified_hint");
+  const hint = state.externalChanged
+    ? t("editor.save.external_hint")
+    : state.missing
+      ? t("editor.save.missing_hint")
+      : !state.path
+        ? t("editor.save.local_hint")
+        : t(state.modified ? "editor.save.modified_hint" : "editor.save.file_hint");
 
   return {
     status,

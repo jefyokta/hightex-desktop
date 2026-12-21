@@ -259,6 +259,7 @@ declare global {
   }
 
   interface EditorArchiveSnapshot {
+    hasPendingDetails: boolean;
     buffer: Uint8Array;
     fileName: string;
     filePath?: string;

@@ -262,7 +262,9 @@
       "table_resize_guides": "Always show column resize guides",
       "table_resize_guides_description": "When disabled, guides appear when hovering over a column edge.",
       "alias_hints": "Enable Alias Hints",
-      "alias_hints_description": "Show the meaning of words defined in your Aliases List when you hover over them in the editor."
+      "alias_hints_description": "Show the meaning of words defined in your Aliases List when you hover over them in the editor.",
+      "open_document": "Open document settings",
+      "document_hint": "Edit the title, keywords and details of this document."
     },
     "data": {
       "clear_cache": {
@@ -1110,7 +1112,7 @@
       "toolbar_table": "Table",
       "toolbar_image": "Image",
       "toolbar_citation": "Citation",
-      "toolbar_search_replace": "Search and replace",
+      "toolbar_search_replace": "Find and replace in this chapter",
       "toolbar_settings": "Settings",
       "pdf_saved": "PDF saved successfully!",
       "exporting_pdf": "Exporting PDF",
@@ -1180,18 +1182,18 @@
       "start_scan": "Start scan"
     },
     "branches": {
-      "title": "Branches",
-      "description": "View, switch, create, and merge document branches.",
-      "main": "main",
-      "current_branch": "Current branch",
-      "active": "Active branch: {name}",
+      "title": "Document versions",
+      "description": "Create a separate version to try changes, then compare it with the main version.",
+      "main": "Main version",
+      "current_branch": "Current version",
+      "active": "Active version · {name}",
       "current": "Current",
-      "switch": "Switch",
-      "switch_failed": "Could not switch branches.",
-      "load_failed": "Could not load branches.",
-      "merge_to_main": "Merge into main",
-      "compare": "Compare with main",
-      "compare_title": "Compare {name} with main",
+      "switch": "Open",
+      "switch_failed": "Could not switch versions.",
+      "load_failed": "Could not load versions.",
+      "merge_to_main": "Merge into the main version",
+      "compare": "Compare with the main version",
+      "compare_title": "Compare {name} with the main version",
       "compare_description": "Compare both document versions without changing either one.",
       "comparing": "Comparing documents…",
       "compare_failed": "Could not compare the documents.",
@@ -1199,9 +1201,9 @@
       "compare_other_changes": "Other changes are available in Details.",
       "compare_summary": "{added} added · {removed} removed · {modified} modified",
       "compare_empty": "(none)",
-      "compare_removed": "Removed from main",
-      "compare_added": "Added in branch",
-      "branch": "Branch",
+      "compare_removed": "Removed from the main version",
+      "compare_added": "Added in this version",
+      "branch": "Version",
       "compare_formatting_only": "The chapter structure or formatting changed; the text is the same.",
       "compare_chapter": "Chapter / section {id}",
       "compare_previous": "Previous change",
@@ -1230,46 +1232,49 @@
         "references": "References"
       },
       "image_asset": "Image asset",
-      "merge_confirm": "Merge ‘{name}’ into main?",
-      "merged": "Branch ‘{name}’ merged into main",
-      "merge_failed": "Could not merge branch.",
-      "merge_conflict": "Main has changed since this branch was created",
-      "merge_conflict_description": "Main has changed since the branch point. No changes were merged; both documents are unchanged.",
-      "merge_unavailable": "This branch cannot be merged",
-      "merge_unavailable_description": "Create a new branch from main and try again.",
-      "close_main": "Close main before merging",
-      "close_main_description": "Main is open in another editor window. Close it, then retry the merge.",
-      "fork_from_main": "Create branches from main",
-      "fork_from_main_description": "Merging branches created from another branch is not supported yet.",
-      "delete": "Delete branch",
-      "delete_confirm": "Delete branch ‘{name}’?",
-      "create_title": "Create branch",
+      "merge_confirm": "Update the main version with the contents of ‘{name}’? You will keep a copy of ‘{name}’.",
+      "merged": "Version ‘{name}’ merged into the main version",
+      "merge_failed": "Could not merge version.",
+      "merge_conflict": "The main version has changed",
+      "merge_conflict_description": "The main version has changed. Both versions are intact. Compare them before continuing.",
+      "merge_unavailable": "This version cannot be merged",
+      "merge_unavailable_description": "Open the main version to create a new version.",
+      "close_main": "Close the main version before merging",
+      "close_main_description": "Close the main version’s window, then return here to merge your changes.",
+      "fork_from_main": "Create versions from the main version",
+      "fork_from_main_description": "Open the main version to create a new version.",
+      "delete": "Delete version",
+      "delete_confirm": "Delete version ‘{name}’?",
+      "create_title": "Create version",
       "create_description": "Start a separate version from the current document.",
-      "name_placeholder": "Branch name",
-      "create": "Create branch",
+      "name_placeholder": "Version name",
+      "create": "Create version",
       "create_and_open": "Create and open",
       "creating": "Creating…",
-      "created": "Branch ‘{name}’ created",
-      "create_failed": "Could not create branch. Please try again.",
-      "name_required": "Enter a branch name",
-      "name_required_description": "A branch needs a name.",
-      "name_too_long": "Branch name is too long",
+      "created": "Version ‘{name}’ created",
+      "create_failed": "Could not create version. Please try again.",
+      "name_required": "Enter a version name",
+      "name_required_description": "A version needs a name.",
+      "name_too_long": "Version name is too long",
       "name_too_long_description": "Use 64 characters or fewer.",
       "source_missing": "Source document is unavailable",
       "source_missing_description": "Reload the document and try again.",
-      "name_exists": "Branch ‘{name}’ already exists",
-      "name_exists_description": "Choose a different branch name."
+      "name_exists": "Version ‘{name}’ already exists",
+      "name_exists_description": "Choose a different version name.",
+      "pending_details": "Apply your document details to include them when creating or merging versions.",
+      "merge_from_version": "Open the version you want to merge, close this main version, then choose Merge in the other window.",
+      "merge": "Merge"
     },
     "save": {
       "retry": "Retry",
-      "local": "Local changes",
-      "modified": "Different from file",
-      "modified_hint": "The local draft in IndexedDB differs from the file. Save to copy the local draft to the file.",
-      "file_saved": "Matches the saved version",
+      "local": "Only on this device",
+      "modified": "File needs updating",
+      "modified_hint": "Local changes are pending. Choose Save .hightex to update the file.",
+      "file_saved": "File up to date",
       "external_changed": "File changed outside HighTex",
       "external_hint": "The file changed after it was opened. Save a copy to keep both versions, use the file version to replace the local draft, or cancel.",
       "no_file": "This document has no file yet",
-      "local_hint": "Changes are autosaved on this device. Use Save to update the file.",
+      "local_hint": "Your writing is autosaved on this device. Choose Save .hightex to create a file.",
       "missing_hint": "The source file was not found. Reconnect its location or save a new file.",
       "reveal": "Show in folder",
       "reveal_failed": "Could not show the file location",
@@ -1277,7 +1282,7 @@
       "cache_failed": "File saved, but the local autosave could not be updated",
       "reload": "Reload from file…",
       "reload_title": "Use the source file contents?",
-      "reload_description": "The local IndexedDB draft will be replaced with the file contents. Local changes not saved to the file will be lost.",
+      "reload_description": "The file will replace the draft on this device. Changes you haven’t saved to the file will be lost.",
       "conflict": {
         "title": "File changed outside HighTex",
         "description": "The source file differs from the local draft. Save a copy to keep both versions, use the file version to replace the local draft, or cancel.",
@@ -1296,15 +1301,16 @@
         "local-cache": "The file was written, but the local copy could not be updated. Keep this window open and try saving again.",
         "local-storage": "The local autosave could not be read or saved. Keep this window open so your changes remain available."
       },
-      "action": "Save",
-      "as": "Save as…",
+      "action": "Save .hightex",
+      "as": "Save .hightex as…",
       "options": "Save options",
       "choose_location": "The source file was not found. Choose a save location.",
-      "idle": "Save (Ctrl+S / ⌘S)",
+      "idle": "Save .hightex (Ctrl+S / ⌘S)",
       "saving": "Saving…",
       "saved": "Saved",
       "error": "Save failed. Click to retry.",
-      "failed": "Unable to save the document. Please try again."
+      "failed": "Unable to save the document. Please try again.",
+      "file_hint": "The file matches the document on this device."
     },
     "expandable": {
       "citation": {
@@ -1340,7 +1346,7 @@
         "dean": "Dean",
         "cloud_source": "Cloud · Read only",
         "open_profile": "Open profile",
-        "unsaved": "Unsaved",
+        "unsaved": "Draft",
         "saving": "Saving...",
         "save": "Save",
         "document": "Document",
@@ -1368,7 +1374,9 @@
         "kaprodi_nip": "Head of Study Program NIP",
         "dekan_name": "Dean Name",
         "dekan_nip": "Dean NIP",
-        "add_keyword": "Add keyword..."
+        "add_keyword": "Add keyword...",
+        "apply_details": "Apply details",
+        "apply_hint": "Apply details to save them on this device. Save .hightex includes these details too."
       },
       "preview": {
         "header": "Paged document rendering preview"
@@ -1481,12 +1489,13 @@
       "unavailable": "This sheet is unavailable in the current document format."
     },
     "findReplace": {
-      "find": "Find...",
+      "find": "Find in this chapter…",
       "replace": "Replace...",
-      "replaceAll": "Replace All",
+      "replaceAll": "Replace all in this chapter",
       "caseSensitive": "Case Sensitive",
-      "matchCount": "{current} of {total}",
-      "noResults": "No results"
+      "matchCount": "{current} of {total} in this chapter",
+      "noResults": "No results",
+      "noResultsInChapter": "No matches in this chapter"
     },
     "bubble": {
       "alias": "Define alias",
@@ -1495,16 +1504,19 @@
       "italic": "Italic"
     },
     "close": {
-      "title": "Save the document archive?",
-      "message": "The local draft differs from the .hightex file.",
-      "detail": "Autosaved changes remain in the local database. Choose Save .hightex to save the archive, including unsaved settings drafts.",
+      "title": "Save a .hightex file?",
+      "message": "The latest changes have not been saved to the .hightex file.",
+      "detail": "Autosaved writing stays on this device. Choose Save .hightex to save a copy in a file.",
       "save": "Save .hightex",
-      "discard": "Close without saving archive",
+      "discard": "Close without saving file",
       "cancel": "Cancel",
       "failed": "The editor could not close safely.",
       "kept": "The window remains open. Try saving again before closing the editor.",
       "loading": "The document has not finished loading.",
-      "loadingDetail": "Wait for the document to be ready to save an archive, or close without saving the archive."
+      "loadingDetail": "Wait for the document to be ready to save an archive, or close without saving the archive.",
+      "no_file": "Create a .hightex file before closing?",
+      "pending_details": "Closing without saving will discard unapplied document details. Autosaved writing stays on this device. Choose Save .hightex to keep everything.",
+      "discard_details": "Close and discard draft details"
     }
   },
   "remote": {
@@ -2409,7 +2421,7 @@
         "steps": {
           "metadata": {
             "title": "Complete the document details",
-            "description": "Enter the title and alternate title, then save the changes in this panel. Edit author details in the workspace profile. Profile changes apply to every document in that workspace.",
+            "description": "Enter the title and alternate title, then choose Apply details. Edit author details in the workspace profile. Profile changes apply to every document in that workspace.",
             "example": "Analisis _machine learning_ untuk klasifikasi dokumen"
           },
           "keywords": {
@@ -2517,7 +2529,7 @@
           },
           "save": {
             "title": "Save a .hightex file for future editing",
-            "description": "Your writing is stored locally as you type. Save or Command/Ctrl+S writes a .hightex file to your chosen location; watch the button status. Keep this file to continue editing or move your work."
+            "description": "Your writing is autosaved on this device. Choose Save .hightex or press Command/Ctrl+S to save a file you can move and edit later."
           },
           "preview": {
             "title": "Review your writing in the editor",
@@ -2529,7 +2541,7 @@
           },
           "versions": {
             "title": "Check storage and versions",
-            "description": "Open the arrow beside Save and choose Storage and versions. Local autosave, the .hightex file, cloud versions and submissions are separate. Open Recovery to find local drafts kept when reloading a file."
+            "description": "Open the arrow beside Save .hightex and choose Storage and versions. Local autosave, the .hightex file, cloud versions and submissions are separate. Open Recovery to find local drafts kept when reloading a file."
           }
         }
       }
@@ -2606,7 +2618,7 @@
         },
         "locked": "Author profile fields are read-only in the editor. Edit them on the Profile page.",
         "save": {
-          "title": "Save document settings",
+          "title": "Apply details",
           "description": "Document settings such as title, category, and dates are saved here. Profile changes are saved on the Profile page."
         }
       }
@@ -2656,32 +2668,32 @@
         "select_document": "Choose a document so its form inputs can load. The guide will continue when the data panel is available."
       },
       "branch": {
-        "name": "Compare document branches",
-        "summary": "Review one branch change at a time without editing either document or applying a merge.",
+        "name": "Compare document versions",
+        "summary": "Compare a working version with the main version without editing either one.",
         "manager": {
-          "title": "Open the branch manager",
-          "description": "Use the branch control in the editor toolbar to create, switch, compare, or merge document branches. The tour will continue after you open it."
+          "title": "Open the version manager",
+          "description": "Open Document versions on the editor toolbar to create, open, or compare versions."
         },
-        "open_manager": "Open the branch control in the editor toolbar to continue.",
+        "open_manager": "Open the version control in the editor toolbar to continue.",
         "create": {
-          "title": "Create a separate branch",
-          "description": "Choose Create to add a branch and stay in this list. Choose Create and open to start writing in the new branch. Its changes stay separate from Main."
+          "title": "Create a separate version",
+          "description": "Choose Create version to stay in this list or Create and open to edit the new version. Changes stay separate from the main version."
         },
         "compare": {
-          "title": "Choose Compare for a branch",
-          "description": "Select the Compare button beside a branch. If you have not created a branch yet, create one, reopen the branch manager, and then choose Compare."
+          "title": "Compare with the main version",
+          "description": "Select the Compare button beside a version. If you have not created a version yet, create one, reopen the version manager, and then choose Compare."
         },
-        "compare_fallback": "Create a branch first, or reopen the branch manager and choose Compare beside an existing branch.",
-        "open_comparison": "Choose Compare beside a branch. The comparison opens without changing either document.",
+        "compare_fallback": "Create a version first, or reopen the version manager and choose Compare beside an existing version.",
+        "open_comparison": "Choose Compare to see differences from the main version.",
         "navigation": {
           "title": "Move through changed items",
           "description": "Use Previous, Next, or the change picker to review another changed chapter or metadata item. The comparison is a read-only snapshot."
         },
         "content": {
           "title": "Read both sides side by side",
-          "description": "Main changes are marked red and branch changes green. Formatting-only differences remain visible; nothing is applied until you leave comparison and explicitly merge."
+          "description": "Red marks changes in the main version and green marks changes in the other version. The comparison is read-only."
         },
-        "no_changes": "No changed item is available to highlight yet. The comparison stays read-only; close it and choose a branch with saved changes to review."
+        "no_changes": "No changed item is available to highlight yet. The comparison stays read-only; close it and choose a version with saved changes to review."
       }
     },
     "walkthrough": {
@@ -2884,7 +2896,7 @@
     "local_unknown": "Autosave is active. The latest editor changes have not been checked here yet.",
     "local_checked": "The current editor changes were confirmed in local storage.",
     "local_failed": "Local storage could not be confirmed. Retry before closing the document.",
-    "settings_draft": "Some document settings are still a draft. Apply those settings before treating them as saved.",
+    "settings_draft": "Document details are still a draft. Choose Apply details in the Document panel or Save .hightex.",
     "check_local": "Check local save",
     "file": ".hightex file",
     "cloud": "Cloud version",

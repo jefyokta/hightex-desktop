@@ -16,11 +16,6 @@ export function EditorSettingsFields({
 }: Props) {
   return (
     <>
-      {paginationFeedback && (
-        <div data-tour="editor-pagination-setting" className="space-y-2">
-          {paginationFeedback}
-        </div>
-      )}
       <SettingSwitch
         label={t("settings.editor.spell_check")}
         value={value?.spellCheck ?? false}
@@ -43,6 +38,11 @@ export function EditorSettingsFields({
         value={value?.aliasHint ?? false}
         onChange={(aliasHint) => onChange({ aliasHint })}
       />
+      {paginationFeedback && (
+        <div data-tour="editor-pagination-setting" className="border-t pt-2">
+          {paginationFeedback}
+        </div>
+      )}
     </>
   );
 }

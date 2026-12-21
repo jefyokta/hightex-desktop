@@ -144,7 +144,7 @@ for (const language of ["id", "en"] as const) {
     expect(deleted).toContain("3");
     expect(deleted).not.toMatch(/\{\w+\}/);
     expect(t("editor.findReplace.matchCount", { current: 2, total: 7 })).toBe(
-      language === "id" ? "2 dari 7" : "2 of 7",
+      language === "id" ? "2 dari 7 di bab ini" : "2 of 7 in this chapter",
     );
     const identifier = "$& $1 $$ {current}";
     const progress = t("settings.data.clear_data.deleting.progress", {

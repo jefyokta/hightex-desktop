@@ -35,7 +35,10 @@ export function Setting() {
       data-tour="editor-document-settings"
       className="flex h-full flex-col bg-background"
     >
-      <TabHeader title={t("editor.expandable.setting.details")}>
+      <TabHeader
+        title={t("editor.expandable.setting.details")}
+        desc={dirty ? t("editor.expandable.setting.apply_hint") : undefined}
+      >
         <div className="flex items-center gap-2">
           {dirty && !saving && (
             <Badge data-ui-tone="warning" className="border-0">
@@ -55,7 +58,7 @@ export function Setting() {
             {t(
               saving
                 ? "editor.expandable.setting.saving"
-                : "editor.expandable.setting.save",
+                : "editor.expandable.setting.apply_details",
             )}
           </Button>
         </div>

@@ -77,6 +77,7 @@ export const EditorFlushSlave = () => {
               chapter,
             );
             const snapshot: EditorArchiveSnapshot = {
+              hasPendingDetails: Boolean(captured.draft),
               buffer: captured.buffer,
               fileName: captured.fileName,
             };

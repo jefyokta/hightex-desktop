@@ -1,3 +1,7 @@
+import { useRef } from "react";
+import { ArrowRight, FileText } from "lucide-react";
+import { Button } from "../ui/button";
+import { useExpandableSidebar } from "@/hooks/use-expandable-sidebar";
 import { useConfig } from "@/hooks/use-config";
 import { t } from "@/utils/lang";
 
@@ -24,6 +28,8 @@ export const SettingModal: React.FC<SettingModalProps> = ({
 }) => {
   const { config, saveConfig } = useConfig();
   const { editor } = useCurrentEditor();
+  const sidebar = useExpandableSidebar();
+  const openingDocument = useRef(false);
 
   const saveEditor = async (
     patch: Partial<ConfigShape["editor"]>,
@@ -36,20 +42,44 @@ export const SettingModal: React.FC<SettingModalProps> = ({
   return (
     <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
       <DialogContent
-        className="has-scrollbar max-h-[85dvh] overflow-y-auto p-6 sm:max-w-lg"
+        className="has-scrollbar max-h-[85dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto p-5 sm:max-w-lg"
         onCloseAutoFocus={event => {
           event.preventDefault();
-          if (editor && !editor.isDestroyed) editor.commands.focus();
+          if (openingDocument.current) {
+            openingDocument.current = false;
+            document.querySelector<HTMLButtonElement>('[data-tour="editor-tab-setting"]')?.focus();
+          } else if (editor && !editor.isDestroyed) editor.commands.focus();
         }}
       >
         <DialogHeader className="pr-7">
           <DialogTitle>{t("settings.editor.title")}</DialogTitle>
           <DialogDescription>{t("settings.editor.description")}</DialogDescription>
         </DialogHeader>
+        <Button
+          type="button"
+          variant="outline"
+          data-open-document-settings
+          className="h-auto w-full min-w-0 justify-start gap-3 whitespace-normal p-3 text-left"
+          onClick={() => {
+            openingDocument.current = true;
+            sidebar.setContent("setting");
+            sidebar.setOpen(true);
+            onClose();
+          }}
+        >
+          <FileText className="shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">{t("settings.editor.open_document")}</span>
+            <span className="block text-xs font-normal text-muted-foreground">
+              {t("settings.editor.document_hint")}
+            </span>
+          </span>
+          <ArrowRight className="shrink-0" />
+        </Button>
         <EditorSettingsFields
           value={config?.editor}
           onChange={saveEditor}
-          paginationFeedback={<PaginationFeedback editor={editor} />}
+          paginationFeedback={<PaginationFeedback editor={editor} subtle />}
         />
       </DialogContent>
     </Dialog>

@@ -21,7 +21,7 @@ import {
 } from "@/editor/pagination/feedback";
 import { t } from "@/utils/lang";
 
-export function PaginationFeedback({ editor }: { editor: Editor | null }) {
+export function PaginationFeedback({ editor, subtle }: { editor: Editor | null; subtle?: boolean }) {
   useAppLanguage();
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -111,7 +111,8 @@ export function PaginationFeedback({ editor }: { editor: Editor | null }) {
       <DialogTrigger asChild>
         <Button
           type="button"
-          variant="outline"
+          variant={subtle ? "ghost" : "outline"}
+          className={subtle ? "h-auto whitespace-normal text-xs text-muted-foreground" : undefined}
           size="sm"
           data-pagination-report
         >

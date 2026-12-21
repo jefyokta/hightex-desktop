@@ -20,6 +20,7 @@ app.on("browser-window-created", (_event, window) => {
     if (event.level === "error") console.error("EDITOR:", event.message);
   });
 });
+let lastPrompt;
 let prompts = 0,
   errors = 0,
   saveDialogs = 0;
@@ -60,6 +61,7 @@ import{ParamsContextProvider}from'/src/hooks/use-params.tsx';
 import{ConfigContextProvider}from'/src/context/config-context.tsx';
 import{TooltipProvider}from'/src/components/ui/tooltip.tsx';
 import{EditorFlushSlave}from'/src/slaves/editor-flush.tsx';
+import{DocumentSettingsProvider}from'/src/hooks/use-document-settings.ts';
 import{Setting}from'/src/components/editor/expandable-items/setting.tsx';
 import{HighTexDB}from'/src/editor/storage/hightex-db.ts';
 import{Document}from'/src/editor/document/index.ts';
@@ -78,12 +80,16 @@ window.addEventListener('unhandledrejection',event=>window.fixtureErrors.push(St
 window.file={showInFolder:async()=>{}};
 window.profile={get:async()=>({name:'Writer',nim:'123',advisorName:'Advisor',advisorNip:'00001',cv:'',isCloud:false}),picture:async()=>false,onChange:()=>()=>{}};
 window.hightex={readFile:path=>window.fixtureFiles.read(path),categories:async()=>[{id:1,name:'Thesis',variant:'thesis',chapters:[{chapter:'1',title:'Introduction'}${process.argv.includes("--recovery-lifecycle-only") ? ",{chapter:'2',title:'Empty chapter'}" : ""}]}],cloud:{academic:{locked:async()=>false}}};
+window.hightex.categoryFormats=async()=> (await window.hightex.categories()).map(category=>({category}));
+window.hightex.holdCategoryFormat=async()=>{};
+window.hightex.onCategoryFormatChanged=()=>()=>{};
+window.hightex.pendingCategoryFormat=async()=>undefined;
 window.db=HighTexDB.getInstance();await window.db.open();
 window.saveState=()=>documentSaving.read();
 const id=location.pathname.split('/').at(-1);
 if(!await window.db.documents.get(id))await window.db.documents.put({id,title:'Close fixture',altTitle:'',category:'1',config:{},keywords:{indonesian:[],english:[]},profile:{name:'Writer',nim:'123',advisorName:'Advisor',advisorNip:'00001'}});
 function Probe(){window.navigate=useNavigate();window.currentEditor=useCurrentEditor().editor;window.boundChapter=window.currentEditor?getEditorChapter(window.currentEditor):null;window.currentDocument=Document.instance;return null}
-function Shell(){return React.createElement(ConfirmProvider,null,React.createElement(Toaster),React.createElement(EditorChrome,null,React.createElement(EditorProvider,null,React.createElement(ParamsContextProvider,null,React.createElement(Probe),React.createElement(ExpandableSideBarContextProvider,null,React.createElement(Outlet),React.createElement(Setting)),React.createElement(EditorFlushSlave)))))}
+function Shell(){return React.createElement(ConfirmProvider,null,React.createElement(Toaster),React.createElement(EditorChrome,null,React.createElement(EditorProvider,null,React.createElement(ParamsContextProvider,null,React.createElement(Probe),React.createElement(DocumentSettingsProvider,{documentId:id},React.createElement(ExpandableSideBarContextProvider,null,React.createElement(Outlet),React.createElement(Setting))),React.createElement(EditorFlushSlave)))))}
 createRoot(document.getElementById('root')).render(React.createElement(ConfigContextProvider,null,React.createElement(TooltipProvider,null,React.createElement(MemoryRouter,{initialEntries:['/document/'+id+'/1']},React.createElement(Routes,null,React.createElement(Route,{element:React.createElement(Shell)},React.createElement(Route,{path:'/document/:id/:chapter?/:version?',element:React.createElement(Editor)})))))));
 </script></body></html>`;
 function load(file, modules = {}) {
@@ -200,6 +206,7 @@ async function captureScreenshot(name) {
             errors++;
             return { response: 0 };
           }
+          lastPrompt = options;
           prompts++;
           return { response: choice };
         },
@@ -263,6 +270,7 @@ async function captureScreenshot(name) {
             }),
         },
       },
+      "../../shared/application-navigation": load("shared/application-navigation.ts"),
       "../workspaces/runtime": { WorkspaceRuntime: { switching: false } },
     }).EditorHandler.register({});
     ipcMain.handle("fixture:read-file", (_event, file) =>
@@ -294,7 +302,8 @@ async function captureScreenshot(name) {
       });
       return;
     }
-    if (!process.argv.includes("--save-workflow-only")) {
+    const detailsOnly = process.argv.includes("--details-only");
+    if (!process.argv.includes("--save-workflow-only") && !detailsOnly) {
       // A loading/failed document can still be explicitly dismissed.
       choice = 0;
       win = await EditorWindow.open("loading");
@@ -384,6 +393,8 @@ async function captureScreenshot(name) {
         beforeMissing + 1,
         "a missing source asks for a save location",
       );
+    }
+    if (!process.argv.includes("--save-workflow-only")) {
       // Unsaved settings drafts are compared without implicitly saving the panel.
       await open("draft");
       await until(
@@ -396,8 +407,15 @@ async function captureScreenshot(name) {
       await execute(
         `const field=document.querySelector('[data-tour="editor-document-settings"] input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,'Unsaved draft title');field.dispatchEvent(new Event('input',{bubbles:true}));`,
       );
+      await until(
+        () => execute("return !document.querySelector('[data-tour=document-settings-save]').disabled"),
+        "unapplied details",
+      );
       choice = 2;
       await closeAndStay();
+      assert.match(lastPrompt.message, /Buat file/);
+      assert.match(lastPrompt.detail, /belum diterapkan akan hilang/);
+      assert.match(lastPrompt.buttons[1], /buang draf detail/);
       assert.equal(
         await execute('return (await window.db.documents.get("draft")).title'),
         "Close fixture",
@@ -429,6 +447,45 @@ async function captureScreenshot(name) {
       win.close();
       await until(() => win.isDestroyed(), "draft clean reopen");
       assert.equal(prompts, count);
+      if (detailsOnly) {
+        console.log("PASS pending detail warning, cancel, archive save and clean reopen");
+        await open("versions");
+        await until(() => execute("return !!document.querySelector('[data-tour=editor-document-settings] input')"), "version details");
+        await execute(`
+          window.setInput=(selector,value)=>{
+            const field=document.querySelector(selector);
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(field,value);
+            field.dispatchEvent(new Event("input",{bubbles:true}));
+          };
+          setInput('[data-tour=editor-document-settings] input','Applied title');
+          document.querySelector('[data-tour=branch-manager-trigger]').click();
+        `);
+        await until(() => execute("return !!document.querySelector('[data-version-details] button') && !!document.querySelector('[data-tour=branch-manager-dialog] input')"), "pending details warning");
+        await execute("setInput('[data-tour=branch-manager-dialog] input','Revision')");
+        assert.ok(await execute("return ['branch-create','branch-create-open'].every(name=>document.querySelector('[data-tour='+name+']').disabled)"));
+        await execute("document.querySelector('[data-version-details] button').click()");
+        await until(() => execute("return !document.querySelector('[data-tour=branch-create]').disabled"), "details applied");
+        await execute("document.querySelector('[data-tour=branch-create]').click()");
+        await until(() => execute("return document.querySelector('[data-merge-version]')?.disabled && !!document.querySelector('[data-merge-blocked]')"), "merge blocked in main");
+        const revision = await execute("return (await db.documents.toArray()).find(d=>d.parentId==='versions')");
+        assert.equal(revision.title, "Applied title");
+        const main = win;
+        await open(revision.id);
+        await execute("document.querySelector('[data-tour=branch-manager-trigger]').click()");
+        await until(() => execute("return document.querySelector('[data-merge-version]')?.disabled && !!document.querySelector('[data-merge-blocked]')"), "merge blocked with main open");
+        assert.equal(await execute("return !!document.querySelector('[data-tour=branch-create]')"), false);
+        choice = 1;
+        main.close();
+        await until(() => main.isDestroyed(), "main closed");
+        assert.match(lastPrompt.message, /Buat file/);
+        assert.doesNotMatch(lastPrompt.detail, /akan hilang/);
+        await execute("window.dispatchEvent(new Event('focus'))");
+        await until(() => execute("return !document.querySelector('[data-merge-version]').disabled"), "merge available");
+        await execute("window.confirm=()=>true;document.querySelector('[data-merge-version]').click()");
+        await until(() => execute("return document.body.innerText.includes('digabungkan ke versi utama')"), "merge completed");
+        console.log("PASS draft applied before version creation and merge across two editor windows");
+        return;
+      }
     }
 
     // Save As uses the current editor snapshot, keeps the old file, and changes future saves.

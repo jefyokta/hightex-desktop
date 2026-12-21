@@ -94,6 +94,7 @@ export class EditorWindow {
       document: { id: documentId, filePath },
     };
     this.windows.set(documentId, state);
+    let hasPendingDetails = false;
     const guard = new EditorCloseGuard({
       lock: (locked) => {
         if (!window.isDestroyed())
@@ -102,6 +103,8 @@ export class EditorWindow {
       dirty: async () => {
         if (!state.initialized) return true;
         const snapshot = await this.snapshot(documentId);
+        hasPendingDetails = snapshot.hasPendingDetails;
+        if (hasPendingDetails) return true;
         const current = archiveFingerprint(snapshot.buffer);
         if (state.document.filePath) {
           try {
@@ -136,9 +139,13 @@ export class EditorWindow {
         const { response } = await dialog.showMessageBox(window, {
           type: "question",
           title: messages.title,
-          message: messages.message,
-          detail: messages.detail,
-          buttons: [messages.save, messages.discard, messages.cancel],
+          message: state.document.filePath ? messages.message : messages.no_file,
+          detail: hasPendingDetails ? messages.pending_details : messages.detail,
+          buttons: [
+            messages.save,
+            hasPendingDetails ? messages.discard_details : messages.discard,
+            messages.cancel,
+          ],
           defaultId: 0,
           cancelId: 2,
           noLink: true,

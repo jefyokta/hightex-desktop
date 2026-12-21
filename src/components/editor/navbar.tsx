@@ -2,7 +2,7 @@ import {
   ArrowLeftIcon,
   CircleHelp,
   Bold,
-  DownloadCloudIcon,
+  FileDown,
   FileText,
   LoaderCircle,
   Heading2,
@@ -327,8 +327,8 @@ function DocumentPDFToolbarButton() {
       ref={request?.exportButton}
       tour="editor-pdf"
       data-editor-pdf-export
-      title={t("common.export")}
-      icon={request?.busy ? LoaderCircle : DownloadCloudIcon}
+      title={t("dashboard.export_pdf")}
+      icon={request?.busy ? LoaderCircle : FileDown}
       aria-busy={Boolean(request?.busy)}
       disabled={!request?.available || request.busy}
       onClick={() => void request?.prepare("export")}

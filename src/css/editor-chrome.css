@@ -251,7 +251,9 @@
 }
 .writing-tabs button {
   display: flex;
-  flex: 1;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   min-height: 32px;
@@ -263,7 +265,7 @@
   border-radius: 6px;
 }
 .writing-tabs button svg { width: 14px; height: 14px; flex: none; opacity: .76; }
-.writing-tabs button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.writing-tabs button span { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .writing-tabs button:hover {
   background: light-dark(var(--tool-hover), #373a40);
   color: light-dark(var(--tool-ink), #fff);
