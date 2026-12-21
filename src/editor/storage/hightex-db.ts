@@ -1,3 +1,4 @@
+import { t } from "@/utils/lang";
 import { useIPC } from "@/hooks/use-ipc";
 import { CloudError } from "@/exception/cloud-error";
 import { defaulBib } from "@/data/default-bib";
@@ -205,27 +206,31 @@ export class HighTexDB extends Dexie {
     return updated;
   }
 
-  async deleteDocument(documentId: string) {
+  async documentDeletionIds(documentId: string) {
     const descendants: string[] = [];
     const collect = async (parentId: string) => {
       const children = await this.documents
         .where("parentId")
         .equals(parentId)
-        .toArray();
-      for (const child of children) {
-        await collect(child.id);
-        descendants.push(child.id);
+        .primaryKeys();
+      for (const childId of children) {
+        await collect(childId);
+        descendants.push(childId);
       }
     };
     await collect(documentId);
-    const ids = [...descendants, documentId];
+    return [...descendants, documentId];
+  }
+
+  async deleteDocument(documentId: string, confirmedIds?: readonly string[]) {
+    const ids = confirmedIds ? [...confirmedIds] : await this.documentDeletionIds(documentId);
 
     if ("editor" in useIPC("editor")) {
       for (const id of ids) {
         if (await useIPC("editor").editor.has(id)) {
           throw new ShouldNotified({
             message: "Cannot delete document while it is being edited",
-            description: "Please close the document and its branches first.",
+            description: t("dashboard.delete_open"),
           });
         }
       }
@@ -246,6 +251,12 @@ export class HighTexDB extends Dexie {
         this.aliases,
       ],
       async () => {
+        // A version may have been created or moved while the dialog was open.
+        if (confirmedIds) {
+          const current = await this.documentDeletionIds(documentId);
+          if (current.length !== ids.length || current.some((id, i) => id !== ids[i]))
+            throw new ShouldNotified(t("dashboard.delete_changed"));
+        }
         await this.documents.bulkDelete(ids);
         await this.chapters.bulkDelete(chapterIds);
         await this.deleteChapterGraphs(chapterIds);

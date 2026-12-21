@@ -1,6 +1,7 @@
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { useIPC } from "@/hooks/use-ipc";
 import { ListFilter } from "@/components/dashboard/list-filter";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   ArrowRight,
@@ -104,6 +105,7 @@ export const DocumentList = ({
   const showResume = showNextWork && !primaryAction && Boolean(resume);
   const highlightCreate = !showNextWork || !primaryAction;
   const resumeTitle = resume?.title?.trim() || t("common.untitled_document");
+  const resumeMain = resume && documents.some((doc) => doc.parentId === resume.id);
   const resumeCategory = resume
     ? categories.find((item) => String(item.id) === String(resume.category))
     : undefined;
@@ -143,6 +145,9 @@ export const DocumentList = ({
   const mainDocuments = listedDocuments.filter((doc) => !doc.parentId);
   const validSelection = selected.filter((id) =>
     mainDocuments.some((doc) => doc.id === id),
+  );
+  const hiddenSelection = mainDocuments.filter(
+    (doc) => validSelection.includes(doc.id) && !visible.includes(doc),
   );
   const allVisibleSelected =
     visible.length > 0 &&
@@ -196,6 +201,25 @@ export const DocumentList = ({
       >
         {t("dashboard.selected_count", { count: validSelection.length })}
       </span>
+      {hiddenSelection.length > 0 && (
+        <Disclosure
+          className="order-4 w-full border-t pt-2"
+          triggerClassName="text-[var(--workspace-warning)]"
+          label={t("dashboard.hidden_selected", { count: hiddenSelection.length })}
+          contentClassName="max-h-44 overflow-y-auto"
+        >
+          {hiddenSelection.map((doc) => (
+            <label key={doc.id} className="flex items-center gap-2 p-2 text-sm wrap-anywhere">
+              <Checkbox
+                checked
+                disabled={busy}
+                onCheckedChange={() => toggleSelect(doc.id)}
+              />
+              <ParsedItalic text={doc.title || t("common.untitled_document")} />
+            </label>
+          ))}
+        </Disclosure>
+      )}
       <div className="order-3 flex w-full flex-wrap items-center gap-2 sm:order-2 sm:ml-auto sm:w-auto">
         <div className="flex items-center gap-2 px-1">
           <Checkbox
@@ -246,7 +270,7 @@ export const DocumentList = ({
           }
         >
           <Download />
-          {t("common.export")}
+          {t("dashboard.export_hightex")}
         </Button>
         <Button
           type="button"
@@ -469,7 +493,7 @@ export const DocumentList = ({
                 aria-label={
                   opening
                     ? t("dashboard.opening_document")
-                    : t("dashboard.continue_document", { title: resumeTitle })
+                    : t(resumeMain ? "dashboard.continue_main_document" : "dashboard.continue_document", { title: resumeTitle })
                 }
                 aria-busy={opening}
                 disabled={busy}
@@ -478,7 +502,7 @@ export const DocumentList = ({
               >
                 {opening
                   ? t("dashboard.opening_document")
-                  : t("dashboard.continue_writing")}
+                  : t(resumeMain ? "dashboard.continue_main" : "dashboard.continue_writing")}
                 {opening ? (
                   <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
                 ) : (
@@ -552,6 +576,7 @@ export const DocumentList = ({
                     <div key={doc.id} className="min-w-0">
                       <Row
                         doc={doc}
+                        query={query}
                         branches={documents.filter(
                           (branch) => branch.parentId === doc.id,
                         )}

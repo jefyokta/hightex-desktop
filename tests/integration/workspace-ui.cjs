@@ -416,6 +416,24 @@ app
       `document.querySelector('[data-document-id=doc7] .workspace-document-title').click()`,
     );
     assert.equal(await execute("window.opened.at(-1)"), "doc7");
+    await execute(`db.documents.get("doc0").then(doc=>db.documents.put({...doc,id:"revision",parentId:doc.id,branchName:"Revisi dosen"}))`);
+    await setValue("input[type=search]", "Revisi dosen");
+    await until("document.body.innerText.includes('Buka versi “Revisi dosen”')");
+    await clickText("Buka versi “Revisi dosen”");
+    assert.equal(await execute("window.opened.at(-1)"), "revision");
+    await clickText("Pilih dokumen");
+    await execute("document.querySelector('[data-document-id=doc0] [role=checkbox]').click()");
+    await setValue("input[type=search]", "buku");
+    await until("document.body.innerText.includes('1 pilihan di luar hasil filter')");
+    await clickText("Hapus");
+    await until("document.querySelector('[data-confirm-action]')");
+    const confirmation = await execute("document.querySelector('[role=dialog]').innerText");
+    assert.match(confirmation, /Analisis kebutuhan sistem informasi akademik.*1 versi lokal/);
+    assert.doesNotMatch(confirmation, /rekomendasi buku/);
+    await clickText("Batal");
+    await closeDialog();
+    await execute("document.querySelector('[data-tour=document-selection] button[aria-label=Batal]').click()");
+    await execute("db.documents.delete('revision')");
     await setValue("input[type=search]", "AKSESIBILITAS");
     await until(`document.querySelectorAll('[data-document-id]').length===1`);
     assert.deepEqual(await rows(), ["doc2"]);

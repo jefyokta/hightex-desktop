@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { filterDocuments } from "../src/utils/document-list";
+import { filterDocuments, matchesVersionName } from "../src/utils/document-list";
 
 const documents = [
   {
@@ -77,6 +77,16 @@ test("category and search filters combine and unmatched filters are empty", () =
   expect(filterDocuments(documents, "nonexistent", "all", "updated")).toEqual(
     [],
   );
+});
+
+test("a version search identifies the matching child while listing its main document once", () => {
+  const version = { ...documents[0], id: "v1", parentId: "a", branchName: "Revisi dosen" };
+  const other = { ...version, id: "v2", branchName: "Sebelum sidang" };
+  const query = "  DOSEN ";
+  expect(ids(filterDocuments([...documents, version, other], query, "all", "title"))).toEqual(["a"]);
+  expect(matchesVersionName(version, query)).toBe(true);
+  expect(matchesVersionName(other, query)).toBe(false);
+  expect(matchesVersionName(version, "  ")).toBe(false);
 });
 
 test("invalid timestamps do not destabilize document ordering", () => {

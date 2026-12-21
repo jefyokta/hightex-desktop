@@ -30,12 +30,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { matchesVersionName } from "@/utils/document-list";
 import { ParsedItalic } from "@/utils/parse-italic";
 import { useDocumentPDF } from "@/hooks/use-document-pdf";
 import { PDFRequestStatus } from "@/components/editor/pdf-request-status";
 
 export const Row = ({
   doc,
+  query = "",
   branches,
   categories,
   selectMode,
@@ -48,6 +50,7 @@ export const Row = ({
   onCompareSubmission,
 }: {
   doc: HighTexDocument;
+  query?: string;
   branches: HighTexDocument[];
   categories: CategoryFormatSummary[];
   selectMode: boolean;
@@ -92,6 +95,11 @@ export const Row = ({
         .filter(Boolean)
         .join(" · ")
     : t("dashboard.unavailable_category");
+  const matches = branches.filter((branch) => matchesVersionName(branch, query));
+  const openBranch = (branch: HighTexDocument) => {
+    setBranchesOpen(false);
+    void run(() => useIPC("editor").editor.open(branch.id, branch.file));
+  };
   const date = doc.updatedAt ? new Date(doc.updatedAt) : undefined;
   const updatedAt =
     date && Number.isFinite(date.getTime())
@@ -145,6 +153,9 @@ export const Row = ({
             <span className="workspace-document-date tabular-nums">
               {date ? t("dashboard.updated", { date: updatedAt }) : updatedAt}
             </span>
+            {selectMode && branches.length > 0 && (
+              <span>{t("dashboard.versions_count", { count: branches.length })}</span>
+            )}
             {!selectMode && branches.length > 0 && (
               <Button
                 type="button"
@@ -163,6 +174,22 @@ export const Row = ({
               </Button>
             )}
           </div>
+          {matches.map((branch) => (
+            <div key={branch.id} className="mt-1 text-xs wrap-anywhere">
+              {selectMode ? (
+                t("dashboard.matching_version", { name: branch.branchName })
+              ) : (
+                <button
+                  type="button"
+                  className="text-left font-medium underline underline-offset-2"
+                  disabled={disabled || busy}
+                  onClick={() => openBranch(branch)}
+                >
+                  {t("dashboard.open_version", { name: branch.branchName })}
+                </button>
+              )}
+            </div>
+          ))}
         </div>
         {!selectMode && (
           <div className="flex shrink-0 items-center gap-0.5">
@@ -279,12 +306,7 @@ export const Row = ({
                   variant="outline"
                   size="sm"
                   disabled={busy || disabled}
-                  onClick={() => {
-                    setBranchesOpen(false);
-                    void run(() =>
-                      useIPC("editor").editor.open(branch.id, branch.file),
-                    );
-                  }}
+                  onClick={() => openBranch(branch)}
                 >
                   {t("dashboard.open")}
                 </Button>

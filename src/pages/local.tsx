@@ -173,32 +173,6 @@ export const Dashboard = () => {
     }
     toast.success(t("dashboard.saved"));
   };
-  const deleteDocument = async (id: string) => {
-    const ids = [id];
-    const collect = async (parentId: string) => {
-      const children = await db.documents
-        .where("parentId")
-        .equals(parentId)
-        .toArray();
-      for (const child of children) {
-        await collect(child.id);
-        ids.push(child.id);
-      }
-    };
-    await collect(id);
-    await Manager.deleteDocument(id);
-    const remaining = await db.documents.bulkGet(ids);
-    const deletedIds = ids.filter((_, index) => !remaining[index]);
-    if (deletedIds.length) {
-      Manager.app.dispatch("documents:deleted", { documentIds: deletedIds });
-      toast.success(t("dashboard.deleted"));
-    }
-  };
-  const deleteMany = async (ids: string[]) => {
-    await Manager.deleteDocuments(...ids);
-    const remaining = await db.documents.bulkGet(ids);
-    return ids.filter((_, index) => !remaining[index]);
-  };
   const exportDocument = async (id: string) => {
     const toastId = toast.loading(t("dashboard.exporting"));
     try {
@@ -296,8 +270,10 @@ export const Dashboard = () => {
         categories={categories}
         formats={formats}
         onSave={saveDocument}
-        onDelete={deleteDocument}
-        onDeleteMany={deleteMany}
+        onDelete={async (id) => {
+          await Manager.deleteDocuments(id);
+        }}
+        onDeleteMany={(ids) => Manager.deleteDocuments(...ids)}
         onCreate={createDocument}
         onImport={importFromFile}
         onExport={exportDocument}

@@ -15,6 +15,11 @@ export function recentDocuments(documents: HighTexDocument[]) {
   );
 }
 
+export function matchesVersionName(doc: HighTexDocument, query: string) {
+  const search = query.trim().toLocaleLowerCase();
+  return Boolean(search && doc.branchName?.toLocaleLowerCase().includes(search));
+}
+
 export function filterDocuments(
   documents: HighTexDocument[],
   query: string,
@@ -41,7 +46,7 @@ export function filterDocuments(
           documents.some(
             (branch) =>
               branch.parentId === doc.id &&
-              branch.branchName?.toLocaleLowerCase().includes(search),
+              matchesVersionName(branch, search),
           )),
     )
     .sort((a, b) => {
