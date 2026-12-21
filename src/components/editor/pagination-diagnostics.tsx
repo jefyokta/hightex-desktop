@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import type { Editor } from "@tiptap/core";
+import type { Node } from "@tiptap/pm/model";
 import type { PaginationDiagnostic } from "@/types/pagination/diagnostic";
 import { getEditorChapter } from "@/editor/event";
 import { useScannerNavigation } from "@/hooks/use-scanner-navigation";
@@ -42,6 +43,12 @@ function citationContext(issue: PaginationDiagnostic, editor?: Editor) {
   if (from < 0 || from >= doc.content.size) return;
   const node = doc.nodeAt(from);
   if (node?.type.name !== "cite" || (source.nodeId && node.attrs.id !== source.nodeId)) return;
+  return <CitationExcerpt doc={doc} from={from} />;
+}
+
+export function CitationExcerpt({ doc, from }: { doc: Node; from: number }) {
+  const node = doc.nodeAt(from);
+  if (node?.type.name !== "cite") return null;
   const pos = doc.resolve(from);
   const start = Math.max(pos.start(), from - 60);
   const end = Math.min(pos.end(), from + node.nodeSize + 40);

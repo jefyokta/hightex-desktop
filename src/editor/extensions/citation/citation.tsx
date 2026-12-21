@@ -17,6 +17,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { ReferenceRepository } from "@/editor/storage/reference-repository";
 import { citationFallback, resolveCitation } from "./resolve";
+import { replaceCitationKeys } from "./repair";
 import { CiteUtils } from "bibtex.js";
 import { t } from "@/utils/lang";
 import { CitationPresentation, type CitationStatus } from "./presentation";
@@ -168,8 +169,7 @@ export const Citation: React.FC<NodeViewProps> = ({
   const addCitation = (id: string) => {
     if (replacing !== undefined) {
       if (missing.includes(replacing)) {
-        const keys = citeIds.map((key) => key === replacing ? id : key);
-        updateAttributes({ cite: [...new Set(keys)].join("|") });
+        updateAttributes({ cite: replaceCitationKeys(citeIds, new Map([[replacing, id]])) });
       }
       backToList();
       return;

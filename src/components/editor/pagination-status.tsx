@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { AlertCircle, Loader2, RotateCcw } from "lucide-react";
-import { updateLayoutWarnings } from "@/editor/pagination/diagnostic";
+import { AlertCircle, Link2, Loader2, RotateCcw } from "lucide-react";
 import { paginationKey } from "@/editor/pagination";
+import { updateLayoutWarnings } from "@/editor/pagination/diagnostic";
 import { ChapterContentError } from "@/exception/chapter-content-error";
 import { DocumentPresentationError } from "@/exception/document-presentation-error";
 import { useAppLanguage } from "@/hooks/use-app-language";
@@ -26,6 +26,7 @@ import {
   usePaginationNavigation,
 } from "./pagination-diagnostics";
 import { PaginationFeedback } from "./pagination-feedback";
+import { CitationRepair } from "./citation-repair";
 import type { PaginationDiagnostic } from "@/types/pagination/diagnostic";
 import "@/css/document-notifications.css";
 import { toast } from "sonner";
@@ -34,6 +35,7 @@ import { toast } from "sonner";
 export function PaginationStatus({ editor }: { editor: Editor | null }) {
   useAppLanguage();
   const [details, setDetails] = useState(false);
+  const [repairing, setRepairing] = useState(false);
   const { navigate, openSource, onCloseAutoFocus } = usePaginationNavigation(
     editor ?? undefined,
     () => setDetails(false),
@@ -132,7 +134,7 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
   useEffect(() => () => {
     toast.dismiss("document-layout-notice");
   }, [editor]);
-  if (!state?.enabled || (!working && !failed && !diagnostics.length))
+  if (!state?.enabled || (!repairing && !working && !failed && !diagnostics.length))
     return null;
   const label = failed || diagnostics.length
     ? title
@@ -217,10 +219,22 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
                 <RotateCcw className="size-3.5" />
                 {t("editor.pagination.retry")}
               </Button>
+            ) : editor?.isEditable && diagnostics.some(issue => issue.contentKind === "citation") ? (
+              <Button size="sm" data-repair-citations onClick={() => setRepairing(true)}>
+                <Link2 />
+                {t("editor.repair.open")}
+              </Button>
             ) : (
               <Button size="sm" onClick={() => setDetails(false)}>{t("common.close")}</Button>
             )}
           </div>
+          {editor && repairing && (
+            <CitationRepair
+              editor={editor}
+              close={() => setRepairing(false)}
+              onApplied={() => setDetails(false)}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </>

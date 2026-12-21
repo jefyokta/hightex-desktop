@@ -15,10 +15,14 @@ export function ReferencePickerDialog({
   open,
   onOpenChange,
   onChoose,
+  title,
+  description,
 }: {
   open: boolean;
   onOpenChange(open: boolean): void;
   onChoose(key: string): void;
+  title?: string;
+  description?: string;
 }) {
   const [query, setQuery] = useState("");
   const { config } = useConfig();
@@ -31,8 +35,8 @@ export function ReferencePickerDialog({
         className="flex flex-col overflow-hidden sm:max-w-xl"
       >
         <DialogHeader>
-          <DialogTitle>{t("editor.inline.citation_add")}</DialogTitle>
-          <DialogDescription>{t("citation.search_hint")}</DialogDescription>
+          <DialogTitle>{title ?? t("editor.inline.citation_add")}</DialogTitle>
+          <DialogDescription>{description ?? t("citation.search_hint")}</DialogDescription>
         </DialogHeader>
         {open && (
           <ReferencePicker

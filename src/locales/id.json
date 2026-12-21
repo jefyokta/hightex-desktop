@@ -1064,7 +1064,7 @@
         "table": "Tabel"
       },
       "citation_count": "{count} sitasi perlu diperiksa",
-      "citation_hint": "Buka lokasi, klik sitasi di naskah, lalu pilih “Ganti sumber”.",
+      "citation_hint": "Pilih “Perbaiki sitasi” untuk beberapa sumber sekaligus, atau buka lokasi untuk mengganti satu sitasi.",
       "content_hint": "Periksa bagian yang ditandai di naskah. Isi yang tidak ditemukan ditampilkan dengan penanda sementara.",
       "technical_details": "Detail teknis",
       "chapter_number": "Bab {number}"
@@ -1532,6 +1532,21 @@
       "no_file": "Buat file .hightex sebelum menutup dokumen?",
       "pending_details": "Jika ditutup tanpa menyimpan, perubahan detail dokumen yang belum diterapkan akan hilang. Tulisan yang tersimpan otomatis tetap ada di perangkat ini. Pilih Simpan .hightex untuk menyimpan semuanya.",
       "discard_details": "Tutup dan buang draf detail"
+    },
+    "repair": {
+      "open": "Perbaiki sitasi",
+      "title": "Perbaiki sitasi di bab ini",
+      "hint": "Pilih referensi untuk menautkan semua lokasi dengan sumber yang sama. Sumber yang belum dipilih tetap seperti semula.",
+      "source": "Sumber {number}",
+      "locations": "{count} lokasi",
+      "position": "Urutan {number} dari {total}",
+      "choose": "Pilih referensi",
+      "remove": "Batalkan pilihan {title}",
+      "apply": "Terapkan ke {count} sitasi",
+      "done": "{count} sitasi diperbarui di bab ini.",
+      "stale": "Naskah atau referensi sudah berubah. Buka kembali daftar ini untuk memeriksanya.",
+      "empty": "Tidak ada sumber yang hilang di bab ini. Jika masih ada peringatan, periksa data referensi dan format sitasinya.",
+      "more": "{count} lokasi lainnya"
     }
   },
   "remote": {

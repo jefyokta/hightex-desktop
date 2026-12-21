@@ -1064,7 +1064,7 @@
         "table": "Table"
       },
       "citation_count": "Citations to review ({count})",
-      "citation_hint": "Go to the location, click the citation in the text, then choose “Replace source”.",
+      "citation_hint": "Choose “Repair citations” to fix several sources at once, or go to a location to replace one citation.",
       "content_hint": "Review the marked passages. Missing content is shown with a placeholder.",
       "technical_details": "Technical details",
       "chapter_number": "Chapter {number}"
@@ -1532,6 +1532,21 @@
       "no_file": "Create a .hightex file before closing?",
       "pending_details": "Closing without saving will discard unapplied document details. Autosaved writing stays on this device. Choose Save .hightex to keep everything.",
       "discard_details": "Close and discard draft details"
+    },
+    "repair": {
+      "open": "Repair citations",
+      "title": "Repair citations in this chapter",
+      "hint": "Choose a reference to update all occurrences of the same source. Unassigned sources stay unchanged.",
+      "source": "Source {number}",
+      "locations": "Occurrences ({count})",
+      "position": "Item {number} of {total}",
+      "choose": "Choose reference",
+      "remove": "Clear selection of {title}",
+      "apply": "Apply to citations ({count})",
+      "done": "Updated citations in this chapter ({count}).",
+      "stale": "The text or references have changed. Reopen this list to review them.",
+      "empty": "No sources are missing in this chapter. If warnings remain, check the reference details and citation format.",
+      "more": "Other locations ({count})"
     }
   },
   "remote": {
