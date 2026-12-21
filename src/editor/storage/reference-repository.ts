@@ -109,7 +109,7 @@ export class ReferenceRepository {
   }
 
   /** Reserve keys and match the entire batch inside the caller's write transaction. */
-  private async store(incoming: readonly CiteRecord[]) {
+  private async store(incoming: readonly CiteRecord[], documentId?: string) {
     const additions: CiteRecord[] = [];
     const records: CiteRecord[] = [];
     if (!incoming.length) return { records, added: 0, reused: 0 };
@@ -128,6 +128,10 @@ export class ReferenceRepository {
     // Dexie reads in primary-key order. Prefer a workspace entry over a legacy
     // document entry and keep the first key within each group.
     for (const record of stored) {
+      // Legacy documentId alone does not imply a private source. Ordinary
+      // references are shared, but a generated key belongs to its own branch.
+      const branch = /^branch_(.+)_cite\d+(?:_\d+)?$/.exec(record.key);
+      if (documentId && branch && branch[1] !== documentId) continue;
       const signature = identity(record.bib);
       const existing = byIdentity.get(signature);
       if (!existing || (existing.documentId && !record.documentId))
@@ -155,9 +159,9 @@ export class ReferenceRepository {
     };
   }
 
-  async importDocument(incoming: readonly CiteRecord[]) {
+  async importDocument(incoming: readonly CiteRecord[], documentId?: string) {
     return this.db.transaction("rw", this.db.cite, async () => {
-      const { records } = await this.store(incoming);
+      const { records } = await this.store(incoming, documentId);
       const keys = new Map(incoming.map(({ key }, i) => [key, records[i].key]));
       return { keys, records: [...new Set(records)] };
     });

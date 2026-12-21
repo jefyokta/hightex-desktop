@@ -1,3 +1,4 @@
+import { isManualCitation } from "@/utils/citation-keys";
 import { Node } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { Citation } from "./citation";
@@ -52,6 +53,8 @@ export const Cite = Node.create<CiteExtensionOptions, CiteStorage>({
       },
       manual: {
         default: false,
+        parseHTML: (element) => isManualCitation(element.getAttribute("manual")),
+        renderHTML: (attributes) => isManualCitation(attributes.manual) ? { manual: "true" } : {},
       },
       text: {
         default: "",

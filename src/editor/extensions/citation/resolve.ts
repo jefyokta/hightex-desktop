@@ -1,3 +1,4 @@
+import { citationKeyLabel, isManualCitation } from "@/utils/citation-keys";
 import { formatInTextCitation, formatManual } from "@/utils/citation";
 
 export interface CitationAttributes {
@@ -9,14 +10,14 @@ export interface CitationAttributes {
 }
 
 export const citationFallback = (keys: string = "") =>
-  `[${keys.split("|").filter(Boolean).join("; ") || "?"}]`;
+  `[${keys.split("|").filter(Boolean).map(citationKeyLabel).join("; ") || "?"}]`;
 
 /** One citation rule for live node views and resolved archive rendering. */
 export function resolveCitation(
   attrs: CitationAttributes,
   records: readonly CiteRecord[],
 ): string {
-  if (attrs.manual)
+  if (isManualCitation(attrs.manual))
     return formatManual(attrs.text ?? "", attrs.year ?? "", attrs.citeA);
   const keys = (attrs.cite ?? "").split("|").filter(Boolean);
   const byKey = new Map(records.map((record) => [record.key, record]));

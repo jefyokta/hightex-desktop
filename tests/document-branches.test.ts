@@ -77,6 +77,21 @@ afterAll(async () => {
     Object.defineProperty(globalThis, "window", originalWindow);
   else Reflect.deleteProperty(globalThis, "window");
 });
+test("a new version cannot be deleted by an older confirmation", async () => {
+  const original = await createDocumentBranch("main", "First revision");
+  const confirmed = await db.documentDeletionIds("main");
+  expect(confirmed).toEqual([original.id, "main"]);
+  const added = await createDocumentBranch("main", "Second revision");
+  await expect(db.deleteDocument("main", confirmed)).rejects.toThrow();
+  expect(await db.documents.count()).toBe(3);
+  expect(await db.chapters.get("main.1")).toBeDefined();
+  await db.deleteDocument(added.id, await db.documentDeletionIds(added.id));
+  expect(await db.documentDeletionIds("main")).toEqual(confirmed);
+  await db.deleteDocument("main", confirmed);
+  expect(await db.documents.count()).toBe(0);
+  expect(await db.chapters.count()).toBe(0);
+});
+
 test("a workspace profile edit does not make an unchanged Main conflict with its branch", async () => {
   picture = new Uint8Array([1, 2, 3]);
   const branch = await createDocumentBranch("main", "Revision");
@@ -212,4 +227,39 @@ test.each([false, true])("pre-filter branch revisions still require unchanged ci
     await mergeDocumentBranch(branch.id);
     expect(await db.cite.count()).toBe(2);
   }
+});
+
+test("a version and merge keep the document citation instead of an earlier branch duplicate", async () => {
+  const bib = "@book{entry,title={Original},author={Writer},year={2025}}";
+  const other = "branch_other_cite50";
+  await db.cite.bulkPut([{ key: other, bib }, { key: "source", documentId: "main", bib }]);
+  await db.chapters.put({
+    id: "main.1",
+    content: [{ type: "paragraph", content: [{ type: "cite", attrs: { cite: "source" } }] }],
+  });
+  const revision = await createDocumentBranch("main", "Revision");
+  const key = async (id: string) => (await db.chapters.get(id + ".1"))?.content[0].content?.[0].attrs?.cite;
+  expect(await key(revision.id)).toBe("source");
+  await db.cite.update(other, { bib: bib.replace("Original", "Other") });
+  await mergeDocumentBranch(revision.id);
+  expect(await key("main")).toBe("source");
+  const { entries } = await new Exporter("main").buildExport();
+  expect(JSON.parse(new TextDecoder().decode(entries["files/assets/references.json"]))).toEqual({ source: bib });
+});
+
+test("pasted manual=false citations travel with their bibliography and true manual text stays intact", async () => {
+  const bib = "@book{entry,title={Original},author={Writer},year={2025}}";
+  await db.cite.put({ key: "source", bib });
+  const manual = { manual: true, cite: "", text: "Manual", year: "2020" };
+  await db.chapters.put({
+    id: "main.1",
+    content: [{ type: "paragraph", content: [
+      { type: "cite", attrs: { cite: "source", manual: "false" } },
+      { type: "cite", attrs: manual },
+    ] }],
+  });
+  const revision = await createDocumentBranch("main", "Pasted");
+  const nodes = (await db.chapters.get(revision.id + ".1"))!.content[0].content!;
+  expect(nodes[0].attrs?.cite).toBe("source");
+  expect(nodes[1].attrs).toEqual(manual);
 });

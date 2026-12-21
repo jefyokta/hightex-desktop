@@ -282,16 +282,7 @@ exports.reviewExportUI = async ({ execute, until, win, artifacts }) => {
     await until(
       "!appPaginationKey.getState(applicationEditor.state).pending&&appPaginationKey.getState(applicationEditor.state).result?.issues.some(issue=>issue.key==='missing-ui-review')",
     );
-    await execute(
-      "for(const panel of document.querySelectorAll('[data-pagination-diagnostics]')){const trigger=panel.querySelector('[data-slot=collapsible-trigger]');if(trigger.getAttribute('aria-expanded')!=='true')trigger.click()}await new Promise(requestAnimationFrame);const panel=Array.from(document.querySelectorAll('[data-pagination-diagnostics]')).find(panel=>panel.textContent.includes('missing-ui-review'));panel.querySelector('[data-pagination-open-source]').click()",
-    );
-    await until(
-      "applicationEditor.state.selection.node?.attrs.link==='missing-ui-review'",
-    );
-    const warning =
-      await execute(`const diagnostics=Array.from(document.querySelectorAll('[data-pagination-diagnostics]')).find(panel=>panel.textContent.includes('missing-ui-review'));return {
-      visible:diagnostics.querySelector('[data-slot=collapsible-trigger]').getAttribute('aria-expanded')==='true',source:applicationEditor.state.selection.node?.attrs.link==='missing-ui-review',recovered:applicationEditor.view.dom.textContent.includes('Gambar ?'),
-      exportEnabled:!document.querySelector('[data-editor-pdf-export]').disabled};`);
+    const warning = await require("./editor-diagnostics.cjs")({ execute, until }, "missing-ui-review");
     assert.ok(Object.values(warning).every(Boolean));
     fs.writeFileSync(
       path.join(artifacts, "export-ui-warning.png"),

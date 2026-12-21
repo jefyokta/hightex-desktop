@@ -1,3 +1,5 @@
+import { citationFallback } from "@/editor/extensions/citation/resolve";
+import { isManualCitation } from "@/utils/citation-keys";
 import { Fragment, type ReactNode } from "react";
 import type { JSONContent } from "@tiptap/core";
 import katex from "katex";
@@ -193,7 +195,7 @@ export const SnapshotContent = ({ snapshot, nodes, images }: Props) => {
         );
       }
       case "cite": {
-        if (attrs.manual)
+        if (isManualCitation(attrs.manual))
           return (
             <span>
               {formatManual(
@@ -208,7 +210,7 @@ export const SnapshotContent = ({ snapshot, nodes, images }: Props) => {
         const citations = keys
           .filter((key) => snapshot.references[key] !== undefined)
           .map((key) => ({ key, bib: snapshot.references[key] }));
-        let label = `[${keys.join("; ") || "?"}]`;
+        let label = citationFallback(keys.join("|"));
         if (citations.length === keys.length && citations.length) {
           try {
             label = formatInTextCitation(
@@ -216,7 +218,7 @@ export const SnapshotContent = ({ snapshot, nodes, images }: Props) => {
               Boolean(attrs.citeA),
             ).inText;
           } catch {
-            /* Keep the original reference keys visible. */
+            /* Keep the same fallback as the editor. */
           }
         }
         return <cite>{label}</cite>;

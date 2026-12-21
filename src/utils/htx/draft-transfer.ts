@@ -1,3 +1,4 @@
+import { importedCitationKey, isManualCitation } from "../citation-keys";
 import { archiveChapterId, authoredChapterIds } from "./content-policy";
 import { CloudError } from "@/exception/cloud-error";
 import type { ImportedHighTex } from "@hightex/importer";
@@ -178,14 +179,11 @@ export const prepareDraftImport = async (
         throw new CloudError("external_asset");
       attrs.src = imageKeys.get(attrs.src) ?? `${prefix}missing_image`;
     }
-    if (node.type === "cite" && attrs && typeof attrs.cite === "string")
+    if (node.type === "cite" && attrs && !isManualCitation(attrs.manual) && typeof attrs.cite === "string")
       attrs.cite = attrs.cite
         .split("|")
-        .map(
-          (key) =>
-            referenceKeys.get(key) ??
-            `${prefix}missing_cite_${encodeURIComponent(key)}`,
-        )
+        .filter(Boolean)
+        .map((key) => importedCitationKey(key, referenceKeys, prefix))
         .join("|");
     return {
       ...node,
@@ -299,10 +297,10 @@ export const installDraft = async (
       expected
     )
       throw new CloudError("local_changed");
-    const references = await new ReferenceRepository(db).importDocument(prepared.references);
+    const references = await new ReferenceRepository(db).importDocument(prepared.references, id);
     const rewrite = (node: JSONContent): JSONContent => ({
       ...node,
-      ...(node.type === "cite" && typeof node.attrs?.cite === "string"
+      ...(node.type === "cite" && !isManualCitation(node.attrs?.manual) && typeof node.attrs?.cite === "string"
         ? {
             attrs: {
               ...node.attrs,

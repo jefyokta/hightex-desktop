@@ -1,3 +1,4 @@
+import { isManualCitation } from "@/utils/citation-keys";
 import type { JSONContent } from "@tiptap/core";
 import { isReferenceKind, type RefKind } from "../extensions/ref/label";
 import { textOf } from "@/utils/text-of";
@@ -88,7 +89,7 @@ export function documentReferenceUsage(
       }
       if (
         node.type === "cite" &&
-        !attrs.manual &&
+        !isManualCitation(attrs.manual) &&
         typeof attrs.cite === "string"
       ) {
         for (const key of new Set(attrs.cite.split("|").filter(Boolean))) {

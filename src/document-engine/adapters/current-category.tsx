@@ -1,3 +1,4 @@
+import { citationFallback } from "@/editor/extensions/citation/resolve";
 import type { DocumentSection, EditorSection } from "@/types/document-engine";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -234,7 +235,7 @@ export class DocumentSections {
       fallback.textContent =
         issue === groupedIssue
           ? "Daftar pustaka ditampilkan per entri karena pemformatan gabungan gagal."
-          : `[${issue.key || "?"}] - Referensi tidak tersedia`;
+          : `${citationFallback(issue.key)} - Referensi tidak tersedia`;
       fallback.style.color = "#b91c1c";
       bibliography.append(fallback);
     }

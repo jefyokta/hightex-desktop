@@ -3,6 +3,8 @@ import { useConfig } from "@/hooks/use-config";
 import { ReferencePicker } from "@/components/citation/reference-picker";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { NodeViewProps, NodeViewWrapper } from "@tiptap/react";
+import { citationKeyLabel, isManualCitation } from "@/utils/citation-keys";
+import { Button } from "@/components/ui/button";
 import { Plus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
@@ -30,7 +32,16 @@ type CitationItemProps = {
 };
 
 const CitationItem = ({ cite, onRemove, selected }: CitationItemProps) => {
-  const utils = new CiteUtils(cite.bib).setId(cite.key);
+  let author: string;
+  let title: string | undefined;
+  try {
+    const utils = new CiteUtils(cite.bib).setId(cite.key);
+    author = utils.toCite();
+    title = utils.getTitle();
+  } catch {
+    author = t("editor.pagination.issue.citation");
+    title = citationKeyLabel(cite.key);
+  }
 
   return (
     <div
@@ -41,11 +52,11 @@ const CitationItem = ({ cite, onRemove, selected }: CitationItemProps) => {
     >
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium text-foreground">
-          {utils.toCite()}
+          {author}
         </div>
 
         <div className="line-clamp-2 text-xs text-muted-foreground">
-          {utils.getTitle()}
+          {title}
         </div>
       </div>
 
@@ -77,6 +88,7 @@ export const Citation: React.FC<NodeViewProps> = ({
   const repository = useMemo(() => new ReferenceRepository(), []);
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"view" | "add">("view");
+  const [replacing, setReplacing] = useState<string>();
 
   const [loaded, setLoaded] = useState<{
     ids: readonly string[];
@@ -91,11 +103,12 @@ export const Citation: React.FC<NodeViewProps> = ({
   const presentation = useSyncExternalStore(source?.subscribe ?? subscribeWithoutNumbering, source?.get ?? noNumbering);
   const numeric = source?.mode === "numeric-csl";
 
-  const citeIds = useMemo(
-    () => node.attrs.cite?.split("|").filter(Boolean) ?? [],
+  const manual = isManualCitation(node.attrs.manual);
+  const citeIds = useMemo<string[]>(
+    () => typeof node.attrs.cite === "string" ? node.attrs.cite.split("|").filter(Boolean) : [],
     [node.attrs.cite],
   );
-  const resolved = !node.attrs.manual && presentation && presentation !== "error"
+  const resolved = !manual && presentation && presentation !== "error"
     ? CategoryFormat.resolvedCitation(presentation, citeIds, node.attrs.citeA === true) : undefined;
 
   useEffect(() => {
@@ -109,7 +122,7 @@ export const Citation: React.FC<NodeViewProps> = ({
   }, [open, selectedReference, loaded]);
 
   useEffect(() => {
-    if (node.attrs.manual) {
+    if (manual) {
       setLoaded({ ids: citeIds, records: [] });
       return;
     }
@@ -120,16 +133,16 @@ export const Citation: React.FC<NodeViewProps> = ({
       error: () => setLoaded({ ids: citeIds, records: [], error: true }),
     });
     return () => subscription.unsubscribe();
-  }, [citeIds, node.attrs.manual, repository, source, open]);
+  }, [citeIds, manual, repository, source, open]);
 
   const citation: { status: CitationStatus; text: string } = (() => {
     if (resolved) return { status: resolved.missing.length ? "error" : "ready", text: resolved.tokens.map(({ text }) => text).join("") };
-    if (source && !node.attrs.manual && presentation === undefined) return { status: "loading", text: t("common.loading") };
-    if (source && !node.attrs.manual && presentation === "error") return { status: "error", text: citationFallback(node.attrs.cite) };
-    if (!node.attrs.manual && loaded?.ids !== citeIds)
+    if (source && !manual && presentation === undefined) return { status: "loading", text: t("common.loading") };
+    if (source && !manual && presentation === "error") return { status: "error", text: citationFallback(node.attrs.cite) };
+    if (!manual && loaded?.ids !== citeIds)
       return { status: "loading", text: t("common.loading") };
     try {
-      if (!node.attrs.manual && loaded?.error)
+      if (!manual && loaded?.error)
         throw Error("Citation unavailable");
       return {
         status: "ready",
@@ -139,9 +152,28 @@ export const Citation: React.FC<NodeViewProps> = ({
       return { status: "error", text: citationFallback(node.attrs.cite) };
     }
   })();
-  const cites = loaded?.records ?? [];
+  const records = loaded?.ids === citeIds ? loaded.records : [];
+  const missing = open && !manual && loaded?.ids === citeIds && !loaded.error
+    ? citeIds.filter((key) =>
+        resolved?.missing.includes(key) || !records.some((cite) => cite.key === key),
+      )
+    : [];
+  const cites = missing.length ? records.filter(({ key }) => !missing.includes(key)) : records;
+  const backToList = () => {
+    setReplacing(undefined);
+    setMode("view");
+    setSearch("");
+  };
 
   const addCitation = (id: string) => {
+    if (replacing !== undefined) {
+      if (missing.includes(replacing)) {
+        const keys = citeIds.map((key) => key === replacing ? id : key);
+        updateAttributes({ cite: [...new Set(keys)].join("|") });
+      }
+      backToList();
+      return;
+    }
     if (citeIds.includes(id)) {
       return;
     }
@@ -166,8 +198,7 @@ export const Citation: React.FC<NodeViewProps> = ({
           setOpen(value);
 
           if (!value) {
-            setMode("view");
-            setSearch("");
+            backToList();
             setSelectedReference(undefined);
           }
         }}
@@ -209,10 +240,8 @@ export const Citation: React.FC<NodeViewProps> = ({
               <div className="flex items-center gap-2 border-b px-4 py-3">
                 <button
                   type="button"
-                  onClick={() => {
-                    setMode("view");
-                    setSearch("");
-                  }}
+                  aria-label={t("editor.inline.toolbar_back")}
+                  onClick={backToList}
                   className="
                     rounded-md px-2 py-1 text-sm
                     text-muted-foreground
@@ -224,7 +253,7 @@ export const Citation: React.FC<NodeViewProps> = ({
 
                 <div className="min-w-0">
                   <h2 className="text-sm font-semibold">
-                    {t("editor.inline.citation_add")}
+                    {t(replacing ? "editor.inline.citation_replace" : "editor.inline.citation_add")}
                   </h2>
 
                   <p className="truncate text-xs text-muted-foreground">
@@ -258,7 +287,28 @@ export const Citation: React.FC<NodeViewProps> = ({
                 </p>
               </div>
 
-              <div className="p-3">
+              <div className="max-h-[55dvh] overflow-y-auto p-3">
+                {[...new Set(missing)].map((key) => (
+                  <div key={key} data-missing-citation className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted p-3">
+                    <span className="min-w-24 flex-1 text-sm [overflow-wrap:anywhere]">
+                      {citeIds.length === 1
+                        ? t("editor.inline.citation_unavailable")
+                        : t("editor.inline.citation_missing", { number: citeIds.indexOf(key) + 1 })}
+                      {citationKeyLabel(key) !== "?" && <span className="block text-xs text-muted-foreground">{key}</span>}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setReplacing(key);
+                        setMode("add");
+                      }}
+                    >
+                      {t("editor.inline.citation_replace")}
+                    </Button>
+                  </div>
+                ))}
                 {cites.length > 0 ? (
                   <div ref={referencesList} className="divide-y divide-border rounded-lg border border-border">
                     {cites.map((cite) => (
@@ -270,13 +320,13 @@ export const Citation: React.FC<NodeViewProps> = ({
                       />
                     ))}
                   </div>
-                ) : (
+                ) : !missing.length && (
                   <div className="rounded-lg border border-dashed border-border px-3 py-8 text-center text-sm text-muted-foreground">
                     {t("editor.inline.citations_none")}
                   </div>
                 )}
 
-                <button
+                {!missing.length && <button
                   type="button"
                   onClick={() => setMode("add")}
                   className="
@@ -290,7 +340,7 @@ export const Citation: React.FC<NodeViewProps> = ({
                 >
                   <Plus size={15} />
                   {t("editor.inline.citation_add")}
-                </button>
+                </button>}
               </div>
 
               {!numeric && <div className="border-t px-3 py-3">

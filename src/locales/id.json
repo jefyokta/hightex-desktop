@@ -1014,9 +1014,9 @@
         "copied": "Laporan disalin. Menyalin tidak mengirim laporan.",
         "copy_failed": "Laporan belum bisa disalin. Kamu bisa memilih dan menyalin teks pratinjau secara manual."
       },
-      "diagnostics": "Detail diagnostic ({count})",
+      "diagnostics": "Detail diagnostik ({count})",
       "source_stale": "Isi bab telah berubah sejak diagnostic dibuat. Perbarui pagination atau ekspor lagi.",
-      "open_source": "Buka sumber",
+      "open_source": "Buka lokasi",
       "pdf_preparing_section": "Menyiapkan PDF: {section}",
       "pdf_preparing_sections": "Menyiapkan PDF · {completed}/{total} bagian diproses · {section}",
       "pdf_missing_references": "Ada {count} peringatan pada isi dokumen. PDF tetap dibuat dengan konten pengganti. Lihat rinciannya di bawah.",
@@ -1054,7 +1054,20 @@
       "pdf_completed": "PDF tersimpan · {duration}",
       "pdf_cancelled": "Ekspor dibatalkan · {duration}",
       "pdf_close_debug": "Tutup debug",
-      "pdf_export": "Ekspor PDF"
+      "pdf_export": "Ekspor PDF",
+      "issue": {
+        "citation": "Sitasi",
+        "variable": "Variabel",
+        "reference": "Rujukan",
+        "math": "Rumus",
+        "image": "Gambar",
+        "table": "Tabel"
+      },
+      "citation_count": "{count} sitasi perlu diperiksa",
+      "citation_hint": "Buka lokasi, klik sitasi di naskah, lalu pilih “Ganti sumber”.",
+      "content_hint": "Periksa bagian yang ditandai di naskah. Isi yang tidak ditemukan ditampilkan dengan penanda sementara.",
+      "technical_details": "Detail teknis",
+      "chapter_number": "Bab {number}"
     },
     "inline": {
       "table_tools": "Alat tabel",
@@ -1073,7 +1086,7 @@
       "citation_search": "Cari daftar pustaka...",
       "citation_none": "Daftar pustaka tidak ditemukan.",
       "citation": "Sitasi",
-      "citation_unavailable": "Sitasi tidak tersedia",
+      "citation_unavailable": "Sumber tidak tersedia",
       "citation_manage": "Kelola referensi dalam sitasi ini",
       "citations_none": "Belum ada sitasi yang ditambahkan.",
       "citation_format": "Format",
@@ -1179,7 +1192,9 @@
       "unreferenced": "Tidak dirujuk di teks",
       "punctuation": "Tanda baca",
       "scanner_empty": "Belum ada hasil. Klik \"Mulai scan\".",
-      "start_scan": "Mulai scan"
+      "start_scan": "Mulai scan",
+      "citation_missing": "Sumber ke-{number} tidak tersedia",
+      "citation_replace": "Ganti sumber"
     },
     "branches": {
       "title": "Versi dokumen",

@@ -22,18 +22,21 @@ import {
 import {
   PaginationDiagnostics,
   PaginationSourceAction,
+  usePaginationNavigation,
 } from "./pagination-diagnostics";
 import { PaginationFeedback } from "./pagination-feedback";
 import type { PaginationDiagnostic } from "@/types/pagination/diagnostic";
-import { useScannerNavigation } from "@/hooks/use-scanner-navigation";
 import "@/css/document-notifications.css";
 import { toast } from "sonner";
 
 /** Background layout stays in the toolbar; diagnostics open only on demand. */
 export function PaginationStatus({ editor }: { editor: Editor | null }) {
   useAppLanguage();
-  const navigate = useScannerNavigation(editor ?? undefined);
   const [details, setDetails] = useState(false);
+  const { navigate, openSource, onCloseAutoFocus } = usePaginationNavigation(
+    editor ?? undefined,
+    () => setDetails(false),
+  );
   const notified = useRef("");
   const state = useEditorState({
     editor,
@@ -51,7 +54,7 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
       };
     },
   });
-  const diagnostics = useMemo(
+  const diagnostics = useMemo<PaginationDiagnostic[]>(
     () => [
       ...(state?.issues ?? []).map((issue) => {
         const warning = new ChapterContentError([issue]);
@@ -60,6 +63,7 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
           code: warning.code,
           level: warning.level,
           source: issue.source,
+          contentKind: issue.kind,
         };
       }),
       ...[state?.diagnostic, state?.numbering?.diagnostic].filter(
@@ -73,6 +77,12 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
     state?.pending ||
     (state?.documentNumbering && (!state.numbering || state.numbering.pending)),
   );
+  const citationsOnly = diagnostics.length > 0 && diagnostics.every(issue => issue.contentKind === "citation");
+  const title = failed
+    ? t("editor.pagination.layout_unavailable")
+    : citationsOnly
+      ? t("editor.pagination.citation_count", { count: diagnostics.length })
+      : t("editor.pagination.pdf_needs_attention");
   useEffect(() => {
     if (!state?.enabled) return;
     // Unexpected failures are already emitted as ShouldReport by their layout owner.
@@ -85,7 +95,9 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
     if (notified.current === key) return;
     notified.current = key;
     const notice = new DocumentPresentationError(
-      expected[0].message,
+      citationsOnly ? title : expected[0].contentKind
+        ? t("editor.pagination.content_hint")
+        : expected[0].message,
       <>
         {expected[0].source && (
           <PaginationSourceAction issue={expected[0]} navigate={navigate} />
@@ -107,9 +119,6 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
   }, [state?.enabled, diagnostics]);
   if (!state?.enabled || (!working && !failed && !diagnostics.length))
     return null;
-  const title = t(state.failed
-    ? "editor.pagination.layout_unavailable"
-    : "editor.pagination.pdf_needs_attention");
   const label = failed || diagnostics.length
     ? title
     : t(state.pending ? "editor.pagination.updating" : "editor.pagination.numbering_updating");
@@ -127,7 +136,10 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
             aria-label={label}
             className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground"
             onClick={() => {
-              if (failed || diagnostics.length) setDetails(true);
+              if (failed || diagnostics.length) {
+                toast.dismiss("document-layout-notice");
+                setDetails(true);
+              }
             }}
           >
             {failed || diagnostics.length ? (
@@ -143,18 +155,32 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
         <TooltipContent side="bottom">{label}</TooltipContent>
       </Tooltip>
       <Dialog open={details} onOpenChange={setDetails}>
-        <DialogContent className="max-h-[80vh] overflow-y-auto">
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            {t(state.failed
-              ? "editor.pagination.layout_retry_description"
-              : state.numbering?.error
-                ? "editor.pagination.numbering_failed"
-                : "editor.pagination.pdf_failed_description")}
-          </DialogDescription>
+        <DialogContent
+          onCloseAutoFocus={onCloseAutoFocus}
+          data-layout-issues
+          className="flex max-h-[85dvh] min-w-0 flex-col gap-4 overflow-y-auto p-5 sm:max-w-lg [overflow-wrap:anywhere]"
+        >
+          <div className="flex items-start gap-3 pr-5">
+            <span className="rounded-lg p-2 data-[ui-tone=warning]:bg-amber-500/10 data-[ui-tone=warning]:text-amber-700 dark:data-[ui-tone=warning]:text-amber-400" data-ui-tone={failed ? "danger" : "warning"}>
+              <AlertCircle className="size-5" />
+            </span>
+            <div className="min-w-0 space-y-1">
+              <DialogTitle>{title}</DialogTitle>
+              <DialogDescription>
+                {t(state.failed
+                  ? "editor.pagination.layout_retry_description"
+                  : state.numbering?.error
+                    ? "editor.pagination.numbering_failed"
+                    : citationsOnly
+                      ? "editor.pagination.citation_hint"
+                      : "editor.pagination.content_hint")}
+              </DialogDescription>
+            </div>
+          </div>
           {diagnostics.length > 0 && (
             <PaginationDiagnostics
               diagnostics={diagnostics}
+              onOpenSource={openSource}
               editor={editor ?? undefined}
             />
           )}
@@ -163,20 +189,23 @@ export function PaginationStatus({ editor }: { editor: Editor | null }) {
               {state.error || state.numbering?.error}
             </p>
           )}
-          {failed && (
-            <Button
-              variant="outline"
-              data-pagination-retry
-              onClick={() => {
-                editor?.commands.retryEditorPagination();
-                setDetails(false);
-              }}
-            >
-              <RotateCcw className="size-3.5" />
-              {t("editor.pagination.retry")}
-            </Button>
-          )}
-          <PaginationFeedback editor={editor} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <PaginationFeedback editor={editor} subtle />
+            {failed ? (
+              <Button
+                data-pagination-retry
+                onClick={() => {
+                  editor?.commands.retryEditorPagination();
+                  setDetails(false);
+                }}
+              >
+                <RotateCcw className="size-3.5" />
+                {t("editor.pagination.retry")}
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => setDetails(false)}>{t("common.close")}</Button>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </>

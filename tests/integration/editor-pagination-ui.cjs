@@ -234,24 +234,7 @@ async function debugAudit(context) {
     await until(
       "!appPaginationKey.getState(applicationEditor.state).pending&&appPaginationKey.getState(applicationEditor.state).result?.issues.some(issue=>issue.key==='debug-ui-missing')",
     );
-    await execute(
-      "document.querySelector('[data-pagination-status] [data-pagination-diagnostics] [data-slot=collapsible-trigger]').click()",
-    );
-    await until(
-      "document.querySelector('[data-pagination-status] [data-pagination-open-source]')",
-    );
-    await execute(
-      "const panel=document.querySelector('[data-pagination-status] [data-pagination-diagnostics]');const row=Array.from(panel.querySelectorAll('li')).find(node=>node.textContent.includes('debug-ui-missing'));row.querySelector('[data-pagination-open-source]').click()",
-    );
-    await until(
-      "applicationEditor.state.selection.node?.attrs.link==='debug-ui-missing'",
-    );
-    diagnostic =
-      await execute(`const panel=document.querySelector('[data-pagination-status] [data-pagination-diagnostics]');return {
-      expanded:panel.querySelector('[data-slot=collapsible-trigger]').getAttribute('aria-expanded')==='true',
-      source:applicationEditor.state.selection.node?.attrs.link==='debug-ui-missing',
-      recovered:applicationEditor.view.dom.textContent.includes('Gambar ?'),
-      exportEnabled:!document.querySelector('[data-editor-pdf-export]').disabled};`);
+    diagnostic = await require("./editor-diagnostics.cjs")({ execute, until }, "debug-ui-missing");
     assert.ok(Object.values(diagnostic).every(Boolean));
     await execute("applicationEditor.commands.undo();await waitSaved()");
     await until(

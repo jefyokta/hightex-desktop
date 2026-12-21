@@ -1016,7 +1016,7 @@
       },
       "diagnostics": "Diagnostic details ({count})",
       "source_stale": "This chapter changed after the diagnostic was created. Refresh pagination or export again.",
-      "open_source": "Open source",
+      "open_source": "Go to location",
       "pdf_preparing_section": "Preparing PDF: {section}",
       "pdf_preparing_sections": "Preparing PDF · {completed}/{total} sections processed · {section}",
       "pdf_missing_references": "There are {count} content warnings. The PDF still includes replacement content. See the details below.",
@@ -1054,7 +1054,20 @@
       "pdf_completed": "PDF saved · {duration}",
       "pdf_cancelled": "Export cancelled · {duration}",
       "pdf_close_debug": "Close debug",
-      "pdf_export": "Export PDF"
+      "pdf_export": "Export PDF",
+      "issue": {
+        "citation": "Citation",
+        "variable": "Variable",
+        "reference": "Reference",
+        "math": "Equation",
+        "image": "Image",
+        "table": "Table"
+      },
+      "citation_count": "Citations to review ({count})",
+      "citation_hint": "Go to the location, click the citation in the text, then choose “Replace source”.",
+      "content_hint": "Review the marked passages. Missing content is shown with a placeholder.",
+      "technical_details": "Technical details",
+      "chapter_number": "Chapter {number}"
     },
     "inline": {
       "table_tools": "Table tools",
@@ -1073,7 +1086,7 @@
       "citation_search": "Search bibliography...",
       "citation_none": "No bibliography found.",
       "citation": "Citation",
-      "citation_unavailable": "Citation unavailable",
+      "citation_unavailable": "Source unavailable",
       "citation_manage": "Manage references in this citation",
       "citations_none": "No citations added.",
       "citation_format": "Format",
@@ -1179,7 +1192,9 @@
       "unreferenced": "Not referenced in text",
       "punctuation": "Punctuation",
       "scanner_empty": "No results yet. Click \"Start scan\".",
-      "start_scan": "Start scan"
+      "start_scan": "Start scan",
+      "citation_missing": "Source {number} unavailable",
+      "citation_replace": "Replace source"
     },
     "branches": {
       "title": "Document versions",

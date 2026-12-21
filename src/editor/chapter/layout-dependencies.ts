@@ -1,3 +1,4 @@
+import { isManualCitation } from "@/utils/citation-keys";
 import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
 import type { ChapterImageResources } from "./image-resources";
@@ -28,7 +29,7 @@ export async function chapterLayoutResources(
       ]);
     if (node.type.name === "cite") {
       const keys = CategoryFormat.citationKeys(node.attrs.cite);
-      const resolved = node.attrs.manual ? undefined : CategoryFormat.resolvedCitation(model.cslCitations, keys, node.attrs.citeA === true);
+      const resolved = isManualCitation(node.attrs.manual) ? undefined : CategoryFormat.resolvedCitation(model.cslCitations, keys, node.attrs.citeA === true);
       if (resolved) values.push(["citation", resolved]);
       else for (const key of keys)
         values.push(["citation", key, model.references[key]]);

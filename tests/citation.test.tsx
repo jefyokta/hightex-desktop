@@ -1,10 +1,20 @@
 import { expect, test } from "bun:test";
 import { parseBibtexInput, isCitationValid } from "../src/utils/citation";
+import { citationFallback } from "../src/editor/extensions/citation/resolve";
 import { CiteUtils } from "bibtex.js";
 import {
   bibliographyWithAuthors,
   citationAuthors,
 } from "../src/utils/citation-authors";
+
+test("unresolved citations hide internal archive identifiers but keep authored keys", () => {
+  const branch = "branch_0c6eeccc-735b-46c0-9624-da01406956e8_cite82";
+  const missing = "local_bd236797-43ac-4da0-a32a-8f502d0bc45f_1267f57c52d7ec64_missing_cite_" + branch;
+  expect(citationFallback(missing)).toBe("[?]");
+  expect(citationFallback(branch)).toBe("[?]");
+  expect(citationFallback("Doe2025|" + missing)).toBe("[Doe2025; ?]");
+  expect(citationFallback("local_history_2025")).toBe("[local_history_2025]");
+});
 
 test("parseBibtexInput normalizes keys and parses valid BibTeX entries", () => {
   const bib = `@article{My Key 1,

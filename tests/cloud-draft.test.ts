@@ -379,3 +379,26 @@ test("web v1 import is rejected before changing any draft state", async () => {
   ).rejects.toMatchObject({ code: "unsupported_content" });
   expect(await captureDraft(db, "copy")).toEqual(before);
 });
+
+test("recover a nested missing citation only from its exact archived key", async () => {
+  const entries = unzipSync(await archive());
+  const key = "branch_original_cite82";
+  const wrapped = "local_document_hash_missing_cite_" + key;
+  const nested = "branch_revision_missing_cite_" + wrapped;
+  const absent = "local_document_hash_missing_cite_branch_other_cite82";
+  const bib = "@book{source,title={Archived publication}}";
+  entries["files/assets/references.json"] = strToU8(JSON.stringify({ [key]: bib }));
+  entries["files/chapters/1.json"] = strToU8(JSON.stringify([{
+    type: "paragraph",
+    content: [{ type: "cite", attrs: { cite: nested + "|" + absent } }],
+  }]));
+  await db.cite.put({ key: "branch_other_cite82", bib: "@book{other,title={Unrelated}}" });
+  const prepared = await prepareCloudDraft(zipSync(entries), "draft", categories);
+  await installCloudDraft(db, prepared, await captureDraft(db, "draft"));
+  const stored = (await db.chapters.get("draft.1"))!;
+  const keys = stored.content[0].content![0].attrs!.cite.split("|");
+  expect(keys).toHaveLength(2);
+  expect((await db.cite.get(keys[0]))?.bib).toBe(bib);
+  expect(keys[1]).toBe(absent);
+  expect(await db.cite.get(keys[1])).toBeUndefined();
+});

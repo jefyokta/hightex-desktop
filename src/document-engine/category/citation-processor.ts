@@ -1,5 +1,6 @@
 /// <reference lib="es2021.intl" />
 
+import { isManualCitation } from "@/utils/citation-keys";
 import { CiteUtils } from "bibtex.js";
 import CSL from "citeproc";
 
@@ -26,7 +27,7 @@ export class CategoryCitationProcessor {
     const groups: CategoryCitationGroup[] = [];
     const read = (nodes: readonly HighTexChapter["content"][number][]) => {
       for (const node of nodes) {
-        if (node.type === "cite" && !node.attrs?.manual)
+        if (node.type === "cite" && !isManualCitation(node.attrs?.manual))
           groups.push({ keys: this.keys(node.attrs?.cite), narrative: narrative && node.attrs?.citeA === true });
         if (node.content) read(node.content);
       }

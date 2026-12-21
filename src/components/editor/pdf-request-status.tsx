@@ -18,6 +18,8 @@ import { t } from "@/utils/lang";
 import {
   PaginationDiagnostics,
   PaginationSourceAction,
+  usePaginationNavigation,
+  type OpenSource,
 } from "./pagination-diagnostics";
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -31,7 +33,6 @@ import { ShouldReport } from "@/exception/should-report";
 import { paginationReport } from "@/editor/pagination/report-error";
 import { truncate } from "@/utils/truncate";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
-import { useScannerNavigation } from "@/hooks/use-scanner-navigation";
 import "@/css/document-notifications.css";
 import { toast } from "sonner";
 
@@ -44,8 +45,11 @@ export function PDFRequestStatus({
   editor?: Editor;
 }) {
   useAppLanguage();
-  const navigate = useScannerNavigation(editor);
   const [details, setDetails] = useState(false);
+  const { navigate, openSource, onCloseAutoFocus } = usePaginationNavigation(
+    editor ?? undefined,
+    () => setDetails(false),
+  );
   const notified = useRef("");
   const toastId = `document-pdf-${useId()}`;
   useEffect(
@@ -140,9 +144,10 @@ export function PDFRequestStatus({
       }}
     >
       <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
         data-document-compile-modal
         showCloseButton={!request.busy}
-        className="sm:max-w-md max-h-[85vh] overflow-y-auto"
+        className="sm:max-w-lg max-h-[85vh] grid-cols-[minmax(0,1fr)] overflow-y-auto [overflow-wrap:anywhere]"
         onEscapeKeyDown={(event) => {
           if (request.busy) event.preventDefault();
         }}
@@ -161,6 +166,7 @@ export function PDFRequestStatus({
           {t("editor.pagination.pdf_modal_description")}
         </DialogDescription>
         <PDFRequestCard
+          onOpenSource={openSource}
           request={{
             ...request,
             clear: () => {
@@ -176,10 +182,12 @@ export function PDFRequestStatus({
 }
 
 function PDFRequestCard({
+  onOpenSource,
   request,
   editor,
 }: {
   request: DocumentPDFRequest;
+  onOpenSource: OpenSource;
   editor?: Editor;
 }) {
   useAppLanguage();
@@ -481,9 +489,10 @@ function PDFRequestCard({
               })}
             </p>
           )}
-          {visibleDiagnostics.length > 0 && (
+          {!busy && visibleDiagnostics.length > 0 && (
             <PaginationDiagnostics
               diagnostics={visibleDiagnostics}
+              onOpenSource={onOpenSource}
               editor={editor}
             />
           )}
