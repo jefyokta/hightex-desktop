@@ -21,7 +21,32 @@ declare global {
     formats: boolean;
   }
 
+  interface HxcPreviewJob {
+    revision: number;
+    section?: string;
+    archive?: CategoryPackageArchive;
+  }
+
+  interface HxcPreviewFrame {
+    revision: number;
+    documentId: string;
+    digest: string;
+    partial: boolean;
+    html: string;
+    sections: (EditorPDFSection & { title: string })[];
+    projection: Pick<EditorPDFProjection, "contexts" | "views" | "targets">;
+    watermark?: string;
+    timings: Record<string, number>;
+  }
+
+  type HxcPreviewReply = HxcPreviewFrame | {
+    revision: number;
+    error: { message: string; path?: string; causes?: string[] };
+  };
+
   interface HighTexCategoryAPI {
+    onHxcPreview(token: string, callback: (job: HxcPreviewJob) => void): () => void;
+    sendHxcPreview(token: string, result: HxcPreviewReply): Promise<void>;
     categories(): Promise<Category[]>;
     category(id: string): Promise<Category | undefined>;
     refreshCategories(): Promise<CategoryRefreshResult>;

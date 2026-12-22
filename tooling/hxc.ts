@@ -1,3 +1,4 @@
+import { runLivePreview } from "./hxc-live";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
@@ -83,7 +84,7 @@ const usage = [
   "",
   "Usage:",
   "  bun run hxc:validate <folder|file.hxc> [--category=<id>] [--version=<version>] [--min-desktop=<x.y.z>] [--json]",
-  "  bun run hxc:dev <folder|file.hxc> --document=<id> [--category=<id>] [--version=<version>] [--min-desktop=<x.y.z>] [--out=<pdf>] [--open] [--watermark]",
+  "  bun run hxc:dev <folder|file.hxc> --document=<id> [--category=<id>] [--version=<version>] [--min-desktop=<x.y.z>] [--preview=html|pdf] [--out=<path>] [--open] [--watermark]",
   "  bun run hxc:documents [--json]",
   "",
   "Options:",
@@ -92,9 +93,10 @@ const usage = [
   "  --min-desktop=<x.y.z>  Minimum Desktop version for a source folder",
   "  --json                 Print validate or documents result as JSON",
   "  --document=<id>        Document rendered for the preview",
-  "  --out=<pdf>            Output PDF path (default: <temp>/hightex-hxc-preview/<category>-<document>.pdf)",
-  "  --open                 Open the PDF after the first successful render",
-  "  --watermark            Render the preview PDF with the HighTex watermark",
+  "  --preview=html|pdf     Watch HTML or PDF (default: pdf). HTML with --json streams extension events.",
+  "  --out=<path>           Preview output outside the source, default under <temp>/hightex-hxc-preview",
+  "  --open                 Open the preview after the first successful render",
+  "  --watermark            Render the preview with the HighTex watermark",
   "  -h, --help             Show this help",
   "",
   "Exit codes: 0 okay, 1 validation or render failure, 2 usage error",
@@ -106,8 +108,8 @@ const commandSpec: Record<string, { values: string[]; booleans: string[] }> = {
     booleans: ["json", "help"],
   },
   dev: {
-    values: ["category", "version", "min-desktop", "document", "out"],
-    booleans: ["open", "watermark", "help"],
+    values: ["category", "version", "min-desktop", "document", "out", "preview"],
+    booleans: ["open", "watermark", "json", "help"],
   },
   documents: {
     values: [],
@@ -283,15 +285,15 @@ function sourceSignature(source: string): string | undefined {
   }
 }
 
-function defaultWatchSource(source: string, onChange: () => void): () => void {
+function defaultWatchSource(source: string, onChange: () => void, interval = 250): () => void {
   let previous = sourceSignature(source);
-  const interval = setInterval(() => {
+  const timer = setInterval(() => {
     const next = sourceSignature(source);
     if (next === undefined) return;
     if (previous !== undefined && next !== previous) onChange();
     previous = next;
-  }, 250);
-  return () => clearInterval(interval);
+  }, interval);
+  return () => clearInterval(timer);
 }
 
 function delay(ms: number) {
@@ -629,6 +631,11 @@ async function runDev(
     assertFlagsForMode(mode, flags);
     const documentId = parsed.values.document;
     if (documentId === undefined) throw new UsageError("--document=<id> is required for dev");
+    const preview = parsed.values.preview ?? "pdf";
+    if (!["html", "pdf"].includes(preview)) throw new UsageError("--preview must be html or pdf");
+    const json = parsed.flags.has("json");
+    if (json && (preview !== "html" || parsed.flags.has("open") || !parsed.values.out?.endsWith(".json")))
+      throw new UsageError("dev --json requires --preview=html --out=<file.json> without --open");
     const outOption = parsed.values.out;
     if (outOption !== undefined) assertOutputOutsideSource(source, mode, outOption);
     const controller = new AbortController();
@@ -642,6 +649,39 @@ async function runDev(
         process.removeListener("SIGINT", stop);
         process.removeListener("SIGTERM", stop);
       });
+    }
+    if (preview === "html") {
+      try {
+        const output = resolve(outOption ?? join(deps.tempDir ?? tmpdir(), "hightex-hxc-preview",
+          documentId.replace(/[^a-zA-Z0-9_-]/g, "_") + ".html"));
+        if (!json && !/\.html?$/i.test(output)) throw new UsageError("HTML preview requires an .html output");
+        if (output === resolve(source)) throw new UsageError("Preview output cannot replace its source");
+        assertOutputOutsideSource(source, mode, output);
+        const invocation: HxcAppInvocation = {
+          documentId, source, mode, output, ...flags, watermark: parsed.flags.has("watermark"),
+        };
+        if (!json) stdout(`Watching ${source}`);
+        return await runLivePreview({
+          documentId, output, json, stdout, stderr, deps, signal,
+          open: parsed.flags.has("open")
+            ? deps.openFile ?? ((path) => defaultOpenFile(path, deps.platform ?? process.platform))
+            : undefined,
+          watch: (callback) => deps.watchSource?.(source, callback) ?? defaultWatchSource(source, callback, 125),
+          connect: (directory) => requestApp({
+            command: "preview", deps: { ...deps, tempDir: directory }, signal,
+            createRequest: (resultPath) => {
+              const { output: _output, ...request } = previewCompileRequest(invocation, resultPath);
+              return { ...request, command: "preview" };
+            },
+            timeoutMs: deps.resultTimeoutMs ?? 35_000,
+            timeoutMessage: () => "HTML preview unavailable. Update or start HighTex Desktop, or choose PDF preview.",
+            cancelledMessage: "Preview cancelled",
+          }),
+          pdf: (path) => previewViaApp({ ...invocation, output: path }, deps, signal),
+        });
+      } finally {
+        for (const cleanup of cleanupSignals) cleanup();
+      }
     }
     const runner = new DevPreviewRunner(
       source,

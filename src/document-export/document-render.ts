@@ -5,7 +5,7 @@ import type {
   SectionOptions,
 } from "@/types/pagination/section-options";
 import type { DocumentResourceContext } from "@/document-engine/resources/contracts";
-import type { DocumentEngineOptions, DocumentSection } from "@/types/document-engine";
+import type { DocumentEngineOptions, DocumentSection, DocumentPage, TemplateSection } from "@/types/document-engine";
 import { DocumentSections } from "@/document-engine/adapters/current-category";
 import { createEditorDocumentEngine } from "@/document-engine/adapters/editor-document";
 import type { DocumentEngine } from "@/document-engine";
@@ -87,13 +87,7 @@ export class DocumentRenderSession {
     const runId = crypto.randomUUID();
     const policies = this.sectionPolicies({});
     const counts: CountedChapter[] = [];
-    const renderer = new EditorSectionRenderer(
-      input.baseGeometry,
-      parts.model,
-      input.resources,
-      documentLayoutCache(),
-      input.format?.presentation?.digest,
-    );
+    const renderer = this.editorRenderer(parts.model);
     try {
       for (const section of chapters) {
         await checkpoint();
@@ -225,6 +219,50 @@ export class DocumentRenderSession {
     if (section?.kind === "editor") return section.chapter;
   }
 
+  /** Preview the active section with provisional numbering before full composition.
+   * Both passes borrow one frozen source, template binding and resource lifetime. */
+  async preview(
+    signal: AbortSignal,
+    watermark: boolean,
+    selected: string | undefined,
+    publish: (section: DocumentSection, pages: readonly DocumentPage[]) => Promise<void>,
+  ) {
+    const parts = await this.prepare(signal, watermark);
+    const current = selected ? parts.sections.find(({ id }) => id === selected) : parts.sections[0];
+    if (current && current.id !== "bibliography" && !(current.kind === "template" && current.index)) {
+      const definition = { ...current, options: this.resolvedOptions(current, this.sectionPolicies({})) };
+      const context = { runId: this.input.data.id, signal };
+      const editor = definition.kind === "editor" ? this.editorRenderer(parts.model) : undefined;
+      try {
+        const rendered = definition.kind === "editor"
+          ? await editor!.render(definition, context)
+          : await this.renderTemplate(definition, signal);
+        try {
+          await publish(current, rendered.pages);
+        } finally {
+          rendered.destroy();
+        }
+      } finally {
+        editor?.destroy();
+      }
+    }
+    signal.throwIfAborted();
+    const engine = await this.renderPrepared(parts, signal, {});
+    return { engine, titles: new Map(parts.sections.map(({ id, title }) => [id, title])) };
+  }
+
+  private editorRenderer(model: DocumentRenderModel) {
+    const { baseGeometry, resources, format } = this.input;
+    return new EditorSectionRenderer(
+      baseGeometry, model, resources, documentLayoutCache(), format?.presentation?.digest,
+    );
+  }
+
+  private renderTemplate(section: TemplateSection, signal: AbortSignal) {
+    return new TemplateSectionRenderer(this.input.baseGeometry, this.input.resources)
+      .render(section, { runId: this.input.data.id, signal });
+  }
+
   /** Unnumbered sheets can render without laying out the rest of the document. */
   async renderIndependentSheet(id: string, signal: AbortSignal) {
     const { sections } = await this.prepare(signal);
@@ -238,8 +276,7 @@ export class DocumentRenderSession {
     const group = sectionGroup(section);
     const policy = mergeSectionOptions(section.options, this.sectionPolicies({})[group]);
     section.options = presentation.format.sectionOptions(group, id, policy);
-    const rendered = await new TemplateSectionRenderer(this.input.baseGeometry, this.input.resources)
-      .render(section, { runId: this.input.data.id, signal });
+    const rendered = await this.renderTemplate(section, signal);
     return { rendered, hidden: !current };
   }
 

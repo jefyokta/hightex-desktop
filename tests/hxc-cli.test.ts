@@ -750,3 +750,63 @@ describe("hxc documents", () => {
     expect(capture.stdout.join("\n")).toContain("bun run hxc:documents");
   });
 });
+
+describe("live HTML dev", () => {
+  test("reuses Desktop, skips stale frames and keeps the last HTML after a bad save", async () => {
+    await withTemp(async root => {
+      const source = writeSource(root, { manifest: true });
+      const output = join(root, "preview.html");
+      const capture = io(), watcher = manualWatcher(), controller = new AbortController();
+      const requests: HxcCliRequest[] = [];
+      let channel = "";
+      const running = runHxcCli(["dev", source, "--document=doc-1", "--preview=html",
+        "--watermark", "--out=" + output], {
+        ...capture.deps, tempDir:root, debounceMs:0, signal:controller.signal, watchSource:watcher.watch,
+        openUrl(url) {
+          const request = JSON.parse(readFileSync(cliRequestPathFromUrl(url)!, "utf8"));
+          requests.push(request);
+          channel = dirname(request.resultPath);
+          writeFileSync(request.resultPath, JSON.stringify({ok:true}));
+        },
+      });
+      try {
+        await waitFor(()=>channel, "session");
+        expect(requests[0]).toMatchObject({command:"preview",mode:"folder-manifest",watermark:true});
+        expect(requests[0]).not.toHaveProperty("output");
+        const frame = {documentId:"doc-1",revision:1,partial:false,html:"</script><script>bad()</script>"};
+        const send = (name:string, data:object) => writeFileSync(join(channel, name+".json"), JSON.stringify(data));
+        const revision = () => JSON.parse(readFileSync(join(channel,"state.json"),"utf8")).revision;
+        send("document",frame);
+        await waitFor(()=>existsSync(output),"first HTML");
+        const first=readFileSync(output,"utf8");
+        expect(first).toContain("Generate PDF");
+        expect(first).not.toContain(frame.html);
+        watcher.trigger();
+        await waitFor(()=>revision()===2,"second revision");
+        send("document",{...frame,html:"stale"});
+        send("error",{revision:2,error:{message:"Invalid template"}});
+        await waitFor(()=>capture.stderr.includes("Invalid template"),"error");
+        expect(readFileSync(output,"utf8")).toBe(first);
+        watcher.trigger();
+        await waitFor(()=>revision()===3,"third revision");
+        send("document",{...frame,revision:3,html:"fixed-template"});
+        await waitFor(()=>readFileSync(output,"utf8").includes("fixed-template"),"recovery");
+        expect(requests).toHaveLength(1);
+      } finally {
+        controller.abort();
+        expect(await running).toBe(0);
+      }
+      expect(watcher.stopped).toBe(true);
+      expect(existsSync(channel)).toBe(false);
+    });
+  });
+  test("rejects unsupported modes and outputs before contacting Desktop", async () => {
+    await withTemp(async root => {
+      const source = writeSource(root);
+      for (const args of [["--preview=bad"], ["--preview=html","--out="+join(source,"preview.html")],
+        ["--preview=html","--out="+join(root,"preview.pdf")], ["--preview=html","--json"]]) {
+        expect(await runHxcCli(["dev",source,"--category=1","--document=doc-1",...args],io().deps)).toBe(2);
+      }
+    });
+  });
+});

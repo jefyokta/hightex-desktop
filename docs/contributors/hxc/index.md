@@ -26,7 +26,7 @@ An editable abstract illustrates the boundary. The package supplies its heading,
 
 The study-program slug describes where the format applies, for example `si-uin-suska`. The integer category ID remains the lookup key used in documents, archives, and release endpoints. The legacy category directory still provides IDs and fallback metadata. The HXC supplies its own chapter structure and presentation. [File formats](../files.md), [package metadata schema](../../../shared/category-format.schema.json).
 
-Maintainers can validate and visually preview an unpacked source folder without saving or publishing it. `bun run hxc:validate <folder> --category=<id>` checks the source in memory, and `bun run hxc:dev <folder> --document=<id> --category=<id>` re-renders a PDF in the OS temp directory as files change. Admin remains the owner of drafts, releases, and publication. [Admin and releases](./admin.md#review-a-candidate-on-desktop). The same workflow is available inside VS Code through the workspace-local [extension](./vscode.md).
+Maintainers can validate and visually preview an unpacked source folder without saving or publishing it. `bun run hxc:validate <folder> --category=<id>` checks the source in memory, and `bun run hxc:dev <folder> --document=<id> --category=<id>` re-renders a PDF in the OS temp directory as files change. Add `--preview=html` for a standalone HTML preview or use the default live HTML panel in VS Code. Admin remains the owner of drafts, releases, and publication. [Admin and releases](./admin.md#review-a-candidate-on-desktop). The same workflow is available inside VS Code through the workspace-local [extension](./vscode.md).
 
 ## Identity and compatibility
 

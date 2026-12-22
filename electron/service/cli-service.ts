@@ -195,7 +195,7 @@ export class CLIService {
     }
   }
 
-  private async getDocuments(): Promise<CliDocument[]> {
+  async getDocuments(): Promise<CliDocument[]> {
     if (!this.window || this.window.isDestroyed()) {
       throw new Error("CLI document commands require a renderer window.");
     }

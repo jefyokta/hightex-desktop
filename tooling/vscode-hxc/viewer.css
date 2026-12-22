@@ -1,0 +1,48 @@
+:root {
+  color-scheme: light dark;
+  --line: var(--vscode-panel-border, #8885);
+  --accent: var(--vscode-focusBorder, #397bd9);
+  --surface: var(--vscode-editor-background, Canvas);
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  font: 13px var(--vscode-font-family, system-ui);
+  color: var(--vscode-foreground, CanvasText);
+  background: var(--surface);
+}
+header, .group, #bar { display: flex; align-items: center; gap: 6px }
+header { flex-wrap: wrap; padding: 10px 12px 6px }
+.group { gap: 0; font-variant-numeric: tabular-nums }
+select, button {
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  min-height: 28px;
+  padding: 2px 7px;
+  font: inherit;
+  cursor: pointer;
+}
+select { flex: 1; min-width: 105px; max-width: 100%; border-color: var(--line); text-overflow: ellipsis }
+option { background: var(--surface) }
+button:hover:not(:disabled) { background: var(--vscode-toolbar-hoverBackground, #8882) }
+button:disabled { opacity: .45; cursor: default }
+button:focus-visible, select:focus-visible { outline: 1px solid var(--accent) }
+#prev, #next { font-size: 20px; line-height: 1 }
+#zoom { min-width: 48px; font-size: 12px }
+#pdf { border-color: var(--line); font-weight: 500 }
+#bar { padding: 0 12px 6px; border-bottom: 1px solid var(--line); font-size: 12px; min-height: 30px }
+#bar i { width: 7px; height: 7px; border-radius: 50%; background: #d69937 }
+#bar[data-state=ready] i { background: #2fa875 }
+#bar[data-state=error] i { background: #dc5460 }
+#refresh { margin-left: auto; min-height: 23px }
+#status { overflow-wrap: anywhere }
+pre { margin: 0; padding: 10px 14px; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; max-height: 25vh; background: #e3535415; color: var(--vscode-errorForeground, #d04848) }
+main { flex: 1; min-height: 0; padding: 16px; overflow: auto; background: var(--vscode-sideBar-background, #8882) }
+#canvas { margin: 0 auto; position: relative; overflow: hidden; box-shadow: 0 2px 10px #0002, 0 0 0 1px #8883 }
+iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: white }

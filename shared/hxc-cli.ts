@@ -21,7 +21,12 @@ export interface HxcCliCompileRequest {
   readonly resultPath: string;
 }
 
-export type HxcCliRequest = HxcCliDocumentsRequest | HxcCliCompileRequest;
+/** One handshake binds a private live session to a single source and document. */
+export interface HxcPreviewRequest extends Omit<HxcCliCompileRequest, "command" | "output"> {
+  readonly command: "preview";
+}
+
+export type HxcCliRequest = HxcCliDocumentsRequest | HxcCliCompileRequest | HxcPreviewRequest;
 
 const UUID =
   "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";

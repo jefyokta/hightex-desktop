@@ -11,16 +11,13 @@ type SnapshotMetadata = Omit<
   "html" | "presentation" | "fingerprint" | "pages"
 >;
 
-/** Serialize ready content once; callers supply the context bank to record geometry. */
-export async function serializePDFSnapshot(
+export async function serializeDocumentHTML(
   root: HTMLElement,
-  metadata: SnapshotMetadata,
   resources: DocumentResourceContext,
   appearance: string,
   signal: AbortSignal,
-  presentationRoot = root,
-): Promise<EditorPDFSnapshot> {
-  const checkpoint = layoutCheckpoint(signal);
+  viewportCSS = "",
+) {
   const css = await abortable(resources.styles(), signal);
   signal.throwIfAborted();
   const page = document.implementation.createHTMLDocument();
@@ -31,15 +28,29 @@ export async function serializePDFSnapshot(
   documentElement.className = appearance;
   documentElement.lang = "id";
   const style = page.createElement("style");
-  style.textContent = css;
+  style.textContent = viewportCSS ? css + "\n" + viewportCSS : css;
   head.append(style);
   const content = root.cloneNode(true) as HTMLElement;
   content.removeAttribute("style");
   body.append(content);
+  return "<!doctype html>" + documentElement.outerHTML;
+}
+
+/** Serialize ready content once; callers supply the context bank to record geometry. */
+export async function serializePDFSnapshot(
+  root: HTMLElement,
+  metadata: SnapshotMetadata,
+  resources: DocumentResourceContext,
+  appearance: string,
+  signal: AbortSignal,
+  presentationRoot = root,
+): Promise<EditorPDFSnapshot> {
+  const checkpoint = layoutCheckpoint(signal);
+  const html = await serializeDocumentHTML(root, resources, appearance, signal);
   const snapshot: EditorPDFSnapshot = {
     ...metadata,
     pages: metadata.projection.views.length,
-    html: "<!doctype html>" + documentElement.outerHTML,
+    html,
     presentation: editorPDFPresentation(presentationRoot),
     fingerprint: "",
   };

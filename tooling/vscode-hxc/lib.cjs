@@ -81,10 +81,12 @@ function buildDevArgs({
   documentId,
   out,
   watermark = false,
+  preview = "pdf",
 }) {
   if (!documentId || !String(documentId).trim()) throw new Error("documentId is required");
   const args = ["dev", source, `--document=${String(documentId)}`];
   args.push(...identityFlags(needsIdentity, identity));
+  if (preview === "html") args.push("--preview=html", "--json");
   if (watermark) args.push("--watermark");
   if (out !== undefined && out !== null && String(out).trim()) args.push(`--out=${out}`);
   return args;
@@ -278,7 +280,7 @@ function sanitizeDocumentId(documentId) {
   return base || "document";
 }
 
-function previewOutPath(tempDir, source, documentId, kind = "folder") {
+function previewOutPath(tempDir, source, documentId, kind = "folder", preview = "pdf") {
   if (!documentId || !String(documentId).trim()) throw new Error("documentId is required");
   const sourcePath = resolve(source);
   const hash = createHash("sha256").update(sourcePath).digest("hex").slice(0, 12);
@@ -287,7 +289,7 @@ function previewOutPath(tempDir, source, documentId, kind = "folder") {
     "hightex-hxc-preview",
     "vscode",
     hash,
-    `${sanitizeDocumentId(documentId)}.pdf`,
+    `${sanitizeDocumentId(documentId)}.${preview === "html" ? "json" : "pdf"}`,
   );
   if (kind !== "archive" && isSameOrInside(sourcePath, output))
     throw new Error("Preview output must be outside the source folder");

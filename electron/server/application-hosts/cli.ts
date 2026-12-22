@@ -74,10 +74,10 @@ function parseRequest(raw: string): HxcCliRequest {
     };
   }
 
-  if (record.command !== "compile")
+  if (record.command !== "compile" && record.command !== "preview")
     throw new Error("Unsupported CLI request command");
   for (const key of Object.keys(record))
-    if (!COMPILE_KEYS.has(key))
+    if (!COMPILE_KEYS.has(key) || (record.command === "preview" && key === "output"))
       throw new Error(`Unknown CLI request field ${key}`);
 
   const documentId = requireString(record.documentId, "documentId");
@@ -91,11 +91,16 @@ function parseRequest(raw: string): HxcCliRequest {
   )
     throw new Error("CLI request field mode is invalid");
   const sourceMode = mode as HxcCliSourceMode;
-  const output = requirePath(record.output, "output");
-  const resultPath = requireResultPath(record.resultPath, "compile");
+  const resultPath = requireResultPath(record.resultPath, record.command);
+  const output = record.command === "compile" ? requirePath(record.output, "output") : undefined;
   if (record.watermark !== undefined && typeof record.watermark !== "boolean")
     throw new Error("CLI request field watermark must be a boolean");
 
+  const base = {
+    version: 1 as const, documentId, source, mode: sourceMode, resultPath,
+    ...(record.watermark === true && { watermark: true }),
+    ...(output === undefined ? { command: "preview" as const } : { command: "compile" as const, output }),
+  };
   if (sourceMode === "folder") {
     if (
       typeof record.categoryId !== "number" ||
@@ -113,7 +118,7 @@ function parseRequest(raw: string): HxcCliRequest {
         !CategoryDesktopVersion.isMinimum(record.minDesktopVersion))
     )
       throw new Error("CLI request field minDesktopVersion is invalid");
-    const inside = relative(resolve(source), resolve(output));
+    const inside = relative(resolve(source), resolve(output ?? resultPath));
     if (
       inside === "" ||
       (inside !== ".." &&
@@ -121,22 +126,14 @@ function parseRequest(raw: string): HxcCliRequest {
         !isAbsolute(inside))
     )
       throw new Error("CLI request output must be outside the source folder");
-    const request: HxcCliCompileRequest = {
-      version: 1,
-      command: "compile",
-      documentId,
-      source,
-      mode: sourceMode,
-      ...(record.watermark === true && { watermark: true }),
+    return {
+      ...base,
       categoryId: record.categoryId,
       resourceVersion,
       ...(record.minDesktopVersion !== undefined && {
         minDesktopVersion: record.minDesktopVersion,
       }),
-      output,
-      resultPath,
     };
-    return request;
   }
 
   if (
@@ -145,16 +142,7 @@ function parseRequest(raw: string): HxcCliRequest {
     record.minDesktopVersion !== undefined
   )
     throw new Error("Identity fields apply only to source folders");
-  return {
-    version: 1,
-    command: "compile",
-    documentId,
-    source,
-    mode: sourceMode,
-    ...(record.watermark === true && { watermark: true }),
-    output,
-    resultPath,
-  };
+  return base;
 }
 
 function readRequest(requestPath: string) {
@@ -252,6 +240,17 @@ export class CliRouter extends Router {
       return new Response(details.message, { status: 503 });
     }
 
+    if (request.command === "preview") {
+      try {
+        const { startHxcPreview } = await import("../../service/hxc-preview");
+        await startHxcPreview(request, window);
+        return new Response("OK");
+      } catch (error) {
+        const details = describeError(error);
+        writeFailure(details);
+        return new Response(details.message, { status: 500 });
+      }
+    }
     const args =
       request.command === "documents"
         ? ["documents", `--result=${request.resultPath}`]

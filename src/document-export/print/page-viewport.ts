@@ -1,3 +1,20 @@
+export function printViewportCSS(watermark: boolean) {
+  return (
+    `html,body {margin:0!important;padding:0!important;background:white!important}
+    [data-print-viewport]{position:relative;overflow:hidden;margin:0;padding:0;font:12pt/1.5 "Times New Roman",serif;background:white;color:black}
+    [data-print-viewport] *{break-before:auto!important;break-after:auto!important;break-inside:auto!important;orphans:1!important;widows:1!important}
+    @media print{[data-context-bank],[data-chrome-bank],[data-watermark-bank],[data-editor-pdf-debug-controls]{display:none!important}}
+  ` +
+    (watermark
+      ? `
+    [data-print-context]{z-index:1}
+    [data-print-context] > :is(.page,.document-template-page){background:transparent!important;--editor-paper:transparent!important}
+    [data-print-watermark]{position:absolute;left:0;object-fit:cover;pointer-events:none;user-select:none;z-index:0}
+  `
+      : "")
+  );
+}
+
 /** Move one canonical context into the fixed print viewport. No editor or measurement decisions. */
 export function installPageViewport(
   root: HTMLElement,
@@ -39,19 +56,7 @@ export function installPageViewport(
   root.append(viewport);
   bank.style.cssText = chrome.style.cssText =
     "position:absolute;left:-100000px;top:0";
-  const baseStyle =
-    `html,body {margin:0!important;padding:0!important;background:white!important}
-    [data-print-viewport]{position:relative;overflow:hidden;margin:0;padding:0;font:12pt/1.5 "Times New Roman",serif;background:white;color:black}
-    [data-print-viewport] *{break-before:auto!important;break-after:auto!important;break-inside:auto!important;orphans:1!important;widows:1!important}
-    @media print{[data-context-bank],[data-chrome-bank],[data-watermark-bank],[data-editor-pdf-debug-controls]{display:none!important}}
-  ` +
-    (snapshot.watermark
-      ? `
-    [data-print-context]{z-index:1}
-    [data-print-context] > :is(.page,.document-template-page){background:transparent!important;--editor-paper:transparent!important}
-    [data-print-watermark]{position:absolute;left:0;object-fit:cover;pointer-events:none;user-select:none;z-index:0}
-  `
-      : "");
+  const baseStyle = printViewportCSS(Boolean(snapshot.watermark));
   style.textContent = baseStyle;
   document.head.append(style);
   let paperSize = "";

@@ -17,6 +17,18 @@ export async function captureDocumentContexts(
   appearance: string,
   signal: AbortSignal,
 ): Promise<EditorPDFSnapshot> {
+  return withDocumentContexts(pages, resources, signal, (root, bank, projection) =>
+    serializePDFSnapshot(root, { ...metadata, version: 3, projection }, resources, appearance, signal, bank),
+  );
+}
+
+/** Borrow the same portable HTML, overlay bank and physical page map for live preview. */
+export async function withDocumentContexts<T>(
+  pages: readonly DocumentPage[],
+  resources: DocumentResourceContext,
+  signal: AbortSignal,
+  consume: (root: HTMLElement, bank: HTMLElement, projection: EditorPDFProjection) => Promise<T>,
+): Promise<T> {
   const checkpoint = layoutCheckpoint(signal);
   const root = document.createElement("main"),
     bank = document.createElement("section"),
@@ -144,14 +156,7 @@ export async function captureDocumentContexts(
         }
       }
     }
-    return await serializePDFSnapshot(
-      root,
-      { ...metadata, version: 3, projection },
-      resources,
-      appearance,
-      signal,
-      bank,
-    );
+    return await consume(root, bank, projection);
   } finally {
     frames.forEach((frame) => frame.dispose());
     root.remove();

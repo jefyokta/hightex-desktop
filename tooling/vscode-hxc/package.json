@@ -1,7 +1,7 @@
 {
   "name": "hightex-hxc",
   "displayName": "HighTex HXC",
-  "description": "Internal maintainer validation and live PDF preview for HighTex category packages.",
+  "description": "Internal maintainer validation and live HTML and PDF previews for HighTex category packages.",
   "version": "0.1.0",
   "private": true,
   "publisher": "hightex",
@@ -67,10 +67,16 @@
           "default": "",
           "description": "Path to tooling/hxc.ts. Empty resolves workspace tooling/hxc.ts, then ../hxc.ts relative to this extension."
         },
+        "hightexHxc.previewMode": {
+          "type": "string",
+          "enum": ["html", "pdf"],
+          "default": "html",
+          "description": "Use a live HTML panel with manual PDF generation, or regenerate a PDF on every save. Restart the preview to change modes."
+        },
         "hightexHxc.openPreviewAfterRender": {
           "type": "boolean",
           "default": true,
-          "description": "Open the preview PDF in a VS Code editor tab after the first successful render."
+          "description": "Show the HTML panel beside the editor on start, or open the first rendered PDF in PDF mode."
         }
       }
     }

@@ -276,9 +276,24 @@ For the workspace-local VS Code extension, run `bun test tests/vscode-hxc.test.t
 for its helpers, then launch `bun run hxc:vscode` and exercise **Validate Source**,
 **Start Live Preview**, **Stop Live Preview**, and **Open Latest Preview** on a
 folder without a manifest and on an archive. Confirm diagnostics, output
-streaming, status bar state, preview replacement, and that an invalid edit keeps
-the last PDF. Helper tests do not establish the VS Code host integration or the
-native Electron render.
+streaming, status bar state, preview replacement and recovery from an invalid
+edit. Check **Generate PDF** and `hightexHxc.previewMode = pdf` separately.
+
+Run the following isolated checks sequentially. The Electron fixture uses a
+sample database and routes CLI requests locally. It compares page maps and text
+rectangles with the print host, exercises per-page native printing and checks
+the manual compile request. The VS Code fixture opens the saved sample frame
+in a real webview and reopens it after an error. These checks omit system URL
+registration, the document picker and final PDF assembly.
+
+```sh
+workdir="$(mktemp -d)"
+export HXC_FIXTURE_OUTPUT="$workdir/frame.json"
+env -u ELECTRON_RUN_AS_NODE ./node_modules/.bin/electron tests/integration/hxc-live-preview.cjs
+code --user-data-dir="$workdir/user" --extensions-dir="$workdir/extensions" \
+  --extensionDevelopmentPath="$PWD/tooling/vscode-hxc" \
+  --extensionTestsPath="$PWD/tests/integration/hxc-vscode.cjs"
+```
 
 Document the exact commands and manual scenarios you ran. Report failures and
 environment limitations accurately; a successful unit test does not establish

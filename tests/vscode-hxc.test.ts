@@ -425,3 +425,15 @@ describe("vscode-hxc preview output paths", () => {
     });
   });
 });
+
+test("live HTML streams updates while PDF keeps its original command", () => {
+  const options = { source: "/source", documentId:"doc", watermark:true };
+  const out = lib.previewOutPath("/temp", options.source, options.documentId, "folder", "html");
+  expect(out.endsWith("/doc.json")).toBe(true);
+  expect(lib.buildDevArgs({ ...options, out, preview:"html" })).toEqual([
+    "dev","/source","--document=doc","--preview=html","--json","--watermark","--out="+out,
+  ]);
+  expect(lib.buildDevArgs({ ...options, preview:"pdf" })).toEqual([
+    "dev","/source","--document=doc","--watermark",
+  ]);
+});

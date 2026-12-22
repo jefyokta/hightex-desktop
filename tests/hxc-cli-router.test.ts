@@ -25,6 +25,7 @@ function withTemp(run: (root: string) => Promise<void>) {
 }
 
 function routerHarness() {
+  const previews: shared.HxcPreviewRequest[] = [];
   const calls: {
     args: string[];
     window: unknown;
@@ -65,6 +66,9 @@ function routerHarness() {
           },
         },
       },
+      "../../service/hxc-preview": {
+        startHxcPreview: (request: shared.HxcPreviewRequest) => previews.push(request),
+      },
       "../../service/cli-service": {
         CLIService,
         writeCliResult: (path: string | undefined, result: unknown) => {
@@ -90,7 +94,7 @@ function routerHarness() {
   );
 
   return {
-    router: new CliRouter(),
+    router: new CliRouter(), previews,
     calls,
     setFailure(error: Error | undefined) {
       failure = error;
@@ -350,5 +354,22 @@ describe("hightex cli route", () => {
     expect(shared.isHxcCliResultPath(resolve("/tmp/hightex-hxc-result-x.json"), "compile")).toBe(
       false,
     );
+  });
+});
+
+test("routes HTML requests separately without allowing PDF output or archive overrides", async () => {
+  await withTemp(async root => {
+    const harness = routerHarness();
+    const request: shared.HxcPreviewRequest = {
+      version: 1, command: "preview", documentId: "demo", mode: "archive",
+      source: join(root, "source.hxc"), resultPath: resultPath(root, "compile"), watermark: true,
+    };
+    for (const extra of [{ output: join(root, "file.pdf") }, { categoryId: 1 }]) {
+      const invalid = requestFile(root, { ...request, ...extra });
+      expect((await harness.router.handle(invalid.url)).status).toBe(400);
+    }
+    expect((await harness.router.handle(requestFile(root, request).url)).status).toBe(200);
+    expect(harness.previews).toEqual([request]);
+    expect(harness.calls).toHaveLength(0);
   });
 });

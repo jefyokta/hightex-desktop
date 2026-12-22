@@ -19,12 +19,11 @@ Use **Format HXC** at `/document/formats` with the `manage categories` permissio
 ## Review a candidate on Desktop
 
 While iterating, use the internal maintainer tool from the desktop checkout to
-validate a source folder and preview its PDF without saving or publishing it.
+validate a source folder and preview it as HTML or PDF without saving or publishing it.
 The tool accepts an unpacked source folder or a `.hxc` archive, validates through
-the same runtime owner Desktop uses, and sends the bytes to Desktop's existing
-`--category-format` preview path. It writes only a preview PDF and temporary
-handoff files: it never builds an `.hxc` for upload, installs a category package,
-writes the format catalog or document pin, or changes Admin drafts and releases.
+the same runtime owner Desktop uses, and requests a preview from Desktop.
+Preview writes the requested output and temporary session files. It leaves
+installed packages, the format catalog, document pins and Admin data unchanged.
 Saving, reviewing, and publishing stay in Admin.
 
 1. Select **Simpan draf** or use **Impor / ekspor sumber** to keep the working
@@ -54,6 +53,20 @@ bun run hxc:dev ./path/to/source \
   --category=101 --version=1.1.0 --open
 ```
 
+The CLI defaults to `--preview=pdf`. For a standalone HTML file use a Desktop
+version with live preview support and run the following command.
+
+```sh
+bun run hxc:dev ./path/to/source --document="sample-document-id" \
+  --category=101 --preview=html --out=../preview.html --open
+```
+
+The CLI rewrites the HTML file after each complete render. Reload the browser
+tab to see changes. For automatic updates and provisional section previews use
+the [VS Code extension](./vscode.md). Its internal `--preview=html --json`
+mode accepts an explicit `.json` output and exchanges revision events and
+commands over standard output and input.
+
 Add `--watermark` to request the same HighTex watermark used by the marked PDF
 export. The VS Code extension asks whether to include the watermark when live
 preview starts. HXC templates can read this state through the
@@ -63,11 +76,11 @@ The tool hands requests to Desktop through the `hightex://` URL scheme instead
 of resolving a Desktop executable. Desktop must be installed with its
 `hightex://` handler registered; if it is already running, the request is
 forwarded to that app, otherwise the operating system opens Desktop. The
-default output is `<OS temp>/hightex-hxc-preview/<category>-<document>.pdf`;
-`--out=<pdf>` can choose another path outside the source folder. Each source
-change is validated and rendered serially; changes arriving during a render
-collapse to the latest state. A validation or render failure prints the error
-and cause chain, keeps the last successful PDF, and keeps watching so you can
+default output under `<OS temp>/hightex-hxc-preview/` is
+`<category>-<document>.pdf` or `<document>.html`. Use `--out` to choose
+another path outside the source folder. PDF jobs run serially. HTML sessions
+cancel superseded revisions. A validation or render failure prints the error
+and cause chain, keeps the last successful output, and keeps watching so you can
 fix the source. `Ctrl+C` stops the watcher and cleans up temporary request and
 result files.
 

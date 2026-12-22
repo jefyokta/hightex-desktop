@@ -6,6 +6,7 @@ const { existsSync, mkdirSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { basename, dirname } = require("node:path");
 const readline = require("node:readline");
+const { LivePanel, openPanel } = require("./live-panel.cjs");
 const lib = require("./lib.cjs");
 
 const IDENTITY_KEY_PREFIX = "hightexHxc.identity:";
@@ -62,6 +63,7 @@ function registerCommand(context, id, label, handler) {
 function getSettings() {
   const config = vscode.workspace.getConfiguration("hightexHxc");
   return {
+    mode: config.get("previewMode") === "pdf" ? "pdf" : "html",
     bunPath: String(config.get("bunPath") ?? "bun").trim() || "bun",
     cliPath: String(config.get("cliPath") ?? "").trim(),
     openPreviewAfterRender: config.get("openPreviewAfterRender") !== false,
@@ -344,6 +346,16 @@ async function runValidate(context, targetUri) {
     return;
   }
 
+  publishDiagnostics(parsed, source);
+
+  const message =
+    parsed.error?.message || stderr || `HXC validation failed (exit ${result.code ?? "?"})`;
+  if (parsed.raw) output.appendLine(message);
+  output.show(true);
+  vscode.window.showErrorMessage(message);
+}
+
+function publishDiagnostics(parsed, source) {
   if (!parsed.raw) {
     for (const entry of lib.diagnosticsFromResult(parsed, source)) {
       output.appendLine(entry.message);
@@ -357,12 +369,6 @@ async function runValidate(context, targetUri) {
       diagnostics.set(vscode.Uri.file(entry.filePath), [diagnostic]);
     }
   }
-
-  const message =
-    parsed.error?.message || stderr || `HXC validation failed (exit ${result.code ?? "?"})`;
-  if (parsed.raw) output.appendLine(message);
-  output.show(true);
-  vscode.window.showErrorMessage(message);
 }
 
 async function runStartPreview(context, targetUri) {
@@ -393,7 +399,7 @@ async function runStartPreview(context, targetUri) {
     },
   );
   if (!watermarkChoice) return;
-  const outputPath = lib.previewOutPath(tmpdir(), source.source, documentId, source.kind);
+  const outputPath = lib.previewOutPath(tmpdir(), source.source, documentId, source.kind, settings.mode);
   mkdirSync(dirname(outputPath), { recursive: true });
   stopPreviewProcess({ silent: true });
 
@@ -402,12 +408,14 @@ async function runStartPreview(context, targetUri) {
     needsIdentity: source.needsIdentity,
     identity,
     documentId,
+    preview: settings.mode,
     out: outputPath,
     watermark: watermarkChoice.watermark,
   });
   await context.workspaceState.update(LAST_PREVIEW_KEY, {
     source: source.source,
     kind: source.kind,
+    mode: settings.mode,
     documentId,
   });
   output.appendLine(`> ${settings.bunPath} ${cliPath} ${args.join(" ")}`);
@@ -437,10 +445,28 @@ async function runStartPreview(context, targetUri) {
   };
   previewSession = session;
   setStatusWatching(documentId, source.source, outputPath);
+  if (settings.mode === "html") {
+    const status = (label, error) => {
+      const icon = label === "Live" ? "eye" : error ? "error" : "sync~spin";
+      statusItem.text = `$(${icon}) HXC: ${label}`;
+      if (error || label === "Live") diagnostics.clear();
+      if (error) publishDiagnostics({ error }, source);
+    };
+    session.live = new LivePanel(vscode, session, {
+      status, openPdf: openPreviewInEditor, log: line => output.appendLine(line),
+    });
+    status("Connecting");
+    if (settings.openPreviewAfterRender) session.live.show();
+  }
 
   if (child.stdout) {
     readline.createInterface({ input: child.stdout }).on("line", (line) => {
+      if (previewSession !== session) return;
       output.appendLine(line);
+      if (session.live) {
+        session.live.receive(line).catch(error => output.appendLine(error.message));
+        return;
+      }
       const parsed = lib.parseDevLine(line);
       if (parsed.type === "saved") {
         session.latestPath = parsed.path;
@@ -465,6 +491,7 @@ async function runStartPreview(context, targetUri) {
     const message = `Could not start HXC preview: ${error.message}. Check hightexHxc.bunPath.`;
     output.appendLine(message);
     if (previewSession === session) {
+      session.live?.dispose();
       previewSession = undefined;
       setStatusIdle();
     }
@@ -473,6 +500,7 @@ async function runStartPreview(context, targetUri) {
 
   child.once("close", (code, signal) => {
     if (previewSession !== session) return;
+    session.live?.dispose();
     previewSession = undefined;
     setStatusIdle();
     if (session.stopping) return;
@@ -490,6 +518,7 @@ function stopPreviewProcess({ silent = false } = {}) {
   const session = previewSession;
   previewSession = undefined;
   session.stopping = true;
+  session.live?.dispose();
   try {
     session.child.kill();
   } catch {}
@@ -505,19 +534,25 @@ async function openPreviewInEditor(previewPath) {
 }
 
 async function openLatestPreview(context) {
+  if (previewSession?.live) return previewSession.live.show();
   let previewPath = previewSession?.latestPath || previewSession?.outputPath;
   if (!previewPath) {
     const last = context.workspaceState.get(LAST_PREVIEW_KEY);
     if (last && last.source && last.documentId) {
       try {
-        previewPath = lib.previewOutPath(tmpdir(), last.source, last.documentId, last.kind);
+        previewPath = lib.previewOutPath(tmpdir(), last.source, last.documentId, last.kind, last.mode);
       } catch {
         previewPath = undefined;
       }
     }
   }
   if (!previewPath || !existsSync(previewPath)) {
-    vscode.window.showInformationMessage("No HXC preview PDF has been rendered yet.");
+    vscode.window.showInformationMessage("No HXC preview has been rendered yet.");
+    return;
+  }
+  if (previewPath.endsWith(".json")) {
+    const frame = JSON.parse(await require("node:fs/promises").readFile(previewPath, "utf8"));
+    openPanel(vscode, frame);
     return;
   }
   await openPreviewInEditor(previewPath);
@@ -526,7 +561,7 @@ async function openLatestPreview(context) {
 function setStatusWatching(documentId, sourcePath, outputPath) {
   if (!statusItem) return;
   statusItem.text = `$(sync~spin) HXC: Watching — ${documentId}`;
-  statusItem.tooltip = `HighTex HXC live preview\nSource: ${sourcePath}\nPDF: ${outputPath}\nClick to open latest preview`;
+  statusItem.tooltip = `HighTex HXC live preview\nSource: ${sourcePath}\nOutput: ${outputPath}\nClick to open latest preview`;
   statusItem.command = "hightexHxc.openPreview";
   statusItem.show();
 }

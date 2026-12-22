@@ -285,6 +285,15 @@ contextBridge.exposeInMainWorld("hightex", {
   },
   baselineCategoryFormat: (categoryId: number) =>
     ipcRenderer.invoke("hightex:category-format:baseline", categoryId),
+  onHxcPreview: (token: string, callback: (job: HxcPreviewJob) => void) => {
+    const channel = `hxc:render:${token}`;
+    const listener = (_event: Electron.IpcRendererEvent, job: HxcPreviewJob) => callback(job);
+    ipcRenderer.on(channel, listener);
+    ipcRenderer.send("hxc:ready", token);
+    return () => ipcRenderer.removeListener(channel, listener);
+  },
+  sendHxcPreview: (token: string, result: HxcPreviewReply) =>
+    ipcRenderer.invoke("hxc:frame", token, result),
   previewCategoryFormat: (request: string, category: string) =>
     ipcRenderer.invoke("hightex:category-format:preview", request, category),
   categoryPackage: (digest: string, identity: CategoryPackageIdentity) =>
