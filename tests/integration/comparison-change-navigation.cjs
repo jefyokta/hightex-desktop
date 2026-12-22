@@ -20,7 +20,7 @@ exports.run = async ({ execute, until, win, artifacts }) => {
     execute(`document.querySelector('[aria-label="Previous change"]').click()`);
   const selected = () =>
     execute(
-      `document.querySelector('[data-comparison-navigation] select').value`,
+      `document.querySelector('[data-comparison-change][aria-current=true]')?.dataset.comparisonChange`,
     );
   const focus = (text) =>
     until(
@@ -28,7 +28,7 @@ exports.run = async ({ execute, until, win, artifacts }) => {
     );
   const visible = async () => {
     await until(`(()=>{const dialog=document.querySelector('[data-tour="branch-comparison-dialog"]'),rect=dialog.getBoundingClientRect();if(rect.left<0||rect.right>innerWidth)return false;
-return Array.from(document.querySelectorAll('[data-comparison-pane]')).filter(pane=>getComputedStyle(pane).display!=='none').every(pane=>{const target=pane.querySelector('[data-compare-current]'),viewport=pane.querySelector('[data-comparison-scroll]');if(!target)return true;const r=target.getBoundingClientRect(),v=viewport.getBoundingClientRect();return r.top>=v.top&&r.top<v.bottom})})()`);
+return Array.from(document.querySelectorAll('[data-comparison-pane]')).filter(pane=>getComputedStyle(pane).display!=='none').every(pane=>{const target=pane.querySelector('[data-compare-current]'),viewport=pane.querySelector('[data-comparison-scroll]');if(!target)return true;const r=target.getBoundingClientRect(),v=viewport.getBoundingClientRect();return r.top>=v.top&&r.top<v.bottom&&r.bottom<=v.bottom})})()`);
     await execute(
       `Promise.all(document.getAnimations().filter(animation=>animation.effect.getTiming().iterations!==Infinity).map(animation=>animation.finished.catch(()=>{})))`,
     );
@@ -60,12 +60,11 @@ return Array.from(document.querySelectorAll('[data-comparison-pane]')).filter(pa
     await focus("Branch ending");
     await visible();
     assert.equal(await selected(), "chapters:1");
-    assert.equal(
-      await execute(
-        `document.querySelector('[data-comparison-scroll=main]').scrollTop>200&&document.querySelector('[data-comparison-scroll=branch]').scrollTop>200`,
-      ),
-      true,
-    );
+    await execute(`document.querySelector('[data-comparison-mode=full]').click()`);
+    await until(`document.querySelector('[data-comparison-scroll=main]').scrollTop>200 && document.querySelector('[data-comparison-scroll=branch]').scrollTop>200`);
+    await focus("Branch ending");
+    await visible();
+    assert.equal(await execute(`document.querySelector('[data-comparison-progress]').textContent`), "2 / 7");
     assert.equal(
       await execute(
         `window.retainedComparisonImages.every((image,index)=>image===document.querySelectorAll('[data-comparison-side] img')[index])`,
@@ -73,6 +72,9 @@ return Array.from(document.querySelectorAll('[data-comparison-pane]')).filter(pa
       true,
     );
     await screenshot("change-branch-wide.png");
+    await execute(`document.querySelector('[data-comparison-mode=focus]').click()`);
+    await focus("Branch ending");
+    await visible();
     await previous();
     await focus("Branch paragraph");
     await visible();
@@ -144,6 +146,9 @@ return Array.from(document.querySelectorAll('[data-comparison-pane]')).filter(pa
     await next();
     await focus("Added chapter");
     assert.equal(await selected(), "chapters:4");
+    await next();
+    await until(`document.querySelector('[data-comparison-value]')`);
+    assert.equal(await selected(), "document:title");
     assert.equal(
       await execute(
         `document.querySelector('[aria-label="Next change"]').disabled`,
@@ -155,7 +160,7 @@ return Array.from(document.querySelectorAll('[data-comparison-pane]')).filter(pa
       true,
     );
     await execute(
-      `document.querySelector('[data-comparison-footer] button').click()`,
+      `document.querySelector('[data-tour=branch-comparison-dialog] [data-slot=dialog-close]').click()`,
     );
     await until(
       `!document.querySelector('[data-tour="branch-comparison-dialog"]')`,
@@ -174,7 +179,7 @@ return Array.from(document.querySelectorAll('[data-comparison-pane]')).filter(pa
       "Whole added/removed chapters remain navigable; endpoints disable correctly, close/reopen resets focus and authored data stays unchanged",
     );
     await execute(
-      `document.querySelector('[data-comparison-footer] button').click()`,
+      `document.querySelector('[data-tour=branch-comparison-dialog] [data-slot=dialog-close]').click()`,
     );
     await until(
       `!document.querySelector('[data-tour="branch-comparison-dialog"]')`,

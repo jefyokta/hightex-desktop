@@ -1,5 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
-import type { DocumentRenderModel } from "@/types/document-snapshot";
+import type { DocumentAsset, DocumentRenderModel } from "@/types/document-snapshot";
 import { Exporter } from "@/utils/htx/exporter";
 import { readImportModel } from "@/utils/htx/import-model";
 import { aliasKey } from "@/utils/alias-key";
@@ -18,6 +18,8 @@ export type DocumentCompareEntry = {
   textUnchanged?: boolean;
   beforeNodes?: JSONContent[];
   afterNodes?: JSONContent[];
+  /** Borrow the immutable source assets for on-demand comparison previews. */
+  assets?: { main?: DocumentAsset; branch?: DocumentAsset };
 };
 
 export type DocumentCompareSection = {
@@ -162,12 +164,14 @@ const normalizeNode = (
 const imageIdentities = async (model: DocumentRenderModel) => {
   const identities = new Map<string, string>();
   const records = new Map<string, unknown>();
+  const assets = new Map<string, DocumentAsset>();
   for (const [id, image] of Object.entries(model.images)) {
     const hash = await digest(image.bytes);
     identities.set(id, hash);
+    assets.set(hash, image);
     records.set(hash, { mime: image.mime, bytes: image.bytes.byteLength });
   }
-  return { identities, records };
+  return { identities, records, assets };
 };
 
 const chapterDiff = (
@@ -311,7 +315,10 @@ export async function compareDocumentModels(
     },
     {
       key: "images",
-      entries: compareMaps(mainImages.records, branchImages.records),
+      entries: compareMaps(mainImages.records, branchImages.records).map((entry) => ({
+        ...entry,
+        assets: { main: mainImages.assets.get(entry.key), branch: branchImages.assets.get(entry.key) },
+      })),
     },
     {
       key: "profilePicture",
@@ -336,7 +343,10 @@ export async function compareDocumentModels(
               ]
             : [],
         ),
-      ),
+      ).map((entry) => ({
+        ...entry,
+        assets: { main: mainModel.profilePicture, branch: branchModel.profilePicture },
+      })),
     },
     {
       key: "variables",

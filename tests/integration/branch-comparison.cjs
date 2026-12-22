@@ -55,7 +55,17 @@ function Fixture(){const [open,setOpen]=React.useState(true),[snapshot,setSnapsh
 window.previewComparison=async kind=>{
  const model=window.comparison.sources.main;
  const base=kind==='empty-metadata'?{...model,chapters:[]}:model;
- const comparison=await compareDocumentModels(base,kind==='metadata'||kind==='empty-metadata'?{...base,document:{...base.document,title:'Changed title'}}:base);
+ let next=base;
+ if(kind==='metadata'||kind==='empty-metadata') next={...base,document:{...base.document,title:'Changed title'}};
+ if(kind==='assets') next={...base, images:{}, profilePicture:Object.values(base.images)[0], references:{added:'@book{example,title={Visible Book},author={Writer},year={2026}}'}};
+ if(kind==='complex'){
+   next=structuredClone(base);
+   const content=next.chapters.find(chapter=>chapter.id==='1').content;
+   content.find(node=>node.type==='figureTable').content[0].content[0].text='New table';
+   content.find(node=>node.type==='imageFigure').content[0].attrs.width=180;
+   content.find(node=>node.type==='blockMath').attrs.latex='x^2';
+ }
+ const comparison=await compareDocumentModels(base,next);
  setPreview({kind,comparison,loading:kind==='loading',failed:kind==='failed'});setOpen(true);
 };
 window.openSubmissionCompare=async()=>{
@@ -90,7 +100,7 @@ const execute = async (code) => {
 };
 async function reopenComparison() {
   await execute(
-    `document.querySelector('[data-comparison-footer] button').click()`,
+    `document.querySelector('[data-tour=branch-comparison-dialog] [data-slot=dialog-close]').click()`,
   );
   await until(
     `!document.querySelector('[data-tour="branch-comparison-dialog"]')`,
@@ -302,7 +312,13 @@ window.original=await window.capture();`,
       true,
       "Header borders remain visible in dark mode",
     );
-    await execute(`document.documentElement.classList.remove('dark')`);
+    assert.equal(
+      await execute(`getComputedStyle(document.querySelector('[data-comparison-side=main] cite')).color === getComputedStyle(document.querySelector('[data-comparison-side=main] .page')).color`),
+      true,
+      "Citations stay legible on light paper in dark mode",
+    );
+    await execute(`document.documentElement.classList.remove('dark');document.querySelector('[data-comparison-mode=full]').click()`);
+    await until(`!document.querySelector('[data-comparison-focused]')`);
     assert.equal(
       await execute(
         `getComputedStyle(document.querySelector('[data-comparison-side=main] .tiptap > p')).textIndent`,
@@ -329,7 +345,7 @@ window.original=await window.capture();`,
       `document.querySelector('[aria-label="Next change"]').click()`,
     );
     await until(
-      `document.body.textContent.includes('The chapter structure or formatting changed')`,
+      `document.body.textContent.includes('Formatting or structure changed')`,
     );
     assert.equal(
       await execute(
@@ -356,10 +372,6 @@ window.original=await window.capture();`,
       `document.body.textContent.includes('Added chapter') && document.querySelectorAll('[data-comparison-side]').length===1`,
     );
     await execute(
-      `document.querySelector('[data-comparison-details]').click()`,
-    );
-    await until(`document.querySelector('[data-comparison-detail-summary]')`);
-    await execute(
       `document.querySelector('[aria-label="Next change"]').click()`,
     );
     await until(`document.querySelector('[data-comparison-entry] pre')`);
@@ -371,10 +383,10 @@ window.original=await window.capture();`,
     );
     await win.setSize(500, 900);
     await until(
-      `document.querySelector('[data-comparison-navigation] select')`,
+      `document.querySelector('[data-comparison-menu]').offsetWidth>0`,
     );
     await execute(
-      `const select=document.querySelector('[data-comparison-navigation] select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'chapters:1');select.dispatchEvent(new Event('change',{bubbles:true}))`,
+      `document.querySelector('[data-comparison-menu]').click();document.querySelector('[data-comparison-change=\"chapters:1\"]').click()`,
     );
     await until(
       `document.querySelectorAll('[data-comparison-side] table').length===2`,
@@ -427,7 +439,7 @@ window.original=await window.capture();`,
     );
     await until("document.querySelector('[data-comparison-stale]')");
     await execute(
-      "(()=>{const select=document.querySelector('[data-comparison-navigation] select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'chapters:3');select.dispatchEvent(new Event('change',{bubbles:true}))})()",
+      "(()=>{document.querySelector('[data-comparison-change=\"chapters:3\"]').click()})()",
     );
     await until(
       "document.querySelector('[data-comparison-entry]').textContent.includes('Removed chapter')",
@@ -446,7 +458,7 @@ window.original=await window.capture();`,
       "document.querySelectorAll('[data-comparison-side] table').length===2 && !document.querySelector('[data-comparison-stale]')",
     );
     await execute(
-      "(()=>{const select=document.querySelector('[data-comparison-navigation] select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'chapters:3');select.dispatchEvent(new Event('change',{bubbles:true}))})()",
+      "(()=>{document.querySelector('[data-comparison-change=\"chapters:3\"]').click()})()",
     );
     await until(
       "document.querySelector('[data-comparison-entry]').textContent.includes('Edited in Main window')",
@@ -459,7 +471,7 @@ window.original=await window.capture();`,
       "document.querySelectorAll('[data-comparison-side] table').length===2 && !document.querySelector('[data-comparison-stale]')",
     );
     await execute(
-      "(()=>{const select=document.querySelector('[data-comparison-navigation] select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'chapters:3');select.dispatchEvent(new Event('change',{bubbles:true}))})()",
+      "(()=>{document.querySelector('[data-comparison-change=\"chapters:3\"]').click()})()",
     );
     await until(
       "document.querySelector('[data-comparison-entry]').textContent.includes('Pending edit in existing editor')",

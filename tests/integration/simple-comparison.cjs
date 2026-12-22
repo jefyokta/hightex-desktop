@@ -31,97 +31,65 @@ exports.run = async ({ execute, until, win, artifacts }) => {
     save();
   };
   try {
-    assert.equal(
-      await execute(
-        `Boolean(document.querySelector('[data-comparison-detail-summary]'))`,
-      ),
-      false,
-    );
-    assert.equal(
-      await execute(
-        `Boolean(document.querySelector('[data-tour="branch-comparison-dialog"] nav'))`,
-      ),
-      false,
-    );
-    assert.equal(
-      await execute(
-        `Array.from(document.querySelector('[data-comparison-navigation] select').options).every(option=>option.value.startsWith('chapters:'))`,
-      ),
-      true,
-    );
-    assert.equal(
-      await execute(
-        `document.querySelectorAll('[data-compare-change]').length`,
-      ),
-      2,
-    );
-    assert.equal(
-      await execute(
-        `document.querySelectorAll('[data-comparison-pane]').length`,
-      ),
-      2,
-    );
-    assert.equal(
-      await execute(
-        `document.querySelectorAll('[data-comparison-entry] [contenteditable="true"]').length`,
-      ),
-      0,
-    );
-    check(
-      "Branch compare opens two rendered document views with changed blocks; no sidebar, technical summary or editable content",
-    );
-    await settled("branch-wide");
-    await win.webContents
-      .capturePage()
-      .then((image) =>
-        fs.writeFileSync(
-          path.join(artifacts, "simple-branch-wide.png"),
-          image.toPNG(),
-        ),
-      );
-    await execute(
-      `document.querySelector('[aria-label="Next change"]').click()`,
-    );
-    await until(
-      `document.querySelector('[data-comparison-navigation] select').value==='chapters:2'`,
-    );
-    assert.equal(
-      await execute(
-        `document.querySelectorAll('[data-compare-change]').length`,
-      ),
-      2,
-    );
-    await execute(
-      `document.querySelector('[data-comparison-details]').click()`,
-    );
-    await until(`document.querySelector('[data-comparison-detail-summary]')`);
-    assert.equal(
-      await execute(
-        `Array.from(document.querySelector('[data-comparison-navigation] select').options).some(option=>!option.value.startsWith('chapters:'))`,
-      ),
-      true,
-    );
-    await execute(
-      `document.querySelector('[data-comparison-details]').click()`,
-    );
-    await until(`!document.querySelector('[data-comparison-detail-summary]')`);
-    await execute(
-      `document.querySelector('[aria-label="Previous change"]').click()`,
-    );
-    await until(
-      `document.querySelector('[data-comparison-navigation] select').value==='chapters:1'`,
-    );
-    await execute(
-      `document.querySelector('[aria-label="Next change"]').click()`,
-    );
-    await until(
-      `document.querySelector('[data-comparison-navigation] select').value==='chapters:2'`,
-    );
-    check(
-      "Previous/next navigate real changes; technical changes are available only after explicitly opening Details",
-    );
+    const progress = () => execute(`document.querySelector('[data-comparison-progress]').textContent`);
+    const search = (query) => execute(`(()=>{
+      const input = document.querySelector('[data-comparison-search]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(query)});
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    const shortcut = (key) => execute(`document.querySelector('[role=dialog]').dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', altKey: true, bubbles: true }))`);
+    const capture = async (width, name) => {
+      win.setSize(width, 850);
+      await until(`innerWidth===${width}`);
+      await settled(name);
+      fs.writeFileSync(path.join(artifacts, name + ".png"), (await win.webContents.capturePage()).toPNG());
+    };
+    assert.equal(await progress(), "1 / 5");
+    assert.equal(await execute(`document.querySelector('[data-comparison-change][aria-current=true]').title`), "Chapter 1 · Pendahuluan");
+    assert.equal(await execute(`document.querySelectorAll('[data-comparison-change]').length`), 5);
+    assert.equal(await execute(`document.querySelectorAll('[data-comparison-side=main] .tiptap > :not([data-compare-hidden])').length`), 3);
+    assert.equal(await execute(`document.querySelectorAll('[data-comparison-entry] [contenteditable=true]').length`), 0);
+    assert.equal(await execute(`document.querySelectorAll('[data-compare-change]').length`), 2);
+    await capture(1440, "simple-branch-wide");
+    await capture(1024, "simple-branch-medium");
+    await execute(`document.documentElement.classList.add('dark')`);
+    await capture(1024, "simple-branch-dark");
+    await execute(`document.documentElement.classList.remove('dark')`);
+    check("Default view shows changed blocks with one neighbor on either side, chapter titles and metadata");
+    await search("SAME words");
+    await until(`document.querySelector('[data-comparison-entry]').ariaLabel==='Chapter 2'`);
+    assert.equal(await progress(), "1 / 1");
+    await search("unknown term");
+    await until(`!document.querySelector('[data-comparison-pane]')`);
+    assert.equal(await progress(), "0 / 0");
+    await execute(`document.querySelector('[data-comparison-entry] > div:last-child button').click()`);
+    await until(`document.querySelector('[data-comparison-progress]').textContent==='1 / 5'`);
+    await execute(`document.querySelector('[data-comparison-count=removed]').click()`);
+    await until(`document.querySelector('[data-comparison-entry]').ariaLabel==='Chapter 3'`);
+    assert.equal(await progress(), "1 / 1");
+    assert.equal(await execute(`document.querySelector('[data-comparison-absent]').textContent.includes('absent')`), true);
+    await execute(`document.querySelector('[data-comparison-count=removed]').click()`);
+    await until(`document.querySelector('[data-comparison-progress]').textContent==='1 / 5'`);
+    await shortcut("ArrowDown");
+    await until(`document.querySelector('[data-comparison-entry]').ariaLabel==='Chapter 2'`);
+    await shortcut("ArrowUp");
+    await until(`document.querySelector('[data-comparison-entry]').ariaLabel.includes('Pendahuluan')`);
+    await execute(`document.querySelector('[aria-label="Next change"]').click()`);
+    await until(`document.querySelector('[data-comparison-entry]').ariaLabel==='Chapter 2'`);
+    check("Search, reset, status filters, shortcuts and progress use the same navigable changes");
+    await capture(390, "simple-branch-small");
+    await execute(`document.querySelector('[data-comparison-menu]').click()`);
+    await until(`document.querySelector('[data-comparison-navigation]').offsetWidth>0`);
+    await capture(390, "simple-branch-panel");
+    await execute(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))`);
+    await until(`document.activeElement.matches('[data-comparison-menu]')`);
+    await execute(`document.querySelector('[data-comparison-menu]').click()`);
+    await until(`document.querySelector('[data-comparison-navigation]').offsetWidth>0`);
+    await execute(`document.querySelector('[data-comparison-change][aria-current=true]').click()`);
+    await until(`document.querySelector('[data-comparison-entry]').offsetWidth>0`);
+    await execute(`document.querySelectorAll('[data-comparison-side-picker] button')[1].click()`);
     win.setSize(620, 850);
-    await until(`innerWidth<1024`);
+    await until(`innerWidth===620`);
     assert.equal(
       await execute(
         `getComputedStyle(document.querySelector('[data-comparison-pane=main]')).display`,
@@ -165,7 +133,7 @@ exports.run = async ({ execute, until, win, artifacts }) => {
       `document.querySelector('[aria-label="Next change"]').click()`,
     );
     await until(
-      `document.querySelector('[data-comparison-navigation] select').value==='chapters:3' && getComputedStyle(document.querySelector('[data-comparison-pane=main]')).display!=='none'`,
+      `document.querySelector('[data-comparison-change][aria-current=true]')?.dataset.comparisonChange==='chapters:3' && getComputedStyle(document.querySelector('[data-comparison-pane=main]')).display!=='none'`,
     );
     assert.equal(
       await execute(
@@ -177,7 +145,7 @@ exports.run = async ({ execute, until, win, artifacts }) => {
       `document.querySelector('[aria-label="Next change"]').click()`,
     );
     await until(
-      `document.querySelector('[data-comparison-navigation] select').value==='chapters:4' && getComputedStyle(document.querySelector('[data-comparison-pane=branch]')).display!=='none'`,
+      `document.querySelector('[data-comparison-change][aria-current=true]')?.dataset.comparisonChange==='chapters:4' && getComputedStyle(document.querySelector('[data-comparison-pane=branch]')).display!=='none'`,
     );
     assert.equal(
       await execute(
@@ -193,7 +161,7 @@ exports.run = async ({ execute, until, win, artifacts }) => {
       "A narrow viewport shows one document with a clear two-version switch; source remains unchanged",
     );
     await execute(
-      `Array.from(document.querySelectorAll('[data-comparison-footer] button')).find(button=>button.textContent==='Close').click()`,
+      `Array.from(document.querySelectorAll('[data-tour=branch-comparison-dialog] [data-slot=dialog-close]')).find(button=>button.textContent==='Close').click()`,
     );
     await until(
       `!document.querySelector('[data-tour="branch-comparison-dialog"]')`,
@@ -252,7 +220,7 @@ exports.run = async ({ execute, until, win, artifacts }) => {
     );
     await execute(`window.previewComparison('identical')`);
     await until(
-      `document.querySelector('[data-comparison-footer] [role=status]')?.textContent==='No differences.'`,
+      `document.querySelector('[data-comparison-entry] [role=status]')?.textContent==='No differences.'`,
     );
     assert.equal(
       await execute(
@@ -273,28 +241,34 @@ exports.run = async ({ execute, until, win, artifacts }) => {
       true,
     );
     await execute(`window.previewComparison('metadata')`);
-    await until(
-      `document.querySelector('[data-comparison-footer]').textContent.includes('Other changes are available in Details.')`,
-    );
-    assert.equal(
-      await execute(
-        `document.querySelectorAll('[data-compare-change]').length`,
-      ),
-      0,
-    );
+    await until(`document.querySelector('[data-comparison-pane=branch] [data-comparison-value]')?.textContent==='Changed title'`);
+    assert.equal(await progress(), "1 / 1");
+    assert.equal(await execute(`document.querySelector('[data-comparison-entry]').ariaLabel`), "Document title");
+    assert.equal(await execute(`document.querySelector('[data-comparison-entry] pre').offsetWidth`), 0);
+    await execute(`document.querySelector('[data-comparison-pane=branch] button').click()`);
+    await until(`document.querySelector('[data-comparison-pane=branch] pre').offsetWidth>0`);
     await execute(`window.previewComparison('empty-metadata')`);
-    await until(
-      `document.querySelector('[data-comparison-navigation] select')?.disabled`,
-    );
-    await execute(
-      `document.querySelector('[data-comparison-details]').click()`,
-    );
-    await until(
-      `document.querySelector('[data-comparison-pane=branch] pre')?.textContent.includes('Changed title')`,
-    );
+    await until(`document.querySelector('[data-comparison-pane=branch] [data-comparison-value]')?.textContent==='Changed title'`);
     check(
       "Identical documents remain readable with a clear no-differences status; metadata-only changes remain discoverable even with no chapters",
     );
+    await execute(`window.previewComparison('assets')`);
+    await until(`document.querySelector('[data-comparison-change^="images:"]')`);
+    await execute(`document.querySelector('[data-comparison-change^="images:"]').click()`);
+    await until(`document.querySelector('[data-comparison-pane=main] img')?.naturalWidth===320`);
+    assert.equal(await execute(`document.querySelector('[data-comparison-entry]').ariaLabel`), "Image 1");
+    await execute(`document.querySelector('[data-comparison-change^="profilePicture:"]').click()`);
+    await until(`document.querySelector('[data-comparison-pane=branch] img')?.naturalWidth===320`);
+    await execute(`document.querySelector('[data-comparison-change="references:example"]').click()`);
+    await until(`document.querySelector('[data-comparison-entry]').ariaLabel==='Visible Book'`);
+    assert.equal(await execute(`document.querySelector('[data-comparison-pane=branch] [data-comparison-value]').textContent.includes('2026')`), true);
+    await capture(1440, "simple-reference");
+    await execute(`window.previewComparison('complex')`);
+    await until(`document.querySelectorAll('[data-comparison-side=branch] [data-compare-current]').length===3`);
+    assert.equal(await execute(`document.querySelectorAll('[data-compare-inline]').length`), 0);
+    await capture(390, "simple-complex");
+    assert.equal(await execute(`document.querySelector('[data-comparison-scroll=branch]').scrollWidth<=document.querySelector('[data-comparison-scroll=branch]').clientWidth`), true);
+    check("Image previews, readable reference fields and block-only complex changes fit the shared comparison");
     await execute(`window.previewComparison('loading')`);
     await until(
       `Array.from(document.querySelectorAll('[role=status]')).some(item=>item.textContent==='Comparing documents…')`,
@@ -309,7 +283,7 @@ exports.run = async ({ execute, until, win, artifacts }) => {
     await until(`document.querySelector('[role=alert]')`);
     await execute(`document.querySelector('[role=alert] button').click()`);
     await until(
-      `document.querySelector('[data-comparison-footer] [role=status]')?.textContent==='No differences.'`,
+      `document.querySelector('[data-comparison-entry] [role=status]')?.textContent==='No differences.'`,
     );
     assert.equal(
       await execute(`window.capture().then(value=>value===window.original)`),

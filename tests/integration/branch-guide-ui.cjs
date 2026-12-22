@@ -35,7 +35,7 @@ window.hightex={categories:async()=>[{id:1,name:'Thesis',variant:'thesis',chapte
 const db=HighTexDB.getInstance();await db.open();window.db=db;
 await db.documents.put({id:'main',title:'Main title',altTitle:'',category:'1',keywords:{indonesian:[],english:[]},config:{}});
 await db.chapters.put({id:'main.1',content:[{type:'paragraph',attrs:{id:'original'},content:[{type:'text',text:'Original Main content'}]}]});
-window.chapter={getId:()=> 'main.1',getDocumentId:()=> 'main',getContent:async()=> (await db.chapters.get('main.1')).content,setContent:content=>Storage.instance.setChapter({id:'main.1',content})};
+window.chapter={getId:()=> 'main.1',getDocumentId:()=> 'main',sourceContent:content=>content,setContent:content=>Storage.instance.setChapter({id:'main.1',content})};
 window.editorInstance=new Editor({extensions:[StarterKit],content:'<p></p>'});await events.create({editor:window.editorInstance,chapter:window.chapter});
 window.opened=[];window.failOpen=false;window.editor={open:async id=>{if(window.failOpen)throw Error('Fixture opening failed');window.opened.push(id)},flush:id=>Storage.instance.waitForDocument(id),has:async()=>false};
 function Fixture(){
@@ -449,18 +449,18 @@ app
     );
     assert.equal(
       await execute(
-        "const d=document.querySelector('[data-tour=branch-comparison-dialog]');const footer=d.querySelector('[data-comparison-footer]').getBoundingClientRect();return footer.bottom<=innerHeight",
+        "const d=document.querySelector('[data-tour=branch-comparison-dialog]');const pane=d.querySelector('[data-comparison-pane=branch]').getBoundingClientRect();return pane.height>0&&pane.bottom<=innerHeight",
       ),
       true,
     );
     assert.equal(
       await execute(
-        "const d=document.querySelector('[data-tour=branch-comparison-dialog]');const close=[...d.querySelector('[data-comparison-footer]').querySelectorAll('button')].at(-1);const r=close.getBoundingClientRect();return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===close",
+        "const d=document.querySelector('[data-tour=branch-comparison-dialog]');const close=d.querySelector('[data-slot=dialog-close]');const r=close.getBoundingClientRect();return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===close",
       ),
       true,
       "The Close button remains clickable above notifications",
     );
-    await screenshot("comparison-short-footer");
+    await screenshot("comparison-short-controls");
     console.log(
       "PASS: actual empty Forms page, shared input persistence, first-document arrival, deletion/restoration and profile retry; optional empty-data guides; nested comparison guide; Create, Enter and Create and open; persisted branch after open failure; usable modal bounds below titlebar on short/narrow windows.",
     );

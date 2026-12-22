@@ -132,6 +132,7 @@ export default {
           description: "guide.release140.branch.navigation.description",
           selectors: [
             "[data-comparison-navigation]",
+            "[data-comparison-menu]",
             '[data-tour="branch-comparison-dialog"]',
           ],
           fallbackDescription: "guide.release140.branch.no_changes",

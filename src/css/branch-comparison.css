@@ -3,40 +3,79 @@
   background: #fff;
   color: #171717;
   color-scheme: light;
+  --foreground: #171717;
+  --accent-foreground: #171717;
+  --accent: #f1f5f9;
+}
+.comparison-chapter[data-comparison-focused] .page {
+  width: 100%;
+  max-width: 48rem;
+  min-height: 0;
+  margin: auto;
+  padding: 1.5rem;
+  border-radius: 0.625rem;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.07);
+  overflow-wrap: anywhere;
+}
+.comparison-chapter[data-comparison-focused] .page > .tiptap,
+.comparison-chapter[data-comparison-focused] .page p {
+  max-width: 100% !important;
+}
+.comparison-chapter[data-comparison-focused] .page figure figcaption {
+  width: 100% !important;
+}
+.comparison-chapter[data-comparison-focused] .page :is(figure, pre, .katex-display) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.comparison-chapter [data-compare-hidden] {
+  position: absolute !important;
+  inset: 0 auto auto 0;
+  visibility: hidden;
+  pointer-events: none;
+  height: 0 !important;
+  width: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
 }
 .comparison-chapter [data-compare-change="removed"] {
-  background: rgb(239 68 68 / 0.07);
-  outline: 2px solid rgb(239 68 68 / 0.5);
-  outline-offset: 3px;
+  --change-ink: #be3450;
+  --change-wash: #fff1f2;
 }
 .comparison-chapter [data-compare-change="added"] {
-  background: rgb(16 185 129 / 0.07);
-  outline: 2px solid rgb(16 185 129 / 0.5);
-  outline-offset: 3px;
+  --change-ink: #07815e;
+  --change-wash: #ecfdf5;
+}
+.comparison-chapter [data-compare-change] {
+  background-color: var(--change-wash);
+  box-shadow: -4px 0 var(--change-wash), -7px 0 var(--change-ink);
 }
 .comparison-chapter [data-compare-current] {
-  outline-width: 3px;
+  outline: 1px solid color-mix(in srgb, var(--change-ink) 55%, transparent);
+  outline-offset: 4px;
+  border-radius: 2px;
+  box-shadow: -4px 0 var(--change-wash), -8px 0 var(--change-ink);
 }
 .comparison-chapter [data-compare-inline] {
-  background: transparent;
-  outline: none;
-}
-.comparison-chapter [data-compare-inline][data-compare-current] {
-  outline: 2px solid rgb(100 116 139 / 0.4);
+  --change-wash: #fffbeb;
+  --change-ink: #ce8509;
 }
 .comparison-chapter [data-compare-text="removed"] {
-  background: rgb(239 68 68 / 0.18);
+  background: #fecdd3;
   text-decoration: line-through;
 }
 .comparison-chapter [data-compare-text="added"] {
-  background: rgb(16 185 129 / 0.2);
+  background: #a7f3d0;
   text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .comparison-chapter .tiptap [data-type="grid"] {
   border: 0;
 }
 .comparison-chapter .tiptap cite {
   font-style: normal;
+  cursor: text;
 }
 .comparison-chapter abbr {
   text-decoration: underline dotted;

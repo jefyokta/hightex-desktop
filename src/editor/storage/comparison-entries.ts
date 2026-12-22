@@ -13,7 +13,6 @@ export interface ComparisonViewEntry {
 /** Presentation order is independent of where the two immutable models came from. */
 export function comparisonEntries(
   comparison: DocumentComparison,
-  details: boolean,
 ): ComparisonViewEntry[] {
   const chapterChanges = new Map(
     comparison.sections
@@ -46,18 +45,17 @@ export function comparisonEntries(
       afterNodes: after.get(key),
     },
   }));
-  if (details)
-    comparison.sections
-      .filter((section) => section.key !== "chapters")
-      .forEach((section) => {
-        section.entries.forEach((entry) =>
-          entries.push({
-            id: `${section.key}:${entry.key}`,
-            section: section.key,
-            entry,
-            changed: true,
-          }),
-        );
-      });
+  comparison.sections
+    .filter((section) => section.key !== "chapters")
+    .forEach((section) => {
+      section.entries.forEach((entry) =>
+        entries.push({
+          id: `${section.key}:${entry.key}`,
+          section: section.key,
+          entry,
+          changed: true,
+        }),
+      );
+    });
   return entries;
 }

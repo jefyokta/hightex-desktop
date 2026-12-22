@@ -8,6 +8,7 @@ export type EditableDocumentField = {
 };
 
 const labels: Record<string, LocaleKey> = {
+  "document.category": "dashboard.category",
   "document.title": "dashboard.document_title",
   "document.altTitle": "dashboard.alt_title",
   "document.keywords.english": "dashboard.keywords_en",
@@ -21,6 +22,10 @@ const labels: Record<string, LocaleKey> = {
   "document.config.intern.validity": "editor.expandable.setting.intern_validity_date",
   "document.config.kaprodi.name": "editor.expandable.setting.kaprodi_name",
   "document.config.kaprodi.nip": "editor.expandable.setting.kaprodi_nip",
+  "document.config.dekan.name": "editor.expandable.setting.dekan_name",
+  "document.config.dekan.nip": "editor.expandable.setting.dekan_nip",
+  "profile.committee": "document_profile.committee_title",
+  "profile.cv": "submission_review.cv",
   "profile.name": "settings.profile.name.label",
   "profile.nim": "settings.profile.nim.label",
   "profile.advisorName": "settings.profile.advisor.name.label",
@@ -32,8 +37,8 @@ const labels: Record<string, LocaleKey> = {
   "profile.committee.examiner2.name": "editor.expandable.setting.secondary_examiner_name",
 };
 
-export function fieldLabel(source: string) {
-  return t(labels[source] ?? "editor.expandable.setting.details");
+export function fieldLabel(source: string, fallback?: string) {
+  return labels[source] ? t(labels[source]) : fallback ?? t("editor.expandable.setting.details");
 }
 
 function bind(anchor: HTMLElement, source: string, type: string) {

@@ -25,7 +25,8 @@ export function ComparisonChapter({
   changed,
   inline,
   focus,
-  active,
+  focused,
+  onReveal,
 }: {
   model: DocumentRenderModel;
   nodes: JSONContent[];
@@ -34,47 +35,44 @@ export function ComparisonChapter({
   changed: boolean[];
   inline?: Map<number, DiffSegment[]>;
   focus?: ChapterBlockChange["main"];
-  active: boolean;
+  focused: boolean;
+  onReveal(): void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const revealTarget = useRef<Element | null>(null);
   const [scale, setScale] = useState(0.6);
   const [height, setHeight] = useState(1123);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     const root = content.current;
-    if (!root) return;
-    let active = true;
-    void (async () => {
-      await document.fonts.ready;
-      await Promise.all(
-        Array.from(root.querySelectorAll("img")).map((image) =>
-          image.decode().catch(() => {}),
-        ),
-      );
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      );
-      if (!active) return;
-      const target = focus
-        ? root.children[Math.min(focus.from, root.children.length - 1)]
-        : root.querySelector<HTMLElement>("[data-compare-change]");
-      const viewport = container.current?.closest<HTMLElement>(
-        "[data-comparison-scroll]",
-      );
-      if (target && viewport && viewport.clientHeight) {
-        viewport.scrollTop +=
-          target.getBoundingClientRect().top -
-          viewport.getBoundingClientRect().top -
-          24;
-      }
-    })();
-    return () => {
-      active = false;
+    const viewport = container.current?.closest<HTMLElement>("[data-comparison-scroll]");
+    if (!root || !viewport || !focus) return;
+
+    // Observe the viewport too. A hidden tab or panel can become visible after
+    // the selection changed, with a different line wrap and scroll position.
+    const reveal = () => {
+      if (!viewport.clientHeight) return;
+      const target = revealTarget.current ??
+        root.children[Math.min(focus.from, root.children.length - 1)];
+      if (!target) return;
+      revealTarget.current = null;
+      const top = viewport.getBoundingClientRect().top;
+      const start = target.getBoundingClientRect().top - top + viewport.scrollTop;
+      const last = focus.to > focus.from ? root.children[focus.to - 1] ?? target : target;
+      const end = last.getBoundingClientRect().bottom - top + viewport.scrollTop;
+      viewport.scrollLeft = 0;
+      viewport.scrollTop = focused
+        ? Math.min(start - 18, Math.max(0, end + 18 - viewport.clientHeight))
+        : start - 24;
     };
-  }, [model, nodes, chapterId, side, changed, focus, active, retry]);
+    const observer = new ResizeObserver(reveal);
+    observer.observe(viewport);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [focus, focused, scale, retry]);
   useLayoutEffect(() => {
     if (!content.current) return;
     const root = content.current;
@@ -116,14 +114,19 @@ export function ComparisonChapter({
   }, [model, nodes, chapterId, side, changed, inline, retry]);
   useLayoutEffect(() => {
     Array.from(content.current?.children ?? []).forEach((element, index) => {
+      // Keep counters, references and loaded assets intact across mode changes.
+      const hidden = focused && focus && (index < focus.from - 1 || index > focus.to);
+      element.toggleAttribute("data-compare-hidden", !!hidden);
+      element.toggleAttribute("inert", !!hidden);
       if (focus && index >= focus.from && index < focus.to)
         element.setAttribute("data-compare-current", "true");
       else element.removeAttribute("data-compare-current");
     });
-  }, [model, nodes, changed, focus, retry]);
+  }, [model, nodes, changed, inline, focus, focused, retry]);
   useLayoutEffect(() => {
+    if (focused) return;
     const measure = () => {
-      if (container.current && paper.current) {
+      if (container.current?.clientWidth && paper.current) {
         setScale(
           Math.min(
             1,
@@ -141,7 +144,7 @@ export function ComparisonChapter({
     if (paper.current) observer.observe(paper.current);
     measure();
     return () => observer.disconnect();
-  }, []);
+  }, [focused]);
   const staticChapter = [
     "id",
     "en",
@@ -153,9 +156,15 @@ export function ComparisonChapter({
   return (
     <div
       ref={container}
-      className="comparison-chapter min-w-0 overflow-hidden bg-muted/30 p-3"
+      className="comparison-chapter min-w-0 p-3"
+      data-comparison-focused={focused || undefined}
       data-comparison-side={side}
     >
+      {focused && focus && focus.from === focus.to && (
+        <p className="mb-2 rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">
+          {t("editor.branches.compare_gap")}
+        </p>
+      )}
       {failed && (
         <div role="alert" className="space-y-2 p-4 text-sm">
           <p>{t("editor.branches.compare_render_failed")}</p>
@@ -169,7 +178,8 @@ export function ComparisonChapter({
       )}
       <div
         className="relative mx-auto"
-        style={{
+        hidden={failed}
+        style={focused ? undefined : {
           width: 794 * scale,
           height: failed ? 0 : height * scale,
           overflow: "hidden",
@@ -183,7 +193,7 @@ export function ComparisonChapter({
               "--start-counter": Number.isFinite(Number(chapterId))
                 ? Math.max(0, Number(chapterId) - 1)
                 : 0,
-              transform: `scale(${scale})`,
+              transform: focused ? undefined : `scale(${scale})`,
               transformOrigin: "top left",
             } as CSSProperties
           }
@@ -197,10 +207,12 @@ export function ComparisonChapter({
               if (!link) return;
               event.preventDefault();
               const href = link.getAttribute("href");
-              if (href?.startsWith("#"))
-                content.current
-                  ?.querySelector(`#${CSS.escape(href.slice(1))}`)
-                  ?.scrollIntoView({ block: "nearest" });
+              if (!href?.startsWith("#")) return;
+              const target = content.current?.querySelector(`#${CSS.escape(href.slice(1))}`);
+              if (target?.closest("[data-compare-hidden]")) {
+                revealTarget.current = target;
+                onReveal();
+              } else target?.scrollIntoView({ block: "nearest" });
             }}
           />
         </div>

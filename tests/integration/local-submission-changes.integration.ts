@@ -47,7 +47,8 @@ let accountId = "12",
   linked = true,
   editorOpen = false,
   deny = false,
-  deferFile = false;
+  deferFile = false,
+  explicitSnapshot = false;
 const held: (() => void)[] = [],
   requests: { kind: string; input?: Record<string, string> }[] = [];
 const cloud = () => ({
@@ -96,7 +97,7 @@ const file = (id: string) =>
           content: [
             {
               type: "text",
-              text: "Last sent to " + (id === "11" ? "Advisor B" : "Advisor A"),
+              text: id === "8" ? "Selected submission 8" : "Last sent to " + (id === "11" ? "Advisor B" : "Advisor A"),
             },
           ],
         },
@@ -195,8 +196,8 @@ try {
             };
       assert.equal(kind, "file");
       assert.ok(
-        ["10", "11"].includes(input.submissionId),
-        "Must not fall back to an older submission",
+        explicitSnapshot ? input.submissionId === "8" : ["10", "11"].includes(input.submissionId),
+        "Use the requested snapshot in revision work and the latest per recipient in the dashboard",
       );
       const bytes = file(input.submissionId),
         session = review();
@@ -230,7 +231,7 @@ try {
     );
   };
   const close = async () => {
-    await page.click("[data-comparison-footer] button");
+    await page.click("[data-tour=branch-comparison-dialog] [data-slot=dialog-close]");
     await wait(
       `!document.querySelector('[data-tour="branch-comparison-dialog"]')`,
     );
@@ -297,7 +298,7 @@ try {
   );
   assert.equal(
     await evaluate(
-      `Boolean(document.querySelector('[data-comparison-summary]')) && Boolean(document.querySelector('[data-comparison-navigation] select'))`,
+      `Boolean(document.querySelector('[data-comparison-summary]')) && Boolean(document.querySelector('[data-comparison-menu]'))`,
     ),
     true,
   );
@@ -387,12 +388,15 @@ try {
   );
   await close();
   deny = false;
+  explicitSnapshot = true;
   await evaluate("window.__changes.explicit(true)");
   await wait(
-    `document.querySelector('[data-comparison-pane=main]')?.textContent.includes('Last sent to Advisor A')`,
+    `document.querySelector('[data-comparison-pane=main]')?.textContent.includes('Selected submission 8')`,
   );
+  assert.equal(await evaluate(`document.querySelector('[data-comparison-side-picker]').textContent.includes('Advisor A · #8')`), true);
   assert.equal(await page.$("[data-local-comparison-recipient]"), null);
   await close();
+  explicitSnapshot = false;
   deferFile = true;
   await open();
   for (let attempt = 0; !held.length && attempt < 100; attempt++)
@@ -414,7 +418,7 @@ try {
   );
   assert.deepEqual(report.errors, []);
   step(
-    "Existing explicit-recipient caller re-resolves latest history; close ignores an in-flight load, and account change clears the old comparison before a fresh scoped read",
+    "Revision work keeps its explicitly selected snapshot; close ignores an in-flight load, and account change clears the old comparison before a fresh scoped read",
   );
   report.complete = true;
   save();
@@ -422,7 +426,7 @@ try {
 } catch (error) {
   await screenshot?.().catch(() => {});
   report.failure =
-    error instanceof Error ? error.message : "Unknown local comparison failure";
+    error instanceof Error ? error.message : String(error);
   save();
   console.error(
     "FAIL local submission changes:",

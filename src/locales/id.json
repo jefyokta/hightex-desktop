@@ -1214,22 +1214,34 @@
       "comparing": "Membandingkan dokumen…",
       "compare_failed": "Dokumen tidak dapat dibandingkan.",
       "compare_no_changes": "Tidak ada perbedaan.",
-      "compare_other_changes": "Perubahan lainnya tersedia di Rincian.",
-      "compare_summary": "{added} ditambahkan · {removed} dihapus · {modified} diubah",
       "compare_empty": "(kosong)",
-      "compare_removed": "Dihapus dari versi utama",
-      "compare_added": "Ditambahkan di versi ini",
       "branch": "Versi",
-      "compare_formatting_only": "Struktur atau format bab berubah, tetapi teksnya sama.",
-      "compare_chapter": "Bab / bagian {id}",
+      "compare_chapter": "Bab {id}",
+      "compare_changes": "Perubahan",
+      "compare_readonly": "Hanya baca",
+      "compare_formatting_only": "Format atau struktur berubah. Teksnya tetap sama.",
+      "compare_focus": "Fokus perubahan",
+      "compare_full": "Bab lengkap",
+      "compare_search": "Cari perubahan…",
+      "compare_empty_search": "Tidak ada perubahan yang cocok.",
+      "compare_clear": "Hapus filter",
+      "compare_technical": "Informasi teknis",
+      "compare_before": "Sebelum",
+      "compare_after": "Sesudah",
+      "compare_absent": "Bab ini tidak ada di versi ini.",
+      "compare_empty_chapter": "Bab ini kosong.",
+      "compare_gap": "Bagian ini tidak ada di versi ini.",
+      "compare_asset": "Gambar {number}",
+      "compare_reference": "Referensi {number}",
+      "compare_unavailable": "Buka informasi teknis untuk melihat nilai tersimpan.",
+      "compare_enabled": "Ya",
+      "compare_disabled": "Tidak",
+      "compare_progress": "Perubahan {index} dari {total}",
       "compare_previous": "Perubahan sebelumnya",
       "compare_next": "Perubahan berikutnya",
-      "compare_changes": "Bagian dokumen",
       "compare_text_changes": "Lihat perubahan teks",
-      "compare_readonly": "Hanya baca · warna menandai perubahan.",
       "compare_render_failed": "Tampilan bab belum dapat dimuat. Coba lagi.",
       "compare_stale": "Dokumen berubah. Perbarui untuk melihat perubahan terbaru.",
-      "compare_details": "Rincian",
       "compare_refresh": "Perbarui",
       "compare_status": {
         "added": "Ditambahkan",
@@ -2718,11 +2730,11 @@
         "open_comparison": "Pilih Bandingkan untuk melihat perbedaannya dengan versi utama.",
         "navigation": {
           "title": "Periksa perubahan satu per satu",
-          "description": "Gunakan panah Sebelumnya dan Berikutnya, atau pilih perubahan dari daftar. Kamu bisa melihat perubahan isi bab maupun data dokumen."
+          "description": "Cari teks atau judul bab di daftar Perubahan. Pilih jenis perubahan untuk menyaring hasil. Gunakan panah atau Alt+↑ dan Alt+↓ untuk berpindah."
         },
         "content": {
-          "title": "Bandingkan kedua versi berdampingan",
-          "description": "Merah menandai perubahan di versi utama dan hijau di versi yang dibandingkan. Jika dokumen berubah, pilih Perbarui untuk memuat perubahan terbaru."
+          "title": "Baca perubahan dalam konteks",
+          "description": "Fokus perubahan menampilkan bagian yang berubah beserta teks di sekitarnya. Pilih Bab lengkap untuk membaca lebih jauh. Di layar sempit, gunakan tab Sebelum dan Sesudah."
         },
         "no_changes": "Belum ada perbedaan yang bisa ditampilkan. Ubah dan simpan isi versi terlebih dahulu, lalu bandingkan lagi."
       }

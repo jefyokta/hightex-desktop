@@ -48,8 +48,8 @@ const comparison = {
   ],
 } as DocumentComparison;
 
-test("the default comparison keeps full chapter context and hides technical changes", () => {
-  const entries = comparisonEntries(comparison, false);
+test("chapter context stays in numeric order before metadata", () => {
+  const entries = comparisonEntries(comparison).filter((item) => item.section === "chapters");
   expect(entries.map((item) => item.entry.key)).toEqual(["1", "2", "3", "10"]);
   expect(entries.filter((item) => item.changed).map((item) => item.id)).toEqual(
     ["chapters:2", "chapters:3", "chapters:10"],
@@ -59,8 +59,8 @@ test("the default comparison keeps full chapter context and hides technical chan
   expect(entries[1].entry).toBe(comparison.sections[0].entries[0]);
 });
 
-test("details adds the existing non-content changes without changing their meaning", () => {
-  const entries = comparisonEntries(comparison, true);
+test("metadata is included without changing source values", () => {
+  const entries = comparisonEntries(comparison);
   expect(entries[entries.length - 1]).toMatchObject({
     id: "config:margin",
     section: "config",
@@ -78,7 +78,7 @@ test("identical document content remains viewable without invented highlights", 
     sources: { main: comparison.sources.main, branch: comparison.sources.main },
     sections: [],
   };
-  const entries = comparisonEntries(same, false);
+  const entries = comparisonEntries(same);
   expect(entries).toHaveLength(3);
   expect(entries.every((item) => !item.changed)).toBeTrue();
   expect(entries[0].entry.beforeNodes).toBe(entries[0].entry.afterNodes);

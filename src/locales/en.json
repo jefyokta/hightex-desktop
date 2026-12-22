@@ -1214,22 +1214,34 @@
       "comparing": "Comparing documents…",
       "compare_failed": "Could not compare the documents.",
       "compare_no_changes": "No differences.",
-      "compare_other_changes": "Other changes are available in Details.",
-      "compare_summary": "{added} added · {removed} removed · {modified} modified",
       "compare_empty": "(none)",
-      "compare_removed": "Removed from the main version",
-      "compare_added": "Added in this version",
       "branch": "Version",
-      "compare_formatting_only": "The chapter structure or formatting changed; the text is the same.",
-      "compare_chapter": "Chapter / section {id}",
+      "compare_chapter": "Chapter {id}",
+      "compare_changes": "Changes",
+      "compare_readonly": "Read-only",
+      "compare_formatting_only": "Formatting or structure changed. The text is unchanged.",
+      "compare_focus": "Focus on changes",
+      "compare_full": "Full chapter",
+      "compare_search": "Search changes…",
+      "compare_empty_search": "No matching changes.",
+      "compare_clear": "Clear filters",
+      "compare_technical": "Technical information",
+      "compare_before": "Before",
+      "compare_after": "After",
+      "compare_absent": "This chapter is absent from this version.",
+      "compare_empty_chapter": "This chapter is empty.",
+      "compare_gap": "This passage is absent from this version.",
+      "compare_asset": "Image {number}",
+      "compare_reference": "Reference {number}",
+      "compare_unavailable": "See technical information for the stored value.",
+      "compare_enabled": "Yes",
+      "compare_disabled": "No",
+      "compare_progress": "Change {index} of {total}",
       "compare_previous": "Previous change",
       "compare_next": "Next change",
-      "compare_changes": "Document section",
       "compare_text_changes": "View text changes",
-      "compare_readonly": "Read-only · colors mark changes.",
       "compare_render_failed": "The chapter view could not be loaded. Please retry.",
       "compare_stale": "The document changed. Refresh to see the latest changes.",
-      "compare_details": "Details",
       "compare_refresh": "Refresh",
       "compare_status": {
         "added": "Added",
@@ -2718,11 +2730,11 @@
         "open_comparison": "Choose Compare to see differences from the main version.",
         "navigation": {
           "title": "Move through changed items",
-          "description": "Use Previous, Next, or the change picker to review another changed chapter or metadata item. The comparison is a read-only snapshot."
+          "description": "Search for text or a chapter title in Changes. Select a change type to filter results. Use the arrows or Alt+↑ and Alt+↓ to move between changes."
         },
         "content": {
-          "title": "Read both sides side by side",
-          "description": "Red marks changes in the main version and green marks changes in the other version. The comparison is read-only."
+          "title": "Read changes in context",
+          "description": "Focus on changes shows the edited passage and its surroundings. Choose Full chapter to read more. On narrow screens, switch between the Before and After tabs."
         },
         "no_changes": "No changed item is available to highlight yet. The comparison stays read-only; close it and choose a version with saved changes to review."
       }
