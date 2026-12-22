@@ -11,6 +11,12 @@ import { tableHeaderRowCount } from "@/editor/plugins/table-border";
 export type TableAxis = "row" | "column";
 export type TableScope = TableAxis | "cell" | "table";
 
+/** Justification belongs to direct paragraphs inside body cells only. */
+export function canJustifyCell(cell: Node) {
+  return cell.type.name === "tableCell" &&
+    cell.content.content.some(child => child.type.name === "paragraph");
+}
+
 /** Resolve the innermost editable table, even in an inline mark or a nested grid. */
 export function activeTable(state: EditorState) {
   const { selection } = state;

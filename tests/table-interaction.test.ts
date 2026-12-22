@@ -130,9 +130,49 @@ test("a nested grid uses its own actions and never deletes its enclosing figure"
   const actions = tableActions(editor, area);
   const remove = actions.find(item => item.key === "delete-node")!;
   expect(remove.label).toBe("Delete grid");
-  expect(menuItems(actions).at(-1)).toMatchObject({ type: "group", id: "remove" });
+  const items = menuItems(actions);
+  expect(items[items.length - 1]).toMatchObject({ type: "group", id: "remove" });
   remove.onClick();
   expect(editor.state.doc.firstChild!.type.name).toBe("figureTable");
   expect(editor.state.doc.firstChild!.textContent).toContain("1-0");
+  editor.state.doc.check();
+});
+
+test("Justify applies only to body cells with direct paragraphs in a mixed selection", () => {
+  const { editor, pos, table } = model(rows => {
+    const cell = rows[2].content![1];
+    cell.content = [{ type: "bulletList", content: [{ type: "listItem", content: cell.content }] }];
+    rows[0].content![1].attrs!.align = "center";
+  });
+  const before = table();
+  const alignment = () => tableActions(editor, activeTable(editor.state)!)
+    .filter(action => action.section === "align");
+  selectTablePart(editor, pos, "row", 0);
+  expect(alignment().some(action => action.label === "Justify")).toBe(false);
+  expect(editor.can().setCellAlignmentJustify()).toBe(false);
+  expect(editor.commands.setCellAlignmentJustify()).toBe(false);
+  expect(table().eq(before)).toBe(true);
+  selectTablePart(editor, pos, "column", 1);
+  expect(alignment().map(action => action.label)).toEqual([
+    "Align Left", "Align Center", "Align Right", "Justify",
+  ]);
+  const selection = editor.state.selection.toJSON();
+  const justify = () => alignment().find(action => action.label === "Justify")!;
+  justify().onClick();
+  expect(editor.state.selection.toJSON()).toEqual(selection);
+  expect(justify().active).toBe(true);
+  for (const row of [0, 2]) expect(table().child(row).eq(before.child(row))).toBe(true);
+  for (const row of [1, 3]) {
+    const cell = table().child(row).child(1);
+    expect(cell.attrs).toMatchObject({ align: "justify", colwidth: [101.5] });
+    expect(cell.content.eq(before.child(row).child(1).content)).toBe(true);
+    for (const col of [0, 2])
+      expect(table().child(row).child(col).eq(before.child(row).child(col))).toBe(true);
+  }
+  const restored = editor.schema.nodeFromJSON(editor.getJSON());
+  expect(restored.eq(editor.state.doc)).toBe(true);
+  editor.commands.setCellAlignmentRight();
+  expect(justify().active).toBe(false);
+  expect(table().child(1).child(1).attrs.align).toBe("right");
   editor.state.doc.check();
 });

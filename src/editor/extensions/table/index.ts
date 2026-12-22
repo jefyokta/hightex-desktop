@@ -6,12 +6,13 @@ import {
 } from "@tiptap/extension-table";
 
 import { CommandProps } from "@tiptap/react";
-import type { Attributes } from "@tiptap/core";
+import type { Attribute, Attributes } from "@tiptap/core";
 import { CellSelection, cellAround, tableEditing } from "@tiptap/pm/tables";
 import { chapterTableView } from "./view";
 import { chapterColumnResizing } from "./resizing";
 import { TABLE_CELL_MIN_WIDTH, fractionalColumnWidth } from "./widths";
 import { chapterTablePresentation } from "./presentation";
+import { canJustifyCell } from "./interaction";
 import { applyCellWidthToTable } from "./commands";
 
 declare module "@tiptap/core" {
@@ -24,19 +25,37 @@ declare module "@tiptap/core" {
       setCellAlignmentLeft: () => ReturnType;
       setCellAlignmentRight: () => ReturnType;
       setCellAlignmentCenter: () => ReturnType;
+      setCellAlignmentJustify: () => ReturnType;
     };
   }
 }
 
-const getJustifyContent = (align: "center" | "left") => {
-  return align === "center" ? "center" : "flex-start";
-};
+function cellAlignment(header: boolean): Attribute {
+  return {
+    default: "left",
+    parseHTML: element => {
+      const align = element.style.textAlign;
+      if (!header && (align === "justify" || element.classList.contains("justify"))) return "justify";
+      return align === "center" || align === "right" ? align : "left";
+    },
+    renderHTML: ({ align }) => {
+      // Keep justify off the cell itself so nested blocks never inherit it.
+      if (!header && align === "justify") return { class: "justify" };
+      const value = align === "center" || align === "right" ? align : "left";
+      return { class: value, style: `text-align: ${value};` };
+    },
+  };
+}
+
 const TableCommands = {
   setCellAlignment:
-    (alignment: "left" | "center" | "right") =>
+    (alignment: "left" | "center" | "right" | "justify") =>
     ({ state, tr, dispatch }: CommandProps) => {
       const { selection } = state;
+      let applicable = false;
       const apply = (node: typeof state.doc, pos: number) => {
+        if (alignment === "justify" && !canJustifyCell(node)) return;
+        applicable = true;
         if (dispatch && node.attrs.align !== alignment)
           tr.setNodeMarkup(pos, undefined, { ...node.attrs, align: alignment });
       };
@@ -46,25 +65,17 @@ const TableCommands = {
         if (!cell?.nodeAfter) return false;
         apply(cell.nodeAfter, cell.pos);
       }
-      return true;
+      return applicable;
     },
 };
 
 const CustomTableCell = TableCell.extend({
-  // draggable:false,
   addAttributes() {
     const parent: Attributes = this.parent!();
     return {
       ...parent,
       colwidth: fractionalColumnWidth(parent.colwidth),
-      align: {
-        default: "left",
-        parseHTML: (element) => element.style.textAlign || "left",
-        renderHTML: (attributes) => ({
-          style: `text-align: ${getJustifyContent(attributes.align)};`,
-          class: attributes.align,
-        }),
-      },
+      align: cellAlignment(false),
     };
   },
   addCommands() {
@@ -72,6 +83,7 @@ const CustomTableCell = TableCell.extend({
       setCellAlignmentLeft: () => TableCommands.setCellAlignment("left"),
       setCellAlignmentRight: () => TableCommands.setCellAlignment("right"),
       setCellAlignmentCenter: () => TableCommands.setCellAlignment("center"),
+      setCellAlignmentJustify: () => TableCommands.setCellAlignment("justify"),
     };
   },
 });
@@ -83,21 +95,7 @@ const CustomTableHeader = TableHeader.extend({
     return {
       ...parent,
       colwidth: fractionalColumnWidth(parent.colwidth),
-      align: {
-        default: "left",
-        parseHTML: (element) => element.style.textAlign || "left",
-        renderHTML: (attributes) => ({
-          style: `text-align: ${getJustifyContent(attributes.align)};`,
-          class: attributes.align,
-        }),
-      },
-    };
-  },
-  addCommands(): Partial<any> {
-    return {
-      setCellAlignmentLeft: () => TableCommands.setCellAlignment("left"),
-      setCellAlignmentRight: () => TableCommands.setCellAlignment("right"),
-      setCellAlignmentCenter: () => TableCommands.setCellAlignment("center"),
+      align: cellAlignment(true),
     };
   },
   parseHTML() {

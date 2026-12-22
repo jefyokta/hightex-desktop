@@ -101,6 +101,11 @@ figure[data-type="figureTable"] table {
   text-align: right;
 }
 
+.tiptap td.justify > p {
+  text-align: justify;
+  text-align-last: left;
+}
+
 .tiptap tr:last-of-type {
   border-bottom: 1px solid black;
 }

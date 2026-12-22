@@ -1,14 +1,14 @@
 import type { Editor } from "@tiptap/core";
 import { CellSelection, deleteCellSelection } from "@tiptap/pm/tables";
 import {
-  AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowRight, ArrowUp,
+  AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowRight, ArrowUp,
   Columns2, Columns3, Eraser, Grid2x2X, Merge, Rows2, Scan, Split, Square,
   Wrench, BetweenHorizontalStart, BetweenHorizontalEnd, BetweenVerticalStart,
   BetweenVerticalEnd, type LucideIcon,
 } from "lucide-react";
 import { t } from "@/utils/lang";
 import {
-  activeTable, insertTablePart, moveRestriction, moveTablePart, selectTablePart,
+  activeTable, canJustifyCell, insertTablePart, moveRestriction, moveTablePart, selectTablePart,
   type ActiveTable, type TableAxis,
 } from "../../extensions/table/interaction";
 import type { ContextMenuContext, NodeActionItem, TableSection } from "../contracts";
@@ -19,9 +19,13 @@ import { NodeAction } from "../node-action";
 function cellTools(editor: Editor, area: ActiveTable) {
   const { selection, doc } = editor.state;
   const alignments = new Set<string>();
-  if (selection instanceof CellSelection)
-    selection.forEachCell(node => alignments.add(node.attrs.align));
-  else alignments.add(doc.nodeAt(area.cell)?.attrs.align);
+  const bodyAlignments = new Set<string>();
+  const collect = (node: typeof doc) => {
+    alignments.add(node.attrs.align);
+    if (canJustifyCell(node)) bodyAlignments.add(node.attrs.align);
+  };
+  if (selection instanceof CellSelection) selection.forEachCell(collect);
+  else collect(doc.nodeAt(area.cell)!);
   const active = (value: string) => alignments.size === 1 && alignments.has(value);
   return [
     { section: "align", Icon: AlignLeft, label: t("editor.context_menu.align_left"),
@@ -30,6 +34,11 @@ function cellTools(editor: Editor, area: ActiveTable) {
       active: active("center"), onClick: () => editor.commands.setCellAlignmentCenter() },
     { section: "align", Icon: AlignRight, label: t("editor.context_menu.align_right"),
       active: active("right"), onClick: () => editor.commands.setCellAlignmentRight() },
+    ...(bodyAlignments.size ? [{
+      section: "align" as const, Icon: AlignJustify, label: t("editor.context_menu.align_justify"),
+      active: bodyAlignments.size === 1 && bodyAlignments.has("justify"),
+      onClick: () => editor.commands.setCellAlignmentJustify(),
+    }] : []),
     { section: "cell", Icon: Merge, label: t("editor.context_menu.merge_cells"),
       disabled: !editor.can().mergeCells(), onClick: () => editor.commands.mergeCells() },
     { section: "cell", Icon: Split, label: t("editor.context_menu.split_cell"),

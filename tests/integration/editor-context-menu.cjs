@@ -22,7 +22,7 @@ const html = `<!doctype html><html><body style="background:#eef0f2;padding:24px"
 <script type="module">
 import React from 'react';
 import {createRoot} from 'react-dom/client';
-import {Editor} from '@tiptap/core';
+import {Editor,generateJSON} from '@tiptap/core';
 import {EditorContent} from '@tiptap/react';
 import {ChapterExtensions} from '/src/editor/chapter/chapter-extensions.ts';
 import {Document} from '/src/editor/document/index.ts';
@@ -50,11 +50,25 @@ window.editor=new Editor({element:document.createElement('div'),extensions:Chapt
   paragraph('before','Keep this paragraph'),figure('first','Caption first'),paragraph('middle','Between figures'),figure('second','Caption second'),
   image('plain'),{type:'heading',attrs:{id:'heading',level:2},content:[{...text('Heading target'),marks:[{type:'bold'}]}]},
   {type:'bulletList',attrs:{id:'list'},content:[{type:'listItem',attrs:{id:'item'},content:[paragraph('item-text','List target')]}]},
-  {type:'table',attrs:{id:'table'},content:[{type:'tableRow',content:[{type:'tableCell',content:[paragraph('cell','Cell target')]},{type:'tableCell',content:[paragraph('cell-two','Second cell')]}]}]},
+  {type:'table',attrs:{id:'table'},content:[{type:'tableRow',content:[
+    {type:'tableCell',content:[
+      paragraph('cell','Cell target with several words wrapping across several lines. '.repeat(3)),
+      {type:'bulletList',content:[{type:'listItem',content:[paragraph('cell-list','Nested item')]}]},
+      paragraph('cell-end','Last paragraph')
+    ]},
+    {type:'tableCell',content:[paragraph('cell-two','Second cell')]}
+  ]}]},
   paragraph('end','End'),
 ]}});
 const root=createRoot(document.getElementById('editor'));
 root.render(React.createElement(TooltipProvider,null,React.createElement(EditorContent,{editor}),React.createElement(ContextMenuPopup)));
+window.tableAlignment=()=>{
+  const style=id=>getComputedStyle(document.getElementById(id));
+  return [style('cell').textAlign,style('cell').textAlignLast,style('cell-end').textAlign,
+    style('cell-list').textAlign,style('cell-two').textAlign];
+};
+window.copiedAlignment=()=>generateJSON(editor.getHTML(),ChapterExtensions.contentSchema('attachment'))
+  .content.find(node=>node.type==='table').content[0].content[0].attrs.align;
 window.inspections=[];
 window.connectMenu=()=>window.handler=new EditorContextMenu(editor,{});
 window.menu=useContextMenuStore;
@@ -229,6 +243,20 @@ app
         };
       })()`);
       assert.deepEqual(tableMenu, { fits: true, lastGroup: "remove" });
+      await clickAction("Perataan");
+      await until("document.querySelector('[data-section=align]')");
+      await clickAction("Rata Kiri Kanan");
+      await until("document.querySelector('td.justify > #cell')");
+      const justified = ["justify", "left", "justify", "left", "left"];
+      assert.deepEqual(await execute("tableAlignment()"), justified);
+      assert.equal(await execute("copiedAlignment()"), "justify");
+      await execute("window.addEventListener('beforeprint',()=>window.printAlignment=tableAlignment(),{once:true})");
+      await win.webContents.printToPDF({printBackground:true});
+      assert.deepEqual(await execute("window.printAlignment"), justified);
+      await execute("editor.commands.undo();frame()");
+      assert.equal(await execute("JSON.stringify(editor.getJSON())"), before);
+      await execute("rightClick('#cell','end')");
+      await until("document.querySelector('[data-menu-group=remove]')");
       await clickAction("Hapus");
       await until("document.querySelector('[data-section=remove]')");
       assert.equal(await execute("document.querySelector('[data-section=remove]').lastElementChild.textContent"), "Hapus grid");
