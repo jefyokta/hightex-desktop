@@ -182,8 +182,8 @@ function ComparisonViewer({
   const chapter = item?.section === "chapters";
   const inline = useMemo(() =>
     chapterInlineChanges(
-      item?.entry.beforeNodes ?? [],
-      item?.entry.afterNodes ?? [],
+      item?.normalized?.main ?? [],
+      item?.normalized?.branch ?? [],
       item?.blocks.changes ?? [],
     ), [item]);
   const clear = () => {
@@ -295,7 +295,7 @@ function ComparisonViewer({
         </div>
         {current && item ? (
           <>
-            {current.sameText && (
+            {current.sameText && !(current.range && inline.contentChanges.has(current.range)) && (
               <p className="shrink-0 border-b bg-amber-500/10 px-4 py-2 text-xs">
                 {t("editor.branches.compare_formatting_only")}
               </p>

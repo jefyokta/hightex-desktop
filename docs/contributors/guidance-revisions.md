@@ -244,8 +244,9 @@ change presentation instead of implementing another diff renderer.
 
 The shared dialog opens document content first. Chapter selection includes
 unchanged context; previous/next visit changed block groups within a chapter,
-then continue across chapters. Both versions scroll to the paired passage, retaining
-unchanged context for insertions/deletions. Details reveals technical values
+then continue across chapters. Both versions scroll to the first highlighted word
+or object in a group when available. Insertions and deletions keep the corresponding
+context visible on the other side. Details reveals technical values
 and optional text diffs. Narrow windows switch between the two caller-provided
 version labels. Source/access rules remain in the branch and submission owners;
 there is no role-specific comparator. See the

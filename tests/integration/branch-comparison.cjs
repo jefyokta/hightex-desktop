@@ -58,12 +58,29 @@ window.previewComparison=async kind=>{
  let next=base;
  if(kind==='metadata'||kind==='empty-metadata') next={...base,document:{...base.document,title:'Changed title'}};
  if(kind==='assets') next={...base, images:{}, profilePicture:Object.values(base.images)[0], references:{added:'@book{example,title={Visible Book},author={Writer},year={2026}}'}};
+ if(kind==='objects'){
+   next=structuredClone(base);
+   const intro=next.chapters.find(chapter=>chapter.id==='1').content.find(node=>node.attrs?.id==='intro');
+   intro.content.find(node=>node.type==='cite').attrs.citeA=true;
+   intro.content.find(node=>node.type==='variable').attrs.case='upper';
+ }
  if(kind==='complex'){
    next=structuredClone(base);
    const content=next.chapters.find(chapter=>chapter.id==='1').content;
-   content.find(node=>node.type==='figureTable').content[0].content[0].text='New table';
+   content.find(node=>node.type==='orderedList').content[1].content[0].content[0].text='Butir revisi';
+   const figure=content.find(node=>node.type==='figureTable');
+   figure.content[0].content[0].text='Hasil terbaru';
+   figure.content[1].content[0].content[1].content[0].content[0].text='Grup';
+   figure.content[1].content[2].content[1].content[0].content[0].text='Isi baru';
    content.find(node=>node.type==='imageFigure').content[0].attrs.width=180;
    content.find(node=>node.type==='blockMath').attrs.latex='x^2';
+   content.find(node=>node.attrs?.id==='inline').content[1].attrs.latex='x^3';
+ }
+ if(kind==='long-word'||kind==='mixed-words'){
+   next=structuredClone(base);
+   const tail=next.chapters.find(chapter=>chapter.id==='1').content.find(node=>node.attrs?.id==='long');
+   tail.content[0].text=tail.content[0].text.replace(/paragraph\\. $/,'revision. ');
+   if(kind==='mixed-words') tail.content[0].text=tail.content[0].text.replace('Long ', 'Long new ');
  }
  const comparison=await compareDocumentModels(base,next);
  setPreview({kind,comparison,loading:kind==='loading',failed:kind==='failed'});setOpen(true);

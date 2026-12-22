@@ -309,8 +309,12 @@ actions. Unexpected export failures retain their original cause and diagnostic
 context in ShouldReport, and reports remain explicit user actions. No layout
 readiness guard or production PDF gate is changed by this presentation work.
 
-The shared comparator applies bounded `diffText` to aligned paragraph/heading text
-blocks, preserving authored marks and the rendered DOM. Changed words receive
-`ins`/`del` presentation even when source UUIDs differ. Structural edits, unequal
-block groups and paragraphs containing atoms retain block highlighting. It does
-not mutate source or add a second pagination pipeline to the comparison view.
+The shared comparator refines each changed group in the selected chapter.
+`comparison-inline.ts` pairs normalized blocks and their children, including
+list items, table cells, captions and paragraph splits or merges.
+`comparison-ranges.ts` tracks word and formatting changes across mark boundaries.
+Each inline object occupies one position regardless of its generated label.
+`comparison-highlights.ts` checks the mapping against the read-only DOM before
+decorating text with `ins`/`del` or marking an object intact. Unpaired content
+and blocks that fail this check retain whole-content highlighting. The comparison
+leaves authored data, persistence and pagination untouched.

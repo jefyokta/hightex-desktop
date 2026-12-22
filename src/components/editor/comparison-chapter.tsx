@@ -8,8 +8,8 @@ import {
 import type { JSONContent } from "@tiptap/core";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
 import type { ChapterBlockChange } from "@/editor/storage/comparison-blocks";
-import { markComparisonText } from "@/editor/storage/comparison-inline";
-import type { DiffSegment } from "@/editor/storage/comparison-text";
+import type { ChapterHighlights } from "@/editor/storage/comparison-inline";
+import { markComparisonText } from "./comparison-highlights";
 import { renderChapterContent } from "@/editor/chapter/render-content";
 import { Button } from "@/components/ui/button";
 import { t } from "@/utils/lang";
@@ -33,7 +33,7 @@ export function ComparisonChapter({
   chapterId: string;
   side: "main" | "branch";
   changed: boolean[];
-  inline?: Map<number, DiffSegment[]>;
+  inline?: ChapterHighlights;
   focus?: ChapterBlockChange["main"];
   focused: boolean;
   onReveal(): void;
@@ -55,18 +55,22 @@ export function ComparisonChapter({
     // the selection changed, with a different line wrap and scroll position.
     const reveal = () => {
       if (!viewport.clientHeight) return;
-      const target = revealTarget.current ??
+      const highlight = root.querySelector(
+        "[data-compare-current] :is([data-compare-text],[data-compare-object],[data-compare-anchor]),[data-compare-current][data-compare-object]",
+      );
+      const target = revealTarget.current ?? highlight ??
         root.children[Math.min(focus.from, root.children.length - 1)];
       if (!target) return;
       revealTarget.current = null;
       const top = viewport.getBoundingClientRect().top;
       const start = target.getBoundingClientRect().top - top + viewport.scrollTop;
-      const last = focus.to > focus.from ? root.children[focus.to - 1] ?? target : target;
+      const last = !highlight && focus.to > focus.from ? root.children[focus.to - 1] ?? target : target;
       const end = last.getBoundingClientRect().bottom - top + viewport.scrollTop;
       viewport.scrollLeft = 0;
-      viewport.scrollTop = focused
-        ? Math.min(start - 18, Math.max(0, end + 18 - viewport.clientHeight))
-        : start - 24;
+      viewport.scrollTop = highlight
+        ? start - viewport.clientHeight / 3
+        : focused ? Math.min(start - 18, Math.max(0, end + 18 - viewport.clientHeight)) : start - 24;
+      if (highlight) target.scrollIntoView({ block: "nearest", inline: "nearest" });
     };
     const observer = new ResizeObserver(reveal);
     observer.observe(viewport);

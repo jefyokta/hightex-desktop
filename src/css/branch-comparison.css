@@ -58,8 +58,10 @@
   box-shadow: -4px 0 var(--change-wash), -8px 0 var(--change-ink);
 }
 .comparison-chapter [data-compare-inline] {
-  --change-wash: #fffbeb;
+  --change-wash: transparent;
   --change-ink: #ce8509;
+  outline: none;
+  box-shadow: -3px 0 var(--change-ink);
 }
 .comparison-chapter [data-compare-text="removed"] {
   background: #fecdd3;
@@ -69,6 +71,30 @@
   background: #a7f3d0;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+.comparison-chapter [data-compare-text="format"] {
+  background: #fef3b1;
+  text-decoration: underline dashed #935b07;
+  text-underline-offset: 3px;
+}
+.comparison-chapter [data-compare-object] {
+  background-color: var(--object-wash);
+  outline: 1px solid var(--object-ink);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+.comparison-chapter [data-compare-object="removed"] {
+  --object-wash: #ffe4e6;
+  --object-ink: #be3450;
+}
+.comparison-chapter [data-compare-object="added"] {
+  --object-wash: #d1fae5;
+  --object-ink: #07815e;
+}
+.comparison-chapter [data-compare-object="format"] {
+  --object-wash: #fef3b1;
+  --object-ink: #935b07;
+  outline-style: dashed;
 }
 .comparison-chapter .tiptap [data-type="grid"] {
   border: 0;

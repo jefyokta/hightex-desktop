@@ -44,6 +44,13 @@ exports.run = async ({ execute, until, win, artifacts }) => {
       await settled(name);
       fs.writeFileSync(path.join(artifacts, name + ".png"), (await win.webContents.capturePage()).toPNG());
     };
+    const checkWords = async () => {
+      assert.deepEqual(await execute(`Array.from(document.querySelectorAll('[data-compare-current] strong [data-compare-text]'),n=>[n.tagName,n.textContent])`),
+        [["DEL","Main"],["INS","Branch"]]);
+      assert.equal(await execute(`document.querySelectorAll('[data-compare-current] [data-compare-object]').length`), 0);
+      assert.equal(await execute(`getComputedStyle(document.querySelector('[data-compare-inline]')).backgroundColor`), "rgba(0, 0, 0, 0)");
+    };
+    await checkWords();
     assert.equal(await progress(), "1 / 5");
     assert.equal(await execute(`document.querySelector('[data-comparison-change][aria-current=true]').title`), "Chapter 1 · Pendahuluan");
     assert.equal(await execute(`document.querySelectorAll('[data-comparison-change]').length`), 5);
@@ -59,6 +66,8 @@ exports.run = async ({ execute, until, win, artifacts }) => {
     await search("SAME words");
     await until(`document.querySelector('[data-comparison-entry]').ariaLabel==='Chapter 2'`);
     assert.equal(await progress(), "1 / 1");
+    assert.deepEqual(await execute(`Array.from(document.querySelectorAll('[data-compare-text=format]'),n=>n.textContent)`),
+      ["Same words","Same words"]);
     await search("unknown term");
     await until(`!document.querySelector('[data-comparison-pane]')`);
     assert.equal(await progress(), "0 / 0");
@@ -203,6 +212,7 @@ exports.run = async ({ execute, until, win, artifacts }) => {
       "none",
     );
     await settled("submission-wide");
+    await checkWords();
     await win.webContents
       .capturePage()
       .then((image) =>
@@ -263,12 +273,39 @@ exports.run = async ({ execute, until, win, artifacts }) => {
     await until(`document.querySelector('[data-comparison-entry]').ariaLabel==='Visible Book'`);
     assert.equal(await execute(`document.querySelector('[data-comparison-pane=branch] [data-comparison-value]').textContent.includes('2026')`), true);
     await capture(1440, "simple-reference");
+    await execute(`window.previewComparison('objects')`);
+    await until(`document.querySelectorAll('[data-comparison-side] [data-compare-current]').length===2`);
+    assert.equal(await execute(`document.querySelectorAll('cite[data-compare-object],[data-variable][data-compare-object]').length`), 4);
+    assert.equal(await execute(`document.querySelectorAll('[data-compare-text]').length`), 0);
+    assert.equal(await execute(`document.body.textContent.includes('Formatting or structure changed')`), false);
+    check("Citation and variable edits highlight the objects without changing surrounding words");
     await execute(`window.previewComparison('complex')`);
-    await until(`document.querySelectorAll('[data-comparison-side=branch] [data-compare-current]').length===3`);
-    assert.equal(await execute(`document.querySelectorAll('[data-compare-inline]').length`), 0);
+    await until(`document.querySelectorAll('[data-comparison-side=branch] [data-compare-current]').length===5`);
+    assert.deepEqual(await execute(`Array.from(document.querySelectorAll('[data-comparison-side=branch] [data-compare-text]'),n=>n.textContent)`),
+      ["revisi","terbaru","Grup","baru"]);
+    assert.equal(await execute(`document.querySelectorAll('[data-comparison-side=branch] [data-compare-object=added]').length`), 3);
+    assert.equal(await execute(`document.querySelectorAll('[data-compare-object] .katex [data-compare-text]').length`), 0);
+    assert.equal(await execute(`document.querySelectorAll('[data-math-inline][data-compare-object] .katex').length`), 2);
     await capture(390, "simple-complex");
     assert.equal(await execute(`document.querySelector('[data-comparison-scroll=branch]').scrollWidth<=document.querySelector('[data-comparison-scroll=branch]').clientWidth`), true);
-    check("Image previews, readable reference fields and block-only complex changes fit the shared comparison");
+    check("Inline words, intact math and image objects fit the shared comparison");
+    await execute(`window.previewComparison('long-word')`);
+    await until(`document.querySelector('[data-comparison-side=branch] ins')?.textContent==='revision'`);
+    const inView = `(()=>{const panel=document.querySelector('[data-comparison-scroll=branch]');
+      const mark=panel.querySelector('ins').getBoundingClientRect(), box=panel.getBoundingClientRect();
+      return panel.scrollTop>0 && mark.top>=box.top && mark.bottom<=box.bottom})()`;
+    await until(inView);
+    await capture(390, "focused-word");
+    await execute(`document.querySelector('[data-comparison-mode=full]').click()`);
+    await until(`document.querySelector('[data-comparison-mode=full]').getAttribute('aria-pressed')==='true'`);
+    await until(inView);
+    check("Both views reveal the changed word near the end of a long paragraph");
+    await execute(`window.previewComparison('mixed-words')`);
+    await until(`document.querySelector('[data-comparison-side=branch] ins')?.textContent==='new'`);
+    const original = '[data-comparison-side=main] [data-compare-current]';
+    assert.equal(await execute(`document.querySelector('${original} [data-compare-anchor]')?.previousSibling?.textContent`), "Long ");
+    assert.equal(await execute(`document.querySelector('${original} del')?.textContent`), "paragraph");
+    check("An early insertion keeps the paired position even with a later replacement");
     await execute(`window.previewComparison('loading')`);
     await until(
       `Array.from(document.querySelectorAll('[role=status]')).some(item=>item.textContent==='Comparing documents…')`,

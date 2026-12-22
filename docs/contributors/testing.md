@@ -102,13 +102,16 @@ Choose only the changed behavior; these commands are alternatives, not a routine
 batch. From the desktop checkout on a POSIX host:
 
 ```sh
+bun test tests/comparison-inline.test.ts
 env -u ELECTRON_RUN_AS_NODE ./node_modules/.bin/electron tests/integration/branch-comparison.cjs --simple-comparison-only
 env -u ELECTRON_RUN_AS_NODE ./node_modules/.bin/electron tests/integration/branch-comparison.cjs --change-navigation-only
 ```
 
-Both use temporary archive/IndexedDB data and the existing shared dialog. The
-first checks default document presentation and branch/submission callers; the
-second checks paired passage navigation. Submission transport is a fixture, not
+The unit tests cover word ranges, formatting, nested content, paragraph splits
+and ambiguous matches. Both Electron fixtures use temporary archive/IndexedDB
+data and the shared dialog. The first checks rendered words, objects and scrolling
+in the branch and submission UI. The second checks paired passage navigation.
+Submission transport is a fixture, not
 deployed-server connectivity. Run native scenarios sequentially. These are not
 PDF equivalence, packaged startup or user-acceptance checks.
 

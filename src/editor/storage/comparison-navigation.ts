@@ -1,3 +1,4 @@
+import type { JSONContent } from "@tiptap/core";
 import { textOf } from "@/utils/text-of";
 import { chapterBlockChanges, type ChapterBlockChange } from "./comparison-blocks";
 import { comparisonEntries, type ComparisonViewEntry } from "./comparison-entries";
@@ -7,6 +8,7 @@ export type ComparisonItem = ComparisonViewEntry & {
   label: string;
   group: string;
   blocks: ReturnType<typeof chapterBlockChanges>;
+  normalized?: { main: JSONContent[]; branch: JSONContent[] };
 };
 
 export type ComparisonStop = {
@@ -35,10 +37,14 @@ export function comparisonNavigation(
     const number = (numbers.get(section) ?? 0) + 1;
     numbers.set(section, number);
     const chapter = section === "chapters";
-    const blocks = chapter && view.changed
-      ? chapterBlockChanges(JSON.parse(entry.before ?? "[]"), JSON.parse(entry.after ?? "[]"))
+    const normalized = chapter && view.changed ? {
+      main: JSON.parse(entry.before ?? "[]"),
+      branch: JSON.parse(entry.after ?? "[]"),
+    } : undefined;
+    const blocks = normalized
+      ? chapterBlockChanges(normalized.main, normalized.branch)
       : { main: [], branch: [], changes: [] };
-    const item = { ...view, ...describe(view, number), blocks };
+    const item = { ...view, ...describe(view, number), blocks, normalized };
     // An added or removed empty chapter is still a navigable difference.
     const ranges = blocks.changes.length ? blocks.changes : [undefined];
     ranges.forEach((range, index) => {
