@@ -1,72 +1,37 @@
-# Daftar Pustaka
+# Daftar pustaka
 
-Daftar pustaka HighTex dibuat otomatis dari referensi yang benar-benar digunakan di dalam dokumen. Kamu tidak perlu menulis atau menyusun daftar pustaka secara manual.
+HighTex menyusun daftar pustaka dari sitasi yang disisipkan ke naskah. Gunakan pemilih bagian untuk memeriksa hasilnya sebelum mengekspor PDF.
 
 ## Cara kerja
 
-1. Tambahkan data referensi ke **Perpustakaan Sitasi**.
-2. Gunakan referensi tersebut di dalam dokumen melalui citation (`@`, `#`, atau tab Sitasi).
-3. HighTex mencatat referensi yang dikutip digunakan.
-4. Saat dokumen dirender, bagian **Daftar Pustaka** disusun dari citation yang ada di dokumen.
+Bayangkan ada tiga artikel di workspace. Kamu mengutip artikel A di dua bab, mengetik nama penulis B sebagai teks biasa, dan belum memakai artikel C.
 
-Hanya sumber yang dirujuk melalui citation yang masuk ke daftar pustaka. Sumber yang tersimpan di pustaka tetapi tidak pernah digunakan tidak ikut dimasukkan.
+| Artikel | Cara pemakaian | Hasil di daftar pustaka |
+| --- | --- | --- |
+| A | Sumber yang sama dipilih dua kali lewat menu sitasi | Satu entri |
+| B | Nama dan tahun diketik sebagai teks | Belum masuk |
+| C | Hanya disimpan di pustaka | Belum masuk |
 
-Contohnya, dokumen memiliki lima referensi:
+Untuk memasukkan artikel B, letakkan kursor di posisi kutipan. Ketik `@` atau `#` dan pilih sumber yang sesuai. Hapus bagian teks manual yang menjadi ganda.
 
-```text
-Referensi A
-Referensi B
-Referensi C
-Referensi D
-Referensi E
-```
+## Memeriksa sumber yang dikutip
 
-Jika hanya `Referensi A` dan `Referensi C` yang dikutip di naskah, daftar pustaka hanya berisi:
-
-```text
-Referensi A
-Referensi C
-```
-
-Cara menambahkan citation dapat dilihat di [Merujuk dengan Citation](./citation.md).
-
-## Jangan menulis daftar pustaka secara manual
-
-**Jangan menuliskan daftar pustaka secara manual di dalam isi dokumen.** HighTex tidak membaca teks manual tersebut sebagai sumber daftar pustaka.
-
-Jika seluruh citation dan daftar pustaka diketik manual, misalnya:
-
-```text
-Menurut penelitian A (2024), ...
-```
-
-lalu daftar pustaka diketik sendiri sebagai teks biasa, HighTex tidak akan menganggapnya sebagai citation. Akibatnya, **daftar pustaka otomatis akan kosong**. Ini adalah perilaku yang diharapkan karena HighTex hanya membuat daftar pustaka dari referensi yang diketahui melalui citation.
-
-## Contoh penggunaan yang benar
-
-1. Simpan sumber di pustaka referensi.
-2. Sisipkan citation saat merujuk sumber di naskah.
-
-Contoh isi dokumen:
-
-```text
-Penelitian mengenai sistem informasi menunjukkan bahwa
-penggunaan sistem terintegrasi dapat meningkatkan efisiensi
-pengelolaan data [citation].
-```
-
-Citation tersebut menjadi dasar HighTex memasukkan sumber terkait ke daftar pustaka.
+1. Buka [Referensi](./citation.md) dan cari nama penulis atau judul.
+2. Pilih **Lihat detail** lalu **Penggunaan**. Cocokkan dokumen yang memakai sumber itu. Filter **Dirujuk** di pustaka mencakup workspace, jadi sebuah sumber bisa saja dipakai hanya di naskah lain.
+3. Buka naskah yang sedang kamu siapkan. Tekan **Ctrl + K** atau **⌘ + K**, cari **Daftar Pustaka**, lalu buka lembar itu.
+4. Cocokkan judul, penulis, tahun, dan identitas publikasi dengan sumber asli.
 
 ## Jika daftar pustaka kosong
 
-Periksa hal berikut:
+| Gejala | Apa yang perlu diperiksa |
+| --- | --- |
+| Artikel ada di Chrome tetapi tidak ditemukan di Desktop | Buka [Riwayat Connector](./connector.md#riwayat-dan-status-pengiriman). Periksa status pengiriman dan workspace tujuan. |
+| Artikel ditemukan di Desktop tetapi tidak muncul di daftar pustaka | Sisipkan sumber dari tab **Sitasi** di naskah ini. Salinan teks APA dari browser tidak membawa tautan ke pustaka. |
+| Sitasi bermasalah setelah pindah perangkat | Buka [Pemindai](./pemindai.md#sumber-sitasi-hilang), pilih sumber pengganti yang tepat, lalu pindai ulang. |
+| Artikel yang sama terlihat dua kali | Bandingkan metadata dan cek apakah kedua entri berbeda sama-sama dikutip. Gunakan satu entri yang benar di lokasi terkait. |
+| Nama penulis atau tahun keliru | Buka **Lihat detail → Edit referensi**. Periksa pemakaian di naskah lain sebelum menyimpan perubahan. |
+| Urutan atau gaya sitasi tidak sesuai | Periksa [kategori dokumen](./format-naskah.md) yang dipakai naskah. |
 
-- Apakah dokumen memiliki citation?
-- Apakah citation dibuat dengan fitur citation HighTex, bukan angka atau teks manual?
-- Apakah citation merujuk ke referensi yang valid?
-- Apakah referensi sudah tersedia di pustaka workspace?
-- Apakah sumber yang dikutip sudah diperbaiki jika ada peringatan sitasi saat ekspor?
+## Sebelum ekspor
 
-Jika tidak ada citation yang digunakan, tidak ada sumber yang bisa dimasukkan ke daftar pustaka.
-
-> **Ringkasan:** Citation → referensi yang digunakan → daftar pustaka otomatis. Gunakan citation HighTex untuk setiap sumber yang dirujuk.
+Buka kembali daftar pustaka setelah mengubah referensi. Periksa hasil di [PDF terbaru](./ekspor-pdf.md) dan pastikan tidak ada daftar pustaka kedua yang kamu ketik sebagai paragraf biasa.

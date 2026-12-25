@@ -1,6 +1,10 @@
 # Editor dan menulis
 
-Editor HighTex menyediakan alat tulis terstruktur: judul dan subbab bernomor otomatis, objek bernomor, sitasi, variabel, serta panel bantuan dalam satu jendela. Kamu fokus pada isi tulisan, sementara struktur dan format mengikuti kategori dokumen.
+Di editor, kamu bisa berpindah bab, membuat subbab bernomor, menyisipkan objek dan sitasi, serta memeriksa naskah sebelum ekspor.
+
+![Editor HighTex dengan pemilih bab di kiri, alat pemformatan di tengah, serta pencarian dan menu simpan di kanan](../images/editor.webp)
+
+Jika kamu baru membuka HighTex, ikuti [latihan membuat satu bab sampai menjadi PDF](../01-memulai/mulai-cepat.md).
 
 ## Mengenal antarmuka editor
 
@@ -27,20 +31,33 @@ Judul bab utama disiapkan oleh kategori dokumen. Gunakan **Heading 2** untuk sub
 - Tekan **Shift + Enter** untuk membuat baris baru dalam paragraf yang sama.
 - Klik kanan paragraf isi untuk memilih **Hapus inden** atau **Tambahkan inden**.
 - Untuk istilah asing di dalam tulisan, gunakan huruf miring.
-- Gunakan daftar berurutan dari toolbar atau ketik tanda minus lalu spasi. Tekan Enter untuk menambah item dan Enter pada item kosong untuk mengakhiri daftar.
-- Bagian kutipan dapat dibuat dan dihapus melalui menu konteks.
+- Untuk membuat daftar bernomor, pilih **Daftar berurutan** atau ketik tanda minus dan spasi di awal paragraf. Tekan **Enter** untuk menambah butir. Tekan **Enter** sekali lagi pada butir kosong untuk mengakhiri daftar.
+- Saat menempel daftar berpoin, HighTex mengubahnya menjadi daftar bernomor. Untuk teks biasa, salin hanya baris daftar yang masing-masing diawali `-`, `+`, `*`, atau `•` dan spasi. Tempel paragraf pengantar secara terpisah.
+- Untuk kutipan langsung, tulis kutipan dalam paragraf dan tambahkan sitasi sumber. Editor tidak menyediakan blok kutipan terpisah.
 
-Klik kanan objek atau paragraf untuk melihat tindakan tambahan seperti mengubah jenis paragraf, menambah atau mengurangi indentasi item daftar, menghapus kutipan, menggabungkan atau memecah sel tabel, serta menghapus gambar, tabel, atau rumus.
+Klik kanan objek atau paragraf untuk melihat tindakan tambahan seperti mengubah jenis paragraf, menambah atau mengurangi indentasi item daftar, menggabungkan atau memecah sel tabel, serta menghapus gambar, tabel, atau rumus.
+
+### Contoh susunan bab
+
+Di Bab 2, ketik judul berikut tanpa menambahkan nomor sendiri. Gunakan tombol yang sesuai sebelum menulis setiap judul.
+
+| Tombol | Judul yang diketik | Hasil |
+| --- | --- | --- |
+| H2 | Penelitian Terdahulu | 2.1 Penelitian Terdahulu |
+| H2 | Landasan Teori | 2.2 Landasan Teori |
+| H3 | Perpustakaan Digital | 2.2.1 Perpustakaan Digital |
+
+Jika judul tidak masuk ke daftar isi, periksa apakah baris itu memakai H2 atau H3. Teks paragraf yang ditebalkan tetap dibaca sebagai paragraf.
 
 ## Menyisipkan objek
 
-Objek berikut memiliki penomoran dan rujukan otomatis:
+Gunakan pintasan berikut di area tulisan. Pilih saran yang muncul untuk menyisipkan objek atau rujukan.
 
 - **Gambar** — gunakan tombol **Gambar** di toolbar atau ketik `!fig.{caption}`. Detail ada di [Gambar](../03-objek-naskah/image.md).
 - **Tabel** — tombol **Tabel** membuat **Figure Table** bernomor dan ber-caption, sedangkan tombol **Grid** membuat tabel tata letak tanpa nomor. Detail ada di [Tabel](../03-objek-naskah/table.md).
 - **Persamaan** — tombol **Σ** menyisipkan persamaan LaTeX. Kamu juga dapat menulis `$$...$$` untuk persamaan terpisah dan `$...$` untuk rumus di dalam kalimat. Detail ada di [Persamaan](../03-objek-naskah/persamaan.md).
 - **Rujukan objek** — ketik `/img`, `/table`, atau `/eq` lalu pilih objeknya, atau gunakan **Copy Ref** pada pengaturan objek. Detail ada di [Merujuk Figure dan Persamaan](../03-objek-naskah/merujuk-figure-dan-persamaan.md).
-- **Sitasi** — ketik `@` atau `#` lalu pilih sumber, atau gunakan tab **Sitasi** di panel samping. Detail ada di [Merujuk dengan Citation](./citation.md).
+- **Sitasi** — ketik `@` atau `#` lalu pilih sumber, atau gunakan tab **Sitasi** di panel samping. Detail ada di [Mengutip sumber dan mengelola referensi](./citation.md).
 - **Variabel dan simbol** — ketik `\` lalu pilih saran variabel atau simbol, misalnya `\title` atau `\alpha`. Detail ada di [Variabel](./variable.md) dan [Symbol Variable](./symbol.md).
 
 Saat memblok teks, menu seleksi menyediakan format **Tebal** dan **Miring**, **Definisikan alias** untuk satu kata singkatan, **Tambahkan catatan**, serta tombol untuk mengubah teks terpilih menjadi rumus inline atau persamaan blok. Alias disimpan untuk dokumen dan diurutkan otomatis di daftar singkatan.
@@ -65,6 +82,8 @@ Hasil pemindaian dapat mencakup:
 
 Klik temuan untuk menuju lokasinya. Untuk beberapa sitasi dengan sumber yang sama, buka **Perbaiki sitasi**, pilih referensi pengganti, lalu terapkan sekaligus ke semua lokasi yang dipilih. Jika naskah berubah setelah pemindaian, jalankan scan ulang agar temuan sesuai isi terbaru.
 
+Lihat [panduan Pemindai](./pemindai.md) untuk contoh hasil pemeriksaan dan langkah perbaikannya.
+
 ## Pengaturan dokumen di panel samping
 
 Buka tab **Dokumen** lalu bagian **Detail** untuk mengubah:
@@ -75,7 +94,7 @@ Buka tab **Dokumen** lalu bagian **Detail** untuk mengubah:
 - Panitia penguji, tanggal dokumen (persetujuan, sidang, pengesahan, pernyataan), serta detail magang untuk dokumen kerja praktek.
 - Nama dan NIP Kaprodi serta Dekan.
 
-Tekan **Terapkan detail** untuk menyimpan perubahan ke perangkat. Menyimpan file `.hightex` juga menyertakan detail ini. Data profil penulis seperti nama, NIM, dan pembimbing diubah di halaman **Profil**, bukan di panel ini. Dokumen Cloud mengambil data penulis dan akademik dari server sehingga bidang tersebut hanya bisa dibaca.
+Tekan **Terapkan detail** untuk menyimpan perubahan ke perangkat. Menyimpan file `.hightex` juga menyertakan detail ini. Data profil penulis seperti nama, NIM, dan pembimbing diubah di halaman **Profil**, bukan di panel ini. Untuk dokumen Cloud, data identitas dan panitia mengikuti akun. Kamu tetap dapat [mengisi tanggal dokumen](../01-memulai/tanggal-dokumen.md) di Desktop.
 
 ## Mode halaman eksperimental
 

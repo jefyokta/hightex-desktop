@@ -45,6 +45,19 @@ Jika dokumen perlu perhatian, HighTex menampilkan peringatan sebelum atau saat e
 
 Setelah ekspor berhasil, simpan juga file `.hightex` bila kamu masih ingin mengedit dokumen di kemudian hari.
 
+## Memeriksa PDF sebelum dikirim
+
+1. Buka berkas yang baru dibuat dan cocokkan judul, nama penulis, NIM, serta [tanggal dokumen](../01-memulai/tanggal-dokumen.md).
+2. Periksa satu gambar, tabel, dan persamaan yang baru diubah. Cocokkan nomornya dengan rujukan di kalimat.
+3. Buka bagian akhir dokumen. Cocokkan daftar pustaka dengan sitasi, lalu periksa lampiran dan halaman terakhir.
+4. Jika ada objek yang ditandai hilang atau belum dirujuk, buka [Pemindai](./pemindai.md), perbaiki sumbernya di editor, lalu ekspor ulang.
+
+### Teks terpotong di Windows
+
+Jika teks normal di editor tetapi terpotong di PDF, periksa penghalusan font Windows. Ikuti [langkah untuk Windows](../01-memulai/installation.md#windows), mulai ulang HighTex, lalu ekspor PDF baru. Bandingkan bagian yang sama di kedua berkas.
+
+Jika masalah tetap muncul, catat versi aplikasi, kategori, dan halaman yang terkena. Siapkan contoh naskah tanpa data pribadi jika perlu melaporkan masalah.
+
 ## Ringkasan
 
 | Kebutuhan | Pilihan |

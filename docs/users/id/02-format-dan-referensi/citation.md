@@ -1,24 +1,50 @@
-# Merujuk dengan Citation
+# Mengutip sumber dan mengelola referensi
 
-Citation digunakan untuk merujuk sumber atau referensi yang tersimpan di HighTex. Citation yang digunakan di dalam dokumen menjadi dasar untuk menghasilkan **Daftar Pustaka secara otomatis**.
+Simpan referensi satu kali di workspace, lalu gunakan `@` atau `#` untuk mengutipnya di naskah. Sitasi yang kamu sisipkan membentuk daftar pustaka.
+
+## Latihan dengan BibTeX
+
+Gunakan contoh fiktif ini di dokumen latihan. Untuk naskah yang akan dikumpulkan, pakai metadata dari publikasi yang benar-benar kamu baca.
+
+1. Buka **Referensi → Tambah referensi**.
+2. Tempel isi BibTeX berikut dan simpan. Periksa ringkasan impor untuk memastikan artikel tersedia.
+
+```bibtex
+@article{pratama2026latihan,
+  author  = {Pratama, Dimas},
+  title   = {Evaluasi Pengalaman Pengguna Perpustakaan Digital},
+  journal = {Jurnal Sistem Informasi},
+  year    = {2026},
+  volume  = {12},
+  number  = {3},
+  pages   = {10--24}
+}
+```
+
+Buka naskah di workspace yang sama. Ketik `@Pratama` di akhir kalimat dan pilih artikel dari daftar.
+Buka **Daftar Pustaka** lewat pemilih bagian. Cari penulis dan judul tadi. Format nama dan tahun mengikuti kategori naskah.
 
 ## Ringkasan pustaka
 
-Buka **Referensi** dari sidebar untuk membuka **Perpustakaan Sitasi**. Di sini kamu dapat mencari, menambah, mengimpor, mengedit, dan menghapus referensi. Gunakan filter **Semua**, **Dirujuk**, atau **Belum dirujuk** untuk melihat pemakaian referensi.
+Buka **Referensi** dari panel samping jendela utama. Di sini kamu dapat mencari, menambah, mengimpor, mengedit, dan menghapus referensi. Gunakan filter **Semua**, **Dirujuk**, atau **Belum dirujuk** untuk melihat pemakaian referensi.
 
-Referensi di pustaka ini tersedia untuk semua dokumen dalam workspace aktif. Kamu dapat menambah referensi dengan:
+![Halaman Referensi dengan pencarian, filter Dirujuk dan Belum dirujuk, serta tombol Impor dari Zotero dan Tambah referensi](../images/citation.webp)
+
+Pada gambar, lima dari delapan sumber sudah digunakan di workspace. Buka **Lihat detail → Penggunaan** untuk mengetahui dokumen mana yang mengutip satu sumber.
+
+Pilih cara menambah sumber sesuai bahan yang kamu miliki.
 
 - **Tambah referensi** — tempel konten BibTeX, unggah berkas `.bib`, atau ambil data dari tautan DOI melalui **Ambil BibTeX dari DOI**.
 - **Impor dari Zotero** — cari dan impor referensi dari Zotero Desktop lokal.
-- **Extension Chrome** — simpan referensi dari halaman web atau Google Scholar.
+- **[Reference Connector](./connector.md)** — simpan referensi dari halaman web atau Google Scholar.
 
 Setiap entri BibTeX perlu judul, tahun, dan minimal satu penulis atau editor. Setelah impor, HighTex menampilkan jumlah sitasi baru, sitasi yang sudah tersedia, dan entri yang tidak valid.
 
 Referensi yang masih dipakai dalam dokumen tidak dapat dihapus. HighTex menampilkan dokumen dan bab yang menggunakannya, termasuk sitasi berkelompok dan sitasi di dalam tabel. Untuk membersihkan referensi yang tidak terpakai, gunakan **Hapus sitasi tak terpakai** di [Pengaturan](../01-memulai/pengaturan.md) atau dari pustaka.
 
-## Menambahkan citation ke editor
+## Menambahkan sitasi ke editor
 
-Terdapat beberapa cara untuk memasukkan citation ke dalam tulisan.
+Pilih salah satu cara di bawah. Kamu bisa mengutip satu entri pustaka berkali-kali.
 
 ### Shortcut
 
@@ -34,23 +60,25 @@ Contoh:
 Penelitian sebelumnya menunjukkan bahwa @
 ```
 
-Setelah mengetik `@`, daftar citation akan muncul dan dapat dipilih. Shortcut **`#`** bekerja dengan cara yang sama.
+Setelah mengetik `@`, daftar sitasi akan muncul dan dapat dipilih. Shortcut **`#`** bekerja dengan cara yang sama.
 
 ### Sidebar
 
 Letakkan kursor di posisi yang diinginkan, buka tab **Sitasi** di sidebar, lalu pilih **Tambah sitasi**. Modal menyediakan pencarian referensi lokal dan Zotero. Hasil Zotero yang dipilih disimpan ke pustaka lokal sebelum dimasukkan ke dokumen.
+
+![Panel Sitasi di sebelah kiri editor dengan pencarian, tombol Tambah sitasi, dan pilihan impor dari Zotero](../images/sidebar.webp)
 
 Jika Zotero tidak tersedia, referensi lokal tetap bisa dicari dan digunakan.
 
 ### Salin-tempel
 
 1. Buka **Sidebar** lalu tab **Sitasi**.
-2. Cari citation yang ingin digunakan.
-3. Tekan tombol **Salin** atau **Salin Cite** pada citation tersebut.
+2. Cari sitasi yang ingin digunakan.
+3. Tekan tombol **Salin** atau **Salin Cite** pada sitasi tersebut.
 4. Pindahkan kursor ke posisi yang diinginkan di editor.
-5. **Paste** citation tersebut.
+5. **Paste** sitasi tersebut.
 
-Citation yang sudah dimasukkan ke dalam dokumen akan dikenali oleh HighTex dan digunakan untuk menghasilkan **Daftar Pustaka otomatis**.
+Sitasi yang sudah dimasukkan ke dalam dokumen akan dikenali oleh HighTex dan digunakan untuk menghasilkan **Daftar Pustaka otomatis**.
 
 ## Zotero Desktop
 
@@ -66,7 +94,7 @@ File `.hightex` hanya membawa referensi yang dikutip dalam dokumen, termasuk ver
 
 ## Melihat detail, mengedit, dan membuka sumber
 
-Di **Perpustakaan Sitasi**, klik judul referensi atau **Lihat detail**. Tombol **Lihat detail** juga tersedia pada daftar sitasi di sidebar editor dan pembaca snapshot pengajuan.
+Di **Referensi**, klik judul referensi atau **Lihat detail**. Tombol **Lihat detail** juga tersedia pada daftar sitasi di sidebar editor dan pembaca snapshot pengajuan.
 
 Panel detail menampilkan:
 
@@ -79,12 +107,8 @@ Untuk memperbaiki referensi, tekan **Edit referensi** di panel detail. Judul, je
 
 Jika perubahan akan membuat duplikat, HighTex menampilkan key referensi yang sudah ada. Gunakan referensi tersebut atau perbaiki isian sebelum menyimpan kembali. Jika referensi sudah diubah di tempat lain, batalkan pengeditan lalu buka kembali detailnya.
 
-> **Penting:** Jangan hanya menuliskan referensi secara manual di dalam dokumen. Agar sumber masuk ke Daftar Pustaka otomatis, sumber tersebut harus digunakan melalui citation HighTex.
-
 ## Referensi dari Chrome
 
-Extension tersedia sebagai proyek terpisah di `hightex-ext`. Buka halaman sumber, klik ikon HighTex, lalu klik **Simpan ke HighTex**. Workspace Desktop yang tersambung terlihat di popup. Referensi langsung masuk ke pustaka workspace itu tanpa form kedua di Desktop. Jika penulis atau tahun belum tersedia, lengkapi langsung di popup sebelum menyimpan.
+Untuk mengambil artikel dari halaman jurnal atau beberapa hasil Google Scholar, ikuti [panduan Reference Connector](./connector.md). Setelah statusnya **Tersimpan di HighTex**, cari artikel di panel **Sitasi** pada workspace tujuan.
 
-Di Google Scholar, gunakan **Simpan ke HighTex** pada hasil atau **Export BibTeX to HighTex** pada dialog **Cite**. DOI dan impor beberapa referensi juga tersedia di extension. **Riwayat** menunjukkan apakah Desktop sudah mengonfirmasi penyimpanan atau referensi masih menunggu koneksi.
-
-Jika Desktop belum terbuka, extension meminta Chrome membukanya dan mempertahankan referensi dalam antrean. Detail pemasangan terdapat dalam `hightex-ext/docs/desktop-connector.md`.
+Jika artikel sudah ada di pustaka tetapi belum muncul di naskah, periksa [cara kerja daftar pustaka](./daftar-pustaka.md) atau gunakan [Pemindai](./pemindai.md) untuk menemukan sitasi yang kehilangan sumber.

@@ -40,7 +40,11 @@ Hubungkan HighTex ke Zotero Desktop lokal untuk impor dan pencarian referensi la
 4. Isi **Host** (umumnya `localhost`) dan **Port** (default `23119`).
 5. Biarkan Zotero berjalan saat mengimpor atau mencari referensi.
 
-Jika koneksi Zotero gagal, referensi lokal di HighTex tetap dapat digunakan. Detail penggunaan ada di [Merujuk dengan Citation](../02-format-dan-referensi/citation.md).
+### Menguji koneksi
+
+Buka **Referensi → Impor dari Zotero**, lalu cari judul yang kamu kenal dari pustaka Zotero. Pilih satu hasil dan periksa penulis serta tahun sebelum mengimpor. Setelah tersimpan di HighTex, coba [sisipkan sitasi di editor](../02-format-dan-referensi/citation.md#shortcut).
+
+Jika hasil Zotero tidak muncul, pastikan Zotero Desktop berjalan di perangkat yang sama, izin komunikasi lokal aktif, serta host dan port benar. Selama koneksi belum tersedia, kamu masih bisa mengutip sumber dari pustaka lokal atau mengimpor berkas `.bib`.
 
 ## Kategori dokumen
 
@@ -50,7 +54,7 @@ Pembaruan format yang terpasang dapat dipakai offline. Detail paket `.hxc` dan p
 
 ## Data dan pembersihan
 
-Bagian **Data** berisi tindakan yang dapat menghapus data. Baca peringatannya sebelum melanjutkan.
+Sebelum membersihkan data, pastikan kamu berada di workspace yang benar. [Simpan salinan naskah](./pindah-perangkat.md) dan pertahankan berkas BibTeX asli untuk artikel yang belum dikutip. Berkas `.hightex` hanya membawa referensi yang dipakai naskah.
 
 - **Bersihkan Cache** — menghapus data sementara serta bab dan gambar yang tidak terpakai. Bab dan gambar yang tidak terpakai dihapus permanen.
 - **Hapus semua dokumen** — menghapus permanen semua dokumen lokal di workspace aktif.

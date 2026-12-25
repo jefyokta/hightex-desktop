@@ -2,6 +2,15 @@
 
 Data dosen adalah direktori dosen lokal di perangkatmu untuk memilih pembimbing, penguji, dan ketua sidang dengan nama serta NIP yang konsisten. Daftar ini dapat diisi manual, diimpor dari file JSON, atau diambil dari Cloud.
 
+## Pilih cara mengisi direktori
+
+| Situasi | Pilihan |
+| --- | --- |
+| Satu nama belum muncul | Cari NIP dahulu. Jika belum ada, gunakan **Tambah dosen**. |
+| Kamu memiliki berkas daftar dosen | Pilih **Impor JSON** dan periksa jumlah entri baru. |
+| Kamu sudah masuk ke workspace Cloud | Pilih **Ambil dari Cloud** saat terhubung ke internet. |
+| Gelar pada sampul masih memakai data lama | Buka [Profil](./profil-dan-cv.md), pilih ulang dosen, lalu simpan profil lokal. |
+
 ## Mengelola daftar dosen
 
 Buka menu **Data dosen** dari sidebar. Di halaman ini kamu dapat:

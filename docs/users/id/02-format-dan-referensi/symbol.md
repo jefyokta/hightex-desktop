@@ -2,6 +2,12 @@
 
 Symbol Variable digunakan untuk memasukkan simbol yang umum digunakan tetapi tidak tersedia secara langsung pada keyboard. Simbol dimasukkan dengan mengetik `\` diikuti nama simbol.
 
+## Kapan memakai simbol
+
+- Untuk menyisipkan karakter seperti α atau β di paragraf, gunakan saran simbol.
+- Untuk memakai ulang nilai seperti tahun penelitian atau nama instansi, buat [variabel](./variable.md).
+- Untuk menulis pecahan, indeks, atau rumus bernomor, gunakan [persamaan LaTeX](../03-objek-naskah/persamaan.md).
+
 ## Cara penggunaan
 
 Ketik `\` di editor, lalu pilih simbol dari saran yang muncul atau ketik langsung namanya. Contoh, untuk memasukkan simbol alpha:

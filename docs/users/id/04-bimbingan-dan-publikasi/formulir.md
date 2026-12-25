@@ -12,6 +12,10 @@ Halaman **Formulir** membantu menyiapkan paket formulir administrasi dan ujian t
 
 Pilihan tahap menentukan jadwal, formulir yang tersedia, dan pilihan formulir yang disimpan. Pilihan Proposal dan Sidang diingat secara terpisah.
 
+![Halaman Pembuatan Formulir dengan pilihan tahap Seminar Proposal dan Sidang Akhir, data administrasi, jadwal, serta tombol Pratinjau dan unduh](../images/forms.webp)
+
+Cocokkan judul dokumen dan identitas mahasiswa yang tampil di sisi kanan. Jika nama atau NIM keliru, periksa [profil penulis](../01-memulai/profil-dan-cv.md) sebelum mengisi formulir lain.
+
 ## Data formulir
 
 HighTex mengambil data dari sumber berikut:

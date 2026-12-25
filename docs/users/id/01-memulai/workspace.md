@@ -2,6 +2,16 @@
 
 Workspace memisahkan dokumen, profil penulis, dan akun HighTex untuk setiap peran atau kebutuhan menulismu. Satu perangkat dapat memiliki beberapa workspace lokal maupun Cloud.
 
+## Memilih workspace pertama
+
+| Kebutuhan | Mulai dari |
+| --- | --- |
+| Menulis tugas akhir sendiri di laptop | Workspace Lokal dan [dokumen latihan](./mulai-cepat.md) |
+| Menyimpan versi untuk bimbingan | Workspace Cloud yang terhubung ke akun mahasiswa |
+| Berbagi satu laptop dengan penulis lain | Workspace terpisah untuk masing-masing penulis |
+
+Jika dokumen atau referensi mendadak tidak terlihat, periksa nama workspace di kiri bawah. Kembali ke workspace asal sebelum mengimpor ulang berkas.
+
 ## Mengelola workspace
 
 Buka menu workspace di bagian bawah sidebar, lalu pilih **Kelola workspace** atau buka halaman **Workspace**.

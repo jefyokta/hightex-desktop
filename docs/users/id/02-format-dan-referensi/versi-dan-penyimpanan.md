@@ -1,6 +1,14 @@
 # Penyimpanan dan versi dokumen
 
-HighTex menyimpan tulisan secara otomatis di perangkat, sementara file `.hightex`, versi dokumen, Cloud, dan pengajuan memiliki status penyimpanan masing-masing. Pahami perbedaannya agar perubahan tidak hilang saat berpindah perangkat atau memuat ulang file.
+Periksa di mana perubahan terakhir tersimpan sebelum pindah laptop, membagikan berkas, atau mengirim revisi ke pembimbing.
+
+| Tujuan | Tindakan | Yang perlu dicek |
+| --- | --- | --- |
+| Melanjutkan pekerjaan di laptop yang sama | Tunggu simpan otomatis | Dokumen ada di workspace yang aktif |
+| [Pindah laptop](../01-memulai/pindah-perangkat.md) | **Simpan .hightex** | Status **File sudah diperbarui** |
+| Mencoba revisi tanpa mengubah naskah utama | **Buat dan buka** versi | Nama versi aktif |
+| Menyimpan salinan di server | **Simpan versi** di Dokumen cloud | Waktu unggah dan catatan |
+| Mengirim naskah ke pembimbing | **Simpan dan ajukan review** | Penerima dan status pengajuan |
 
 ## Autosave dan file .hightex
 
@@ -38,7 +46,7 @@ Buka panah di samping **Simpan .hightex**, lalu pilih **Penyimpanan dan versi**.
 - **Versi cloud** — status dokumen Cloud tertaut, perubahan cloud, dan tautan ke workspace Cloud.
 - **Pengajuan terakhir ke setiap penerima** — status pengajuan review yang pernah dikirim.
 
-Edits, penyimpanan cloud, dan pengajuan berjalan terpisah. Mengedit atau mengunggah ke Cloud tidak mengubah pengajuan yang sudah dikirim. Muat ulang status Cloud dan pengajuan untuk memeriksa perubahan terbaru.
+Draf lokal, versi Cloud, dan pengajuan tersimpan terpisah. Mengedit atau mengunggah ke Cloud tidak mengubah pengajuan yang sudah dikirim. Muat ulang status Cloud dan pengajuan untuk memeriksa perubahan terbaru.
 
 ## Versi dokumen
 
@@ -69,7 +77,11 @@ Hapus versi dari menu **Versi dokumen** atau dialog **Versi dari ...** di halama
 
 Pilih **Bandingkan dengan versi utama** pada versi yang ingin diperiksa. Perbandingan bersifat hanya baca dan tidak mengubah salah satu versi.
 
-Perbandingan menampilkan perubahan pada:
+![Perbandingan Bab 1 dengan versi utama di kiri, revisi bimbingan di kanan, serta daftar perubahan di samping](../images/versions.webp)
+
+Pada contoh ini, kata yang dihapus ditandai merah di kiri. Penggantinya ditandai hijau di kanan. Pilih **Fokus perubahan** untuk membaca bagian yang berubah atau **Bab lengkap** untuk melihat konteks paragraf.
+
+Perbandingan mencakup beberapa bagian berikut.
 
 - Detail dokumen, konfigurasi, dan profil penulis.
 - Bab beserta teksnya.

@@ -1,6 +1,10 @@
 # Bimbingan, revisi, dan perbandingan
 
-Pada workspace cloud, halaman awal dosen membuka **Bimbingan** sesuai akses akun
+Ikuti pengajuan, beri masukan pada bagian naskah, dan periksa hasil revisi. Mahasiswa dapat langsung membuka bagian [Mengerjakan revisi](#mengerjakan-revisi).
+
+## Membuka antrean pembimbing
+
+Pada workspace Cloud, halaman awal dosen membuka **Bimbingan** sesuai akses akun
 dari server. Dosen dapat memilih pengajuan dalam antrean atau melihat riwayat
 mahasiswa bimbingannya. Pengajuan hanya dapat diperiksa oleh pembimbing tujuan
 yang masih memiliki penugasan aktif.

@@ -1,13 +1,24 @@
 # Panduan Pengguna HighTex
 
-Dokumentasi pengguna HighTex Desktop dan HighTex Cloud dalam Bahasa Indonesia.
+Baru memakai HighTex? Ikuti [latihan membuat naskah sampai PDF pertama](./id/01-memulai/mulai-cepat.md). Kamu bisa mulai tanpa akun Cloud.
+
+| Saya ingin… | Buka panduan |
+| --- | --- |
+| Membawa revisi ke laptop lain | [Pindah laptop](./id/01-memulai/pindah-perangkat.md) |
+| Mengambil artikel dari Google Scholar | [Reference Connector](./id/02-format-dan-referensi/connector.md) |
+| Menyebut tabel atau persamaan di paragraf | [Rujukan objek](./id/03-objek-naskah/merujuk-figure-dan-persamaan.md) |
+| Memeriksa naskah sebelum dikirim | [Pemindai](./id/02-format-dan-referensi/pemindai.md) |
+| Mengirim dan menindaklanjuti revisi | [Alur bimbingan](./id/04-bimbingan-dan-publikasi/alur-bimbingan.md) |
 
 ## Memulai
 
 - [Instalasi HighTex Desktop](./id/01-memulai/installation.md) — unduh, pasang, dan buka aplikasi pertama kali.
+- [Dari dokumen kosong sampai PDF pertama](./id/01-memulai/mulai-cepat.md) — latihan menulis subbab, tabel, persamaan, dan sitasi.
 - [Workspace](./id/01-memulai/workspace.md) — mengelola workspace lokal dan Cloud serta berpindah akun.
 - [Dokumen lokal](./id/01-memulai/dokumen-lokal.md) — membuat, mengimpor, mencari, dan mengelola naskah.
 - [Profil penulis dan CV](./id/01-memulai/profil-dan-cv.md) — identitas, pembimbing, penguji, dan data akademik.
+- [Tanggal dokumen](./id/01-memulai/tanggal-dokumen.md) — tanggal persetujuan, sidang, pengesahan, dan pernyataan.
+- [Pindah laptop](./id/01-memulai/pindah-perangkat.md) — membawa salinan file atau mengunduh versi Cloud.
 - [Data dosen](./id/01-memulai/data-dosen.md) — direktori dosen lokal dan impor JSON.
 - [Pengaturan](./id/01-memulai/pengaturan.md) — tampilan, editor, ekspor, Zotero, dan pembersihan data.
 
@@ -17,7 +28,9 @@ Dokumentasi pengguna HighTex Desktop dan HighTex Cloud dalam Bahasa Indonesia.
 - [Format dokumen dan pembaruan kategori](./id/02-format-dan-referensi/format-naskah.md) — kategori `.hxc`, pilihan bab, dan pembaruan format.
 - [Penyimpanan dan versi dokumen](./id/02-format-dan-referensi/versi-dan-penyimpanan.md) — autosave, file `.hightex`, cabang versi, dan pemulihan.
 - [Ekspor PDF dan .hightex](./id/02-format-dan-referensi/ekspor-pdf.md) — mengekspor naskah, watermark, dan pengaturan ekspor.
-- [Merujuk dengan Citation](./id/02-format-dan-referensi/citation.md) — menyimpan referensi, Zotero, dan ekstensi Chrome.
+- [Pemindai](./id/02-format-dan-referensi/pemindai.md) — memeriksa tanda baca, rujukan, dan sitasi hilang.
+- [Reference Connector](./id/02-format-dan-referensi/connector.md) — memasang ekstensi dan mengelola sumber di Chrome.
+- [Mengutip sumber dan mengelola referensi](./id/02-format-dan-referensi/citation.md) — menyimpan referensi, Zotero, dan ekstensi Chrome.
 - [Daftar Pustaka](./id/02-format-dan-referensi/daftar-pustaka.md) — daftar pustaka otomatis dari sitasi.
 - [Symbol Variable](./id/02-format-dan-referensi/symbol.md) — simbol cepat dengan awalan `\`.
 - [Variabel](./id/02-format-dan-referensi/variable.md) — nilai yang dapat dipakai ulang di naskah.
@@ -31,6 +44,7 @@ Dokumentasi pengguna HighTex Desktop dan HighTex Cloud dalam Bahasa Indonesia.
 
 ## Bimbingan dan Publikasi
 
+- [Alur bimbingan](./id/04-bimbingan-dan-publikasi/alur-bimbingan.md) — mengirim draf dan menindaklanjuti revisi.
 - [Dokumen Cloud](./id/04-bimbingan-dan-publikasi/cloud.md) — menyimpan, memulihkan, dan menyinkronkan dokumen Cloud.
 - [Pengajuan review](./id/04-bimbingan-dan-publikasi/pengajuan-review.md) — mengirim versi tersimpan ke pembimbing.
 - [Bimbingan, revisi, dan perbandingan](./id/04-bimbingan-dan-publikasi/bimbingan.md) — review, komentar, revisi, dan perbandingan untuk mahasiswa dan dosen.

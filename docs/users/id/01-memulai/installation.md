@@ -1,14 +1,10 @@
 # Instalasi HighTex Desktop
 
-HighTex Desktop tersedia untuk macOS dan Windows. Unduh versi terbaru, lalu ikuti langkah pemasangan sesuai sistem operasimu.
+Pilih paket HighTex Desktop untuk macOS, Windows, atau Linux. Setelah terpasang, kamu bisa membuat dokumen lokal tanpa akun.
 
 ## Mengunduh HighTex
 
-Kunjungi halaman unduhan resmi:
-
-[Download HighTex](https://hightex.jefyokta.dev/download)
-
-Pilih paket yang sesuai dengan sistem operasi dan arsitektur perangkatmu. Setelah terpasang, HighTex dapat digunakan tanpa akun untuk menulis dokumen lokal.
+Buka [halaman unduhan HighTex](https://hightex.jefyokta.dev/download) dan pilih paket yang sesuai dengan sistem operasi serta arsitektur perangkatmu.
 
 ## macOS
 
@@ -18,7 +14,7 @@ Pilih paket yang sesuai dengan sistem operasi dan arsitektur perangkatmu. Setela
 curl -fsSL https://hightex.jefyokta.dev/macos/install.sh | bash
 ```
 
-### Instalasi manual
+### Manual
 
 Jika kamu mengunduh file `.dmg` secara langsung dan menginstalnya, macOS mungkin akan memblokir HighTex saat pertama kali dibuka dan menampilkan pesan yang meminta aplikasi untuk dihapus. Pada kondisi ini, biasanya tidak tersedia opsi **Open Anyway** pada dialog tersebut.
 
@@ -59,8 +55,14 @@ brew install --cask jefyokta/hightex/hightex
 
 Saat pertama kali dibuka, HighTex mungkin meminta penghalusan font Windows diaktifkan agar isi PDF tidak terpotong. Pilih untuk mengaktifkan dan mulai ulang HighTex. Jika perlu mengatur manual, buka **Win + R**, jalankan `SystemPropertiesPerformance.exe`, centang **Smooth edges of screen fonts**, klik **Apply**, lalu mulai ulang HighTex.
 
+## Linux
+
+Jika paket **AppImage** tersedia di halaman unduhan, pilih paket tersebut dan simpan di folder yang mudah ditemukan. Buka properti berkas lalu izinkan berkas dijalankan sebagai program. Buka AppImage untuk memulai HighTex.
+
+Jika paket tidak bisa dibuka, pastikan arsitektur paket sesuai dengan perangkat dan periksa izin eksekusi berkas.
+
 ## Setelah Terpasang
 
 Saat pertama membuka HighTex, kamu dapat mulai sebagai tamu atau menyiapkan workspace. Langkah berikutnya dijelaskan di [Workspace](./workspace.md) dan [Dokumen lokal](./dokumen-lokal.md).
 
-Pembaruan aplikasi dan format kategori dapat diperiksa dari halaman [Pengaturan](./pengaturan.md).
+Pembaruan aplikasi dan format kategori dapat diperiksa dari halaman [Pengaturan](./pengaturan.md). Setelah itu, coba [membuat naskah pertama](./mulai-cepat.md).

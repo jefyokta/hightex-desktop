@@ -1,6 +1,6 @@
 # Dokumen Cloud
 
-Dokumen Cloud menyimpan satu versi dokumen di server akun HighTex sehingga dapat dipakai untuk bimbingan dan pengajuan review. Dokumen lokal tetap tersimpan di perangkat; menyimpan ke Cloud membuat salinan versi yang dapat diunduh kembali.
+Simpan versi naskah ke akun HighTex untuk diunduh kembali atau diajukan ke pembimbing. Draf di laptop tetap bisa kamu edit setelah mengunggahnya.
 
 ## Memerlukan workspace Cloud
 
@@ -24,6 +24,10 @@ Di halaman **Dokumen cloud** kamu dapat melihat:
 - **Riwayat versi** untuk mengunduh atau memulihkan versi lama.
 - Tombol **Buka pengajuan review** setelah versi tersimpan siap dikirim ke pembimbing.
 
+![Dokumen cloud dengan pilihan dokumen lokal dan catatan di kiri serta versi terbaru dan riwayat di kanan](../images/cloud.webp)
+
+Di kiri, pilih dokumen lokal yang akan dikirim. Di kanan, periksa versi yang sudah ada di server. Bandingkan judul dan catatannya sebelum menekan **Simpan versi**.
+
 ## Menyimpan versi pertama
 
 1. Tutup jendela editor dokumen yang akan diunggah agar seluruh perubahan selesai disimpan.
@@ -35,6 +39,10 @@ Di halaman **Dokumen cloud** kamu dapat melihat:
 Jika akun belum memiliki dokumen Cloud, simpanan pertama akan mengisi slot Cloud. Jika slot sudah berisi dokumen lain, HighTex meminta konfirmasi karena dokumen tersebut akan menggantikan isi slot Cloud. Versi Cloud saat ini dicadangkan ke perangkat terlebih dahulu.
 
 Catatan maksimal 255 karakter. Ukuran paket yang dikirim maksimal 64 MiB.
+
+### Tanggal yang ikut terkirim
+
+HighTex mengambil tanggal dari naskah yang diunggah. Periksa [Tanggal dokumen](../01-memulai/tanggal-dokumen.md) di Desktop dan terapkan perubahan sebelum menyimpan versi. Jika tanggal yang terlihat di web masih lama, pastikan unggahan terakhir berhasil dan kamu memeriksa akun yang sama.
 
 ## Menyimpan perubahan berikutnya
 

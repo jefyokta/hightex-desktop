@@ -2,6 +2,16 @@
 
 HighTex menyediakan **Figure Image** untuk menambahkan gambar yang menjadi bagian dari isi dokumen. Gambar figur mendapat caption dan penomoran otomatis sehingga dapat dirujuk di naskah.
 
+## Pilih jenis gambar
+
+| Kebutuhan | Tindakan |
+| --- | --- |
+| Diagram yang akan disebut dalam pembahasan | Buat **Figure Image**, isi keterangan, lalu rujuk dengan `/img`. |
+| Gambar yang berdiri sendiri tanpa keterangan | Pilih **Ubah menjadi gambar biasa** jika gambar sudah berada dalam figur. |
+| Gambar biasa yang perlu diberi nomor | Pilih gambar, gunakan **Bungkus dalam figur**, lalu isi keterangannya. |
+
+Jika kamu mengubah figur yang sudah dirujuk menjadi gambar biasa, cek kembali kalimat yang sebelumnya merujuk gambar tersebut.
+
 ## Menambahkan Figure Image
 
 Letakkan kursor pada posisi gambar, lalu pilih tombol **Gambar** di toolbar editor. Pilih berkas gambar yang ingin dimasukkan, lalu isi keterangan/caption. Kamu juga dapat menyeret gambar ke editor.
@@ -26,7 +36,7 @@ Contoh:
 !fig.Gambar_Data_Mahasiswa
 ```
 
-Setelah shortcut diketik, pilih saran yang muncul untuk membuat Figure Image dengan caption tersebut.
+Pilih saran gambar dan masukkan berkasnya. Garis bawah berubah menjadi spasi sehingga keterangannya terbaca *Gambar Data Mahasiswa*. Untuk menghindari pengulangan kata Gambar, kamu juga bisa memakai `!fig.Data_Mahasiswa` dan membiarkan HighTex menambahkan nomor otomatis.
 
 ## Mengubah dan menghapus gambar
 

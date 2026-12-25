@@ -28,6 +28,10 @@ Untuk PDF hasil pagination HighTex:
 
 Jika tidak ada bab di antara Bab III dan bab terakhir, seluruh bab masuk ke berkas publik. Bab awal yang lama dan halaman awal pada ekspor lama juga mengikuti metadata yang tersimpan di PDF.
 
+### Contoh naskah lima bab
+
+Jika Bab V adalah penutup, periksa bahwa Bab I–III dan Bab V ada di `public.pdf`, sedangkan Bab IV ada di `private.pdf`. Cocokkan judul pada halaman pertama dan terakhir setiap berkas sebelum mengunggahnya.
+
 ## Menjalankan proses
 
 1. Periksa kembali dokumen utama dan ketiga lampiran.
@@ -44,7 +48,7 @@ Arsip hasil pemisahan berisi:
 - `original.pdf` — PDF gabungan asli hasil kompilasi/ekspor.
 - `payload.json` — metadata dan rencana pemisahan halaman.
 
-Dokumen HighTex yang dipilih tetap tersimpan tanpa perubahan.
+Dokumen HighTex yang dipilih tetap tersimpan tanpa perubahan. Untuk membagikan bagian publik saja, ambil `public.pdf` dari ZIP. Arsip lengkap juga memuat bab privat dan dokumen asli.
 
 ## Jika gagal
 

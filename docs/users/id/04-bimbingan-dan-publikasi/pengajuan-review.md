@@ -2,6 +2,8 @@
 
 Fitur **Pengajuan review** mengirim versi tersimpan dari dokumen lokal yang sudah tertaut ke Cloud kepada pembimbing untuk diperiksa. Pengajuan membekukan snapshot naskah sehingga isi yang dibaca pembimbing tidak berubah meskipun kamu terus mengedit draf lokal.
 
+Untuk melihat langkah dari persiapan naskah hingga menanggapi komentar, baca [Alur bimbingan](./alur-bimbingan.md).
+
 ## Sebelum mengajukan
 
 Pastikan:

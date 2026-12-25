@@ -1,22 +1,30 @@
 # Persamaan
 
-Persamaan digunakan untuk menuliskan rumus atau ekspresi matematika menggunakan sintaks **LaTeX**. HighTex menampilkan rumus dan memberi nomor otomatis pada persamaan tersendiri agar dapat dirujuk di naskah.
+Tulis rumus LaTeX di dalam kalimat atau buat persamaan terpisah yang memiliki nomor dan bisa dirujuk dengan `/eq`.
 
 ## Persamaan terpisah
 
-Gunakan tombol **Σ** di toolbar editor untuk menyisipkan persamaan, lalu isi sintaks LaTeX. Kamu juga dapat mengetik format berikut sebagai paragraf tersendiri:
+Buat paragraf kosong dan ketik satu baris berikut, termasuk kedua pasang tanda dolar.
 
 ```text
-$$ LaTeX $$
+$$E=mc^2$$
 ```
 
-Contoh:
+Saat kamu menyelesaikan pasangan `$$` terakhir, HighTex mengubah baris tadi menjadi persamaan. Angka **(1)** muncul di samping persamaan pertama. Nomor berikutnya menjadi **(2)** meskipun kamu menulisnya di bab lain.
+
+Untuk rumus yang lebih panjang, gunakan **Σ** di toolbar, lalu isi sintaks LaTeX di kotak rumus. Misalnya, masukkan isi berikut untuk menampilkan rata-rata waktu pencarian.
+
+```latex
+\bar{t}=\frac{1}{n}\sum_{i=1}^{n}t_i
+```
+
+Jika kamu mengetik langsung di paragraf, gunakan bentuk lengkap berikut.
 
 ```text
-$$ E = mc^2 $$
+$$\bar{t}=\frac{1}{n}\sum_{i=1}^{n}t_i$$
 ```
 
-Persamaan tersendiri mendapat nomor otomatis. Setiap persamaan yang dibuat **harus dirujuk** di dalam dokumen.
+Jika rumus tetap berupa teks, periksa apakah kamu mengetiknya pada paragraf tersendiri dan menutupnya dengan dua tanda dolar. Untuk ekspresi dengan spasi di dalamnya, gunakan tombol **Σ**. Jika teks sudah terlanjur ditempel, gunakan menu seleksi di bawah.
 
 ## Rumus di dalam kalimat
 
@@ -41,6 +49,8 @@ Teks terpilih langsung menjadi rumus dengan mesin **KaTeX** yang sama seperti pe
 
 Ketik `/eq` di editor lalu pilih persamaan yang ingin dirujuk, atau buka pengaturan persamaan dan pilih **Copy Ref** lalu tempel hasilnya. Rujukan akan mengikuti nomor persamaan jika susunan dokumen berubah.
 
-Kamu juga dapat menyalin rumus melalui menu konteks **Salin rumus** bila perlu memakai kembali isi persamaan.
+![Persamaan E sama dengan mc kuadrat diberi nomor (1), lalu dirujuk di dalam kalimat sebagai Persamaan 1](../images/hasil-rujukan.png)
+
+Untuk menyebut persamaan yang sudah ada, pilih **Persamaan 1** dari menu `/eq`. Di dalam kalimat, nomor tampil tanpa kurung. Kamu juga dapat menyalin rumus melalui menu konteks **Salin rumus** bila perlu memakai kembali isi persamaan.
 
 Detail rujukan objek ada di [Merujuk Figure dan Persamaan](./merujuk-figure-dan-persamaan.md). Untuk simbol matematika di dalam teks atau rumus, lihat [Symbol Variable](../02-format-dan-referensi/symbol.md).

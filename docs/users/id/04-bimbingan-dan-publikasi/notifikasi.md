@@ -28,6 +28,17 @@ Notifikasi **HighTex** berisi pengumuman dari aplikasi.
 
 Setiap notifikasi memiliki tindakan seperti **Buka pengajuan**, **Lihat review**, **Lihat revisi**, atau **Baca pengumuman** sesuai jenisnya.
 
+## Menindaklanjuti notifikasi bimbingan
+
+| Pesan yang diterima | Langkah berikutnya |
+| --- | --- |
+| Pembimbing mulai memeriksa | Buka [riwayat pengajuan](./pengajuan-review.md#status-pengajuan) dan cocokkan penerimanya. |
+| Ada komentar baru | Buka **Lihat review**, lalu baca komentar beserta kutipan yang dipilih pembimbing. |
+| Revisi dibuka kembali | Buka **Lihat revisi** dan baca arahan terakhir sebelum [mengerjakan revisi](./bimbingan.md#mengerjakan-revisi). |
+| Revisi siap diperiksa | Jika kamu pembimbing, buka revisi untuk membaca perubahan dan tanggapan mahasiswa. |
+
+Menandai notifikasi sebagai dibaca tidak menyelesaikan revisi. Periksa statusnya di pengajuan yang bersangkutan.
+
 ## Ketersediaan dan offline
 
 - Notifikasi memerlukan workspace Cloud dan server yang mendukung fitur ini.

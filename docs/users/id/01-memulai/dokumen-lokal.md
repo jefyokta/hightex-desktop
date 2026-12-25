@@ -45,6 +45,10 @@ Dari menu tindakan setiap dokumen atau pilihan massal, kamu dapat:
 
 Menghapus dokumen lokal bersifat permanen di perangkat ini. Jika dokumen memiliki versi lokal, semua versi tersebut ikut dihapus. Tutup dokumen beserta versinya terlebih dahulu sebelum menghapus. Menghapus dokumen tidak menghapus referensi dari pustaka workspace; gunakan [Hapus sitasi tak terpakai](./pengaturan.md) bila perlu membersihkannya.
 
+## Melanjutkan naskah di perangkat lain
+
+Pilih **Simpan .hightex** pada perangkat asal dan cek status berkas sebelum menyalinnya. Di perangkat tujuan, buka **Baru → Impor dari file**. Lihat [Pindah laptop dan melanjutkan naskah](./pindah-perangkat.md) jika draf lokal dan Cloud berbeda.
+
 ## Versi, penyimpanan, dan ekspor
 
 - Pelajari penyimpanan otomatis, file `.hightex`, versi dokumen, perbandingan, dan pemulihan di [Penyimpanan dan versi dokumen](../02-format-dan-referensi/versi-dan-penyimpanan.md).

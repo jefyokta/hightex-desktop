@@ -35,6 +35,8 @@ Workspace Cloud tidak memakai profil penulis Lokal. Identitas, pembimbing, pengu
 - CV dan foto diubah dari halaman **Profil** workspace Cloud.
 - Jika data server belum lengkap atau belum dapat dimuat, data terakhir yang tersimpan tetap dipertahankan dan dokumen Cloud tetap terkunci.
 
+Identitas yang terkunci tidak menghalangi kamu mengisi [tanggal persetujuan, sidang, pengesahan, dan pernyataan](./tanggal-dokumen.md) dari panel **Dokumen**.
+
 ## Profil di editor
 
 Di editor, data profil dapat dilihat melalui panel **Dokumen**. Untuk dokumen lokal, tombol **Buka Profil di jendela utama** membuka halaman Profil. Perubahan profil tidak disimpan dari editor; gunakan halaman Profil agar semua dokumen ikut memakai nilai terbaru.

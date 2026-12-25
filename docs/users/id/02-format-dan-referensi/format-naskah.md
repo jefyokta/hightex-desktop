@@ -1,6 +1,12 @@
 # Format dokumen dan pembaruan kategori
 
-Format dokumen mengatur susunan bab, lembar awal, margin, nomor halaman, sitasi, dan daftar pustaka. HighTex menyimpan aturan tersebut dalam paket kategori berekstrasi `.hxc`. Saat membuat dokumen, pilih kategori yang sesuai dengan varian dan pedoman program studimu.
+Format dokumen mengatur susunan bab, lembar awal, margin, nomor halaman, sitasi, dan daftar pustaka. HighTex menyimpan aturan tersebut dalam paket kategori berekstensi `.hxc`. Saat membuat dokumen, pilih kategori yang sesuai dengan varian dan pedoman program studimu.
+
+## Sebelum memilih kategori
+
+Cocokkan jenis naskah, susunan bab, dan lembar awal dengan pedoman yang kamu terima. Misalnya, saat berpindah dari proposal ke naskah akhir, periksa apakah kategori tujuan menyediakan bab hasil dan penutup.
+
+Jika kamu ingin mempertahankan versi proposal, [simpan salinan .hightex](./versi-dan-penyimpanan.md) sebelum mengganti kategori. Setelah perubahan, periksa bab yang terbuka, daftar isi, dan hasil PDF.
 
 ## Melihat kategori dokumen
 

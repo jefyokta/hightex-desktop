@@ -16,15 +16,21 @@ Jika variabel `tahun` bernilai `2026`, hasilnya menjadi:
 Penelitian ini dilakukan pada tahun 2026.
 ```
 
-## Built-in variable
+## Menguji perubahan nilai
 
-HighTex menyediakan beberapa **global variable** bawaan yang tidak dapat di-override oleh pengguna. Nilainya dinamis dan menyesuaikan data dokumen.
+Coba gunakan variabel `tahun` di dua paragraf berbeda. Ubah nilainya dari `2026` menjadi `2027` di panel **Variabel**. Kedua pemakaian mengikuti nilai baru. Angka yang sebelumnya kamu ketik sebagai teks biasa tetap sama.
 
-| Variable | Value |
+Jika salah satu angka tidak berubah, hapus teks angka tersebut lalu sisipkan kembali dari saran variabel.
+
+## Variabel bawaan
+
+Nilai variabel bawaan mengikuti data dokumen. Namanya sudah dicadangkan oleh HighTex.
+
+| Nama | Nilai |
 | --- | --- |
 | `title` | Judul dokumen |
 | `altTitle` | Judul dokumen dalam bahasa Inggris |
-| `chapter{num}` | Judul chapter berdasarkan kategori dokumen |
+| `chapter{num}` | Judul bab berdasarkan kategori dokumen |
 
 Contoh: `chapter1` menghasilkan judul bab pertama dokumen.
 
