@@ -697,6 +697,15 @@
       "open_failed": "GitHub belum bisa dibuka. Silakan coba lagi."
     }
   },
+  "startup_font_smoothing": {
+    "title": "Aktifkan penghalusan font Windows?",
+    "description": "Tanpa penghalusan font, isi PDF bisa terpotong. Pengaturan ini berlaku untuk semua aplikasi di akun Windows kamu.",
+    "enable": "Aktifkan dan mulai ulang HighTex",
+    "failed": "Status penghalusan font belum terkonfirmasi.",
+    "manual": "Tekan Win + R, jalankan SystemPropertiesPerformance.exe, lalu centang “Smooth edges of screen fonts”. Klik Apply dan mulai ulang HighTex.",
+    "enabled": "Penghalusan font aktif.",
+    "restart": "Mulai ulang HighTex sebelum ekspor PDF."
+  },
   "startup_updates": {
     "eyebrow": "HIGH TEX / DIPERBARUI",
     "title": "Workspace Anda sudah diperbarui.",

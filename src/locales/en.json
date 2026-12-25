@@ -697,6 +697,15 @@
       "open_failed": "Unable to open GitHub. Please try again."
     }
   },
+  "startup_font_smoothing": {
+    "title": "Enable Windows font smoothing?",
+    "description": "Without font smoothing, PDF content may be cut off. This setting affects all apps in your Windows account.",
+    "enable": "Enable and restart HighTex",
+    "failed": "Couldn’t verify font smoothing.",
+    "manual": "Press Win + R, run SystemPropertiesPerformance.exe, and check “Smooth edges of screen fonts”. Click Apply and restart HighTex.",
+    "enabled": "Font smoothing is on.",
+    "restart": "Restart HighTex before exporting PDFs."
+  },
   "startup_updates": {
     "eyebrow": "HIGH TEX / UPDATED",
     "title": "Your workspace is up to date.",

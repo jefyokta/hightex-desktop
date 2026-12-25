@@ -7,8 +7,11 @@ export class FileOpenManager {
   private pendingFiles: string[] = [];
   private pendingLinks: string[] = [];
   private ready = false;
-
   private extensions: string[];
+
+  get hasPendingOpens() {
+    return this.pendingFiles.length > 0 || this.pendingLinks.length > 0;
+  }
 
   constructor(
     private readonly callback: FileOpenCallback,
@@ -38,12 +41,7 @@ export class FileOpenManager {
 
       if (!this.isSupported(filePath)) return;
 
-      if (!this.ready) {
-        this.pendingFiles.push(filePath);
-        return;
-      }
-
-      this.emit(filePath);
+      this.openOrQueue(filePath);
     });
 
     app.on("second-instance", (_event, argv) => {
@@ -62,7 +60,7 @@ export class FileOpenManager {
         return;
       }
 
-      this.emit(file);
+      this.openOrQueue(file);
     });
   }
 
@@ -82,6 +80,11 @@ export class FileOpenManager {
     if (startupFile) {
       this.emit(startupFile);
     }
+  }
+
+  private openOrQueue(filePath: string) {
+    if (this.ready) this.emit(filePath);
+    else this.pendingFiles.push(filePath);
   }
 
   private emit(filePath: string) {

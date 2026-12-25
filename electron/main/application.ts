@@ -26,6 +26,7 @@ import { appEvent } from "@main/event";
 import { WindowHandler } from "@main/handlers/window-handler";
 import { DeepLinkService } from "@main/service/deep-link-service";
 import { ApplicationRuntime } from "./application-runtime";
+import { offerFontSmoothing } from "./startup-font-smoothing";
 import { WorkspaceRuntime } from "../workspaces/runtime";
 import {
   workspaceRoute,
@@ -447,6 +448,10 @@ export class Application {
   }
 
   private async onReady() {
+    const restarting = await offerFontSmoothing(
+      () => !this.fileOpen?.hasPendingOpens && !this.pendingLinks.length,
+    );
+    if (restarting) return;
     this.registerHandlers();
     appEvent.addListener("unauthorized", () => {
       void SessionHandler.user();

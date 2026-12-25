@@ -125,6 +125,15 @@ The main application then prepares core services, registers IPC handlers,
 creates the main window, and processes queued file opens or deep links. Keep
 startup work that depends on workspace identity after workspace initialization.
 
+On Windows, interactive startup checks font smoothing before opening the
+first window. The main process calls SystemParametersInfoW through Windows
+PowerShell with a five-second timeout per call. An unavailable check is logged
+and startup continues. Only explicit consent enables the preference for the
+Windows user account. HighTex verifies the change before restarting and
+defers the restart if another file or link arrived during the prompt.
+CLI startup skips the check. This mitigation does not guarantee matching
+line breaks between the editor and native PDF output.
+
 ### Renderer window types
 
 - **Main window** hosts workspace and application routes.
