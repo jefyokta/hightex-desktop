@@ -1,6 +1,6 @@
 import { ParsedItalic } from "@/utils/parse-italic";
 import { usePrintable } from "@/hooks/use-printable";
-import { formatDate } from "@/utils/date";
+import { formatDocumentDate } from "@/utils/date";
 import { name } from "@/utils/name";
 import React from "react";
 
@@ -99,7 +99,9 @@ export const Validity = () => {
           Fakultas Sains dan Teknologi Universitas Islam Negeri Sultan Syarif
           Kasim Riau
           <br />
-          di Pekanbaru, pada tanggal {formatDate(doc.config.validityDate!)}
+          di Pekanbaru, pada tanggal{" "}
+          {formatDocumentDate(doc.config.defenseDate === undefined
+            ? doc.config.validityDate : doc.config.defenseDate ?? undefined)}
         </p>
       </div>
 
@@ -162,7 +164,7 @@ export const Validity = () => {
 
                 <div>
                   <div>
-                    Pekanbaru, {formatDate(doc.config.validityDate)}
+                    Pekanbaru, {formatDocumentDate(doc.config.validityDate)}
                     <br />
                     Mengesahkan
                   </div>

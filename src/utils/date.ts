@@ -7,6 +7,9 @@ export const formatDate = (date?: Date) => {
   return format(date, "dd MMMM yyyy", { locale: id });
 };
 
+export const formatDocumentDate = (date?: Date) =>
+  date ? formatDate(date) : "\u00a0";
+
 export const getOrdinalSuffix = (dayStr: string) => {
   const day = parseInt(dayStr, 10);
   if (isNaN(day)) return "";

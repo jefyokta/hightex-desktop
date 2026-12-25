@@ -239,7 +239,8 @@ export function documentFormData(
     nip: config.kaprodi?.nip ?? "",
   };
   data.eventDate = dateInput(
-    stage === "proposal" ? config.consentDate : config.validityDate,
+    stage === "proposal" ? config.consentDate
+      : config.defenseDate === undefined ? config.validityDate : config.defenseDate,
   );
   data.signDate = data.eventDate;
   if (intern) {

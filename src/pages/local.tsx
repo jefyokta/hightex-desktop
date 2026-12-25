@@ -119,11 +119,11 @@ export const Dashboard = () => {
           ? new Blob([new Uint8Array(picture)], { type: "image/webp" })
           : undefined,
       },
-      config: {
+      config: variant === "intern" ? {
         consentDate: new Date(),
         validityDate: new Date(),
         statementDate: new Date(),
-      },
+      } : { defenseDate: null },
       authorProfileMode: "workspace",
       ...(categoryFormat && { categoryFormat }),
     };

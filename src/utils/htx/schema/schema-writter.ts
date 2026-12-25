@@ -2,6 +2,7 @@ import { JSONContent } from "@tiptap/core";
 import { strToU8 } from "fflate";
 import { withoutLegacyCommittee } from "../../document-committee";
 import { numberedLists } from "../../document-content";
+import { portableConfig } from "../../thesis-dates";
 
 /**
  *
@@ -36,7 +37,7 @@ export class SchemaWritter {
 
   putConfig(conf: HighTexDocument["config"]) {
     this.entries["files/config.json"] = this.jsonToU8(
-      withoutLegacyCommittee(conf),
+      portableConfig(withoutLegacyCommittee(conf)),
     );
   }
   putReference(cites: CiteRecord[]) {

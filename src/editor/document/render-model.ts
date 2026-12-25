@@ -6,6 +6,7 @@ import type {
 import { contentFingerprint } from "@/utils/htx/content-fingerprint";
 import { archiveSha256 } from "@/utils/htx/import-model";
 import { numberedLists } from "@/utils/document-content";
+import { portableConfig } from "@/utils/thesis-dates";
 
 const binaryAsset = async (blob: Blob): Promise<DocumentAsset> => ({
   bytes: new Uint8Array(await blob.arrayBuffer()),
@@ -33,7 +34,7 @@ export async function documentRenderModel(
       content: numberedLists(chapter.content),
     })),
     // Preserve the portable representation of config dates used by fingerprints.
-    config: JSON.parse(JSON.stringify(document.config)),
+    config: JSON.parse(JSON.stringify(portableConfig(document.config))),
     references: Object.fromEntries(cites.map(({ key, bib }) => [key, bib])),
     aliases: aliases.map(({ key, value }) => ({ key, value })),
     variables: variables.map(({ name, value }) => ({ name, value })),

@@ -388,6 +388,25 @@ test("force push cannot bypass replacement consent, category or academic validat
   expect(h.writes).toHaveLength(0);
 });
 
+test("push projects dates from the frozen archive, never the mutable input metadata", async () => {
+  const h = new Harness();
+  const file = zipSync({
+    ...unzipSync(bytes("dates")),
+    "files/config.json": strToU8(JSON.stringify({
+      statementDate: "2026-01-02", consentDate: "2025-12-30",
+      defenseDate: "2026-01-01", validityDate: null,
+    })),
+  });
+  const input = await h.input(file);
+  input.document = { ...document, config: { defenseDate: new Date(2032, 0, 1) } };
+  await h.client.push(input);
+  const form = h.writes[0].body as FormData;
+  expect(JSON.parse(String(form.get("thesis_dates")))).toEqual({
+    consent_date: "2025-12-30", defense_date: "2026-01-01",
+    validity_date: null, statement_date: "2026-01-02",
+  });
+});
+
 test("successful push fingerprints imported content, persists its confirmed base and detects identical content", async () => {
   const h = new Harness();
   const file = bytes("ZIP including photo and images");

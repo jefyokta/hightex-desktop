@@ -114,6 +114,9 @@ describe("local form generation", () => {
   test("fills dates from the selected stage's config", () => {
     expect(fixture().data.eventDate).toBe("2026-11-02");
     expect(fixture("defense").data.eventDate).toBe("2026-11-03");
+    const thesis = { ...document, config: { ...document.config, defenseDate: new Date(2026, 10, 7) } };
+    expect(documentFormData(thesis, undefined, "defense").eventDate).toBe("2026-11-07");
+    expect(documentFormData({ ...thesis, config: { ...thesis.config, defenseDate: null } }, undefined, "defense").eventDate).toBe("");
     expect(fixture().data.signDate).toBe("2026-11-02");
   });
   test("manual supplements cannot overwrite profile/config or bring back staff fields", () => {

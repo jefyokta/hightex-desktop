@@ -2,6 +2,7 @@
   "clock.date": {},
   "document.altTitle": { "editable": true },
   "document.config.consentDate": { "editable": true },
+  "document.config.defenseDate": { "editable": true },
   "document.config.intern.advisor.name": { "editable": true },
   "document.config.intern.advisor.nip": { "editable": true },
   "document.config.intern.onsite_at": { "editable": true },

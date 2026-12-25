@@ -144,6 +144,7 @@ introduced source, select the first supported release as the Desktop minimum.
 | `document.keywords.indonesian` | Indonesian keyword list |
 | `document.keywords.english` | English keyword list |
 | `document.config.consentDate` | Approval date |
+| `document.config.defenseDate` | Final defense date for both abstracts. Legacy files without this field display the statement date. An explicitly cleared date stays blank. |
 | `document.config.validityDate` | Ratification date |
 | `document.config.statementDate` | Statement date |
 | `document.config.kaprodi.name` | Head of study program's name |

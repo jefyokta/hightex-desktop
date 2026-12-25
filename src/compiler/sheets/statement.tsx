@@ -1,6 +1,6 @@
 import React from "react";
 import { usePrintable } from "@/hooks/use-printable";
-import { formatDate } from "@/utils/date";
+import { formatDocumentDate } from "@/utils/date";
 
 interface StatementPageProps {
   profile?: DocumentProfile;
@@ -34,7 +34,7 @@ export const Statement: React.FC<StatementPageProps> = ({ config }) => {
           <tr>
             <td style={{ width: "5cm" }}></td>
             <td style={{ textAlign: "right" }}>
-              Pekanbaru, {formatDate(config?.statementDate!)}
+              Pekanbaru, {formatDocumentDate(config?.statementDate)}
             </td>
           </tr>
           <tr>

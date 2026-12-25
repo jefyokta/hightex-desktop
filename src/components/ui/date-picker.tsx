@@ -3,7 +3,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Field, FieldLabel } from "@/components/ui/field";
-// import "@"
+import { t } from "@/utils/lang";
 import {
   Popover,
   PopoverContent,
@@ -30,7 +30,7 @@ export function DatePickerInput({ date, setDate, label }: Props) {
             id={id}
             className="justify-start font-normal w-full"
           >
-            {date ? date.toLocaleDateString("id-ID") : "Select date"}
+            {date ? date.toLocaleDateString("id-ID") : t("editor.expandable.setting.select_date")}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto overflow-hidden p-0" align="start">

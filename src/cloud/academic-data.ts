@@ -70,7 +70,7 @@ export const refreshCloudAcademic = async (
     if ((await api.cloud.context()).sessionId !== session.sessionId)
       throw new CloudError("session_changed");
     await db.cacheCloudAcademic(id, data);
-    return { locked: true };
+    return { locked: true, suggestedDefenseDate: data.suggestedDefenseDate };
   } catch {
     return { locked, error: "academic_unavailable" };
   }

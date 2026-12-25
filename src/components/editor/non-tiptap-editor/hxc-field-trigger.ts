@@ -14,6 +14,7 @@ const labels: Record<string, LocaleKey> = {
   "document.keywords.english": "dashboard.keywords_en",
   "document.keywords.indonesian": "dashboard.keywords_id",
   "document.config.consentDate": "editor.expandable.setting.consent_date",
+  "document.config.defenseDate": "editor.expandable.setting.defense_date",
   "document.config.statementDate": "editor.expandable.setting.statement_date",
   "document.config.validityDate": "editor.expandable.setting.validity_date",
   "document.config.intern.advisor.name": "editor.expandable.setting.internship_advisor_name",

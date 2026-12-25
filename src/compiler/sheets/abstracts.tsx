@@ -1,6 +1,7 @@
 import { ParsedItalic } from "@/utils/parse-italic";
 import { usePrintable } from "@/hooks/use-printable";
-import { formatDate, getOrdinalSuffix } from "@/utils/date";
+import { formatDocumentDate, getOrdinalSuffix } from "@/utils/date";
+import { displayedDefenseDate } from "@/utils/thesis-dates";
 import { format } from "date-fns";
 import React from "react";
 
@@ -77,11 +78,11 @@ export const AbstractIndonesian = () => {
         <p style={{ textAlign: "center" }}>
           Tanggal Sidang :{" "}
           <span
-            data-hxc-field="statementDate"
-            data-hxc-source="document.config.statementDate"
+            data-hxc-field="defenseDate"
+            data-hxc-source="document.config.defenseDate"
             data-hxc-type="date"
           >
-            {formatDate(config.statementDate)}
+            {formatDocumentDate(displayedDefenseDate(config))}
           </span>
         </p>
 
@@ -144,10 +145,7 @@ export const AbstractEnglish = () => {
   if (!nextDoc) return null;
   const { title, config, keywords, altTitle } = nextDoc;
 
-  const safeDate = config.statementDate || new Date();
-  const date = format(safeDate, "MMMM dd yyyy");
-  const d = date.split(" ")[1];
-  const ordinal = getOrdinalSuffix(d);
+  const defense = displayedDefenseDate(config);
 
   return (
     <section
@@ -223,12 +221,16 @@ export const AbstractEnglish = () => {
           <p style={{ textAlign: "center", fontStyle: "italic" }}>
             Date of Final Exam:{" "}
             <span
-              data-hxc-field="statementDate"
-              data-hxc-source="document.config.statementDate"
+              data-hxc-field="defenseDate"
+              data-hxc-source="document.config.defenseDate"
               data-hxc-type="date"
             >
-              {format(safeDate, "MMMM dd")}
-              <sup>{ordinal}</sup> {format(safeDate, "yyyy")}
+              {defense ? (
+                <>
+                  {format(defense, "MMMM dd")}
+                  <sup>{getOrdinalSuffix(format(defense, "dd"))}</sup> {format(defense, "yyyy")}
+                </>
+              ) : "\u00a0"}
             </span>
           </p>
         }

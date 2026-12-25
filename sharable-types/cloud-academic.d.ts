@@ -2,6 +2,7 @@ export {};
 
 declare global {
   interface CloudAcademicData {
+    suggestedDefenseDate?: string;
     session: CloudSession;
     serverDocumentId: string | null;
     author: {

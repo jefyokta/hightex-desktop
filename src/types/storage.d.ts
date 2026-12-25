@@ -73,6 +73,7 @@ declare global {
   }
   interface HighTexConfig {
     consentDate?: Date;
+    defenseDate?: Date | null;
     validityDate?: Date;
     categoryFields?: Record<string, Record<string, string>>;
     statementDate?: Date;

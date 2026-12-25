@@ -1,5 +1,5 @@
 import { usePrintable } from "@/hooks/use-printable";
-import { formatDate } from "@/utils/date";
+import { formatDocumentDate } from "@/utils/date";
 
 export const Foreword = () => {
   const { document, profile } = usePrintable();
@@ -27,7 +27,7 @@ export const Foreword = () => {
                 data-hxc-source="document.config.statementDate"
                 data-hxc-type="date"
               >
-                {formatDate(document.getDocument().config.statementDate)}
+                {formatDocumentDate(document.getDocument().config.statementDate)}
               </span>
             </td>
           </tr>

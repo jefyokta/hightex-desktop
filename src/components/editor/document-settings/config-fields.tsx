@@ -1,5 +1,7 @@
 import { BriefcaseBusiness, CalendarDays, Landmark } from "lucide-react";
 import { DatePickerInput } from "@/components/ui/date-picker";
+import { Button } from "@/components/ui/button";
+import { calendarDay, readCalendarDay } from "@/utils/thesis-dates";
 import { t } from "@/utils/lang";
 import { SettingsField, SettingsSection } from "./fields";
 
@@ -60,7 +62,10 @@ function OfficialFields({
   );
 }
 
-export function ThesisDateFields({ value, onChange }: ConfigFieldsProps) {
+export function ThesisDateFields({
+  value, onChange, isIntern, suggestedDefenseDate,
+}: ConfigFieldsProps & { isIntern: boolean; suggestedDefenseDate?: string }) {
+  const suggestion = readCalendarDay(suggestedDefenseDate);
   return (
     <SettingsSection icon={CalendarDays} title={t("editor.expandable.setting.thesis_dates")}>
       <DatePickerInput
@@ -68,6 +73,26 @@ export function ThesisDateFields({ value, onChange }: ConfigFieldsProps) {
         date={value.consentDate}
         setDate={(consentDate) => onChange({ consentDate })}
       />
+      {!isIntern && (
+        <>
+          <DatePickerInput
+            label={t("editor.expandable.setting.defense_date")}
+            date={value.defenseDate ?? undefined}
+            setDate={(date) => onChange({ defenseDate: date ?? null })}
+          />
+          {suggestion && suggestedDefenseDate !== calendarDay(value.defenseDate) && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-auto whitespace-normal"
+              onClick={() => onChange({ defenseDate: suggestion })}
+            >
+              {t("editor.expandable.setting.use_defense_date")} ({suggestion.toLocaleDateString("id-ID")})
+            </Button>
+          )}
+        </>
+      )}
       <DatePickerInput
         label={t("editor.expandable.setting.validity_date")}
         date={value.validityDate}

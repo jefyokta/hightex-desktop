@@ -1,4 +1,5 @@
 import { importedCitationKey, isManualCitation } from "../citation-keys";
+import { restoreConfigDates } from "../thesis-dates";
 import { assertSupportedContent, numberedListNode } from "../document-content";
 import { archiveChapterId, authoredChapterIds } from "./content-policy";
 import { CloudError } from "@/exception/cloud-error";
@@ -86,12 +87,6 @@ export const draftRevision = async (state: DraftState) => {
         }
       : value,
   );
-};
-
-const date = (value: unknown) => {
-  if (!value) return undefined;
-  const parsed = new Date(String(value));
-  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 };
 
 /** Validate everything before opening a write transaction. Never warms an editor. */
@@ -195,10 +190,7 @@ export const prepareDraftImport = async (
     };
   };
   const config = structuredClone(model.config) as HighTexDocument["config"];
-  config.consentDate = date(config.consentDate);
-  config.validityDate = date(config.validityDate);
-  config.statementDate = date(config.statementDate);
-  if (config.intern) config.intern.validity = date(config.intern.validity);
+  restoreConfigDates(config);
   const profile = model.profile
     ? {
         ...model.profile,

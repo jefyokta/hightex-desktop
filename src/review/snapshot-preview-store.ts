@@ -6,12 +6,7 @@ import { HighTexDB } from "@/editor/storage/hightex-db";
 import { isProfileVariable } from "@/utils/document-profile";
 import type { SnapshotReadModel } from "./snapshot-reader";
 import type { JSONContent } from "@tiptap/core";
-
-const date = (value: unknown) => {
-  if (!value) return undefined;
-  const parsed = new Date(String(value));
-  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
-};
+import { restoreConfigDates } from "@/utils/thesis-dates";
 
 // Only the dedicated capture renderer owns this private, in-memory store.
 export const createSnapshotPreviewStore = async (
@@ -58,10 +53,7 @@ export const createSnapshotPreviewStore = async (
       category: String(category.id),
       ...(categoryFormat && { categoryFormat }),
     };
-    for (const key of ["statementDate", "consentDate", "validityDate"] as const)
-      document.config[key] = date(document.config[key]);
-    if (document.config.intern)
-      document.config.intern.validity = date(document.config.intern.validity);
+    restoreConfigDates(document.config);
     const content = (nodes: readonly JSONContent[]): JSONContent[] =>
       nodes.map((node) => {
         const copy = structuredClone(node);

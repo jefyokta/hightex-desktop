@@ -14,6 +14,7 @@ import {
   exportCloudArtifact,
 } from "../src/cloud/academic-data";
 import { readSnapshot } from "../src/review/snapshot-reader";
+import { prepareCloudDraft } from "../src/cloud/draft-transfer";
 
 const context: CloudSession = {
   sessionId: "session-a",
@@ -461,6 +462,23 @@ test("local document metadata remains editable without author overrides and clou
   );
 });
 
+test("a Cloud file preserves all four dates and an explicitly cleared defense on download", async () => {
+  const dates = {
+    consentDate: new Date(2026, 11, 1),
+    statementDate: new Date(2026, 11, 20),
+    validityDate: new Date(2026, 11, 21),
+  };
+  for (const defenseDate of [new Date(2026, 11, 17), null]) {
+    const config = { ...dates, defenseDate };
+    await db.documents.update("local-doc", { config });
+    const exported = await new Exporter("local-doc").exportForPush(academic());
+    const imported = await prepareCloudDraft(exported.file, "copy", [
+      { id: 1, name: "TA", variant: "thesis", chapters: [] },
+    ]);
+    expect(imported.state.document.config).toMatchObject(config);
+  }
+});
+
 test("cloud export normalizes frozen bytes without changing an unbound local draft; local policy stays out of archives", async () => {
   const exported = await new Exporter("local-doc").exportForPush(academic());
   expect((await db.documents.get("local-doc"))?.profile?.name).toBe(
@@ -517,6 +535,23 @@ test("push validation rejects manual changes and assignment changes, but permits
   await expect(client.verify(input, "server-doc")).rejects.toMatchObject({
     code: "academic_changed",
   });
+});
+
+test("a scheduled defense is an opt-in suggestion and cannot replace editable dates", async () => {
+  const server = me();
+  Object.assign(server.message.thesis_data, {
+    suggested_defense_date: "2026-12-23",
+    dates: { defense_date: "2026-09-02" },
+  });
+  const parsed = parseCloudAcademic(server, university);
+  expect(parsed.suggestedDefenseDate).toBe("2026-12-23");
+  const date = new Date(2026, 11, 30);
+  await db.documents.update("local-doc", { config: { defenseDate: date } });
+  window.hightex.cloud.academic.load = async () => ({ ...academic(), ...parsed });
+  expect(await refreshCloudAcademic("local-doc")).toMatchObject({
+    suggestedDefenseDate: "2026-12-23",
+  });
+  expect((await db.documents.get("local-doc"))?.config.defenseDate).toEqual(date);
 });
 
 test("automatic refresh affects bound working documents only and retains cached fields on network failure", async () => {

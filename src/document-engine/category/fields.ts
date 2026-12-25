@@ -3,10 +3,12 @@ import { formatDate, getOrdinalSuffix } from "@/utils/date";
 import { name } from "@/utils/name";
 import { parseItalic } from "@/utils/parse-italic";
 import bindingSources from "./binding-sources.json";
+import { displayedDefenseDate } from "@/utils/thesis-dates";
 
 const dateSources = new Set([
   "clock.date",
   "document.config.consentDate",
+  "document.config.defenseDate",
   "document.config.intern.validity",
   "document.config.statementDate",
   "document.config.validityDate",
@@ -114,6 +116,8 @@ export class CategoryFieldResolver {
   }
 
   private valueAt(object: unknown, path: string) {
+    if (path === "document.config.defenseDate")
+      return displayedDefenseDate(this.input.document.config ?? {});
     let value = object;
     for (const key of path.split(".")) {
       if (!value || typeof value !== "object" || !Object.prototype.hasOwnProperty.call(value, key))

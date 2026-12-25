@@ -1,6 +1,6 @@
 import { ParsedItalic } from "@/utils/parse-italic";
 import { usePrintable } from "@/hooks/use-printable";
-import { formatDate } from "@/utils/date";
+import { formatDocumentDate } from "@/utils/date";
 import { name } from "@/utils/name";
 
 export const Constent = () => {
@@ -274,7 +274,7 @@ export const Constent = () => {
           Telah diperiksa dan disetujui sebagai Laporan Tugas Akhir
           <br />
           di Pekanbaru, pada tanggal{" "}
-          {formatDate(document.getDocument().config.consentDate!)}
+          {formatDocumentDate(document.getDocument().config.consentDate)}
         </div>
         {profile?.secondAdvisor ? <DoubleAdvisor /> : <SingleAdvisor />}
       </div>

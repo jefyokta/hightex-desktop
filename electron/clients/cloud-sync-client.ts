@@ -5,6 +5,8 @@ import {
 } from "../../sharable-types/cloud-error";
 import { randomUUID } from "node:crypto";
 import { contentFingerprint } from "../../src/utils/htx/content-fingerprint";
+import { parseHighTex } from "@hightex/importer";
+import { thesisDatesFromArchive } from "../../src/utils/thesis-dates";
 
 interface CloudPullInput {
   sessionId: string;
@@ -333,9 +335,11 @@ export class CloudSyncClient {
         if (!linked) base = current.sha256!;
       }
       const file = new Uint8Array(input.file);
-      const sha256 = await contentFingerprint(file);
+      const snapshot = parseHighTex(file);
+      const sha256 = await contentFingerprint(snapshot);
       const doc = input.document;
       const form = new FormData();
+      form.append("thesis_dates", JSON.stringify(thesisDatesFromArchive(snapshot.config)));
       form.append(
         "file",
         new Blob([file], { type: "application/x-hightex" }),

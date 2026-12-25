@@ -35,6 +35,7 @@ const entries = (name = "Student A") => ({
   "files/assets/profile.webp": strToU8(`Photo ${name}`),
   "files/config.json": encode({
     statementDate: "2026-10-21",
+    defenseDate: "2026-10-19",
     intern: {
       onsite_at: "Company",
       advisor: { name: "Company advisor" },
@@ -168,7 +169,8 @@ test("normal compiler warm-up cannot add default references to the snapshot", as
       { key: "API", value: "Student A" },
     ]);
     const doc = (await db.documents.get("same-id"))!;
-    expect(doc.config.statementDate).toEqual(new Date("2026-10-21"));
+    expect(doc.config.statementDate).toEqual(new Date(2026, 9, 21));
+    expect(doc.config.defenseDate).toEqual(new Date(2026, 9, 19));
     expect(doc.config.intern?.validity).toEqual(new Date("2026-10-21"));
     expect(doc.config.intern?.advisor?.name).toBe("Company advisor");
   } finally {

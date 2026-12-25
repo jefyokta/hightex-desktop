@@ -2,6 +2,7 @@ import { CloudError } from "../exception/cloud-error";
 import type { CloudErrorCode } from "../../sharable-types/cloud-error";
 import { strFromU8, unzipSync } from "fflate";
 import { readAuthorProfile } from "@hightex/importer";
+import { readCalendarDay } from "../../src/utils/thesis-dates";
 
 interface AcademicTransport {
   context(): CloudSession;
@@ -68,8 +69,12 @@ export const parseCloudAuthor = (value: unknown) => {
   )
     return fail("academic_invalid");
   const first = person(primary[0]);
+  const suggestion = thesis.suggested_defense_date;
   return {
     accountId: String(user.id),
+    ...(typeof suggestion === "string" && readCalendarDay(suggestion)
+      ? { suggestedDefenseDate: suggestion }
+      : {}),
     author: {
       name: text(user.name),
       nim: text(user.identity_number),
@@ -140,6 +145,7 @@ export class CloudAcademicClient {
       serverDocumentId: owned ? String(record(owned).id) : null,
       author: parsed.author,
       committee: parsed.committee,
+      suggestedDefenseDate: parsed.suggestedDefenseDate,
     };
   }
 
