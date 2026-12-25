@@ -6,6 +6,7 @@ import {
   documentRenderModel,
 } from "../render-model";
 import { contentAssets } from "@/utils/content-assets";
+import { numberedLists } from "@/utils/document-content";
 import { readImportModel } from "@/utils/htx/import-model";
 import { documentFileRevision } from "./revision";
 import type { ChapterBuffer, FileBaseline } from "./contracts";
@@ -18,6 +19,7 @@ function fileContent(archive: ReturnType<typeof readImportModel>): DocumentRende
   const used = contentAssets(archive.chapters).references;
   return {
     ...archive,
+    chapters: archive.chapters.map(({ id, content }) => ({ id, content: numberedLists(content) })),
     references: Object.fromEntries(Object.entries(archive.references)
       .filter(([key]) => used.has(key))),
   };

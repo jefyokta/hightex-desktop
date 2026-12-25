@@ -5,6 +5,7 @@ import Superscript from "@tiptap/extension-superscript";
 import { Heading, SectionHeading } from "../extensions/heading";
 import { ForceHeading } from "../extensions/force-heading";
 import { ListItem } from "../extensions/list-item";
+import { ChapterOrderedList } from "../extensions/list-item/ordered-list";
 
 import { Chapter } from "./chapter";
 import { Paragraph } from "../extensions/paragraph";
@@ -31,7 +32,7 @@ import { Placeholder } from "@tiptap/extensions";
 import { createAliasPlugin } from "../plugins/alias-hint-plugin";
 import { Extension, generateHTML, type JSONContent } from "@tiptap/core";
 import { Note } from "../extensions/note";
-import { assertSupportedContent } from "@/utils/document-content";
+import { assertSupportedContent, numberedLists } from "@/utils/document-content";
 import { NodeIdentity } from "../extensions/uuid/identity-extension";
 import { ChapterClipboard } from "../extensions/clipboard";
 
@@ -66,7 +67,7 @@ export class ChapterExtensions {
   static serializeContent(chapterName: string, nodes: JSONContent[]): string {
     assertSupportedContent(nodes);
     const extensions = this.contentSchema(chapterName);
-    return generateHTML({ type: "doc", content: nodes }, extensions);
+    return generateHTML({ type: "doc", content: numberedLists(nodes) }, extensions);
   }
   get(enableAliasHint = false) {
     if (this.chapter.frozen) return [];
@@ -84,6 +85,8 @@ export class ChapterExtensions {
     return [
       StarterKit.configure({
         blockquote: false,
+        bulletList: false,
+        orderedList: false,
         heading: false,
         listItem: false,
         paragraph: false,
@@ -104,6 +107,7 @@ export class ChapterExtensions {
           ]
         : []),
       ListItem,
+      ChapterOrderedList,
       Paragraph,
       Cite.configure({ chapter: this.chapter instanceof Chapter ? this.chapter : undefined }),
       Image,
@@ -152,7 +156,8 @@ export class ChapterExtensions {
   private getNonChapter() {
     const hasPlaceholder = this.placeHolder[this.chapter.getChapter()];
     return [
-      StarterKit.configure({ blockquote: false, heading: false }),
+      StarterKit.configure({ blockquote: false, bulletList: false, orderedList: false, heading: false }),
+      ChapterOrderedList,
       SectionHeading,
       Subscript,
       Superscript,

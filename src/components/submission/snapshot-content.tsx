@@ -92,14 +92,10 @@ export const SnapshotContent = ({ snapshot, nodes, images }: Props) => {
         return <br />;
       case "horizontalRule":
         return <hr />;
-      case "bulletList":
-        return <ul>{children}</ul>;
       case "orderedList":
         return <ol start={bound(attrs.start, 1, 10000)}>{children}</ol>;
       case "listItem":
         return <li>{children}</li>;
-      case "blockquote":
-        return <blockquote>{children}</blockquote>;
       case "codeBlock":
         return (
           <pre>

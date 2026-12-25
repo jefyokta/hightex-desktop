@@ -162,7 +162,7 @@ function buildDocument(seed, blocks, citeKey) {
             content: [
               p("Butir kedua. " + sentence),
               {
-                type: "bulletList",
+                type: "orderedList",
                 content: [
                   {
                     type: "listItem",
@@ -200,7 +200,7 @@ function buildDocument(seed, blocks, citeKey) {
       });
     if (kind === 5)
       content.push({
-        type: "bulletList",
+        type: "orderedList",
         content: [
           {
             type: "listItem",

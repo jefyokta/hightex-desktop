@@ -1127,7 +1127,6 @@
       "toolbar_italic": "Miring",
       "toolbar_underline": "Garis bawah",
       "toolbar_strike": "Coret",
-      "toolbar_bullet_list": "Daftar poin",
       "toolbar_ordered_list": "Daftar berurutan",
       "toolbar_math": "Rumus matematika",
       "toolbar_grid": "Grid",
@@ -1501,7 +1500,6 @@
       "add_indent": "Tambahkan inden",
       "outdent_item": "Kurangi indentasi item",
       "indent_item": "Tambah indentasi item",
-      "toggle_bullet_list": "Nyalakan/matikan daftar poin",
       "toggle_ordered_list": "Nyalakan/matikan daftar berurutan",
       "delete_image": "Hapus gambar",
       "delete_figure_table": "Hapus tabel",
@@ -2464,7 +2462,7 @@
           },
           "lists": {
             "title": "Gunakan daftar dari toolbar",
-            "description": "Pilih tombol daftar berpoin atau bernomor untuk membuat rincian. Enter menambah item; Enter pada item kosong mengakhiri daftar. Gunakan daftar bernomor untuk urutan langkah agar nomornya mengikuti perubahan isi."
+            "description": "Pilih tombol daftar bernomor atau ketik tanda minus lalu spasi. Tekan Enter untuk menambah item dan Enter pada item kosong untuk mengakhiri daftar."
           }
         }
       },

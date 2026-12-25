@@ -380,6 +380,24 @@ test("web v1 import is rejected before changing any draft state", async () => {
   expect(await captureDraft(db, "copy")).toEqual(before);
 });
 
+test("legacy archive bullets import as ordered lists and unsupported quotes never replace a draft", async () => {
+  const entries = unzipSync(await archive());
+  const body = { type: "paragraph", content: [{ type: "text", text: "Preserved" }] };
+  const list = {
+    type: "bulletList", attrs: { id: "items" },
+    content: [{ type: "listItem", content: [body] }],
+  };
+  entries["files/chapters/1.json"] = strToU8(JSON.stringify([list]));
+  const prepared = await prepareCloudDraft(zipSync(entries), "draft", categories);
+  expect(prepared.state.chapters[0].content).toEqual([{
+    ...list, type: "orderedList", attrs: { id: "items", start: 1 },
+  }]);
+  const before = await captureDraft(db, "draft");
+  entries["files/chapters/1.json"] = strToU8(JSON.stringify([{ type: "blockquote", content: [body] }]));
+  await expect(prepareCloudDraft(zipSync(entries), "draft", categories)).rejects.toThrow();
+  expect(await captureDraft(db, "draft")).toEqual(before);
+});
+
 test("recover a nested missing citation only from its exact archived key", async () => {
   const entries = unzipSync(await archive());
   const key = "branch_original_cite82";

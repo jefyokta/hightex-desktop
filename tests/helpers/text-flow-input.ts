@@ -101,10 +101,10 @@ export function textFlowInput(variant = "flow"): JSONContent[] {
       ],
     },
     {
-      type: "bulletList",
+      type: "orderedList",
       content: [
-        item(p(text("Bullet pertama."))),
-        item(p(text("Bullet kedua."))),
+        item(p(text("Butir pertama."))),
+        item(p(text("Butir kedua."))),
       ],
     },
     {

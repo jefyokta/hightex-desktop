@@ -1,5 +1,5 @@
 import { JSONContent, Editor } from "@tiptap/core";
-import { assertSupportedContent } from "./document-content";
+import { assertSupportedContent, numberedListNode } from "./document-content";
 
 type Input = JSONContent | JSONContent[] | null | undefined;
 
@@ -33,6 +33,7 @@ export const ContentFixer = (
 
   const fixNode = (node: any, parentType: string | null = null): any => {
     if (!node || typeof node !== "object") return null;
+    node = numberedListNode(node);
 
     // if (node.type === "table" && parentType !== "figureTable") {
     //   return {

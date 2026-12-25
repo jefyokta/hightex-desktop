@@ -39,11 +39,6 @@
   font-weight: normal;
   text-indent: 0;
 }
-.snapshot-content ul {
-  list-style: disc outside;
-  margin: 0 0 0 0.9em;
-  padding: 0;
-}
 .snapshot-content ol {
   list-style: decimal outside;
   margin: 0 0 0 0.5em;
@@ -105,11 +100,6 @@
   white-space: pre-wrap;
   font-size: 10pt;
   margin: 12pt 0;
-}
-.snapshot-content blockquote {
-  margin-left: 16pt;
-  border-left: 2px solid #aaa;
-  padding-left: 10pt;
 }
 .snapshot-content cite {
   font-style: normal;

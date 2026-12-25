@@ -126,7 +126,7 @@ await db.chapters.put({id:'fixture.1',content:[
  p(sentence.repeat(90)),
  {type:'heading',attrs:{level:2},content:[{type:'text',text:'Metode Penelitian'}]},
  p(sentence.repeat(18)),
- {type:'bulletList',content:[{type:'listItem',content:[p('Satu')]},{type:'listItem',content:[p('Dua')]}]},
+ {type:'orderedList',content:[{type:'listItem',content:[p('Satu')]},{type:'listItem',content:[p('Dua')]}]},
  p('Akhir bab.'),
 ]});
 ${twoChapters ? "await db.chapters.put({id:'fixture.2',content:[p('Second chapter authored content')]});" : ""}
@@ -1719,7 +1719,7 @@ async function runClippingReproduction() {
       "plain lists",
       `Array.from({length:70},(_,i)=>[
       p(('Contoh paragraf '+i+' '+sentence).repeat(1+i%11)),
-      {type:i%2?'orderedList':'bulletList',content:[{type:'listItem',content:[p(sentence.repeat(1+i%5)),p('Paragraf kedua '+sentence)]},{type:'listItem',content:[p('Terakhir '+sentence.repeat(2))]}]},
+      {type:'orderedList',attrs:{start:i%2?1:3},content:[{type:'listItem',content:[p(sentence.repeat(1+i%5)),p('Paragraf kedua '+sentence)]},{type:'listItem',content:[p('Terakhir '+sentence.repeat(2))]}]},
       p('Sesudah daftar '+sentence.repeat(2+i%7))]).flat()`,
     ],
     ["code inside list items", "codeListFixture(45)"],
@@ -1732,12 +1732,12 @@ async function runClippingReproduction() {
     [
       "nested lists",
       `Array.from({length:60},(_,i)=>[
-      p(sentence.repeat(i%7+1)),{type:'orderedList',content:[{type:'listItem',content:[p('Pembuka '+sentence),{type:'bulletList',content:[{type:'listItem',content:[p(sentence.repeat(i%11+1))]}]},p('Penutup '+sentence)]}]}]).flat()`,
+      p(sentence.repeat(i%7+1)),{type:'orderedList',content:[{type:'listItem',content:[p('Pembuka '+sentence),{type:'orderedList',content:[{type:'listItem',content:[p(sentence.repeat(i%11+1))]}]},p('Penutup '+sentence)]}]}]).flat()`,
     ],
     [
       "nested container transitions",
       `Array.from({length:80},(_,i)=>[
-      p(sentence.repeat(i%5+1)),{type:'bulletList',content:[{type:'listItem',content:[p(sentence.repeat(i%7+1)),p('Di dalam daftar '+sentence)]}]},p('Berikutnya '+sentence)]).flat()`,
+      p(sentence.repeat(i%5+1)),{type:'orderedList',content:[{type:'listItem',content:[p(sentence.repeat(i%7+1)),p('Di dalam daftar '+sentence)]}]},p('Berikutnya '+sentence)]).flat()`,
     ],
     [
       "short line and whitespace boundaries",
@@ -1751,7 +1751,7 @@ async function runClippingReproduction() {
     [
       "figures and captions inside lists",
       `Array.from({length:25},(_,i)=>[
-      p(sentence.repeat(1+i%9)),{type:'bulletList',content:[{type:'listItem',content:[p('Gambar '+i),
+      p(sentence.repeat(1+i%9)),{type:'orderedList',content:[{type:'listItem',content:[p('Gambar '+i),
         {type:'imageFigure',content:[{type:'image',attrs:{src:'fixture-image',width:400}},{type:'figcaption',content:[{type:'text',text:'Keterangan '+i}]}]},
         p('Sesudah gambar '+sentence.repeat(2))]}]},p(sentence.repeat(2))]).flat()`,
     ],

@@ -1,4 +1,5 @@
 import { supportedNodes, supportedMarks } from "@/utils/htx/content-policy";
+import { numberedListNode } from "@/utils/document-content";
 import { strFromU8, unzipSync } from "fflate";
 import type { JSONContent } from "@tiptap/core";
 import {
@@ -229,10 +230,10 @@ export const readSnapshot = async (
           if (!supportedMarks.has(String(object(mark).type)))
             unsupported.add(`mark:${object(mark).type}`);
         });
-      return {
+      return numberedListNode({
         ...node,
         ...(node.content !== undefined ? { content: nodes(node.content) } : {}),
-      } as JSONContent;
+      } as JSONContent);
     });
   };
   const chapters: SnapshotChapter[] = [];

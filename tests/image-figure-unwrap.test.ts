@@ -82,14 +82,14 @@ test("unwrapping inside a list preserves the surrounding list and paragraphs", (
   const state = EditorState.create({
     doc: schema.nodes.doc.create(
       null,
-      schema.nodes.bulletList.create(null, item),
+      schema.nodes.orderedList.create(null, item),
     ),
   });
   const position = 2 + paragraph.nodeSize;
   const result = state.apply(unwrapImageFigure(state, position + 1)!);
   result.doc.check();
   const resultItem = result.doc.firstChild!.firstChild!;
-  expect(result.doc.firstChild?.type.name).toBe("bulletList");
+  expect(result.doc.firstChild?.type.name).toBe("orderedList");
   expect(resultItem.child(0).eq(paragraph)).toBe(true);
   expect(resultItem.child(1).eq(image)).toBe(true);
   expect(resultItem.childCount).toBe(2);

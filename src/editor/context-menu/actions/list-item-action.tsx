@@ -1,4 +1,4 @@
-import { CornerUpLeft, CornerUpRight, List, ListOrdered } from "lucide-react";
+import { CornerUpLeft, CornerUpRight, ListOrdered } from "lucide-react";
 import { t } from "@/utils/lang";
 import type { ContextMenuContext, NodeActionItem } from "../contracts";
 import { NodeAction } from "../node-action";
@@ -19,11 +19,6 @@ export class ListItemAction extends NodeAction {
         icon: <CornerUpRight className="size-4" />,
         disabled: !editor.can().sinkListItem(this.nodeType),
         onClick: () => editor.chain().focus().sinkListItem(this.nodeType).run(),
-      },
-      {
-        label: t("editor.context_menu.toggle_bullet_list"),
-        icon: <List className="size-4" />,
-        onClick: () => editor.chain().focus().toggleBulletList().run(),
       },
       {
         label: t("editor.context_menu.toggle_ordered_list"),

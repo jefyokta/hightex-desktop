@@ -77,7 +77,7 @@ exports.runPagePlan = async ({
         {type:'listItem',content:[planParagraph(${fragmentMode && !mixedMode ? 55 : 5}),{type:'orderedList',attrs:{start:7},content:[{type:'listItem',content:[planParagraph(${fragmentMode && !mixedMode ? 30 : 5})]}]}]},
         {type:'listItem',content:[planParagraph(5)]},
       ]},
-      ${fragmentMode ? "{type:'bulletList',content:[{type:'listItem',content:[planParagraph(3)]},{type:'listItem',content:[planParagraph(3)]}]}," : ""}
+      ${fragmentMode ? "{type:'orderedList',content:[{type:'listItem',content:[planParagraph(3)]},{type:'listItem',content:[planParagraph(3)]}]}," : ""}
       ${fragmentMode && !mixedMode ? "{type:'paragraph'}," : process.env.HIGHTEX_PAGE_PLAN_NO_CAPTION ? "figure.content[0],table," : "figure,table,"}{type:'horizontalRule'},${fragmentMode ? "{type:'horizontalRule'}," : ""}...Array.from({length:6},()=>planParagraph(5)),
     ]};
     ${

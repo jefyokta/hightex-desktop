@@ -1127,7 +1127,6 @@
       "toolbar_italic": "Italic",
       "toolbar_underline": "Underline",
       "toolbar_strike": "Strikethrough",
-      "toolbar_bullet_list": "Bullet list",
       "toolbar_ordered_list": "Ordered list",
       "toolbar_math": "Math",
       "toolbar_grid": "Grid",
@@ -1501,7 +1500,6 @@
       "add_indent": "Add indentation",
       "outdent_item": "Outdent item",
       "indent_item": "Indent item",
-      "toggle_bullet_list": "Toggle bullet list",
       "toggle_ordered_list": "Toggle ordered list",
       "delete_image": "Delete image",
       "delete_figure_table": "Delete figure table",
@@ -2464,7 +2462,7 @@
           },
           "lists": {
             "title": "Use the toolbar for lists",
-            "description": "Choose a bulleted or numbered list for details. Enter adds an item; Enter on an empty item ends the list. Use numbered lists for ordered steps so numbering follows content changes."
+            "description": "Choose the numbered list button or type a dash followed by a space. Press Enter to add an item or press Enter on an empty item to end the list."
           }
         }
       },

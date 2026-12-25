@@ -1,4 +1,5 @@
 import { importedCitationKey, isManualCitation } from "../citation-keys";
+import { assertSupportedContent, numberedListNode } from "../document-content";
 import { archiveChapterId, authoredChapterIds } from "./content-policy";
 import { CloudError } from "@/exception/cloud-error";
 import type { ImportedHighTex } from "@hightex/importer";
@@ -103,6 +104,7 @@ export const prepareDraftImport = async (
 ): Promise<PreparedDraft> => {
   const categoryId = model.document.category;
   if (!categoryId) throw new CloudError("unknown_category");
+  for (const chapter of model.chapters) assertSupportedContent(chapter.content);
   const archived = DocumentCategoryFormat.archiveIdentity(model.manifest);
   const previous = options.previousDocument && DocumentCategoryFormat.pinnedIdentity(options.previousDocument, categoryId);
   const recorded = archived ?? previous;
@@ -173,6 +175,7 @@ export const prepareDraftImport = async (
     ]),
   );
   const rewrite = (node: JSONContent): JSONContent => {
+    node = numberedListNode(node);
     const attrs = node.attrs ? { ...node.attrs } : undefined;
     if (node.type === "image" && attrs && typeof attrs.src === "string") {
       if (/^https?:/i.test(attrs.src) && !imageKeys.has(attrs.src))

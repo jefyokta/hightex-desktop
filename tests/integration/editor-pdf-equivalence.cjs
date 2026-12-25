@@ -85,7 +85,7 @@ async function setup({ execute, until }) {
         {type:'cite',attrs:{cite:'equivalence-cite'}},{type:'text',text:' '},{type:'mathInline',attrs:{latex:'x^2+1'}},
         {type:'hardBreak'},{type:'text',text:'EQB002 Baris berikutnya.'}]},
       h('equivalence-h3','Subsubbab pengujian',3),
-      {type:'orderedList',attrs:{start:7},content:[{type:'listItem',content:[para('EQL001',4),{type:'bulletList',content:[{type:'listItem',content:[para('EQL002',3)]}]}]},{type:'listItem',content:[para('EQL003',3)]}]},
+      {type:'orderedList',attrs:{start:7},content:[{type:'listItem',content:[para('EQL001',4),{type:'orderedList',content:[{type:'listItem',content:[para('EQL002',3)]}]}]},{type:'listItem',content:[para('EQL003',3)]}]},
       table,figure,{type:'blockMath',attrs:{id:'equivalence-equation',latex:'E=mc^2'}},
       {type:'paragraph',content:[{type:'text',text:'EQR001 '},{type:'refComponent',attrs:{ref:'figureTable',link:'equivalence-table'}},{type:'text',text:'; '},{type:'refComponent',attrs:{ref:'equation',link:'equivalence-equation',label:'Persamaan pembuktian'}}]},
       {type:'codeBlock',attrs:{language:'javascript'},content:[{type:'text',text:['const EQC001 = true;','const EQC002 = 42;'].join(String.fromCharCode(10))}]},para('EQZ001',4)]};

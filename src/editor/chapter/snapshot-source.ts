@@ -2,6 +2,7 @@ import { migrateGridContent } from "../extensions/table/legacy-content";
 import type { JSONContent } from "@tiptap/core";
 import type { Schema, Node as ModelNode } from "@tiptap/pm/model";
 import { chapterTrailingContent } from "./trailing-content";
+import { numberedListNode } from "@/utils/document-content";
 
 /** Missing IDs belong to this immutable rendering; explicit source IDs stay intact. */
 export function chapterSnapshotSource(
@@ -15,6 +16,7 @@ export function chapterSnapshotSource(
     path: string,
     visible?: ModelNode,
   ): JSONContent => {
+    node = numberedListNode(node);
     const type = node.type && schema.nodes[node.type];
     if (!type) throw Error(`Unsupported document node: ${node.type}`);
     const attrs = { ...node.attrs };

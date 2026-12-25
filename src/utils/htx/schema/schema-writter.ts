@@ -1,6 +1,7 @@
 import { JSONContent } from "@tiptap/core";
 import { strToU8 } from "fflate";
 import { withoutLegacyCommittee } from "../../document-committee";
+import { numberedLists } from "../../document-content";
 
 /**
  *
@@ -27,7 +28,7 @@ export class SchemaWritter {
 
   putChapter(id: string, content: JSONContent[]) {
     this.entries[`${this.chapterPath}/${id}.${this.contentFormat}`] =
-      this.contentResolver(content);
+      this.contentResolver(numberedLists(content));
   }
   putManifest(manifest: HighTexManifestV2 | HighTexManifestV3) {
     this.entries["manifest.json"] = this.jsonToU8(manifest);

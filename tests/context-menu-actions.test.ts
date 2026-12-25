@@ -134,7 +134,7 @@ test("body indentation excludes headings, nested paragraphs, special sections an
   }
   for (const current of [
     context([table]),
-    context([{ type: "bulletList", content: [{ type: "listItem", content: [paragraph] }] }]),
+    context([{ type: "orderedList", content: [{ type: "listItem", content: [paragraph] }] }]),
     context([paragraph], "abstract"),
     context([paragraph], "foreword"),
   ]) {
@@ -253,17 +253,16 @@ test("table figures retain their own deletion action without a second delete-tab
   ).toBe(false);
 });
 
-test.each(["bulletList", "orderedList"])(
-  "%s keeps list item actions through its node action class",
-  (type) => {
+test(
+  "numbered lists expose only ordered list actions",
+  () => {
     const current = context([
-      { type, content: [{ type: "listItem", content: [paragraph] }] },
+      { type: "orderedList", content: [{ type: "listItem", content: [paragraph] }] },
     ]);
     const actions = new ContextMenuActions().collect(current);
     expect(actions.map((item) => item.label)).toEqual([
       t("editor.context_menu.outdent_item"),
       t("editor.context_menu.indent_item"),
-      t("editor.context_menu.toggle_bullet_list"),
       t("editor.context_menu.toggle_ordered_list"),
       t("editor.context_menu.delete"),
     ]);

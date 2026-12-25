@@ -141,7 +141,7 @@ test("a nested grid uses its own actions and never deletes its enclosing figure"
 test("Justify applies only to body cells with direct paragraphs in a mixed selection", () => {
   const { editor, pos, table } = model(rows => {
     const cell = rows[2].content![1];
-    cell.content = [{ type: "bulletList", content: [{ type: "listItem", content: cell.content }] }];
+    cell.content = [{ type: "orderedList", content: [{ type: "listItem", content: cell.content }] }];
     rows[0].content![1].attrs!.align = "center";
   });
   const before = table();

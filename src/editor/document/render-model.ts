@@ -5,6 +5,7 @@ import type {
 } from "@/types/document-snapshot";
 import { contentFingerprint } from "@/utils/htx/content-fingerprint";
 import { archiveSha256 } from "@/utils/htx/import-model";
+import { numberedLists } from "@/utils/document-content";
 
 const binaryAsset = async (blob: Blob): Promise<DocumentAsset> => ({
   bytes: new Uint8Array(await blob.arrayBuffer()),
@@ -29,7 +30,7 @@ export async function documentRenderModel(
     },
     chapters: chapters.map((chapter) => ({
       id: chapter.id.slice(document.id.length + 1),
-      content: chapter.content,
+      content: numberedLists(chapter.content),
     })),
     // Preserve the portable representation of config dates used by fingerprints.
     config: JSON.parse(JSON.stringify(document.config)),

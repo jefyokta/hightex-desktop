@@ -9,7 +9,6 @@ import {
   Heading3,
   Image,
   Italic,
-  List,
   ListOrdered,
   Quote,
   Redo2,
@@ -70,7 +69,6 @@ export const NavBar: React.FC<{ findReplace: React.ReactNode; onFind(): void; se
       isItalic: ctx.editor?.isActive("italic") ?? false,
       isUnderline: ctx.editor?.isActive("underline") ?? false,
       isStrike: ctx.editor?.isActive("strike") ?? false,
-      isBulletList: ctx.editor?.isActive("bulletList") ?? false,
       isOrderedList: ctx.editor?.isActive("orderedList") ?? false,
       isH2: ctx.editor?.isActive("heading", { level: 2 }) ?? false,
       isH3: ctx.editor?.isActive("heading", { level: 3 }) ?? false,
@@ -239,16 +237,8 @@ export const NavBar: React.FC<{ findReplace: React.ReactNode; onFind(): void; se
 
             <ButtonGroup>
               <Button
-                icon={List}
-                tour="editor-lists"
-                title={t("editor.inline.toolbar_bullet_list")}
-                active={state?.isBulletList}
-                onClick={() =>
-                  editor.chain().focus().toggleBulletList().run()
-                }
-              />
-              <Button
                 icon={ListOrdered}
+                tour="editor-lists"
                 title={t("editor.inline.toolbar_ordered_list")}
                 active={state?.isOrderedList}
                 onClick={() =>

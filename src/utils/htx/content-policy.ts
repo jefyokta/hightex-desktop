@@ -9,7 +9,7 @@ export function authoredChapterIds(chapters: readonly { id: string; content: rea
     .map(({ id }) => archiveChapterId(id));
 }
 
-// Extensions supported by the desktop editor and snapshot viewer.
+// Accepted archive input. Legacy bullet lists become numbered on read.
 export const supportedNodes = new Set([
   "doc",
   "text",
@@ -19,7 +19,6 @@ export const supportedNodes = new Set([
   "bulletList",
   "orderedList",
   "listItem",
-  "blockquote",
   "codeBlock",
   "horizontalRule",
   "image",

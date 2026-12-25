@@ -44,16 +44,38 @@ const blob=await new Promise(resolve=>canvas.toBlob(resolve));
 await HighTexDB.getInstance().images.put({id:'fixture-image',blob,documentId:'context-fixture',createdAt:0});
 const text=value=>({type:'text',text:value});
 const paragraph=(id,value)=>({type:'paragraph',attrs:{id},content:[text(value)]});
+window.checkListInput=chapter=>{
+  const example=new Editor({element:document.createElement('div'),extensions:ChapterExtensions.contentSchema(chapter)});
+  try{
+    const html=generateJSON('<ul><li>One<ul><li>Nested</li></ul></li></ul><ol start="5"><li>Five</li></ol>',ChapterExtensions.contentSchema(chapter));
+    const data=new DataTransfer();
+    data.setData('text/plain','- One\\n  • Nested\\n- Two');
+    example.view.pasteText(data.getData('text/plain'),new ClipboardEvent('paste',{clipboardData:data}));
+    const pasted=example.getJSON().content[0];
+    example.commands.undo();
+    const undone=example.isEmpty;
+    example.commands.insertContent('-');
+    const pos=example.state.selection.from;
+    example.view.someProp('handleTextInput',fn=>fn(example.view,pos,pos,' '));
+    return {
+      noBullet:!example.schema.nodes.bulletList&&!example.commands.toggleBulletList,
+      noQuote:!example.schema.nodes.blockquote&&!example.commands.toggleBlockquote,
+      html:[html.content[0].type,html.content[0].content[0].content[1].type,html.content[1].attrs.start],
+      paste:[pasted.type,pasted.content.length,pasted.content[0].content[1].type],
+      undone,typed:example.getJSON().content[0].type,
+    };
+  }finally{example.destroy()}
+};
 const image=id=>({type:'image',attrs:{id,src:'fixture-image',width:320}});
 const figure=(id,caption)=>({type:'imageFigure',attrs:{id,figureId:id},content:[image(id+'-image'),{type:'figcaption',attrs:{id:id+'-caption'},content:[{...text(caption),marks:[{type:'italic'}]}]}]});
 window.editor=new Editor({element:document.createElement('div'),extensions:ChapterExtensions.contentSchema('attachment'),content:{type:'doc',content:[
   paragraph('before','Keep this paragraph'),figure('first','Caption first'),paragraph('middle','Between figures'),figure('second','Caption second'),
   image('plain'),{type:'heading',attrs:{id:'heading',level:2},content:[{...text('Heading target'),marks:[{type:'bold'}]}]},
-  {type:'bulletList',attrs:{id:'list'},content:[{type:'listItem',attrs:{id:'item'},content:[paragraph('item-text','List target')]}]},
+  {type:'orderedList',attrs:{id:'list'},content:[{type:'listItem',attrs:{id:'item'},content:[paragraph('item-text','List target')]}]},
   {type:'table',attrs:{id:'table'},content:[{type:'tableRow',content:[
     {type:'tableCell',content:[
       paragraph('cell','Cell target with several words wrapping across several lines. '.repeat(3)),
-      {type:'bulletList',content:[{type:'listItem',content:[paragraph('cell-list','Nested item')]}]},
+      {type:'orderedList',content:[{type:'listItem',content:[paragraph('cell-list','Nested item')]}]},
       paragraph('cell-end','Last paragraph')
     ]},
     {type:'tableCell',content:[paragraph('cell-two','Second cell')]}
@@ -152,6 +174,14 @@ app
     const before = await execute("JSON.stringify(editor.getJSON())");
 
     if (!hoverOnly) {
+      for (const chapter of ["attachment", "foreword"]) {
+        assert.deepEqual(await execute(`checkListInput('${chapter}')`), {
+          noBullet: true, noQuote: true,
+          html: ["orderedList", "orderedList", 5],
+          paste: ["orderedList", 2, "orderedList"],
+          undone: true, typed: "orderedList",
+        });
+      }
       await execute(
         "editor.commands.setTextSelection({from:1,to:5});rightClick('#second-image img')",
       );
