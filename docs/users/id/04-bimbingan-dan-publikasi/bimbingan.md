@@ -91,3 +91,10 @@ dibaca tanpa memaksa penyimpanan.
 
 Panel yang sama tersedia pada pembaca snapshot. Memilih pemakaian membuka sumber
 pada snapshot tersebut, tanpa menyalinnya menjadi dokumen lokal.
+
+## Tautan terkait
+
+- [Pengajuan review](./pengajuan-review.md) — mengirim versi Cloud kepada pembimbing.
+- [Dokumen Cloud](./cloud.md) — menyimpan versi dan memulihkan riwayat.
+- [Formulir](./formulir.md) — mencetak B2 dan formulir administrasi lain.
+- [Notifikasi](./notifikasi.md) — kabar aktivitas bimbingan dan pengumuman.

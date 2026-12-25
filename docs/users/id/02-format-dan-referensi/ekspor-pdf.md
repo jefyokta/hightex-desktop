@@ -1,0 +1,55 @@
+# Ekspor PDF dan .hightex
+
+HighTex dapat mengekspor dokumen menjadi file PDF siap baca atau file `.hightex` yang dapat diedit kembali. Ekspor PDF selalu memakai seluruh dokumen, bukan hanya bab yang sedang terbuka.
+
+## Mengekspor file .hightex
+
+Gunakan **Simpan .hightex** di editor atau menu **Ekspor .hightex** di halaman Dokumen lokal. File ini menyimpan naskah, format, aset gambar, variabel, alias, dan referensi yang dikutip di dalam dokumen sehingga dapat dipindahkan ke perangkat lain dan diedit lagi.
+
+File `.hightex` tidak membawa seluruh pustaka workspace. Referensi yang tidak dikutip di dokumen tidak ikut ke dalam file.
+
+## Mengekspor PDF
+
+Pilih tombol **Ekspor PDF** di toolbar editor atau menu **Ekspor PDF** pada dokumen lokal. HighTex menyiapkan seluruh dokumen beserta lembar awal, bab, daftar pustaka, lampiran, dan riwayat hidup.
+
+Proses ekspor berjalan bertahap:
+
+1. **Tata letak** — menyiapkan halaman dan memeriksa referensi.
+2. **Buat PDF** — mencetak halaman.
+3. **Simpan** — menyusun halaman dan tautan lalu menyimpan file.
+
+Kamu dapat membatalkan ekspor kapan saja. Setelah selesai, pilih **Buka file** atau **Buka folder** untuk melihat hasilnya. Jika file tidak dapat dibuka otomatis, buka dari lokasi penyimpanan yang ditampilkan.
+
+### PDF dengan watermark
+
+Dari menu dokumen lokal, pilih **Ekspor PDF dengan watermark** untuk menghasilkan PDF dengan watermark. Opsi ini juga dipakai saat dokumen HighTex dikompilasi di [Pisahkan dokumen](../04-bimbingan-dan-publikasi/split.md).
+
+## Opsi ekspor
+
+Atur perilaku ekspor di [Pengaturan](../01-memulai/pengaturan.md) bagian **Ekspor**:
+
+- **Tanyakan lokasi penyimpanan** — pilih lokasi setiap kali menyimpan PDF.
+- **Folder ekspor default** — lokasi otomatis bila dialog simpan dinonaktifkan.
+- **Batas waktu ekspor** — default 120 detik. Naikkan untuk dokumen besar bila ekspor sering melewati batas waktu.
+
+## Memeriksa masalah sebelum ekspor
+
+Jika dokumen perlu perhatian, HighTex menampilkan peringatan sebelum atau saat ekspor.
+
+- **Sitasi bermasalah** — buka **Perbaiki sitasi** untuk menautkan beberapa sitasi dengan sumber yang sama, atau buka lokasi untuk mengganti satu sitasi.
+- **Variabel, rujukan, rumus, gambar, atau tabel tidak ditemukan** — perbaiki bagian yang ditandai. Saat PDF tetap dibuat, konten yang hilang dapat ditampilkan dengan penanda sementara.
+- **Gambar tidak dapat dibaca** — pilih ulang gambar atau hapus gambar kosong.
+- **Font atau gambar masih dimuat** — tunggu selesai memuat lalu coba ekspor lagi.
+- **Tata letak gagal** — pilih **Coba tata letak lagi**. Isi dokumen tetap aman meskipun tata letak halaman belum berhasil diselesaikan.
+- **Ekspor gagal** — buka **Lihat detail masalah** untuk melihat penyebabnya, lalu coba lagi.
+
+Setelah ekspor berhasil, simpan juga file `.hightex` bila kamu masih ingin mengedit dokumen di kemudian hari.
+
+## Ringkasan
+
+| Kebutuhan | Pilihan |
+| --- | --- |
+| Membagikan hasil final untuk dibaca | **Ekspor PDF** |
+| Menyimpan file yang dapat diedit kembali | **Simpan .hightex** |
+| PDF dengan watermark | **Ekspor PDF dengan watermark** |
+| Menyiapkan halaman publik dan privat | [Pisahkan dokumen](../04-bimbingan-dan-publikasi/split.md) |

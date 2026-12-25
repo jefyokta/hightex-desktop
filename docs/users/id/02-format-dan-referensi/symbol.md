@@ -1,12 +1,10 @@
 # Symbol Variable
 
-**Symbol Variable** digunakan untuk memasukkan simbol yang umum digunakan tetapi tidak tersedia secara langsung pada keyboard.
+Symbol Variable digunakan untuk memasukkan simbol yang umum digunakan tetapi tidak tersedia secara langsung pada keyboard. Simbol dimasukkan dengan mengetik `\` diikuti nama simbol.
 
-Pengguna dapat memasukkan simbol dengan mengetik `\` diikuti nama variable yang sesuai.
+## Cara penggunaan
 
-## Cara Penggunaan
-
-Contoh, untuk memasukkan simbol alpha, ketik:
+Ketik `\` di editor, lalu pilih simbol dari saran yang muncul atau ketik langsung namanya. Contoh, untuk memasukkan simbol alpha:
 
 ```text
 \alpha
@@ -18,7 +16,7 @@ Hasilnya:
 α
 ```
 
-Contoh penggunaan di dalam teks:
+Contoh di dalam kalimat:
 
 ```text
 Nilai alpha dilambangkan dengan \alpha.
@@ -60,4 +58,4 @@ Nilai alpha dilambangkan dengan α.
 | `registered`  | ®     |
 | `trademark`   | ™     |
 
-> Symbol yang sudah tersedia secara langsung pada keyboard tidak perlu menggunakan Symbol Variable.
+> Simbol yang sudah tersedia secara langsung pada keyboard tidak perlu menggunakan Symbol Variable. Untuk nilai yang dapat digunakan ulang, lihat [Variabel](./variable.md).
