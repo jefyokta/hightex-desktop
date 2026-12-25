@@ -43,7 +43,7 @@ Objek berikut memiliki penomoran dan rujukan otomatis:
 - **Sitasi** — ketik `@` atau `#` lalu pilih sumber, atau gunakan tab **Sitasi** di panel samping. Detail ada di [Merujuk dengan Citation](./citation.md).
 - **Variabel dan simbol** — ketik `\` lalu pilih saran variabel atau simbol, misalnya `\title` atau `\alpha`. Detail ada di [Variabel](./variable.md) dan [Symbol Variable](./symbol.md).
 
-Saat memblok teks, menu seleksi menyediakan pilihan **Definisikan alias** untuk satu kata singkatan, **Tambahkan catatan**, serta format **Tebal** dan **Miring**. Alias disimpan untuk dokumen dan diurutkan otomatis di daftar singkatan.
+Saat memblok teks, menu seleksi menyediakan format **Tebal** dan **Miring**, **Definisikan alias** untuk satu kata singkatan, **Tambahkan catatan**, serta tombol untuk mengubah teks terpilih menjadi rumus inline atau persamaan blok. Alias disimpan untuk dokumen dan diurutkan otomatis di daftar singkatan.
 
 ## Mencari dan mengganti teks
 

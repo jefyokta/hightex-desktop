@@ -1,20 +1,33 @@
 import { CellSelection } from "@tiptap/pm/tables";
 import { t } from "@/utils/lang";
 import { BubbleMenu as TiptapBubbleMenu } from "@tiptap/react/menus";
-import { useEffect, useLayoutEffect, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type PropsWithChildren,
+} from "react";
 import {
   Bold,
   BookType,
   Italic,
   NotebookTextIcon,
+  Sigma,
+  SquareSigma,
 } from "lucide-react";
 
 import { AliasCreation } from "./bubbles/alias-creation";
 import { ToolbarButton } from "./toolbar-button";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { NoteCreation } from "./bubbles/note-creation";
+import {
+  selectionMathInfo,
+  transformSelectionToMath,
+  type MathTransformMode,
+} from "@/editor/utils/transform-math";
 
 const selectionMenuKey = "selectionBubbleMenu";
+const bubbleMenuOptions = { placement: "bottom" as const };
 
 type TabsEntry = Record<
   string,
@@ -23,6 +36,14 @@ type TabsEntry = Record<
     component?: React.FC<BubbleMenuProps>;
   }
 >;
+
+const BubbleGroup = ({ children }: PropsWithChildren) => (
+  <div className="selection-bubble-group">{children}</div>
+);
+
+const BubbleDivider = () => (
+  <span aria-hidden className="selection-bubble-divider" />
+);
 
 export const BubbleMenu: React.FC<BubbleProps> = ({ editor }) => {
   useAppLanguage();
@@ -81,6 +102,7 @@ export const BubbleMenu: React.FC<BubbleProps> = ({ editor }) => {
         from,
         to,
         isSingleWord,
+        math: selectionMathInfo(editor.state),
       });
     };
 
@@ -111,57 +133,117 @@ export const BubbleMenu: React.FC<BubbleProps> = ({ editor }) => {
     }
   }, [editor, hasSelection, tab]);
 
+  const applyMath = (mode: MathTransformMode) => {
+    if (!selection?.math) return;
+    if (transformSelectionToMath(editor, mode)) setTab(null);
+  };
+
+  const mathUnavailable = t("editor.bubble.math_unavailable");
+
   return (
-    <TiptapBubbleMenu editor={editor} pluginKey={selectionMenuKey}>
+    <TiptapBubbleMenu
+      editor={editor}
+      pluginKey={selectionMenuKey}
+      options={bubbleMenuOptions}
+    >
       {selection && (
         <div
           data-editor-ui
           data-guide-popup="selection"
-          className="writing-context relative rounded-md font-sans text-foreground"
+          className="writing-context selection-bubble relative font-sans text-foreground"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && tab) {
+              event.preventDefault();
+              event.stopPropagation();
+              setTab(null);
+            }
+          }}
         >
-          <div className="flex items-center gap-0.5 p-1">
-            <ToolbarButton
-              onMouseDown={event => event.preventDefault()}
-              title={t("editor.bubble.alias")}
-              icon={BookType}
-              active={tab === "alias"}
-              disabled={!tabs.alias.show()}
-              onClick={() =>
-                setTab((current) => (current === "alias" ? null : "alias"))
-              }
-            />
+          <div
+            className="selection-bubble-bar"
+            role="toolbar"
+            aria-label={t("editor.bubble.toolbar")}
+          >
+            <BubbleGroup>
+              <ToolbarButton
+                onMouseDown={(event) => event.preventDefault()}
+                title={t("editor.inline.toolbar_bold")}
+                icon={Bold}
+                active={editor.isActive("bold")}
+                onClick={() => editor.chain().focus().toggleBold().run()}
+              />
 
-            <ToolbarButton
-              onMouseDown={event => event.preventDefault()}
-              title={t("editor.bubble.note")}
-              icon={NotebookTextIcon}
-              active={tab === "note"}
-              disabled={!tabs.note.show()}
-              onClick={() =>
-                setTab((current) => (current === "note" ? null : "note"))
-              }
-            />
+              <ToolbarButton
+                onMouseDown={(event) => event.preventDefault()}
+                title={t("editor.inline.toolbar_italic")}
+                icon={Italic}
+                active={editor.isActive("italic")}
+                onClick={() => editor.chain().focus().toggleItalic().run()}
+              />
+            </BubbleGroup>
 
-            <ToolbarButton
-              onMouseDown={event => event.preventDefault()}
-              title={t("editor.inline.toolbar_bold")}
-              icon={Bold}
-              active={editor.isActive("bold")}
-              onClick={() => editor.chain().focus().toggleBold().run()}
-            />
+            <BubbleDivider />
 
-            <ToolbarButton
-              onMouseDown={event => event.preventDefault()}
-              title={t("editor.inline.toolbar_italic")}
-              icon={Italic}
-              active={editor.isActive("italic")}
-              onClick={() => editor.chain().focus().toggleItalic().run()}
-            />
+            <BubbleGroup>
+              <ToolbarButton
+                onMouseDown={(event) => event.preventDefault()}
+                title={t("editor.bubble.alias")}
+                icon={BookType}
+                active={tab === "alias"}
+                disabled={!tabs.alias.show()}
+                onClick={() =>
+                  setTab((current) => (current === "alias" ? null : "alias"))
+                }
+              />
+
+              <ToolbarButton
+                onMouseDown={(event) => event.preventDefault()}
+                title={t("editor.bubble.note")}
+                icon={NotebookTextIcon}
+                active={tab === "note"}
+                disabled={!tabs.note.show()}
+                onClick={() =>
+                  setTab((current) => (current === "note" ? null : "note"))
+                }
+              />
+            </BubbleGroup>
+
+            <BubbleDivider />
+
+            <BubbleGroup>
+              <ToolbarButton
+                onMouseDown={(event) => event.preventDefault()}
+                title={
+                  selection.math
+                    ? t("editor.bubble.math_inline")
+                    : mathUnavailable
+                }
+                icon={Sigma}
+                disabled={!selection.math}
+                onClick={() => applyMath("inline")}
+              />
+
+              <ToolbarButton
+                onMouseDown={(event) => event.preventDefault()}
+                title={
+                  selection.math
+                    ? t("editor.bubble.math_block")
+                    : mathUnavailable
+                }
+                icon={SquareSigma}
+                disabled={!selection.math}
+                onClick={() => applyMath("block")}
+              />
+            </BubbleGroup>
           </div>
 
           {ActiveComponent && (
-            <div>
-              <ActiveComponent {...selection} editor={editor} />
+            <div className="selection-bubble-panel">
+              <ActiveComponent
+                {...selection}
+                editor={editor}
+                onDone={() => setTab(null)}
+              />
             </div>
           )}
         </div>

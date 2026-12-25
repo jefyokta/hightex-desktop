@@ -1540,7 +1540,11 @@
       "alias": "Definisikan alias",
       "note": "Tambahkan catatan",
       "bold": "Tebal",
-      "italic": "Miring"
+      "italic": "Miring",
+      "toolbar": "Menu seleksi",
+      "math_inline": "Jadikan rumus inline",
+      "math_block": "Jadikan persamaan blok",
+      "math_unavailable": "Pilih teks dalam satu paragraf untuk dijadikan rumus"
     },
     "close": {
       "title": "Simpan file .hightex?",

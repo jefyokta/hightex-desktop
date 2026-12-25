@@ -1540,7 +1540,11 @@
       "alias": "Define alias",
       "note": "Add a note",
       "bold": "Bold",
-      "italic": "Italic"
+      "italic": "Italic",
+      "toolbar": "Selection menu",
+      "math_inline": "Convert to inline math",
+      "math_block": "Convert to block equation",
+      "math_unavailable": "Select text inside one paragraph to convert to math"
     },
     "close": {
       "title": "Save a .hightex file?",

@@ -5,7 +5,10 @@ import { Button } from "../../ui/button";
 import { t } from "@/utils/lang";
 import { uniqId } from "@/utils/uniq-id";
 
-export const NoteCreation: React.FC<BubbleMenuProps> = ({ editor }) => {
+export const NoteCreation: React.FC<BubbleMenuProps> = ({
+  editor,
+  onDone,
+}) => {
   useAppLanguage();
   const [value, setValue] = useState("");
 
@@ -18,10 +21,11 @@ export const NoteCreation: React.FC<BubbleMenuProps> = ({ editor }) => {
         note: value,
       })
       .run();
-    console.log("created");
+    setValue("");
+    onDone?.();
   };
   return (
-    <div className="flex items-center gap-1.5 px-1.5 py-1">
+    <div className="flex w-full min-w-0 items-center gap-1.5">
       <Input
         value={value}
         onChange={(event) => setValue(event.target.value)}
@@ -32,7 +36,7 @@ export const NoteCreation: React.FC<BubbleMenuProps> = ({ editor }) => {
           }
         }}
         placeholder={t("editor.inline.note_placeholder")}
-        className="h-7 w-28 border-0 bg-muted/50 px-2 placeholder:text text-xs shadow-none focus-visible:ring-1"
+        className="h-7 min-w-0 flex-1 border-0 bg-muted/50 px-2 placeholder:text text-xs shadow-none focus-visible:ring-1"
         autoFocus
       />
 
@@ -40,7 +44,7 @@ export const NoteCreation: React.FC<BubbleMenuProps> = ({ editor }) => {
         type="button"
         onClick={createNote}
         disabled={!value.trim()}
-        className="h-7 px-2 text-xs"
+        className="h-7 shrink-0 px-2 text-xs"
       >
         {t("editor.inline.create")}
       </Button>

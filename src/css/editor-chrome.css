@@ -416,6 +416,50 @@ body:has(> [data-editor-context-menu]) [data-guide-popup="selection"] {
   border: 1px solid var(--border);
   box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
 }
+.selection-bubble {
+  width: min(320px, calc(100vw - 16px));
+  min-width: 260px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--tool-face);
+}
+.selection-bubble-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 34px;
+}
+.selection-bubble-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--workspace-radius);
+  background: var(--workspace-soft);
+}
+.selection-bubble-divider {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin-inline: 4px;
+  background: var(--border);
+}
+.selection-bubble-panel {
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+  padding: 6px 4px 2px;
+  border-top: 1px solid var(--border);
+  animation: selection-bubble-panel-in var(--tool-motion);
+}
+@keyframes selection-bubble-panel-in {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .selection-bubble-panel { animation: none; }
+}
 .writing-context[data-find-replace] input {
   background: var(--muted);
   color: var(--foreground);

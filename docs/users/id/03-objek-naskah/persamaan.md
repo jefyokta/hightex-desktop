@@ -28,6 +28,15 @@ Energi dinyatakan sebagai $E=mc^2$.
 
 Gunakan persamaan terpisah bila rumus membutuhkan nomor dan rujukan.
 
+## Mengubah teks menjadi rumus
+
+Kamu dapat mengetik atau menempelkan teks rumus terlebih dahulu, lalu membloknya di dalam satu paragraf. Pada menu seleksi, pilih:
+
+- **Jadikan rumus inline** untuk mengganti teks terpilih menjadi rumus di dalam kalimat.
+- **Jadikan persamaan blok** untuk mengganti teks terpilih menjadi persamaan tersendiri bernomor.
+
+Teks terpilih langsung menjadi rumus dengan mesin **KaTeX** yang sama seperti penyisipan biasa. Pembungkus seperti `$...$`, `$$...$$`, `\(...\)`, dan `\[...\]` dilepas otomatis. Jika sintaks LaTeX tidak valid, HighTex menampilkan fallback rumus tanpa membatalkan perubahan. Kamu dapat membatalkannya dalam satu langkah dengan **Undo**.
+
 ## Merujuk persamaan
 
 Ketik `/eq` di editor lalu pilih persamaan yang ingin dirujuk, atau buka pengaturan persamaan dan pilih **Copy Ref** lalu tempel hasilnya. Rujukan akan mengikuti nomor persamaan jika susunan dokumen berubah.
