@@ -221,6 +221,7 @@ contextBridge.exposeInMainWorld("hightex", {
     },
     context: () => ipcRenderer.invoke("hightex:submission:context"),
     list: () => ipcRenderer.invoke("hightex:submission:list"),
+    reassign: (input) => ipcRenderer.invoke("hightex:submission:reassign", input),
     recipients: (input) =>
       ipcRenderer.invoke("hightex:submission:recipients", input),
     file: (input) => ipcRenderer.invoke("hightex:submission:file", input),
@@ -235,8 +236,8 @@ contextBridge.exposeInMainWorld("hightex", {
         ipcRenderer.invoke("hightex:submission:submit", sessionId),
       reconcile: (sessionId) =>
         ipcRenderer.invoke("hightex:submission:reconcile", sessionId),
-      discard: (sessionId) =>
-        ipcRenderer.invoke("hightex:submission:discard", sessionId),
+      discard: (sessionId, acknowledgedId) =>
+        ipcRenderer.invoke("hightex:submission:discard", sessionId, acknowledgedId),
     },
   },
   // compile() {},

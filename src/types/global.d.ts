@@ -144,6 +144,7 @@ declare global {
         advisor: AdvisorAPI;
         context(): Promise<SubmissionResult<ReviewSession>>;
         list(): Promise<SubmissionResult<SubmissionList>>;
+        reassign(input: SubmissionReassignment): Promise<SubmissionResult<string>>;
         recipients(input: {
           sessionId: string;
         }): Promise<SubmissionResult<SubmissionRecipients>>;

@@ -59,6 +59,8 @@ const fixture = () => {
     document_id: string;
     status: SubmissionStatus;
     recipient_id: string;
+    request_id?: string;
+    snapshot_purged_at?: string;
   }[] = [];
   const calls: { path: string; method: string }[] = [];
   let post:
@@ -75,7 +77,7 @@ const fixture = () => {
     author_data: { name: "Account Student" },
     submission: hideHistory ? [] : rows,
   });
-  let recipients = [
+  let recipients: { id: number; name: string; roles: Record<string, string>; retry_at?: string }[] = [
     { id: 24, name: "Advisor A", roles: { primary_advisor: "Pembimbing I" } },
     {
       id: 25,
@@ -83,11 +85,13 @@ const fixture = () => {
       roles: { secondary_advisor: "Pembimbing II" },
     },
   ];
-  const create = (recipientId = "24") => {
+  let requestId: string | undefined;
+  const create = (recipientId = "24", request = requestId) => {
     const row = {
       id: String(rows.length + 1),
       document_id: "server-a",
       recipient_id: recipientId,
+      request_id: request,
       status: "waiting_for_review" as const,
     };
     snapshots.set(row.id, new Uint8Array(current));
@@ -136,10 +140,12 @@ const fixture = () => {
         return response({ data: recipients });
       if (path === "/submission/server-a")
         return response({ data: rawDocument() });
-      if (path === "/submission" && options.method === "POST")
+      if (path === "/v2/submissions" && options.method === "POST") {
+        requestId = JSON.parse(String(options.body)).request_id;
         return post
           ? post(options)
           : create(JSON.parse(String(options.body)).recipient_id);
+      }
       if (/^\/submission\/\d+\/file$/.test(path)) {
         const file = snapshots.get(path.split("/")[2]);
         return file
@@ -245,7 +251,7 @@ const fixture = () => {
 };
 const posts = (f: ReturnType<typeof fixture>) =>
   f.calls.filter(
-    (call) => call.path === "/submission" && call.method === "POST",
+    (call) => call.path === "/v2/submissions" && call.method === "POST",
   );
 
 test("freezes, pushes, creates targeted submission and verifies server snapshot without importing", async () => {
@@ -326,7 +332,12 @@ test("double clicks and a second stage cannot replace an in-flight artifact", as
 test("definite 422 failure retains the uploaded version for retry, without another push/export", async () => {
   const f = fixture();
   f.setPost(async (options) => {
-    expect(JSON.parse(String(options.body))).toEqual({ recipient_id: "24" });
+    expect(JSON.parse(String(options.body))).toEqual({
+      recipient_id: "24",
+      document_id: "server-a",
+      request_id: prepared.id,
+      archive_sha256: prepared.archiveSha256,
+    });
     return response({ errors: { document: ["Invalid"] } }, 422);
   });
   const prepared = await f.workflow.prepare(f.input());
@@ -522,7 +533,7 @@ test("a lost response cannot be confirmed from an identical snapshot sent to ano
   const f = fixture();
   await f.workflow.prepare(f.input());
   f.setPost(async () => {
-    f.create("25");
+    f.create("25", "different-request");
     throw Error("lost response");
   });
   const result = await f.workflow.submit(f.sessionId);
@@ -551,7 +562,7 @@ test("older prepared receipts never guess a recipient when retried", async () =>
   expect(f.workflow.pending(f.sessionId)).toBeNull();
 });
 
-test("repacked snapshot and updated profile still match the prepared written content", async () => {
+test("a repacked snapshot with a different profile fails the exact archive check", async () => {
   const f = fixture();
   await f.workflow.prepare(f.input());
   f.setPost(async (options) => {
@@ -572,13 +583,109 @@ test("repacked snapshot and updated profile still match the prepared written con
     return result;
   });
   const result = await f.workflow.submit(f.sessionId);
-  expect(result.state).toBe("submitted");
-  expect(result.snapshotSha256).not.toBe(result.sha256);
+  expect(result.state).toBe("mismatch");
+  expect(result.snapshotSha256).not.toBe(result.archiveSha256);
 });
 
-test("profile changes on cloud do not invalidate a prepared submission", async () => {
+test("a profile change after confirmation requires a fresh preparation", async () => {
   const f = fixture();
   await f.workflow.prepare(f.input());
   f.setCurrent(artifact("Updated profile"));
+  await expect(f.workflow.submit(f.sessionId)).rejects.toThrow("cloud_changed");
+  expect(posts(f)).toHaveLength(0);
+});
+
+test("daily quota rejection persists without blocking the other advisor", async () => {
+  const f = fixture();
+  f.create();
+  f.rows[0].status = "reviewed";
+  await f.workflow.prepare(f.input());
+  const retryAt = "2026-12-27T00:00:00+07:00";
+  f.setPost(async () => response({ code: "daily_limit", retry_at: retryAt }, 409));
+  expect(await f.workflow.submit(f.sessionId)).toMatchObject({
+    state: "rejected", error: "daily_limit", retryAt,
+  });
+  const resumed = f.rebuild();
+  expect((await resumed.reconcile(f.sessionId)).state).toBe("rejected");
+  expect(await resumed.prepare({ ...f.input(), recipientId: "25" })).toMatchObject({ state: "uploaded" });
+  expect(posts(f)).toHaveLength(1);
+});
+
+test("a cloud race or a pending review at POST ends the attempt without guessing", async () => {
+  for (const code of ["cloud_changed", "active_submission"]) {
+    const f = fixture();
+    await f.workflow.prepare(f.input());
+    f.setPost(async () => response({ code }, 409));
+    expect(await f.workflow.submit(f.sessionId)).toMatchObject({ state: "rejected", error: code });
+    await f.workflow.discard(f.sessionId);
+    expect(posts(f)).toHaveLength(1);
+  }
+});
+
+test("reassigned or purged receipts close without claiming a verified snapshot", async () => {
+  for (const state of ["reassigned", "purged"]) {
+    const f = fixture();
+    await f.workflow.prepare(f.input());
+    f.setPost(async () => {
+      const result = f.create();
+      if (state === "reassigned") f.rows[0].recipient_id = "25";
+      else f.rows[0].snapshot_purged_at = "2026-12-26T00:00:00Z";
+      f.snapshots.clear();
+      return result;
+    });
+    expect(await f.workflow.submit(f.sessionId)).toMatchObject({ state, submissionId: "1" });
+    await f.rebuild().discard(f.sessionId);
+    expect(posts(f)).toHaveLength(1);
+  }
+});
+
+test("a lost response can follow its request ID after reassignment", async () => {
+  const f = fixture();
+  await f.workflow.prepare(f.input());
+  f.setPost(async () => {
+    f.create();
+    f.rows[0].recipient_id = "25";
+    throw Error("Lost");
+  });
+  expect(await f.workflow.submit(f.sessionId)).toMatchObject({ state: "reassigned", recipientId: "25" });
+});
+
+test("unavailable file can be checked and explicitly dismissed without a duplicate POST", async () => {
+  const f = fixture();
+  const attempt = await f.workflow.prepare(f.input());
+  f.setPost(async () => {
+    const result = f.create();
+    f.snapshots.clear();
+    return result;
+  });
+  expect((await f.workflow.submit(f.sessionId)).state).toBe("unverified");
+  const resumed = f.rebuild();
+  await expect(resumed.discard(f.sessionId, "wrong-id")).rejects.toThrow("check_history");
+  await resumed.discard(f.sessionId, attempt.id);
+  expect(resumed.pending(f.sessionId)).toBeNull();
+  expect(posts(f)).toHaveLength(1);
+});
+
+test("a server quota hint prevents an unnecessary upload and leaves other recipients available", async () => {
+  const f = fixture();
+  f.setRecipients([
+    { id: 24, name: "Advisor A", roles: {}, retry_at: new Date(Date.now() + 60000).toISOString() },
+    { id: 25, name: "Advisor B", roles: {} },
+  ]);
+  await expect(f.workflow.prepare(f.input())).rejects.toThrow("daily_limit");
+  expect(f.calls.some((call) => call.method === "POST")).toBe(false);
+  await f.workflow.prepare({ ...f.input(), recipientId: "25" });
   expect((await f.workflow.submit(f.sessionId)).state).toBe("submitted");
+});
+
+test("an identical submission to the same advisor cannot resolve a different request", async () => {
+  const f = fixture();
+  await f.workflow.prepare(f.input());
+  f.setPost(async () => {
+    f.create("24", "another-request");
+    throw Error("Lost");
+  });
+  expect(await f.workflow.submit(f.sessionId)).toMatchObject({ state: "uncertain", error: "check_history" });
+  expect((await f.rebuild().reconcile(f.sessionId)).state).toBe("uncertain");
+  expect(posts(f)).toHaveLength(1);
 });

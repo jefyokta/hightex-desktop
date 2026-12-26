@@ -8,6 +8,7 @@ declare global {
     accountId: string;
   }
   interface SubmissionRecipient {
+    retryAt?: string;
     id: string;
     name: string;
     roles: Record<string, string>;
@@ -24,7 +25,15 @@ declare global {
     chapters: string | null;
     summary: string | null;
   }
+  interface SubmissionReassignment {
+    sessionId: string;
+    documentId: string;
+    submissionId: string;
+    recipientId: string;
+  }
   interface SubmissionSummary {
+    requestId?: string;
+    canReassign?: boolean;
     guidanceCard?: GuidanceCardEntry;
     id: string;
     documentId: string;
@@ -47,6 +56,8 @@ declare global {
     | "not_found"
     | "invalid_response"
     | "integrity_failed"
+    | "daily_limit"
+    | "cloud_changed"
     | "active_submission"
     | "invalid_document"
     | "invalid_recipient"
@@ -60,7 +71,7 @@ declare global {
     | { ok: true; data: T }
     | {
         ok: false;
-        error: { code: SubmissionErrorCode; status?: number };
+        error: { code: SubmissionErrorCode; status?: number; retryAt?: string; submissionId?: string };
       };
   interface SubmissionList {
     session: ReviewSession;
@@ -168,7 +179,10 @@ declare global {
     /** Written-content fingerprint; absent only in legacy receipts. */
     contentSha256?: string;
     baseline: string[];
-    state: "uploaded" | "uncertain" | "unverified" | "submitted" | "mismatch";
+    archiveSha256?: string;
+    datesPending?: boolean;
+    retryAt?: string;
+    state: "uploaded" | "uncertain" | "unverified" | "submitted" | "mismatch" | "rejected" | "purged" | "reassigned";
     submissionId?: string;
     snapshotSha256?: string;
     error?: string;
@@ -178,6 +192,6 @@ declare global {
     prepare(input: SubmissionPrepareInput): Promise<SubmissionAttempt>;
     submit(sessionId: string): Promise<SubmissionAttempt>;
     reconcile(sessionId: string): Promise<SubmissionAttempt>;
-    discard(sessionId: string): Promise<void>;
+    discard(sessionId: string, acknowledgedId?: string): Promise<void>;
   }
 }

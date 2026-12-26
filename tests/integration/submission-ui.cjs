@@ -157,6 +157,29 @@ app
     await win.loadURL(`http://127.0.0.1:${server.address().port}/`);
     await until("window.ready===true");
     await loaded();
+    await execute(`
+      window.attempt = {id:'quota',title:'Kuota A',recipientName:'Advisor A',state:'rejected',
+        error:'daily_limit',retryAt:'2026-12-27T00:00:00+07:00',datesPending:true};
+      window.rows = [{id:'17',documentId:'server-a',title:'Riwayat',recipientId:'23',status:'waiting_for_review',canReassign:true}];
+      window.hightex.submission.reassign = async (input) => {
+        window.transfer = input;
+        window.rows = [{...window.rows[0],canReassign:false,recipientId:input.recipientId}];
+        return {ok:true,data:'17'};
+      };
+      window.mount();
+    `);
+    await until("document.body.innerText.includes('Batas harian pembimbing')");
+    await loaded();
+    assert.equal(await execute("document.body.innerText.includes('Bisa diajukan lagi mulai')"), true);
+    assert.equal(await execute("document.body.innerText.includes('Tanggal akademik belum tersinkron')"), true);
+    await clickText("Advisor B");
+    await until("document.querySelector('[data-confirm-action]') !== null");
+    await execute("document.querySelector('[data-confirm-action]').click()");
+    await until("window.transfer?.recipientId === '25' && !document.body.innerText.includes('Pilih pembimbing pengganti')");
+    assert.equal(await execute("window.transfer.submissionId"), "17");
+    assert.equal(await execute("window.calls.submit"), 0);
+    await execute("window.reset('normal')");
+    await loaded();
     assert.equal(
       await execute(
         `document.getElementById('submission-readiness').textContent.includes('Pilih pembimbing tujuan')`,
@@ -439,6 +462,7 @@ app
     );
     await clickText("Selesaikan review");
     await until(`Boolean(document.querySelector('[role="dialog"]'))`);
+    assert.equal(await execute(`document.querySelector('[role="dialog"]').textContent.includes("Persetujuan akademik dilakukan terpisah")`), true);
     await execute(`Array.from(document.querySelectorAll('[role="dialog"] button')).find(button=>button.textContent.trim()==='Tutup').click()`);
     await until(`document.querySelector('[role="dialog"]')===null`);
     assert.equal(
@@ -625,6 +649,8 @@ app
     console.log(
       JSON.stringify({
         submissionUI: "passed",
+        quotaAndDateWarnings: true,
+        advisorReassignment: true,
         submissionDisabledReasons: true,
         cloudForceConfirmationAndCancellation: true,
         cloudResponsiveLayout: true,

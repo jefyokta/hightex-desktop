@@ -101,6 +101,10 @@ export class HighTexHandler {
       submissionService.list(true),
     );
     IPCMain.handle(
+      "hightex:submission:reassign",
+      (_, input: SubmissionReassignment) => submissionService.reassign(input),
+    );
+    IPCMain.handle(
       "hightex:submission:recipients",
       (_, input: { sessionId: string }) => submissionService.recipients(input),
     );
@@ -145,8 +149,8 @@ export class HighTexHandler {
     IPCMain.handle("hightex:submission:reconcile", (_, sessionId: string) =>
       submissionWorkflow.reconcile(sessionId),
     );
-    IPCMain.handle("hightex:submission:discard", (_, sessionId: string) =>
-      submissionWorkflow.discard(sessionId),
+    IPCMain.handle("hightex:submission:discard", (_, sessionId: string, acknowledgedId?: string) =>
+      submissionWorkflow.discard(sessionId, acknowledgedId),
     );
     IPCMain.handle(
       "hightex:submission:file",

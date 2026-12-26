@@ -323,7 +323,8 @@ export function ReviewControls({
         <DialogContent className="max-h-[90vh] overflow-auto">
           <DialogHeader>
             <DialogTitle>{t("submission_advisor.complete_title")}</DialogTitle>
-            <DialogDescription>{t("guidance_card.optional")}</DialogDescription>
+            <DialogDescription>{t("submission_advisor.complete_description")}</DialogDescription>
+            <p className="text-sm text-muted-foreground">{t("guidance_card.optional")}</p>
           </DialogHeader>
           <fieldset className="space-y-3 text-sm" disabled={!canWrite}>
             <label className="block">{t("guidance_card.stage")}

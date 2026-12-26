@@ -273,6 +273,7 @@
     "heading": "Heading / appendix"
   },
   "mentoring": {
+    "historical": "Previous advisor’s instructions · read only",
     "changes_since_submission": "Changes since submission",
     "choose_submission_recipient": "Choose an advisor to compare with the latest submission to them.",
     "local_document": "Local document",
@@ -2197,6 +2198,8 @@
     "empty": "No submissions to display.",
     "open_snapshot": "Read snapshot",
     "errors": {
+      "daily_limit": "This advisor’s daily limit has been reached. You can choose another advisor.",
+      "cloud_changed": "The Cloud version changed or is unavailable. Check the document and prepare a new submission.",
       "preview_failed": "Unable to render the document preview. Try refreshing.",
       "snapshot_category_missing": "The document format is unavailable. Update the category and reload the preview.",
       "not_authenticated": "Your session is no longer valid. Sign in again.",
@@ -2229,6 +2232,14 @@
     "archive_purged": "The archive file has been removed. Review history and comments remain available."
   },
   "submission_student": {
+    "retry_at": "Try again from {date} local time.",
+    "close_check": "Close verification",
+    "close_description": "HighTex will check history again and close this reminder. Existing submissions stay on the server. Check history before submitting again to avoid duplicates.",
+    "reassign": "Reassign submission",
+    "reassign_title": "Reassign this submission to {name}?",
+    "reassign_description": "The new advisor receives the same snapshot and general comments. Review starts over. Previous instructions stay in your history.",
+    "reassign_hint": "The advisor is missing or inactive. Choose a new advisor.",
+    "recipient_busy": "Pending submission",
     "history_shortcut": "History",
     "refresh_setup": "Reload documents and advisors",
     "readiness": {
@@ -2261,13 +2272,16 @@
     "discard_title": "Cancel this submission plan?",
     "discard_description": "The uploaded version remains in cloud storage. This only cancels a plan that has not been submitted.",
     "confirm_title": "Save and submit “{title}” for review?",
-    "confirm_description": "The saved content will be frozen, uploaded, and submitted for review. Close the editor first. The server uses the latest cloud version; avoid cloud changes from other devices during submission.",
+    "confirm_description": "HighTex will upload and submit this saved version. If Cloud changes during submission, review the new version before submitting again.",
     "commit_message": "Version for review submission",
-    "version_limit": "Close the editor to finish saving before submission. The server uses the latest cloud version; another device can still change the captured version during submission. The resulting snapshot is checked afterwards.",
+    "version_limit": "Close the editor to save your changes. The server only accepts the archive prepared for this submission.",
     "review_result": "Review result",
     "no_comments": "Review completed without comments.",
     "advisor": "Advisor",
     "attempt": {
+      "rejected": "Submission was declined.",
+      "purged": "Submission recorded. The archive expired and its contents can no longer be verified.",
+      "reassigned": "Submission recorded and reassigned. Check history for the current advisor.",
       "uploaded": "The version is saved in cloud storage. Submission is not confirmed. Retry using this saved version; later local edits will not be uploaded.",
       "uncertain": "The submission outcome is unknown. Check history first; the application will not submit again while the result is uncertain.",
       "unverified": "The server confirmed a submission, but its snapshot could not be verified. Check again without creating another submission.",
@@ -2275,13 +2289,15 @@
       "mismatch": "A submission exists, but the server snapshot differs from the prepared version. Open the snapshot to inspect the version actually submitted. Wait for review completion before another submission."
     },
     "errors": {
+      "daily_limit": "This advisor’s daily limit has been reached. You can choose another advisor.",
+      "pull_required": "Download the latest version in Cloud Documents before submitting again.",
       "active_submission": "This advisor already has a pending submission. Choose another advisor or wait for review completion.",
       "invalid_document": "Complete the title and chapter content; the server account must provide the author name and student number. The server may also reject an invalid archive.",
       "not_linked": "This document is not linked to the account cloud slot. Synchronize it first.",
       "busy": "Another submission operation is running.",
       "pending_attempt": "Complete or check the previous submission attempt first.",
       "check_history": "The outcome is uncertain. Use Check submission outcome; resubmission is disabled to avoid duplicates.",
-      "cloud_changed": "The cloud version has changed. It will not be submitted automatically. Cancel this plan, inspect cloud storage, and prepare a new submission.",
+      "cloud_changed": "The Cloud version changed. Check the document and prepare a new submission.",
       "cloud_conflict": "The cloud version changed since the draft base. Resolve the conflict in Cloud documents before submitting.",
       "kp_unsupported": "Online internship submission is not supported by the server. Local documents remain available.",
       "editor_open": "Close the document editor first to finish saving.",
@@ -2329,7 +2345,7 @@
     "send": "Send comment",
     "complete": "Complete review",
     "complete_title": "Complete this submission review?",
-    "complete_description": "Approve the submission addressed to you. Submissions to other advisors remain unchanged.",
+    "complete_description": "This review will be marked complete. Students can continue working on open revisions. Academic approval is separate.",
     "unsent": "Send or clear your comment before completing the review.",
     "mismatch": "The server returned a different version or result. Check the history and server status; actions are locked to avoid repeating a request for the wrong version.",
     "no_comments": "No review comments yet."

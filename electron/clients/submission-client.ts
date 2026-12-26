@@ -102,6 +102,8 @@ export const parseSubmissionList = (
         throw new Error("Unknown status");
       return {
         id: id(submission.id),
+        ...(submission.can_assign_recipient === true && { canReassign: true }),
+        ...(submission.request_id != null && { requestId: id(submission.request_id) }),
         documentId,
         title: text(document.title) ?? "",
         studentName: text(author?.name),
@@ -202,6 +204,24 @@ export class SubmissionClient {
   }
 
   private failure(status: number, data?: unknown): SubmissionResult<never> {
+    if (status === 409 && data && typeof data === "object") {
+      const conflict = record(data);
+      const code = conflict.code;
+      if (code === "daily_limit" || code === "cloud_changed" || code === "active_submission") {
+        const retry = text(conflict.retry_at);
+        return {
+          ok: false,
+          error: {
+            code,
+            status,
+            ...(code === "daily_limit" && retry && Number.isFinite(Date.parse(retry))
+              ? { retryAt: retry } : {}),
+            ...(code === "active_submission" && conflict.submission_id != null
+              ? { submissionId: id(conflict.submission_id) } : {}),
+          },
+        };
+      }
+    }
     if (
       status === 422 &&
       data &&
@@ -256,6 +276,8 @@ export class SubmissionClient {
           id: recipientId,
           name: recipient.name,
           roles: roles(recipient.roles),
+          ...(typeof recipient.retry_at === "string" && Number.isFinite(Date.parse(recipient.retry_at))
+            ? { retryAt: recipient.retry_at } : {}),
         };
       });
       if (new Set(items.map((item) => item.id)).size !== items.length)
@@ -417,7 +439,37 @@ export class SubmissionClient {
     }
   }
 
+  async reassign(input: SubmissionReassignment): Promise<SubmissionResult<string>> {
+    const context = this.context();
+    if (!context.ok) return context;
+    if (input?.sessionId !== context.data.sessionId)
+      return { ok: false, error: { code: "session_changed" } };
+    try {
+      const submissionId = id(input.submissionId);
+      if (!/^[1-9][0-9]*$/.test(input.recipientId))
+        return { ok: false, error: { code: "invalid_recipient" } };
+      const response = await this.transport.request(`/submission/${submissionId}/recipient`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recipient_id: input.recipientId }),
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!this.isCurrent(context.data))
+        return { ok: false, error: { code: "session_changed" } };
+      if (!response.ok) return this.failure(response.status, response.data);
+      const assigned = record(record(response.data).data);
+      if (id(assigned.document_id) !== input.documentId || id(assigned.id) !== submissionId ||
+          id(assigned.recipient_id) !== input.recipientId)
+        return { ok: false, error: { code: "invalid_response" } };
+      return { ok: true, data: submissionId };
+    } catch {
+      return { ok: false, error: { code: this.isCurrent(context.data) ? "request_failed" : "session_changed" } };
+    }
+  }
+
   async create(input: {
+    requestId: string;
+    archiveSha256: string;
     sessionId: string;
     documentId: string;
     recipientId: string;
@@ -430,10 +482,15 @@ export class SubmissionClient {
       id(input.documentId);
       if (!/^[1-9][0-9]*$/.test(input.recipientId ?? ""))
         return { ok: false, error: { code: "invalid_recipient" } };
-      const response = await this.transport.request("/submission", {
+      const response = await this.transport.request("/v2/submissions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recipient_id: input.recipientId }),
+        body: JSON.stringify({
+          recipient_id: input.recipientId,
+          document_id: input.documentId,
+          request_id: input.requestId,
+          archive_sha256: input.archiveSha256,
+        }),
         signal: AbortSignal.timeout(30000),
       });
       if (!this.isCurrent(context.data))
@@ -441,13 +498,16 @@ export class SubmissionClient {
       if (!response.ok) return this.failure(response.status, response.data);
       const submission = record(record(response.data).data);
       const document = record(submission.document);
-      if (response.status !== 201 || id(document.id) !== input.documentId)
+      if (![200, 201].includes(response.status) || id(document.id) !== input.documentId)
         throw new Error("Document mismatch");
       const items = parseSubmissionList({
         data: { document: { ...document, submission: [submission] } },
       }).items;
-      if (items[0]?.recipientId !== input.recipientId)
-        throw new Error("Recipient mismatch");
+      if (
+        items[0]?.requestId !== input.requestId ||
+        (response.status === 201 && items[0].recipientId !== input.recipientId)
+      )
+        throw new Error("Submission receipt mismatch");
       return { ok: true, data: items[0] };
     } catch {
       return {

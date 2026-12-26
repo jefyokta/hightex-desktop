@@ -21,7 +21,7 @@ import { exportCloudArtifact } from "@/cloud/academic-data";
 import { readSnapshot } from "@/review/snapshot-reader";
 import { confirm } from "@/utils/confirm";
 import { ParsedItalic } from "@/utils/parse-italic";
-import { t } from "@/utils/lang";
+import { getCurrentLanguage, t } from "@/utils/lang";
 import { useOnline } from "@/hooks/use-online";
 import { Button } from "../ui/button";
 import { Alert, AlertDescription } from "../ui/alert";
@@ -45,6 +45,13 @@ import { LocalSubmissionComparison } from "./local-submission-comparison";
 import { recipientSubmissionHistory } from "@/review/submission-comparison";
 import { SubmissionDocumentCheck } from "./submission-document-check";
 import { submissionDocumentProblems } from "../../../shared/submission-document";
+
+const retryMessage = (retryAt: string) =>
+  t("submission_student.retry_at", {
+    date: new Intl.DateTimeFormat(getCurrentLanguage(), {
+      dateStyle: "medium", timeStyle: "short",
+    }).format(new Date(retryAt)),
+  });
 
 export const StudentSubmission = ({
   onUpdated,
@@ -89,6 +96,7 @@ export const StudentSubmission = ({
     )
       throw new Error("submission_error:session_changed");
   };
+  const historyDocumentId = fallbackHistory?.[0]?.documentId;
   const load = useCallback(async () => {
     setLoaded(false);
     const context = await useIPC("hightex").hightex.cloud.context();
@@ -112,12 +120,13 @@ export const StudentSubmission = ({
     const latest = list.commits.find((item) => item.type === "current");
     let items: SubmissionSummary[] = [];
     let targets: SubmissionRecipient[] = [];
-    if (latest) {
+    const documentId = latest?.document_id ?? historyDocumentId;
+    if (documentId) {
       const review = await useIPC("hightex").hightex.submission.context();
       if (!review.ok) throw new Error(`submission_error:${review.error.code}`);
       const response = await useIPC("hightex").hightex.submission.history({
         sessionId: review.data.sessionId,
-        documentId: latest.document_id,
+        documentId,
       });
       if (!response.ok)
         throw new Error(`submission_error:${response.error.code}`);
@@ -147,7 +156,7 @@ export const StudentSubmission = ({
     setAttempt(pending);
     setLoaded(true);
     selectDefault(local, mapped, latest?.document_id);
-  }, [selectDefault]);
+  }, [selectDefault, historyDocumentId]);
 
   useEffect(() => {
     alive.current = true;
@@ -196,6 +205,17 @@ export const StudentSubmission = ({
     loaded && linked ? selected : undefined,
   );
   const recipient = recipients.find((item) => item.id === recipientId);
+  const retryAt = recipient?.retryAt;
+  useEffect(() => {
+    if (!retryAt) return;
+    const delay = Date.parse(retryAt) - Date.now();
+    if (delay <= 0) return;
+    const timer = window.setTimeout(() => {
+      setRecipients((items) => items.map((item) =>
+        item.retryAt === retryAt ? { ...item, retryAt: undefined } : item));
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [retryAt]);
   const latestToRecipient = recipientSubmissionHistory(
     { documentId: current?.document_id ?? "", recipientId },
     history,
@@ -207,7 +227,7 @@ export const StudentSubmission = ({
     attempt && ["uploaded", "uncertain", "unverified"].includes(attempt.state);
   const busy = task !== null;
   const historyHeading = useRef<HTMLHeadingElement>(null);
-  const visibleHistory = loaded && current ? history : fallbackHistory;
+  const visibleHistory = loaded && (current || historyDocumentId) ? history : fallbackHistory;
   const blockers = [
     !online && t("submission_student.readiness.offline"),
     busy &&
@@ -228,6 +248,8 @@ export const StudentSubmission = ({
     loaded && kp && t("submission_student.errors.kp_unsupported"),
     loaded && selectedDoc && !kp && !linked && t("submission_student.link_first"),
     loaded && active && t("submission_student.errors.active_submission"),
+    loaded && !active && retryAt && Date.parse(retryAt) > Date.now() &&
+      `${t("submission_student.errors.daily_limit")} ${retryMessage(retryAt)}`,
     loaded &&
       linked &&
       !recipients.length &&
@@ -324,21 +346,55 @@ export const StudentSubmission = ({
       await load();
       onUpdated();
     });
+  const reassign = (item: SubmissionSummary, target: SubmissionRecipient) =>
+    run("reassign", async () => {
+      if (!session || !item.canReassign || !(await confirm({
+        title: t("submission_student.reassign_title", { name: target.name }),
+        desc: t("submission_student.reassign_description"),
+        confirmText: t("submission_student.reassign"),
+      }))) return;
+      await assertCurrent(session);
+      const api = useIPC("hightex").hightex.submission;
+      const review = await api.context();
+      if (!review.ok) throw new Error(`submission_error:${review.error.code}`);
+      if (review.data.accountId !== session.accountId || review.data.serverUrl !== session.serverUrl)
+        throw new Error("submission_error:session_changed");
+      const result = await api.reassign({
+        sessionId: review.data.sessionId,
+        documentId: item.documentId,
+        submissionId: item.id,
+        recipientId: target.id,
+      });
+      await assertCurrent(session);
+      if (!result.ok) throw new Error(`submission_error:${result.error.code}`);
+      if (attempt?.submissionId === item.id && attempt.state === "unverified")
+        await api.workflow.reconcile(session.sessionId);
+      await load();
+      onUpdated();
+    });
+  const canClose = attempt?.state === "unverified" ||
+    (attempt?.state === "uncertain" && attempt.error === "check_history");
+  const dismiss = () =>
+    run("dismiss", async () => {
+      if (!session || !attempt) return;
+      await useIPC("hightex").hightex.submission.workflow.discard(session.sessionId, attempt.id);
+      await load();
+    });
   const discard = () =>
     run("discard", async () => {
       if (
         !session ||
         !(await confirm({
-          title: t("submission_student.discard_title"),
+          title: t(canClose ? "submission_student.close_check" : "submission_student.discard_title"),
           destructive: true,
-          confirmText: t("submission_student.discard"),
-          desc: t("submission_student.discard_description"),
+          confirmText: t(canClose ? "submission_student.close_check" : "submission_student.discard"),
+          desc: t(canClose ? "submission_student.close_description" : "submission_student.discard_description"),
         }))
       )
         return;
       await assertCurrent(session);
       await useIPC("hightex").hightex.submission.workflow.discard(
-        session.sessionId,
+        session.sessionId, canClose ? attempt?.id : undefined,
       );
       await load();
     });
@@ -404,6 +460,12 @@ export const StudentSubmission = ({
             <p className="text-sm text-muted-foreground">
               {t(`submission_student.attempt.${attempt.state}`)}
             </p>
+            {attempt.datesPending && (
+              <p className="text-sm text-amber-700 dark:text-amber-300">{t("remote.dates_pending")}</p>
+            )}
+            {attempt.retryAt && (
+              <p className="text-sm">{retryMessage(attempt.retryAt)}</p>
+            )}
             {attempt.error &&
               !["submitted", "mismatch"].includes(attempt.state) && (
                 <p className="text-sm">
@@ -438,7 +500,7 @@ export const StudentSubmission = ({
                   {t("submission_student.check")}
                 </Button>
               )}
-              {attempt.submissionId && (
+              {attempt.submissionId && attempt.state !== "purged" && (
                 <Button asChild variant="outline" size="sm">
                   <Link
                     to={`/dashboard/submissions/${encodeURIComponent(attempt.documentId)}/${encodeURIComponent(attempt.submissionId)}`}
@@ -447,14 +509,19 @@ export const StudentSubmission = ({
                   </Link>
                 </Button>
               )}
-              {attempt.state === "uploaded" && (
+              {["rejected", "purged", "reassigned"].includes(attempt.state) && (
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => void dismiss()}>
+                  {t("remote.close_notice")}
+                </Button>
+              )}
+              {(attempt.state === "uploaded" || canClose) && (
                 <Button
                   size="sm"
                   variant="ghost"
                   disabled={busy}
                   onClick={() => void discard()}
                 >
-                  {t("submission_student.discard")}
+                  {t(canClose ? "submission_student.close_check" : "submission_student.discard")}
                 </Button>
               )}
             </div>
@@ -691,7 +758,35 @@ export const StudentSubmission = ({
             {t("submission_review.student_history")}
             <span>{visibleHistory.length}</span>
           </h2>
-          <SubmissionHistoryList audience="student" items={visibleHistory} />
+          <SubmissionHistoryList
+            audience="student"
+            items={visibleHistory}
+            renderAction={(item) => loaded && item.canReassign && (
+              <div className="mx-4 mb-3 space-y-2 border-t pt-3">
+                <p className="text-sm text-muted-foreground">
+                  {t(recipients.length ? "submission_student.reassign_hint" : "submission_student.no_recipients")}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {recipients.map((target) => {
+                    const pending = history.some((other) =>
+                      other.recipientId === target.id && other.status !== "reviewed");
+                    return (
+                      <Button
+                        key={target.id}
+                        size="sm"
+                        variant="outline"
+                        className="h-auto max-w-full whitespace-normal"
+                        disabled={!online || busy || pending}
+                        onClick={() => void reassign(item, target)}
+                      >
+                        {target.name}{pending && ` · ${t("submission_student.recipient_busy")}`}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          />
         </div>
       )}
       {selectedDoc && linked && latestToRecipient && (
@@ -717,6 +812,8 @@ const submissionError = (cause: unknown) => {
       : undefined);
   const known = [
     "active_submission",
+    "daily_limit",
+    "pull_required",
     "invalid_document",
     "invalid_recipient",
     "recipient_required",

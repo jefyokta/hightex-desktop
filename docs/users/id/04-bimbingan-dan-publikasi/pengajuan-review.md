@@ -34,9 +34,15 @@ Sebelum dikirim, HighTex meminta konfirmasi berisi nama pembimbing tujuan. Pilih
 
 ![Dialog konfirmasi Simpan dan ajukan untuk review dengan tombol Batal dan Simpan dan ajukan review](../images/konfirmasi-review.webp)
 
-Saat dikirim, HighTex menyiapkan versi tersimpan, mengunggahnya ke Cloud, membekukannya sebagai snapshot pengajuan, dan memverifikasi hash snapshot di server. Versi Cloud terbaru yang dipakai saat pengajuan, jadi hindari mengubah Cloud dari perangkat lain selama proses berlangsung.
+Saat dikirim, HighTex menyiapkan versi tersimpan, mengunggahnya ke Cloud, membekukannya sebagai snapshot pengajuan, dan memverifikasi hash snapshot di server. Jika versi Cloud berubah di perangkat lain sebelum salinan dibuat, HighTex menghentikan pengajuan. Periksa versi yang akan dikirim dan siapkan ulang.
 
 Satu pembimbing hanya dapat menerima **satu pengajuan aktif** dari dokumenmu. Jika masih ada pengajuan yang menunggu atau sedang direview oleh pembimbing tersebut, selesaikan review tersebut atau pilih pembimbing lain.
+
+Jika kuota harian berlaku, satu dokumen hanya bisa diajukan sekali sehari ke pembimbing yang sama, termasuk setelah review selesai. HighTex menampilkan kapan kamu bisa mengajukan lagi. Kamu tetap bisa memilih pembimbing lain.
+
+### Jika pembimbing berganti
+
+Buka riwayat pengajuan. Jika pembimbing sebelumnya sudah tidak aktif atau tujuan belum dipilih, pilih nama pembimbing aktif dan konfirmasi **Alihkan pengajuan**. Versi yang diajukan dan komentar umum ikut dialihkan. Instruksi pembimbing lama tetap bisa dibaca sebagai riwayat. Pembimbing baru memulai review dan membuat instruksi sendiri. Pengalihan tidak memakai kuota harian pembimbing baru.
 
 ## Status pengajuan
 
@@ -44,7 +50,7 @@ Riwayat pengajuan menampilkan status:
 
 - **Menunggu review** — sudah terkirim, belum mulai diperiksa.
 - **Sedang direview** — pembimbing sedang memeriksa.
-- **Selesai direview** — review selesai dan komentar tersedia.
+- **Selesai direview** — pembimbing selesai memeriksa. Revisi yang masih terbuka tetap perlu dikerjakan. Persetujuan akademik dilakukan terpisah.
 
 Setelah review selesai, kamu dapat **membaca snapshot** dalam mode hanya-baca. Snapshot menampilkan dokumen lengkap atau tata letak, data penulis, referensi, dan riwayat hidup. Dari pembaca snapshot kamu dapat mengunduh file `.hightex`, mengekspor PDF, melihat hasil review, dan membandingkan pengajuan.
 
@@ -58,6 +64,7 @@ Jika koneksi terputus atau hasil belum terkonfirmasi, **periksa riwayat terlebih
 - Jika versi sudah tersimpan di Cloud tetapi pengajuan belum terkonfirmasi, gunakan **Ajukan versi tersimpan** tanpa mengubah draft berikutnya.
 - HighTex tidak mengirim ulang pengajuan secara otomatis selama hasilnya belum pasti.
 - Jika server mengonfirmasi pengajuan tetapi snapshot belum terverifikasi, periksa kembali tanpa membuat submission baru.
+- Jika pemeriksaan tetap belum berhasil, pilih **Tutup pemeriksaan** setelah mengecek riwayat. HighTex mengecek sekali lagi dan menutup pengingat lokal. Pengajuan yang sudah tercatat tetap ada di server.
 - Jika snapshot server berbeda dari versi yang disiapkan, buka snapshot untuk memeriksa versi yang benar-benar diajukan dan jangan mengajukan ulang sebelum review selesai.
 
 ## Setelah pengajuan

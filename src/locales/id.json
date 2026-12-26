@@ -273,6 +273,7 @@
     "heading": "Judul / lampiran"
   },
   "mentoring": {
+    "historical": "Riwayat pembimbing sebelumnya · hanya baca",
     "changes_since_submission": "Lihat perubahan sejak pengajuan",
     "choose_submission_recipient": "Pilih pembimbing untuk membandingkan dengan pengajuan terakhir kepadanya.",
     "local_document": "Dokumen lokal",
@@ -2197,6 +2198,8 @@
     "empty": "Belum ada submission untuk ditampilkan.",
     "open_snapshot": "Baca snapshot",
     "errors": {
+      "daily_limit": "Batas harian pembimbing ini tercapai. Kamu masih bisa memilih pembimbing lain.",
+      "cloud_changed": "Versi Cloud berubah atau tidak tersedia. Periksa dokumen dan siapkan ulang pengajuan.",
       "preview_failed": "Preview dokumen gagal dimuat. Coba muat ulang.",
       "snapshot_category_missing": "Format kategori dokumen belum tersedia. Perbarui kategori lalu muat ulang pratinjau.",
       "not_authenticated": "Sesimu sudah tidak berlaku. Silakan masuk kembali.",
@@ -2229,6 +2232,14 @@
     "archive_purged": "File arsip sudah dibersihkan. Riwayat review dan komentar tetap tersedia."
   },
   "submission_student": {
+    "retry_at": "Bisa diajukan lagi mulai {date} waktu setempat.",
+    "close_check": "Tutup pemeriksaan",
+    "close_description": "HighTex akan memeriksa riwayat sekali lagi lalu menutup pengingat ini. Pengajuan di server tetap ada. Periksa riwayat sebelum mengajukan lagi untuk menghindari duplikasi.",
+    "reassign": "Alihkan pengajuan",
+    "reassign_title": "Alihkan pengajuan ke {name}?",
+    "reassign_description": "Pembimbing baru menerima versi dan komentar umum yang sama. Review dimulai kembali. Instruksi pembimbing lama tetap tersedia untukmu sebagai riwayat.",
+    "reassign_hint": "Tujuan belum ditetapkan atau sudah tidak aktif. Pilih pembimbing pengganti.",
+    "recipient_busy": "Ada pengajuan aktif",
     "history_shortcut": "Riwayat",
     "refresh_setup": "Muat ulang dokumen dan pembimbing",
     "readiness": {
@@ -2261,13 +2272,16 @@
     "discard_title": "Batalkan rencana pengajuan ini?",
     "discard_description": "Versi yang sudah diunggah tetap ada di cloud. Tindakan ini hanya membatalkan rencana pengajuan yang belum dikirim.",
     "confirm_title": "Simpan dan ajukan “{title}” untuk review?",
-    "confirm_description": "Isi tersimpan akan dibekukan, dikirim ke cloud, lalu diajukan untuk review. Tutup editor terlebih dahulu. Server memakai versi cloud terbaru; hindari mengubah cloud dari perangkat lain selama pengajuan.",
+    "confirm_description": "HighTex akan mengunggah dan mengajukan versi tersimpan ini. Jika versi Cloud berubah saat dikirim, periksa kembali sebelum mengajukan.",
     "commit_message": "Versi untuk pengajuan review",
-    "version_limit": "Tutup editor sebelum mengajukan agar perubahan tersimpan. Server memakai versi cloud terbaru; perubahan dari perangkat lain saat pengajuan masih dapat memengaruhi snapshot. Hasilnya diperiksa setelah pengajuan.",
+    "version_limit": "Tutup editor agar semua perubahan tersimpan. Server hanya menerima arsip yang disiapkan untuk pengajuan ini.",
     "review_result": "Hasil review",
     "no_comments": "Review selesai tanpa komentar.",
     "advisor": "Pembimbing",
     "attempt": {
+      "rejected": "Pengajuan belum terkirim.",
+      "purged": "Pengajuan tercatat. Arsip sudah dihapus sesuai masa simpan sehingga isinya tidak dapat diverifikasi.",
+      "reassigned": "Pengajuan tercatat dan sudah dialihkan. Periksa tujuan terbaru di riwayat.",
       "uploaded": "Versi sudah tersimpan di cloud. Pengajuan belum dikonfirmasi. Coba ajukan versi tersimpan ini; perubahan draft berikutnya tidak ikut dikirim.",
       "uncertain": "Hasil pengajuan belum diketahui. Periksa riwayat terlebih dahulu; aplikasi tidak mengirim pengajuan ulang selama hasilnya belum pasti.",
       "unverified": "Server mengonfirmasi pengajuan, tetapi file snapshot belum berhasil diverifikasi. Periksa kembali tanpa membuat submission baru.",
@@ -2275,13 +2289,15 @@
       "mismatch": "Submission ada, tetapi snapshot server berbeda dari versi yang disiapkan. Buka snapshot untuk memeriksa versi yang benar-benar diajukan. Jangan mengajukan ulang sebelum review selesai."
     },
     "errors": {
+      "daily_limit": "Batas harian pembimbing ini tercapai. Kamu masih bisa memilih pembimbing lain.",
+      "pull_required": "Unduh versi terbaru di Dokumen Cloud sebelum mengajukan kembali.",
       "active_submission": "Masih ada submission yang menunggu atau sedang direview oleh pembimbing tujuan ini. Pilih pembimbing lain atau tunggu review selesai.",
       "invalid_document": "Lengkapi judul dan isi bab; nama serta NIM harus tersedia pada data akun server. Server juga dapat menolak archive yang tidak valid.",
       "not_linked": "Dokumen belum tertaut ke slot cloud akun ini. Sinkronkan dokumen terlebih dahulu.",
       "busy": "Proses pengajuan lain masih berjalan.",
       "pending_attempt": "Selesaikan atau periksa pengajuan sebelumnya terlebih dahulu.",
       "check_history": "Hasil pengajuan belum pasti. Gunakan Periksa hasil pengajuan; pengajuan ulang dinonaktifkan untuk menghindari duplikasi.",
-      "cloud_changed": "Versi cloud sudah berubah. Versi baru tidak diajukan otomatis. Batalkan rencana ini, periksa cloud dan siapkan pengajuan baru.",
+      "cloud_changed": "Versi Cloud berubah. Periksa dokumen dan siapkan ulang pengajuan.",
       "cloud_conflict": "Versi cloud berubah sejak versi dasar draft. Selesaikan konflik melalui Dokumen cloud sebelum mengajukan.",
       "kp_unsupported": "Pengajuan KP online belum didukung server. Dokumen KP tetap dapat digunakan secara lokal.",
       "editor_open": "Tutup editor dokumen terlebih dahulu agar perubahan selesai disimpan.",
@@ -2329,7 +2345,7 @@
     "send": "Kirim komentar",
     "complete": "Selesaikan review",
     "complete_title": "Selesaikan review submission ini?",
-    "complete_description": "Setujui submission yang ditujukan kepada Anda. Pengajuan ke pembimbing lain tidak ikut diselesaikan.",
+    "complete_description": "Review ini akan ditandai selesai. Mahasiswa tetap bisa mengerjakan revisi yang terbuka. Persetujuan akademik dilakukan terpisah.",
     "unsent": "Kirim atau kosongkan komentar sebelum menyelesaikan review.",
     "mismatch": "Server mengembalikan hasil untuk versi atau data yang berbeda. Periksa riwayat dan status di server; aksi dikunci agar tidak mengirim ulang ke versi yang keliru.",
     "no_comments": "Belum ada komentar review."

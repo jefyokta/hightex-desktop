@@ -9,7 +9,9 @@ export const SubmissionHistoryList = ({
   items,
   readyRevisionSubmissionIds = [],
   audience,
+  renderAction,
 }: {
+  renderAction?: (item: SubmissionSummary) => React.ReactNode;
   items: SubmissionSummary[];
   readyRevisionSubmissionIds?: string[];
   audience: SubmissionList["audience"];
@@ -72,6 +74,7 @@ export const SubmissionHistoryList = ({
                 <ArrowRight aria-hidden className="size-4 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
               </span>
             </Link>
+            {renderAction?.(item)}
           </li>
         );
       })}

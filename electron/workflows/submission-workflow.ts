@@ -1,6 +1,6 @@
 import { getCloudErrorCode } from "../../sharable-types/cloud-error";
 import { contentFingerprint } from "../../src/utils/htx/content-fingerprint";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { parseHighTex } from "@hightex/importer";
 import type { CloudSyncClient } from "../clients/cloud-sync-client";
 import type { SubmissionClient } from "../clients/submission-client";
@@ -10,6 +10,10 @@ interface WorkflowStore {
   read(): Record<string, SubmissionAttempt>;
   write(attempts: Record<string, SubmissionAttempt>): void;
 }
+const archiveHash = (file: Uint8Array) => createHash("sha256").update(file).digest("hex");
+const awaitingResult = (attempt: SubmissionAttempt) =>
+  attempt.state === "uncertain" || attempt.state === "unverified";
+
 const fail = (code: string): never => {
   throw new Error(`submission_error:${code}`);
 };
@@ -137,7 +141,7 @@ export class SubmissionWorkflow {
     return this.exclusive(async () => {
       const { session } = this.context(input.sessionId);
       const previous = this.pending(input.sessionId);
-      if (previous && !["submitted", "mismatch"].includes(previous.state))
+      if (previous && (previous.state === "uploaded" || awaitingResult(previous)))
         return fail("pending_attempt");
       input = {
         ...input,
@@ -169,9 +173,12 @@ export class SubmissionWorkflow {
         )
       )
         return fail("active_submission");
+      if (recipient.retryAt && Date.parse(recipient.retryAt) > Date.now())
+        return fail("daily_limit");
       const pushed = await this.cloud.push(input);
       this.context(input.sessionId);
-      if (pushed.status !== "saved") return fail("cloud_conflict");
+      if (pushed.status === "conflict")
+        return fail(pushed.requiresPull ? "pull_required" : "cloud_conflict");
       const contentSha256 = await contentFingerprint(model);
       return this.save(input.sessionId, {
         id: randomUUID(),
@@ -184,6 +191,8 @@ export class SubmissionWorkflow {
         documentId: pushed.serverDocumentId,
         title: input.document.title,
         sha256: pushed.sha256,
+        archiveSha256: archiveHash(input.file),
+        ...(pushed.datesPending && { datesPending: true }),
         contentSha256,
         baseline: baseline.map((item) => item.id),
         state: "uploaded",
@@ -224,13 +233,14 @@ export class SubmissionWorkflow {
         file: downloaded.file,
         serverDocumentId: attempt.documentId,
       });
+      const archiveSha256 = archiveHash(downloaded.file);
+      if (attempt.archiveSha256 && archiveSha256 !== attempt.archiveSha256)
+        return fail("cloud_changed");
       const items = await this.history(sessionId, attempt.documentId);
       if (
-        items.some(
-          (item) =>
-            item.recipientId === attempt.recipientId &&
-            !attempt.baseline.includes(item.id),
-        )
+        !attempt.archiveSha256 &&
+        items.some((item) =>
+          item.recipientId === attempt.recipientId && !attempt.baseline.includes(item.id))
       ) {
         this.save(sessionId, { ...attempt, state: "uncertain" });
         return this.resolve(sessionId);
@@ -242,7 +252,8 @@ export class SubmissionWorkflow {
             item.status !== "reviewed",
         )
       )
-        return fail("active_submission");
+        return this.save(sessionId, { ...attempt, state: "rejected", error: "active_submission" });
+      attempt.archiveSha256 = archiveSha256;
       // Persist before POST: a timeout or app exit must not enable a blind retry.
       this.save(sessionId, {
         ...attempt,
@@ -251,6 +262,8 @@ export class SubmissionWorkflow {
       });
       const { review } = this.context(sessionId);
       const result = await this.submissions.create({
+        requestId: attempt.id,
+        archiveSha256,
         sessionId: review.sessionId,
         documentId: attempt.documentId,
         recipientId: attempt.recipientId!,
@@ -261,6 +274,14 @@ export class SubmissionWorkflow {
           ...attempt,
           state: "unverified",
           submissionId: result.data.id,
+        });
+      } else if (result.error.status === 409) {
+        return this.save(sessionId, {
+          ...attempt,
+          state: "rejected",
+          error: result.error.code,
+          retryAt: result.error.retryAt,
+          submissionId: result.error.submissionId,
         });
       } else if (
         [
@@ -290,17 +311,36 @@ export class SubmissionWorkflow {
   private async resolve(sessionId: string): Promise<SubmissionAttempt> {
     const attempt = this.pending(sessionId);
     if (!attempt) return fail("pending_missing");
-    if (["uploaded", "submitted", "mismatch"].includes(attempt.state))
-      return attempt;
+    if (!awaitingResult(attempt)) return attempt;
     try {
       const items = await this.history(sessionId, attempt.documentId);
-      const candidates = items.filter(
-        (item) =>
-          (!attempt.recipientId || item.recipientId === attempt.recipientId) &&
-          (attempt.submissionId
-            ? item.id === attempt.submissionId
-            : !attempt.baseline.includes(item.id)),
-      );
+      // A known receipt survives reassignment. Only old receipts lack a request ID on the server.
+      const recorded = items.find((item) => attempt.submissionId
+        ? item.id === attempt.submissionId
+        : item.requestId === attempt.id);
+      if (recorded) {
+        attempt.submissionId = recorded.id;
+        attempt.state = "unverified";
+        if (recorded.snapshotPurgedAt)
+          return this.save(sessionId, { ...attempt, state: "purged", error: undefined });
+        if (attempt.recipientId && recorded.recipientId !== attempt.recipientId)
+          return this.save(sessionId, {
+            ...attempt,
+            state: "reassigned",
+            recipientId: recorded.recipientId ?? undefined,
+            recipientName: recorded.recipientName ?? undefined,
+            recipientRoles: recorded.recipientRoles,
+            error: undefined,
+          });
+      }
+      if (!recorded && (attempt.submissionId || attempt.archiveSha256))
+        return this.save(sessionId, { ...attempt, error: "check_history" });
+      // Only older receipts may need to infer a candidate from the pre-upload history.
+      const candidates = recorded
+        ? [recorded]
+        : items.filter((item) =>
+            (!attempt.recipientId || item.recipientId === attempt.recipientId) &&
+            !attempt.baseline.includes(item.id));
       const snapshots: SubmissionSnapshot[] = [];
       for (const item of candidates) {
         const { review } = this.context(sessionId);
@@ -317,9 +357,11 @@ export class SubmissionWorkflow {
       const matches: SubmissionSnapshot[] = [];
       for (const item of snapshots) {
         if (
-          attempt.contentSha256
-            ? (await contentFingerprint(item.file)) === attempt.contentSha256
-            : item.sha256 === attempt.sha256
+          attempt.archiveSha256
+            ? item.sha256 === attempt.archiveSha256
+            : attempt.contentSha256
+              ? (await contentFingerprint(item.file)) === attempt.contentSha256
+              : item.sha256 === attempt.sha256
         )
           matches.push(item);
       }
@@ -358,12 +400,19 @@ export class SubmissionWorkflow {
     return this.exclusive(() => this.resolve(sessionId));
   }
 
-  async discard(sessionId: string) {
+  async discard(sessionId: string, acknowledgedId?: string) {
     return this.exclusive(async () => {
       const { session } = this.context(sessionId);
       const attempt = this.pending(sessionId);
-      if (attempt && ["uncertain", "unverified"].includes(attempt.state))
-        return fail("check_history");
+      if (acknowledgedId && acknowledgedId !== attempt?.id) return fail("check_history");
+      if (attempt && awaitingResult(attempt)) {
+        // Closing a checked receipt only removes the local reminder. Never POST from here.
+        if (!acknowledgedId) return fail("check_history");
+        const checked = await this.resolve(sessionId);
+        if (!awaitingResult(checked)) return;
+        if (!checked.submissionId && checked.error !== "check_history") return fail("check_history");
+      }
+      this.context(sessionId);
       const attempts = { ...this.store.read() };
       delete attempts[this.key(session)];
       this.store.write(attempts);

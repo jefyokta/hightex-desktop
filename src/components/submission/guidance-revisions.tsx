@@ -198,6 +198,7 @@ export function RevisionList({ form, snapshot, onSource, hideResolved }: {
         <RevisionCard
           key={revision.id}
           revision={revision}
+          historical={revision.reviewerId !== form.state!.recipientId}
           disabled={locked}
           canManage={
             form.state!.canManage &&
@@ -219,6 +220,7 @@ export function RevisionList({ form, snapshot, onSource, hideResolved }: {
 
 function RevisionCard({
   revision,
+  historical,
   disabled,
   canManage,
   canProgress,
@@ -228,6 +230,7 @@ function RevisionCard({
   onReply,
 }: {
   revision: GuidanceRevision;
+  historical: boolean;
   disabled: boolean;
   canManage: boolean;
   canProgress: boolean;
@@ -246,6 +249,7 @@ function RevisionCard({
       className="space-y-3 rounded-xl bg-muted p-4"
     >
       <Badge variant="secondary">{t(`mentoring.${revision.status}`)}</Badge>
+      {historical && <p className="text-xs text-muted-foreground">{t("mentoring.historical")}</p>}
       <p className="whitespace-pre-wrap text-sm leading-relaxed">
         {revision.instruction}
       </p>

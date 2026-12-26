@@ -23,6 +23,10 @@ const document = (documentId = "student-doc", submissionId = 87) => ({
     },
   ],
 });
+const version = {
+  archiveSha256: "a".repeat(64),
+  requestId: "61b9e03a-fb7a-4050-8bcf-98ecfd6eff3c",
+};
 const credentials = {
   accountId: "24",
   token: "private-token",
@@ -282,10 +286,13 @@ test("create sends the selected recipient and maps active/invalid archive respon
     const client = new SubmissionClient({
       session: () => credentials,
       request: async (path, options) => {
-        expect(path).toBe("/submission");
+        expect(path).toBe("/v2/submissions");
         expect(options?.method).toBe("POST");
         expect(JSON.parse(String(options?.body))).toEqual({
           recipient_id: "24",
+          request_id: version.requestId,
+          archive_sha256: version.archiveSha256,
+          document_id: "student-doc",
         });
         expect(options?.signal).toBeDefined();
         return response({}, status);
@@ -293,6 +300,7 @@ test("create sends the selected recipient and maps active/invalid archive respon
     });
     expect(
       await client.create({
+        ...version,
         sessionId: sessionId(client),
         documentId: "student-doc",
         recipientId: "24",
@@ -362,7 +370,7 @@ test("history/detail/create reject stale session IDs without requests", async ()
   for (const result of await Promise.all([
     client.history(input),
     client.detail(input),
-    client.create(input),
+    client.create({ ...input, ...version }),
   ]))
     expect(result).toMatchObject({
       ok: false,
@@ -433,6 +441,7 @@ test("invalid recipient validation is distinct from invalid document content", a
   });
   expect(
     await client.create({
+      ...version,
       sessionId: sessionId(client),
       documentId: "student-doc",
       recipientId: "24",
@@ -441,4 +450,20 @@ test("invalid recipient validation is distinct from invalid document content", a
     ok: false,
     error: { code: "invalid_recipient", status: 422 },
   });
+});
+
+test("reassign checks session, submission, document and recipient", async () => {
+  const client = new SubmissionClient({
+    session: () => credentials,
+    request: async (path, options) => {
+      expect(path).toBe("/submission/87/recipient");
+      expect(options?.method).toBe("PUT");
+      expect(JSON.parse(String(options?.body))).toEqual({ recipient_id: "25" });
+      return response({ data: { id: 87, document_id: "doc", recipient_id: 25 } });
+    },
+  });
+  const input = { sessionId: sessionId(client), recipientId: "25", documentId: "doc", submissionId: "87" };
+  expect(await client.reassign(input)).toEqual({ ok: true, data: "87" });
+  expect(await client.reassign({ ...input, documentId: "other" })).toMatchObject({ ok: false });
+  expect(await client.reassign({ ...input, sessionId: "old" })).toMatchObject({ error: { code: "session_changed" } });
 });
