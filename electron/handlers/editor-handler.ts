@@ -1,5 +1,6 @@
 import { EditorWindow } from "@main/windows/editor-window";
 import { IPCMain } from "@main/utilities/ipc-main";
+import { registerWriting } from "./writing-handler";
 import { BrowserWindow } from "electron";
 import { WorkspaceRuntime } from "../workspaces/runtime";
 import type { Application } from "../main/application";
@@ -7,6 +8,7 @@ import { isWorkspaceSection, isReviewRoute } from "../../shared/application-navi
 
 export class EditorHandler {
   static register(application: Application) {
+    registerWriting();
     IPCMain.handle("editor:reload-source", async (event) => {
       const window = BrowserWindow.fromWebContents(event.sender);
       const state = window && EditorWindow.getFromWindow(window);

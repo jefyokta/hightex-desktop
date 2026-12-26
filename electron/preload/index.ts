@@ -1,4 +1,5 @@
 import { ipcRenderer, contextBridge, webUtils } from "electron";
+import "./writing";
 
 contextBridge.exposeInMainWorld("externalReferences", {
   pending: () => ipcRenderer.invoke("external-references:pending"),
