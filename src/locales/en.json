@@ -11,7 +11,8 @@
     "mathHint": "Type or paste a formula",
     "mathLoad": "Visual input unavailable. Your LaTeX is preserved.",
     "mathConflict": "The text changed. Reopen the equation editor.",
-    "mathSymbols": "Math symbols"
+    "mathSymbols": "Math symbols",
+    "codeLanguage": "Code language"
   },
   "guidance_card": {
     "count": "Reviews ({count})",

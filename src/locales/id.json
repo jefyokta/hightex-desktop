@@ -11,7 +11,8 @@
     "mathHint": "Ketik atau tempel rumus",
     "mathLoad": "Input visual tidak tersedia. LaTeX Anda tetap utuh.",
     "mathConflict": "Teks berubah. Buka kembali editor rumus.",
-    "mathSymbols": "Simbol matematika"
+    "mathSymbols": "Simbol matematika",
+    "codeLanguage": "Bahasa kode"
   },
   "guidance_card": {
     "count": "{count} review",

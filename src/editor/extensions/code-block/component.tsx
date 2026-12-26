@@ -7,6 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { t } from "@/utils/lang";
+import { useAppLanguage } from "@/hooks/use-app-language";
 import { common } from "lowlight";
 
 const LANGUAGES = Object.keys(common);
@@ -15,25 +17,27 @@ export const CodeBlockComponent: React.FC<ChapterControlProps> = ({
   node,
   updateAttributes,
 }) => {
+  useAppLanguage();
   const language = node.attrs.language || "plaintext";
 
   return (
     <div
       data-editor-ui
       contentEditable={false}
-      style={{ position: "absolute", top: 8, right: 8, zIndex: 10 }}
+      style={{ position: "absolute", top: 4, right: 6, maxWidth: "calc(100% - 12px)", zIndex: 10 }}
     >
       <Select
         value={language}
         onValueChange={(val) => updateAttributes({ language: val })}
       >
-        <SelectTrigger className="h-6 text-xs border-none bg-white/10 text-white w-32 font-sans!">
+        <SelectTrigger size="sm" aria-label={t("writing.codeLanguage")}
+          className="w-max max-w-full min-w-24 border-none bg-white/10 px-2 py-0 text-xs leading-normal text-white font-sans! [&_[data-slot=select-value]]:min-w-0">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent className="p-2">
+        <SelectContent position="popper" align="end" collisionPadding={8}>
           {LANGUAGES.map((lang) => (
             <SelectItem key={lang} value={lang} className="font-sans!">
-              {lang == "php" ? "king php" : lang}
+              {lang}
             </SelectItem>
           ))}
         </SelectContent>
