@@ -1,4 +1,3 @@
-/** Local destinations are decoded defensively; '#' is an intentional inert fallback. */
 export function documentLinkTarget(href: string): string | undefined {
   if (!href.startsWith("#") || href.length === 1) return;
   try {
@@ -8,7 +7,6 @@ export function documentLinkTarget(href: string): string | undefined {
   }
 }
 
-/** Normalize authored links without network requests or changing their visible text. */
 export function documentLinkHref(value: string | null | undefined): string {
   const href = value?.trim() ?? "";
   if (href === "#") return href;
