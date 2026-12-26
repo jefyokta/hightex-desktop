@@ -107,11 +107,11 @@ export function useAdvisorReview({
         if (generation.current === request) setBusy(false);
       });
     return () => {
-      // This is a request counter, not a DOM ref.
+      // Ignore late responses for the previous review target.
       // eslint-disable-next-line react-hooks/exhaustive-deps
       generation.current++;
     };
-    // Each target owns its load; refresh and writes use the same generation guard.
+    // Refreshes and writes share the current target's generation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentId, submissionId, enabled]);
 
@@ -152,7 +152,7 @@ export function useAdvisorReview({
     } catch {
       if (generation.current === request) {
         showError("request_failed");
-        // Read only: a lost IPC response must never trigger another POST.
+        // The POST may have succeeded even if its IPC response was lost.
         await load(request).catch(() => {});
       }
     } finally {

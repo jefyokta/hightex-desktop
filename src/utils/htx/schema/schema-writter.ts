@@ -4,10 +4,6 @@ import { withoutLegacyCommittee } from "../../document-committee";
 import { numberedLists } from "../../document-content";
 import { portableConfig } from "../../thesis-dates";
 
-/**
- *
- * Scheme v2 writter
- */
 export class SchemaWritter {
   private imagePath: string = "files/assets/images";
   private chapterPath = "files/chapters";

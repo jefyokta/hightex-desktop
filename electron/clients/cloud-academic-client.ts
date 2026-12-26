@@ -44,8 +44,7 @@ const committeePerson = (value: unknown): AcademicPerson => {
 export const parseCloudAuthor = (value: unknown) => {
   const user = record(value);
   if (!Array.isArray(user.advisors)) return fail("academic_invalid");
-  // /me.advisors is the backend projection of active mentorships. Never use
-  // array order or the actor's first role to choose a document's advisors.
+  // In /me, advisor_role determines priority. Array order and account roles are unreliable.
   const advisors = user.advisors.map(record);
   const primary = advisors.filter(
     (advisor) => advisor.advisor_role === "primary",
@@ -193,7 +192,7 @@ export class CloudAcademicClient {
       ] as const) {
         const expected = data.author.committee?.[role];
         if (committee === undefined) {
-          // Read-only validation for old v2 archives; never copy these fields back.
+          // Legacy v2 committee fields are for validation only. Never write them back.
           if (text(config[legacy]) !== (expected?.name ?? ""))
             return fail("academic_changed");
         } else {

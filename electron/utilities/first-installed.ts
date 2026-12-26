@@ -31,7 +31,7 @@ function load(): GuideInstallationRecord {
         previous = parsed as Partial<GuideInstallationRecord>;
       else if (validDate(parsed)) previous.installedAt = parsed;
     } catch {
-      // Older installations stored a plain ISO timestamp, rather than JSON.
+      // Legacy installation files contain a bare ISO timestamp.
       if (validDate(raw)) previous.installedAt = raw;
     }
   }
@@ -58,7 +58,7 @@ function load(): GuideInstallationRecord {
     seenGuides,
     profileSetupPending: previous.profileSetupPending === true || !exists,
   };
-  // Commit before caching, so a failed write can be retried.
+  // Caching before persistence would prevent a retry after a failed write.
   persist(next);
   launch = {
     firstInstalled: !exists,

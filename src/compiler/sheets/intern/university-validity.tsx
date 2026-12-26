@@ -1,5 +1,4 @@
 import { usePrintable } from "@/hooks/use-printable";
-// import { ParsedItalic } from "@/utils/parse-italic";
 import { formatDate } from "@/utils/date";
 import { name } from "@/utils/name";
 import { ParsedItalic } from "@/utils/parse-italic";
@@ -131,83 +130,6 @@ export const UniversityConsent = () => {
             </span>
           </div>
         </div>
-        {/* <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            gap: "1cm",
-            breakInside: "avoid",
-          }}
-        >
-          <div
-            style={{
-              paddingTop: "5em",
-              textAlign: "center",
-              flex: 1,
-              minWidth: 0,
-              overflowWrap: "anywhere",
-            }}
-          >
-            <b>Ketua Program Studi</b>
-
-            <br />
-            <br />
-            <br />
-            <br />
-            <br />
-            <br />
-
-            <span style={{ fontWeight: "bold" }}>
-              {name(doc.config.kaprodi?.name)}
-            </span>
-
-            <br />
-
-            <span
-              style={{
-                fontWeight: "bold",
-                paddingTop: "1px",
-                display: "inline-block",
-              }}
-            >
-              NIP. {doc.config.kaprodi?.nip}
-            </span>
-          </div>
-          <div
-            style={{
-              paddingTop: "5em",
-              textAlign: "center",
-              flex: 1,
-              minWidth: 0,
-              overflowWrap: "anywhere",
-            }}
-          >
-            <b>Pembimbing Kerja Praktek</b>
-
-            <br />
-            <br />
-            <br />
-            <br />
-            <br />
-            <br />
-
-            <span style={{ fontWeight: "bold" }}>
-              {name(profile?.advisorName)}
-            </span>
-
-            <br />
-
-            <span
-              style={{
-                fontWeight: "bold",
-                paddingTop: "1px",
-                display: "inline-block",
-              }}
-            >
-              NIP. {profile?.advisorNip}
-            </span>
-          </div>
-        </div> */}
       </div>
     </section>
   );

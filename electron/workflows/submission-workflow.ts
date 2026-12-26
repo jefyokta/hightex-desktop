@@ -18,8 +18,7 @@ const fail = (code: string): never => {
   throw new Error(`submission_error:${code}`);
 };
 
-// Only upload artifacts made by the desktop exporter. Validation does not
-// import a draft, read the actor profile, or change any compiler behavior.
+// Validate the desktop export in isolation from the draft, account profile and compiler.
 const validateArtifact = (input: CloudPushInput) => {
   if (
     !(input.file instanceof Uint8Array) ||
@@ -46,7 +45,7 @@ const validateArtifact = (input: CloudPushInput) => {
   }
 };
 
-/** Receipts survive renderer navigation and restarts; retries never re-export. */
+/** Receipts survive navigation and restarts so retries reuse the original export. */
 export class SubmissionWorkflow {
   private busy = false;
 
@@ -206,7 +205,7 @@ export class SubmissionWorkflow {
       if (!attempt || attempt.state !== "uploaded")
         return fail("check_history");
       await this.recipient(sessionId, attempt.recipientId);
-      // A changed cloud version must never be submitted by retrying this receipt.
+      // A retry must still refer to the version the student uploaded.
       const current = (await this.cloud.list(sessionId)).commits.find(
         (item) => item.type === "current",
       );
@@ -254,7 +253,7 @@ export class SubmissionWorkflow {
       )
         return this.save(sessionId, { ...attempt, state: "rejected", error: "active_submission" });
       attempt.archiveSha256 = archiveSha256;
-      // Persist before POST: a timeout or app exit must not enable a blind retry.
+      // Save before the POST to prevent duplicate submissions after a timeout or crash.
       this.save(sessionId, {
         ...attempt,
         state: "uncertain",
@@ -314,7 +313,7 @@ export class SubmissionWorkflow {
     if (!awaitingResult(attempt)) return attempt;
     try {
       const items = await this.history(sessionId, attempt.documentId);
-      // A known receipt survives reassignment. Only old receipts lack a request ID on the server.
+      // Reassignment changes the recipient but preserves the submission ID.
       const recorded = items.find((item) => attempt.submissionId
         ? item.id === attempt.submissionId
         : item.requestId === attempt.id);
@@ -335,7 +334,7 @@ export class SubmissionWorkflow {
       }
       if (!recorded && (attempt.submissionId || attempt.archiveSha256))
         return this.save(sessionId, { ...attempt, error: "check_history" });
-      // Only older receipts may need to infer a candidate from the pre-upload history.
+      // Legacy receipts can lack a server request ID, so exclude submissions known before upload.
       const candidates = recorded
         ? [recorded]
         : items.filter((item) =>
@@ -383,7 +382,7 @@ export class SubmissionWorkflow {
         });
       return this.save(sessionId, { ...attempt, error: "check_history" });
     } catch (error) {
-      // Leave the durable receipt uncertain; this action never sends another POST.
+      // A failed history check leaves the result unresolved. Never retry the POST here.
       this.context(sessionId);
       return this.save(sessionId, {
         ...attempt,
@@ -406,7 +405,7 @@ export class SubmissionWorkflow {
       const attempt = this.pending(sessionId);
       if (acknowledgedId && acknowledgedId !== attempt?.id) return fail("check_history");
       if (attempt && awaitingResult(attempt)) {
-        // Closing a checked receipt only removes the local reminder. Never POST from here.
+        // Dismissing a receipt only clears the local reminder after a read-only check.
         if (!acknowledgedId) return fail("check_history");
         const checked = await this.resolve(sessionId);
         if (!awaitingResult(checked)) return;

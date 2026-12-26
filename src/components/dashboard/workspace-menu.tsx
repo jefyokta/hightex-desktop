@@ -130,9 +130,6 @@ export function WorkspaceMenu({ state, active, onNavigate }: Props) {
         >
           <Avatar name={active.name} size="md" />
           <span className="min-w-0 flex-1 ">
-            {/* <span className="flex flex-wrap items-center justify-between gap-x-2 text-[11px] font-medium text-muted-foreground">
-              <WorkspaceType profile={active} compact/>
-            </span> */}
             <span className="mt-0.5 block text-sm font-semibold text-foreground wrap-anywhere">
               {truncate(
                 active.name

@@ -11,8 +11,7 @@ import {
   type FormPrintInput,
 } from "../../src/forms/model";
 
-/** Render each HTML form independently, preserving its paper size, then ZIP it.
- * No PDF editing, template overlay, or combined document is used. */
+/** Each HTML form prints directly to a separate PDF so the ZIP preserves per-form paper sizes. */
 export class FormArchiveService {
   async export(input: FormPrintInput) {
     if (!validatePrintInput(input) || !buildFormFiles(input).length)

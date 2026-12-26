@@ -284,15 +284,6 @@ export const AbstractEnglish = () => {
           fontStyle: "italic",
         }}
       >
-        {/* {abstractEn && (
-                    <div dangerouslySetInnerHTML={{ __html: abstractEn }} />
-                )} */}
-        {/* {keywords?.english && (
-                    <p style={{ marginTop: '1em' }}>
-                        <b>Keywords: </b>
-                        <span dangerouslySetInnerHTML={{ __html: keywords.english }} />
-                    </p>
-                )} */}
       </div>
       <p data-abstract-keywords="english" style={{ marginTop: "1em" }}>
         <b>Keywords: </b>{" "}

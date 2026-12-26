@@ -16,8 +16,7 @@ export class NativePlatformUpdater implements PlatformUpdater {
       context.profileSaving()
     )
       return "cancelled";
-    // BaseUpdater reports synchronous installation failures via an event
-    // instead of throwing them from quitAndInstall.
+    // BaseUpdater can emit an error before quitAndInstall returns without throwing.
     let failure: Error | undefined;
     const onError = (error: Error) => {
       failure = error;

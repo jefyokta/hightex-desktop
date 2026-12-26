@@ -305,7 +305,7 @@ export class MacUpdateInstaller {
     }
   }
 
-  /** Only Electron's final quit event authorizes replacement; a cancelled quit never does. */
+  /** Only Electron's final quit event authorizes replacement. Earlier quit requests can be cancelled. */
   commitQuit() {
     if (this.pending && !this.cancelled)
       writeFileSync(this.pending.commit, this.pending.nonce, { mode: 0o600 });
@@ -321,7 +321,7 @@ export class MacUpdateInstaller {
       try {
         writeFileSync(this.pending.abort, this.pending.nonce, { mode: 0o600 });
       } catch {
-        /* Without the quit commit an aborted helper cannot replace the app. */
+        /* Even if the abort marker fails, the helper still needs the quit commit. */
       }
     }
   }
@@ -338,7 +338,7 @@ export class MacUpdateInstaller {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
       throw error;
     }
-    // Treat persisted update metadata as paths, never commands; keep every marker inside its job.
+    // Never execute saved metadata. Marker paths must stay inside their job directory.
     if (
       typeof job.directory !== "string" ||
       !inside(this.jobs, job.directory) ||

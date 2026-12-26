@@ -66,7 +66,7 @@ export class SessionHandler {
       LoggerService.write(err, "session:user");
       const status = (err as { response?: { status?: number } } | null)
         ?.response?.status;
-      // Offline/permission failures do not prove that the cached token is invalid.
+      // Network failures and permission denials can occur with a valid token.
       if (status !== 401) return SessionService.getUser() ?? false;
       desktopAuth.cancel();
       SessionService.clear();

@@ -4,8 +4,7 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
-// Read the live Windows preference. A registry value may differ from the
-// current session. Only the explicit enable operation calls the setter.
+// The registry can disagree with the live Windows session. Only an explicit enable may change it.
 const api = `
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'

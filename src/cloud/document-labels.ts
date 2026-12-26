@@ -31,7 +31,7 @@ export function cloudDocumentLabels(
     matches.set(signature, sameLabel);
   }
 
-  // Copies can even share the same minute. Number ties independently of list order.
+  // Copies saved in the same minute need stable numbers when the list is reordered.
   for (const ids of matches.values()) {
     if (ids.length < 2) continue;
     ids.sort().forEach((id, index) => details.set(id, details.get(id) + " · #" + (index + 1)));

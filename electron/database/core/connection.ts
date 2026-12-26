@@ -9,7 +9,6 @@ export class Connection {
     if (!this.db) {
       this.db = new Database(
         path.join(
-          // __dirname,
           app.getPath("userData"),
           "hightex.db",
         ),

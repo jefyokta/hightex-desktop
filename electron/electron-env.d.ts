@@ -2,26 +2,14 @@
 
 declare namespace NodeJS {
   interface ProcessEnv {
-    /**
-     * The built directory structure
-     *
-     * ```tree
-     * ├─┬─┬ dist
-     * │ │ └── index.html
-     * │ │
-     * │ ├─┬ dist-electron
-     * │ │ ├── main.js
-     * │ │ └── preload.js
-     * │
-     * ```
-     */
+    /** Shared parent of the renderer (dist) and Electron bundles (dist-electron). */
     APP_ROOT: string;
-    /** /dist/ or /public/ */
+    /** Public assets live in public during development and dist after bundling. */
     VITE_PUBLIC: string;
   }
 }
 
-// Used in Renderer process, expose in `preload/index.ts`
+// The renderer receives this bridge from preload/index.ts.
 interface Window {
   ipcRenderer: import("electron").IpcRenderer;
 }

@@ -29,7 +29,7 @@ type Receipt = { draftId: string; revision: number; status: Status; error?: stri
 const conflict = () => Error(t("writing.conflict"));
 const message = (e: unknown) => e instanceof Error ? e.message : String(e);
 
-/** One in-memory review queue per authorized editor window. Only local UI calls accept or undo. */
+/** Each authorized editor window keeps its own review queue. Only the local UI can accept or undo. */
 export class WritingSession {
   draft?: Draft;
   last?: Receipt;
@@ -133,8 +133,7 @@ export class WritingSession {
     const doc = target.state.doc;
     if (inline && (target.state.selection.from !== inline.from || target.state.selection.to !== inline.to))
       throw Error(t("writing.selectionChanged"));
-    // A transaction can recreate nodes while the digest is pending. Validate
-    // structural equality and bind the review to the current editor state.
+    // Compare structure because a transaction can recreate equal nodes during hashing.
     if (expected !== begin.revision || !doc.eq(source))
       throw Error(t(inline ? "writing.selectionChanged" : "writing.sourceChanged"));
     const range = inline ?? blockRange(doc, chapter, begin);
@@ -188,8 +187,8 @@ export class WritingSession {
     return htxContext(data, draft.resources.overlay(data));
   }
 
-  // A stream can end in the middle of an HTX directive. Only project parseable
-  // revisions. The explicit evaluation below always re-reads current resources.
+  // Stream chunks can split HTX directives, so only parseable revisions reach the preview.
+  // Evaluation always reloads resources, even if the stream used a cached context.
   async stream(draft: Draft, revision: number) {
     const context = await (draft.context ??= this.context(draft));
     if (this.draft !== draft || draft.revision !== revision || draft.status !== "writing") return;

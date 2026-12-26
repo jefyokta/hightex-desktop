@@ -54,7 +54,7 @@ export class Document {
     return this.version;
   }
 
-  /** Read-only rendering context; never warm, activate or write the draft store. */
+  /** Read-only rendering must skip warm-up, activation and draft writes. */
   static fromSnapshot(
     data: HighTexDocument,
     category: Category,
@@ -168,7 +168,6 @@ export class Document {
             await c.query.create();
           }
           await c.warm({ persistGraph: forEditing && !c.frozen });
-          // await c.graph.sync();
         }),
       );
       this.ready = true;

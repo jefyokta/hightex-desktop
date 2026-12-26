@@ -16,8 +16,7 @@ const variable = "HIGHTEX_MCP_TOKEN";
 const bearer = "Bearer ${HIGHTEX_MCP_TOKEN}";
 const header = "Authorization: " + bearer;
 
-// The token is pasted at a hidden prompt. Keep it out of the command,
-// command-line arguments, shell history and persistent client settings.
+// A hidden prompt keeps the token out of commands, process arguments, shell history and client settings.
 function launch(command: string, shell: Shell) {
   if (shell === "powershell") {
     const env = "$env:" + variable;
@@ -26,7 +25,7 @@ function launch(command: string, shell: Shell) {
   return `(printf 'HighTex token: ' && IFS= read -rs ${variable} && printf '\\n' && [ -n "$${variable}" ] && export ${variable} && ${command})`;
 }
 
-/** Only the loopback URL crosses this boundary. No session credentials. */
+/** Setup accepts only the loopback endpoint and never receives the session token. */
 export function clientSetup(id: ClientId, url: string, shell: Shell) {
   if (!/^http:\/\/127\.0\.0\.1:\d{1,5}\/mcp$/.test(url))
     throw Error("Invalid HighTex MCP endpoint");

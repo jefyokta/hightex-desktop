@@ -14,7 +14,7 @@ import { observeDocumentSources } from "@/editor/storage/document-source-observe
 import { useOnline } from "@/hooks/use-online";
 import en from "@/locales/en.json";
 
-/** Resolve the bound document and selected recipient before reusing the shared comparator. */
+/** Reassignment can invalidate a previous selection even when the submission ID still matches. */
 export function LocalSubmissionComparison({
   open,
   onOpenChange,

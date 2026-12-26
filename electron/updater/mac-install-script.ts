@@ -14,7 +14,7 @@ export interface MacInstallJob {
 
 const quote = (value: string) => "'" + value.replace(/'/g, "'\\''") + "'";
 
-/** Tools/timings are injectable so the same replacement protocol can be tested in temp directories. */
+/** Tests override tools and timeouts to exercise app replacement in a temporary directory. */
 export function macInstallScript(
   job: MacInstallJob,
   options: {

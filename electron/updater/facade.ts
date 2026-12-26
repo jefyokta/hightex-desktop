@@ -13,7 +13,7 @@ export interface UpdaterContext {
   prepareEditors(): Promise<boolean>;
 }
 
-/** OS selection and lifecycle live here; the application only forwards its window lifecycle. */
+/** The app forwards window events here so platform-specific updates share one lifecycle. */
 export class UpdaterFacade {
   private registered = false;
   private manual = false;

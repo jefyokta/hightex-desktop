@@ -1,6 +1,6 @@
 import { SchemaWritter } from "./schema/schema-writter";
 
-/** Archive manifest for the export writer. */
+/** Only JSON archives with a pinned category package use manifest v3. */
 export class Schema {
   public readonly writter: SchemaWritter;
   constructor(format: ContentFormat = "json") {

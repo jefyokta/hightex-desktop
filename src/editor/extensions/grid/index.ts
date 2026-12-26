@@ -5,7 +5,6 @@ import { createColumnResizing } from "@/editor/plugins/column-resizing";
 export const Grid = Table.extend({
   name: "grid",
   content: "gridRow+",
-  // tableRole:"grid",
 
   addAttributes() {
     return {
@@ -27,10 +26,6 @@ export const Grid = Table.extend({
         tableTypeName: "grid",
         cellTypeNames: ["gridCell"],
       }),
-      //   createColumnResizing({
-      //   tableTypeName: "table",
-      //   cellTypeNames: ["tableCell", "tableHeader"],
-      // }),
     ];
   },
 
@@ -46,9 +41,7 @@ export const Grid = Table.extend({
 export const GridRow = TableRow.extend({
   name: "gridRow",
   content: "gridCell+",
-  // tableRole:undefined,
 });
 export const GridCell = TableCell.extend({
   name: "gridCell",
-  // tableRole:undefined,
 });

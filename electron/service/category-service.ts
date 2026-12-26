@@ -20,10 +20,10 @@ export class CategoryService extends HasStorage<string> {
         return categories;
       }
     } catch {
-      // Invalid cache triggers installer recovery.
+      // A damaged cache may still contain usable categories.
     }
 
-    // A broken/empty cache should work offline without waiting on a request.
+    // Try bundled categories before the network so offline startup can recover.
     const cachedCategories = this.validCachedCategories(cached);
     const recovered = await this.withBackup(cachedCategories);
     if (recovered.length > cachedCategories.length) return recovered;
@@ -41,7 +41,7 @@ export class CategoryService extends HasStorage<string> {
       categories.find((category) => String(category.id) === String(id));
     const category = find(categories);
     if (category) return category;
-    // Recover only when this specific ID is missing, not on every cache read.
+    // A valid cache can still lack the category pinned by an older document.
     const recovered = find(await this.withBackup(categories));
     if (recovered) return recovered;
     try {
@@ -52,7 +52,7 @@ export class CategoryService extends HasStorage<string> {
     }
   }
 
-  /** Fetch explicitly; a failed request never replaces the offline cache. */
+  /** A failed refresh must leave the offline cache intact. */
   static async refresh(): Promise<Category[]> {
     const raw = await ServerService.request("/categories", {
       signal: AbortSignal.timeout(15000),

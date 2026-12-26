@@ -46,8 +46,7 @@ function metadataSignature(citation: CiteUtils) {
   });
 }
 
-// Compare normalized publication data and preserve distinctions lost by the
-// CSL parser (e.g. custom fields). Never infer equivalence from a DOI alone.
+// A shared DOI alone cannot establish a match. Keep custom fields the CSL parser drops.
 function referenceIdentity(bib: string) {
   try {
     const entries = bibEntries(bib);
@@ -74,8 +73,7 @@ function referenceIdentity(bib: string) {
         Object.keys(fields).sort().map((field) => {
           // Different importers escape TeX punctuation differently.
           const value = fields[field].replace(/\\([%&#_$])/g, "$1");
-          // BibLaTeX adds braces around capitalized words on edit. Ignore those
-          // groups only when the resulting text exactly matches the parsed title.
+          // Ignore BibLaTeX capitalization braces only when the unwrapped title matches CSL exactly.
           if (field === "title" && data.title && value.replace(/[{}]/g, "") === data.title)
             return [field, data.title];
           return [field, value];
@@ -88,7 +86,7 @@ function referenceIdentity(bib: string) {
   return `raw:${bib}`;
 }
 
-/** Workspace reference persistence; UI and editor pickers share the same import/delete rules. */
+/** The library and editor pickers share import and deletion rules. */
 export class ReferenceRepository {
   constructor(private readonly db = HighTexDB.getInstance()) {}
 
@@ -102,8 +100,7 @@ export class ReferenceRepository {
     );
   }
 
-  /** The live editor overlays an unsaved chapter on a cached document model.
-   * Only this model needs keys beyond the committed chapters. */
+  /** Unsaved edits can cite keys absent from the cached chapter list. */
   documentRecords(keys: ReadonlySet<string>, liveEditor = false) {
     return liveEditor ? this.db.cite.toArray() : this.get([...keys].sort());
   }
@@ -125,11 +122,9 @@ export class ReferenceRepository {
       identities.set(bib, signature);
       return signature;
     };
-    // Dexie reads in primary-key order. Prefer a workspace entry over a legacy
-    // document entry and keep the first key within each group.
+    // Prefer workspace entries, breaking ties by Dexie primary key.
     for (const record of stored) {
-      // Legacy documentId alone does not imply a private source. Ordinary
-      // references are shared, but a generated key belongs to its own branch.
+      // Generated keys belong to one branch. A legacy documentId alone permits sharing.
       const branch = /^branch_(.+)_cite\d+(?:_\d+)?$/.exec(record.key);
       if (documentId && branch && branch[1] !== documentId) continue;
       const signature = identity(record.bib);
@@ -306,7 +301,7 @@ export class ReferenceRepository {
     );
   }
 
-  /** Recheck within the write transaction; protect usage added after the confirmation. */
+  /** Recheck inside the write transaction because a citation can appear after confirmation. */
   async deleteUnused(keys: string[]): Promise<number> {
     await this.flushEditors();
     const candidates = new Set(keys);

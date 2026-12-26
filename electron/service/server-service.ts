@@ -51,7 +51,6 @@ export class ServerService {
       return text ? JSON.parse(text) : ({} as T);
     } catch (error) {
       this.log(error, context || endpoint);
-      // console.log(error);
       if (error instanceof HttpException) {
         throw HttpExceptionFactory.create(error);
       }

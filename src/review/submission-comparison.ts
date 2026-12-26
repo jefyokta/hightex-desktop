@@ -22,7 +22,7 @@ export function recipientSubmissionHistory(
     });
 }
 
-/** Previous means immediately preceding submission to the same recipient, including purged records. */
+/** A purged snapshot still counts as the previous submission to that recipient. */
 export function previousSubmission(
   current: SubmissionSummary,
   history: readonly SubmissionSummary[],
@@ -44,7 +44,7 @@ export async function compareSubmissionSnapshots(
   ) {
     throw Error("Submission comparison scope mismatch");
   }
-  // Verify both portable snapshots at the existing read boundary before comparing their models.
+  // readSnapshot checks each archive against the hash in its authenticated envelope.
   const snapshots = await Promise.all(
     [before, after].map((snapshot) =>
       readSnapshot(snapshot.file, {
@@ -56,7 +56,6 @@ export async function compareSubmissionSnapshots(
   const [main, branch] = await Promise.all(
     snapshots.map((snapshot) => snapshot.renderModel()),
   );
-  // Archive IDs belong to local workspaces. The authenticated snapshot envelope
-  // owns server document identity, and readSnapshot verifies its content hash.
+  // Archive IDs are local to each workspace. The envelope supplies the server document ID.
   return compareDocumentModels(main, branch);
 }

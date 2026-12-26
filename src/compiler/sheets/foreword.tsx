@@ -54,7 +54,6 @@ export const Foreword = () => {
             >
               <h4
                 style={{
-                  // marginBottom: "-0.5px",
                   textDecoration: "underline",
                   textUnderlineOffset: "2pt",
                 }}
@@ -69,7 +68,6 @@ export const Foreword = () => {
               <span
                 style={{
                   fontWeight: "bold",
-                  // paddingTop: ".5px",
                   display: "inline-block",
                 }}
               >

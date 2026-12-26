@@ -46,7 +46,7 @@ const anchor = (value: unknown): value is RevisionAnchor =>
   (value.range === undefined || validRevisionRange(value.range)) &&
   (value.nodeId === undefined || typeof value.nodeId === "string");
 
-/** Local input boundary. Invalid records stay untouched so refresh cannot erase a draft. */
+/** Reject invalid records so a refresh cannot overwrite a saved draft with an empty one. */
 function decode(raw: string | null): RevisionDraft {
   if (raw === null) return emptyRevisionDraft();
   const value: unknown = JSON.parse(raw);
@@ -82,7 +82,7 @@ function decode(raw: string | null): RevisionDraft {
   return value as unknown as RevisionDraft;
 }
 
-/** Stable account/server scope survives re-login; session credentials are never saved. */
+/** Drafts survive re-login on the same server and account without storing credentials. */
 export class RevisionDraftStore {
   readonly key: string;
   private loaded = false;
@@ -108,7 +108,7 @@ export function rememberRevisionWrite(
   draft: RevisionDraft,
   write: RevisionWrite,
 ): RevisionDraft {
-  // Request scope comes from the authenticated panel when restored, never from disk.
+  // The authenticated panel supplies the target when it restores the pending write.
   const {
     sessionId: _session,
     documentId: _document,

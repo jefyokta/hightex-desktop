@@ -376,7 +376,7 @@ export class CloudSyncClient {
       if (!response.ok) return failResponse(response);
       if (result.sha256 !== sha256 || typeof result.changed !== "boolean")
         return fail("invalid_response");
-      // The API does not return the server ID on first push; confirm the commit.
+      // The first push omits the server document ID. The current commit supplies it.
       const latest = (await this.list(input.sessionId)).commits.find(
         (commit) => commit.type === "current",
       );

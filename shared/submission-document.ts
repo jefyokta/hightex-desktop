@@ -1,6 +1,6 @@
 export type SubmissionDocumentProblem = "title" | "name" | "nim" | "content";
 
-/** Existing submission requirements; scanner findings are separate and advisory. */
+/** Scanner findings are advisory and cannot block submission. */
 export function submissionDocumentProblems(input: {
   title?: string;
   profile?: { name?: string; nim?: string };

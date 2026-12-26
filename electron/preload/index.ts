@@ -48,7 +48,6 @@ contextBridge.exposeInMainWorld("editorPDFExperimental", {
     ipcRenderer.send("experimental:editor-pdf:error", request, message),
 } satisfies EditorPDFExperimentalAPI);
 
-// --------- Expose some API to the Renderer process ---------
 contextBridge.exposeInMainWorld("ipcRenderer", {
   on(...args: Parameters<typeof ipcRenderer.on>) {
     const [channel, listener] = args;
@@ -69,8 +68,6 @@ contextBridge.exposeInMainWorld("ipcRenderer", {
     return ipcRenderer.invoke(channel, ...omit);
   },
 
-  // You can expose other APTs you need here.
-  // ...
 });
 
 contextBridge.exposeInMainWorld("workspaces", {
@@ -240,7 +237,6 @@ contextBridge.exposeInMainWorld("hightex", {
         ipcRenderer.invoke("hightex:submission:discard", sessionId, acknowledgedId),
     },
   },
-  // compile() {},
   document: () => {
     return ipcRenderer.invoke("hightex:document");
   },

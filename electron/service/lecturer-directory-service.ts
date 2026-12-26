@@ -34,8 +34,8 @@ function getModel() {
 function getStorage() {
   if (storage) return storage;
   const model = getModel();
-  // Migrate only user-created entries, never server/installer snapshots.
-  // The store marker and insert-ignore transaction make interrupted upgrades safe.
+  // Only user-created entries migrate. Server and installer snapshots stay out of the local directory.
+  // Ignore duplicates if the app exited after the transaction but before saving the migration marker.
   const previous = new Store<{
     entries: unknown;
     snapshots?: unknown;
@@ -72,7 +72,7 @@ function getStorage() {
   return storage;
 }
 
-// A failed migration/read surfaces in the directory UI instead of crashing startup.
+// Open storage lazily so the directory UI can report migration and read errors after startup.
 export const lecturerDirectory = new LocalLecturerDirectory({
   read: () => getStorage().read(),
   save: (entry) => getStorage().save(entry),

@@ -1,16 +1,12 @@
 import { useIPC } from "@/hooks/use-ipc";
 import React, { useState } from "react";
 import { toast } from "sonner";
-// import { useAuthModal } from "@/context/auth-modal-context";
-// import { useUser } from "@/hooks/use-user";
 import { ApplicationError } from "./interfaces/application-error";
 import { ShouldNotified } from "./interfaces/should-notified";
 import { truncate } from "@/utils/truncate";
 import { t } from "@/utils/lang";
 
 function ReportIssueAction({ description }: { description: string }) {
-  // const { user } = useUser();
-  // const { openLogin } = useAuthModal();
   const [sending, setSending] = useState(false);
 
   const report = async () => {

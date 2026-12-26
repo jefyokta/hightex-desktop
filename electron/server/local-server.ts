@@ -73,7 +73,6 @@ export class LocalServer {
           this._port = address.port;
         }
 
-        // console.log("[local-server]", this.url);
 
         resolve();
       });

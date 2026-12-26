@@ -1,4 +1,4 @@
-/** Only arrange the authorized directory; readiness never changes submission status. */
+/** A ready revision can return a reviewed submission to the queue without changing its status. */
 export function advisorSubmissionWork(
   directory: Pick<AdvisorDirectory, "queue" | "readyRevisionSubmissionIds">,
 ) {

@@ -18,7 +18,7 @@ interface CutOrigin {
   end: number;
 }
 
-/** Own one same-editor cut origin; other clipboard operations keep native fitting. */
+/** Only a cut from this editor can bypass native paste fitting. */
 export class CutClipboard {
   private origin?: CutOrigin;
 
@@ -77,8 +77,7 @@ export class CutClipboard {
       end: view.state.selection.to,
     };
     view.dispatch(transaction);
-    // Include synchronous appended repairs (for example table normalization) in
-    // the actual cut state, after all transaction owners have finished.
+    // Dispatch can append synchronous repairs such as table normalization.
     if (this.origin) {
       this.origin.after = view.state.doc;
       this.origin.selection = view.state.selection;
@@ -100,10 +99,8 @@ export class CutClipboard {
       !view.state.selection.eq(origin.selection)
     )
       return false;
-    // Native deletion can collapse a mixed selection into its ending caption.
-    // Re-fitting an open list slice there changes list text into a new caption.
-    // At the exact cut state (including after undo), restore source and IDs through
-    // an ordinary transaction, retaining undo/redo and authored references.
+    // A cut can leave the cursor in a caption, where native paste turns list text into caption text.
+    // Restoring the source in one transaction preserves IDs, references and undo history.
     const transaction = view.state.tr.replaceWith(
       0,
       view.state.doc.content.size,
@@ -140,8 +137,6 @@ export class CutClipboard {
       origin.after = next.doc;
       origin.selection = next.selection;
     }
-    // Other edits/selections cannot match the recorded cut state. Keep one
-    // bounded origin until clipboard replacement/copy/destroy so undo followed
-    // by paste can return to that exact state without native slice re-fitting.
+    // Keep one origin across edits so undo can restore the exact document and selection for paste.
   }
 }

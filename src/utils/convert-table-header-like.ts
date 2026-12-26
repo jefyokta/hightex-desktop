@@ -1,6 +1,5 @@
 import { tableBorderPluginKey } from "@/editor/plugins/table-border";
 import type { Editor } from "@tiptap/core";
-// import type { DecorationSet } from "@tiptap/pm/view";
 
 export const convertTableHeaderLikeCells = (editor: Editor): void => {
   const { state, view } = editor;

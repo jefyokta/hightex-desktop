@@ -151,7 +151,7 @@ export class AdvisorClient {
     const store = this.transport.read();
     const documents = { ...store.documents };
     const prefix = this.scope(session);
-    // Forget revoked mentorships in this scope; other accounts keep their data.
+    // A revoked mentorship only invalidates documents cached for this advisor and server.
     for (const [key, value] of Object.entries(documents))
       if (
         key.startsWith(prefix.slice(0, -1) + ",") &&

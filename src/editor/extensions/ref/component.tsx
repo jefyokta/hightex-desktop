@@ -24,7 +24,6 @@ import {
   useRef,
   useState,
   type FC,
-  // type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
 } from "react";
@@ -142,9 +141,7 @@ function useOpenRef(reference: string, chapterId: string | undefined) {
   const nav = useNavigate();
   const { setParams } = useParams();
 
-//  console.log(reference, chapterId);
   return useCallback(() => {
-    // return
     if (reference == "#") return;
     if (!chapterId) return;
 
@@ -208,7 +205,6 @@ function refLinkProps(
   open: () => void,
 ) {
   return {
-    // role: "link",
     tabIndex: 0,
     "data-ref": reference,
     "data-href": chapterId ? refHref(chapterId, reference) : "",
@@ -221,13 +217,7 @@ function refLinkProps(
         throw new ShouldNotified("the target component is missing");
       open();
     },
-    // onKeyDown: (e: KeyboardEvent) => {
-    //   if (e.key !== "Enter") return;
-    //   e.preventDefault();
-    //   if (status == "missing" || status == 'error') return
 
-    //   open();
-    // },
   };
 }
 

@@ -126,7 +126,7 @@ export class LecturerCloudClient {
     } catch {
       return { ok: false, error: "invalid_response" };
     }
-    // Recheck just before the synchronous database transaction.
+    // A response from a previous session must never reach the current directory.
     if (!this.current(session)) return { ok: false, error: "session_changed" };
     try {
       return { ok: true, result: this.directory.importCloud(rows, source) };

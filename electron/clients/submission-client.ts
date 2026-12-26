@@ -72,7 +72,7 @@ export const parseSubmissionComments = (
   });
 };
 
-// The two shapes follow Api/Submission::index in the connected backend source.
+// Api/Submission::index returns a list for advisors and { document } for students.
 export const parseSubmissionList = (
   value: unknown,
 ): Omit<SubmissionList, "session"> => {

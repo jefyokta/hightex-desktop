@@ -11,8 +11,8 @@ import { EditorWindow } from "../windows/editor-window";
 import { resolveCategoryPreviewInput } from "../utilities/category-preview-input";
 import { CLIService, writeCliResult } from "./cli-service";
 
-/** The CLI owns a private, leased directory. Only revision and section may
- * change after the authenticated renderer and workspace are bound. */
+/** The CLI leases a private directory for each preview.
+ * Once bound to a workspace and authenticated renderer, only the revision and section may change. */
 export async function startHxcPreview(request: HxcPreviewRequest, owner: BrowserWindow) {
   const directory = dirname(request.resultPath);
   if (realpathSync(dirname(directory)) !== realpathSync(tmpdir()) ||

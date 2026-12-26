@@ -14,7 +14,6 @@ export const Modal = ({
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !e.defaultPrevented) onClose();
     };
-    // console.log(open);
     if (open) window.addEventListener("keydown", handler);
 
     return () => window.removeEventListener("keydown", handler);

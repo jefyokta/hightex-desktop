@@ -290,6 +290,7 @@ test("source file resolution stays bound to the editor and prefers its explicit 
   const { EditorHandler } = loadSource<
     typeof import("../electron/handlers/editor-handler")
   >("../electron/handlers/editor-handler.ts", {
+    "./writing-handler": { registerWriting: () => {} },
     "@main/windows/editor-window": {
       EditorWindow: { getFromWindow: () => state },
     },

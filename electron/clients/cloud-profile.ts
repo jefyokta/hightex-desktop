@@ -1,6 +1,6 @@
 import { parseCloudAuthor } from "./cloud-academic-client";
 
-/** Login responses may omit assignments; only a complete /me projection replaces them. */
+/** Login can omit assignments. Keep cached values until /me returns thesis data. */
 export const cloudProfileFromUser = (
   user: User,
   cached?: Partial<Profile>,

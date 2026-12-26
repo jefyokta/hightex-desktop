@@ -54,7 +54,7 @@ export const AdvisorSubmissions = ({ revision = 0 }: { revision?: number }) => {
         if (generation === request.current) setLoading(false);
       });
     return () => {
-      // This is a request counter, not a DOM ref.
+      // Invalidate late directory responses when this effect ends.
       // eslint-disable-next-line react-hooks/exhaustive-deps
       request.current++;
     };

@@ -14,8 +14,7 @@ import { DraftResources } from "./resources";
 type Begin = Extract<WritingCall, {name: "begin_draft"}>["args"];
 export const revision = (content: JSONContent[]) => sha256Text(JSON.stringify(content));
 
-// The active view may include a generated title or trailing paragraph. Match
-// the exact save buffer when comparing it with an inactive chapter's source.
+// The save buffer accounts for titles and trailing paragraphs generated when a chapter opens.
 export function chapterRevision(editor: Editor) {
   const buffer = getEditorChapterBuffer(editor);
   if (!buffer) throw Error(t("writing.unavailable"));
@@ -37,8 +36,7 @@ export function selection(editor: Editor) {
 function body(chapter: ReturnType<typeof requireChapter>, content: JSONContent[]) {
   const offset = bodyOffset(chapter, content);
   const last = content[content.length - 1];
-  // The editor adds a trailing paragraph after an attachment figure. HTX
-  // attachments only contain titles and figures. Keep the cursor block in place.
+  // HTX attachments contain only titles and figures. Leave the editor's final cursor paragraph intact.
   const trailing = chapter.query.isAttachmentChapter() && last?.type === "paragraph" && !last.content?.length;
   return { offset, blocks: content.slice(offset, trailing ? -1 : undefined) };
 }

@@ -66,7 +66,7 @@ const text = (value: unknown) =>
   typeof value === "string" ? value : undefined;
 const childTypes = new Set(["attachment", "note", "annotation"]);
 
-/** HTTP data is optional metadata, not a guarantee that every Zotero item is a publication. */
+/** Zotero can return non-publication items and records with incomplete metadata. */
 export const parseZoteroItems = (payload: unknown): ZoteroItem[] => {
   if (!Array.isArray(payload)) return [];
   return payload.flatMap((entry): ZoteroItem[] => {
@@ -75,7 +75,7 @@ export const parseZoteroItems = (payload: unknown): ZoteroItem[] => {
     if (typeof data.itemType === "string" && childTypes.has(data.itemType))
       return [];
     const key = text(data.key)?.trim() || text(entry.key)?.trim();
-    // Selecting/exporting an item requires an actual Zotero key.
+    // Selection and BibTeX export both require the Zotero key.
     if (!key) return [];
     const item: ZoteroItem = { key, title: text(data.title) ?? "" };
     for (const [field, source] of [

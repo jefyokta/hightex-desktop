@@ -9,7 +9,6 @@ export const GlobalUUID = Extension.create({
     return [
       {
         types: this.extensions
-          // .filter(ext =>ext.type == 'node')
           .map((e) => e.name),
         attributes: {
           uuid: {

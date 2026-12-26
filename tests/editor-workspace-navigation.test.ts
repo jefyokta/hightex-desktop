@@ -28,6 +28,7 @@ test("workspace navigation rejects non-editor senders and arbitrary targets befo
     {
       exports,
       require(id: string) {
+        if (id === "./writing-handler") return { registerWriting: () => {} };
         if (id === "@main/windows/editor-window")
           return {
             EditorWindow: {

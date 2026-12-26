@@ -1,6 +1,5 @@
 import { useIPC } from "@/hooks/use-ipc";
 import {
-  //  HashRouter,
   Routes,
   Route,
   Navigate,
@@ -30,7 +29,6 @@ import { ProfileCV } from "./pages/profile-cv";
 import { Lecturers } from "./pages/lecturers";
 import { Editor } from "./pages/editor";
 import { plugins } from "@/utils/citation-engine";
-// import { Print } from "./pages/print";
 import xml from "@/assets/locales-id-ID.xml?raw";
 import { NotificationHistory } from "./components/inbox/notification-history";
 import { Splitter } from "./pages/splitter";
@@ -91,8 +89,7 @@ function EditorWindowRoutes({ documentId }: { documentId: string }) {
   );
 }
 
-// Use the same data router as the main window so draft review can block
-// chapter changes from links, history and application navigation alike.
+// Draft review needs a data router to block chapter changes from links, history and app commands.
 function EditorWindowRouter({documentId}: {documentId: string}) {
   const [router] = useState(() => createBrowserRouter([
     { path: "*", element: <EditorWindowRoutes documentId={documentId} /> },

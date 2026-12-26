@@ -42,8 +42,7 @@ const WorkspaceLayout = () => {
   const { pathname, search, hash } = useLocation();
   const contentRef = useRef<HTMLDivElement>(null);
   const [pageHeaderSlot] = useState(() => document.createElement("div"));
-  // The page header mounts above the scroll container, so it stays put while
-  // only the page body scrolls.
+  // Mount the header outside the scrolling page body to keep it visible.
   const attachPageHeader = useCallback(
     (node: HTMLDivElement | null) => {
       node?.appendChild(pageHeaderSlot);
@@ -61,7 +60,7 @@ const WorkspaceLayout = () => {
   const { state: workspaceState, error: workspaceError } = useWorkspaces();
   const { user } = useUser();
   const accountId = user && user.id;
-  // Keep unsent notes in memory while navigating, scoped to this workspace and account.
+  // Unsent notes survive navigation until the workspace or account changes.
   const cloudNotes = useMemo(
     () => ({ current: new Map<string, string>() }),
     [workspaceState?.activeId, accountId],
@@ -76,9 +75,7 @@ const WorkspaceLayout = () => {
   const cloud = activeWorkspace?.type === "cloud" || activeWorkspace?.pendingCloudBinding;
   const WorkspaceIcon = !online ? WifiOff : cloud ? Cloud : HardDrive;
 
-  // Route changes reuse the same scroll container; without this a new page
-  // opens at the previous page's scroll offset. Hash navigation owns its
-  // scroll position instead.
+  // Routes share a scroll container. Reset its offset unless a hash selects the destination.
   useLayoutEffect(() => {
     if (hash) return;
     contentRef.current?.scrollTo({ top: 0, behavior: "instant" });

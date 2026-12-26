@@ -38,7 +38,6 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const prevVisibleRef = useRef(false);
 
-  // Sync match counts and current index with TipTap transactions
   useEffect(() => {
     if (!editor) return;
 
@@ -56,14 +55,13 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
     };
   }, [editor]);
 
-  // Focus the search input when the bar becomes visible
   useEffect(() => {
     if (visible) {
       searchInputRef.current?.focus();
     }
   }, [visible]);
 
-  // Update search in editor only when visible or when transitioning from visible to hidden
+  // Clear highlights once on close so a hidden bar leaves subsequent searches alone.
   useEffect(() => {
     if (!editor) return;
 
@@ -74,14 +72,12 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
         editor.commands.clearSearch();
       }
     } else if (prevVisibleRef.current) {
-      // Just became hidden
       editor.commands.clearSearch();
     }
 
     prevVisibleRef.current = visible;
   }, [searchTerm, visible, editor]);
 
-  // Update case sensitivity
   useEffect(() => {
     if (!editor || !visible) return;
     editor.commands.setCaseSensitive(caseSensitive);
@@ -164,7 +160,6 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
             rounded-lg p-3
           "
         >
-          {/* Search Row */}
           <div className="flex items-center gap-1.5 max-sm:flex-wrap">
             <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
 
@@ -190,7 +185,6 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
               "
             />
 
-            {/* Match counter */}
             {searchTerm && (
               <span
                 className="text-[11px] text-muted-foreground whitespace-nowrap tabular-nums px-1 max-sm:order-last max-sm:basis-full"
@@ -205,7 +199,6 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
               </span>
             )}
 
-            {/* Case sensitive toggle */}
             <BarButton
               title={t("editor.findReplace.caseSensitive")}
               active={caseSensitive}
@@ -214,7 +207,6 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
               <CaseSensitive className="w-3.5 h-3.5" />
             </BarButton>
 
-            {/* Navigation */}
             <BarButton
               title={`${t("editor.inline.previous")} (Shift+Enter)`}
               onClick={handlePrev}
@@ -231,7 +223,6 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
               <ChevronDown className="w-3.5 h-3.5" />
             </BarButton>
 
-            {/* Toggle replace */}
             <BarButton
               title={t("editor.findReplace.replace")}
               active={showReplace}
@@ -240,7 +231,6 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
               <ArrowLeftRight className="w-3.5 h-3.5" />
             </BarButton>
 
-            {/* Close */}
             <BarButton
               title={`${t("editor.inline.close")} (Esc)`}
               onClick={handleClose}
@@ -249,7 +239,6 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
             </BarButton>
           </div>
 
-          {/* Replace Row */}
           <AnimatePresence>
             {showReplace && (
               <motion.div
@@ -308,7 +297,6 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
   );
 };
 
-// Small icon button used in the bar
 const BarButton: React.FC<{
   onClick: () => void;
   title?: string;

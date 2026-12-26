@@ -68,7 +68,7 @@ interface SettingsDraft {
   original: HighTexDocument;
 }
 
-/** Own settings drafts and subscriptions; views never write document records directly. */
+/** Settings views use this hook for subscriptions and writes to the document record. */
 function useDocumentSettingsState(documentId?: string, active = true) {
   const { editor } = useCurrentEditor();
   const db = HighTexDB.getInstance();
@@ -78,7 +78,7 @@ function useDocumentSettingsState(documentId?: string, active = true) {
     Awaited<ReturnType<typeof refreshCloudAcademic>>
   >({ locked: false });
   const [saving, setSaving] = useState(false);
-  // Cloud-locked author identity is academic data, not the viewer's workspace.
+  // A workspace profile must never override a cloud-locked author.
   const cloudLocked = useRef(false);
 
   useEffect(() => {
@@ -116,8 +116,7 @@ function useDocumentSettingsState(documentId?: string, active = true) {
         commit();
         return;
       }
-      // Populate the local document immediately; the workspace profile can
-      // enrich the settings draft when its separate IPC read completes.
+      // Show the local draft while the workspace profile loads over IPC.
       commit();
       void getWorkspaceAuthorProfile()
         .then(commit)
@@ -127,8 +126,7 @@ function useDocumentSettingsState(documentId?: string, active = true) {
         });
     };
 
-    // The document's local IndexedDB record is available offline. Do not make
-    // opening the sidebar depend on cloud academic or category requests.
+    // Read IndexedDB independently of cloud and category requests so the sidebar opens offline.
     subscription = liveQuery(() => db.documents.get(documentId)).subscribe({
       next: commitStoredDocument,
       error: (error) =>
@@ -236,7 +234,7 @@ function useDocumentSettingsState(documentId?: string, active = true) {
     setDraft((current) => {
       if (!current || current.document.id !== document.id) return current;
       return {
-        // A completed save accepts its own snapshot, not edits made while it was writing.
+        // Keep edits made while this save was in flight.
         document: current.document === document ? resolved : current.document,
         original: resolved,
       };

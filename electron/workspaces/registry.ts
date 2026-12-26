@@ -68,9 +68,9 @@ export class WorkspaceRegistry {
         try {
           previousServer = normalizeWorkspaceServer(binding.serverUrl);
         } catch {
-          // Preserve malformed historical metadata; it cannot choose a login endpoint.
+          // Keep malformed metadata for recovery without using it as a login endpoint.
         }
-        // Recover profiles downgraded by earlier builds without moving their data.
+        // Restore the legacy cloud binding in place so the profile keeps its data directory.
         if (previousServer) {
           profile.serverUrl = previousServer;
           profile.accountId = binding.accountId;
@@ -160,8 +160,7 @@ export class WorkspaceRegistry {
     const profile: WorkspaceProfile = {
       id: randomUUID(),
       name: input.name.trim(),
-      // The account binding promotes a Local workspace to Cloud only after
-      // authentication succeeds.
+      // A new Cloud workspace stays Local until sign-in binds an account.
       type: "local",
       serverUrl: null,
       accountId: null,

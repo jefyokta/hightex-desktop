@@ -74,9 +74,7 @@ export class ProfileService {
 
   static setProfilePicture(file: Uint8Array) {
     const directory = path.dirname(this.profilePicturePath);
-    // if(!(fs.lstatSync(directory).isDirectory())){
     fs.mkdirSync(directory, { recursive: true });
-    // }
 
     fs.writeFileSync(this.profilePicturePath, file);
     this.broadcastIdentityChange();

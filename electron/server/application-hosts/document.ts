@@ -22,7 +22,6 @@ export class DocumentRouter extends Router {
       source = new URL(
         /^[a-z][a-z\d+.-]*:/i.test(value) ? value : `https://${value}`,
       );
-      // console.log(source.protocol)
       if (
         !["https:", "http:"].includes(source.protocol) ||
         source.username ||

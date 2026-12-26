@@ -35,29 +35,6 @@ export const ContentFixer = (
     if (!node || typeof node !== "object") return null;
     node = numberedListNode(node);
 
-    // if (node.type === "table" && parentType !== "figureTable") {
-    //   return {
-    //     type: "figureTable",
-    //     content: [
-    //       {
-    //         type: "figcaption",
-    //         content: [
-    //           {
-    //             type: "text",
-    //             text: "Table Caption",
-    //           },
-    //         ],
-    //       },
-    //       {
-    //         type: "table",
-    //         content:
-    //           node.content
-    //             ?.map((c: any) => fixNode(c, "table"))
-    //             .filter(Boolean) || [],
-    //       },
-    //     ],
-    //   };
-    // }
     if (node.type !== "doc" && !(schema.nodes?.[node.type] ?? false)) {
       return {
         type: "paragraph",

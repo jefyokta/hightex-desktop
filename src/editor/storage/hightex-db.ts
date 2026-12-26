@@ -49,11 +49,11 @@ export class HighTexDB extends Dexie {
       chapterGraphs: "id",
       images: "id, documentId",
       variables: "name, documentId",
-      //key = {documentId}.{key}
+      // Alias keys include the document ID to keep identical abbreviations separate.
       aliases: "key, documentId",
       file: "filePath, documentId",
     });
-    // Keep the old table as a backup; its primary key cannot hold two scopes.
+    // Keep the original table for recovery. Its name-only key cannot distinguish documents.
     this.version(2)
       .stores({
         documentVariables: "[documentId+name], documentId, name",
@@ -146,7 +146,7 @@ export class HighTexDB extends Dexie {
     const next = migrateDocumentCommittee(
       preserveCloudAcademic(current, {
         ...document,
-        // File location belongs to the save/reconnect owner, not an older settings draft.
+        // A save or reconnect may have changed the file path since the settings panel opened.
         file: current ? current.file : document.file,
         categoryFormat,
         // Author identity is always resolved from the active workspace.

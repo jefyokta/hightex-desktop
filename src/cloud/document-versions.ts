@@ -18,7 +18,7 @@ interface Sources {
   };
 }
 
-/** Remote receipts describe checked server versions, not unsent editor content. */
+/** Server receipts exclude unsent editor changes. */
 export async function readDocumentVersions(
   documentId: string,
   sources: Sources,
@@ -75,7 +75,7 @@ export async function readDocumentVersions(
       history.data.ownerId !== session.accountId
     )
       throw Error("cloud_error:session_changed");
-    // The server supplies newest first; keep the newest receipt per selected recipient.
+    // Server history arrives newest first within each recipient's submissions.
     const recipients = new Set<string | null>();
     submissions = history.data.items.filter((item) => {
       if (

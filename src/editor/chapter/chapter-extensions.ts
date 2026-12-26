@@ -60,11 +60,8 @@ export class ChapterExtensions {
       query: { isNormalChapter: () => false },
     }).get(false);
   }
-  /**
-   * Serialize using the editor schema, without creating an editor or plugins.
-   * Node-view content (images, math, references, citations) still needs its
-   * resolved rendering context; this is not a paginated PDF export.
-   */
+  /** Schema-only HTML skips editor setup, plugins and PDF pagination.
+   * Node views still need a rendering context for images, math, references and citations. */
   static serializeContent(chapterName: string, nodes: JSONContent[]): string {
     assertSupportedContent(nodes);
     const extensions = this.contentSchema(chapterName);
@@ -119,15 +116,8 @@ export class ChapterExtensions {
       CustomTableRow,
       TableCell,
       TableHeader,
-      // TableKit.configure({
-      //   tableCell: false,
-      //   tableHeader: false,
-      //   tableRow: false,
-      //   table: false,
 
-      // }),
       Table.extend({
-        // isolating: true,
       }).configure({ resizable: true }),
 
       MathInline,

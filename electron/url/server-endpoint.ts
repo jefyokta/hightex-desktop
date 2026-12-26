@@ -22,17 +22,13 @@ export class ServerEndpoint {
     }
   }
 
-  /**
-   * Determine whether a URL has the same origin as the configured server.
-   */
+  /** An origin match alone does not restrict the path to /api/. */
   public compare(input: string | URL): boolean {
     const url = input instanceof URL ? input : new URL(input);
     return url.origin === this.url.origin;
   }
 
-  /**
-   * API base URL, e.g. https://example.com/api/
-   */
+  /** The API lives at /api/ regardless of the configured server path. */
   public get api(): URL {
     return new URL("/api/", this.url.origin);
   }

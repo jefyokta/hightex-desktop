@@ -102,7 +102,6 @@ export const VariableSuggestion = (editor: Editor) =>
       if (query.length == 0) {
         return true;
       }
-      // console.log(query)
       return QUERY_REGEX.test(query);
     },
 
