@@ -1733,6 +1733,8 @@
     }
   },
   "remote": {
+    "dates_pending": "Document saved. Academic dates are still pending. Save to Cloud again to retry without editing the chapters.",
+    "pull_required": "This server prioritizes the Cloud version. Download the latest version to continue. HighTex asks for confirmation and backs up the local document before replacing it.",
     "login_required": "Login Required",
     "login_description": "Connect your cloud workspace to access remote documents",
     "offline": "You are offline",
@@ -1815,7 +1817,7 @@
     "linked_cloud": "Document linked to cloud",
     "replaces_cloud_slot": "This document will replace the cloud slot",
     "ready_first_backup": "Ready for the first backup",
-    "cloud_ahead_hint": "Download a copy to compare changes, or use Force push to keep the local content.",
+    "cloud_ahead_hint": "Pull the latest version to update the linked document or download a copy to compare changes.",
     "linked_save_hint": "Save a version to send your latest local changes before requesting a review.",
     "save_review_hint": "Check the selected document before saving. The server provides one slot per account.",
     "note": "Note",

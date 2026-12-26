@@ -276,18 +276,20 @@ export function useRemoteDocuments(online: boolean, draft: ReturnType<typeof use
       );
       if (response.status === "conflict") {
         setNotice({
-          message: t("remote.conflict"),
+          message: t(response.requiresPull ? "remote.pull_required" : "remote.conflict"),
           action: {
-            label: t("remote.download_copy"),
-            run: () => void download({ kind: "copy" }),
+            label: t(response.requiresPull ? "remote.pull_latest" : "remote.download_copy"),
+            run: () => void download({ kind: response.requiresPull ? "latest" : "copy" }),
           },
         });
         return;
       }
       if (!alive.current) return;
-      toast.success(
-        t(response.changed ? "remote.saved_cloud" : "remote.cloud_unchanged"),
-      );
+      if (response.datesPending) {
+        setNotice({ message: t("remote.dates_pending") });
+      } else {
+        toast.success(t(response.changed ? "remote.saved_cloud" : "remote.cloud_unchanged"));
+      }
       setCommitMessage("");
       await load();
     });

@@ -54,6 +54,7 @@ class Harness {
   bindings: Record<string, CloudBinding> = {};
   remote: Uint8Array | null = null;
   remoteSha?: string;
+  datesPending = false;
   history = new Map<string, Uint8Array>();
   backups: Uint8Array[] = [];
   writes: RequestInit[] = [];
@@ -110,7 +111,7 @@ class Harness {
           (this.remoteSha ?? (await sha(this.remote)))
       )
         return this.response(
-          { error: "conflict", sha256: await sha(this.remote) },
+          { error: "conflict", sha256: await sha(this.remote), conflict_strategy: "prefer_server", requires_pull: true },
           409,
         );
       const file = (options.body as FormData).get("file") as Blob;
@@ -131,7 +132,7 @@ class Harness {
         this.remote = incoming;
         this.remoteSha = undefined;
       }
-      return this.response({ changed, sha256: await sha(incoming) });
+      return this.response({ changed, sha256: await sha(incoming), thesis_dates_pending: this.datesPending });
     },
   };
   client = new CloudSyncClient(this.transport);
@@ -299,7 +300,7 @@ test("A base survives viewing B: push sends A and receives conflict without retr
   h.remote = bytes("B");
   await h.client.list(h.context().sessionId);
   const result = await h.client.push(await h.input(bytes("local edit")));
-  expect(result.status).toBe("conflict");
+  expect(result).toMatchObject({ status: "conflict", strategy: "prefer_server", requiresPull: true });
   expect(h.writes.length).toBe(1);
   expect(new Headers(h.writes[0].headers).get("X-HighTex-Base-SHA256")).toBe(
     await sha(bytes("A")),
@@ -643,4 +644,18 @@ test("force push stops if cloud changes while its backup is being saved", async 
   ).rejects.toMatchObject({ code: "cloud_changed" });
   expect(h.writes).toHaveLength(0);
   expect(h.bindings).toEqual(binding);
+});
+
+test("partial date sync preserves the saved binding and clears after an identical retry", async () => {
+  const h = new Harness();
+  const file = bytes("Pending academic dates");
+  h.datesPending = true;
+  const saved = await h.client.push(await h.input(file));
+  expect(saved).toMatchObject({ status: "saved", datesPending: true });
+  expect(new Headers(h.writes[0].headers).get("X-HighTex-Refresh-Archive")).toBe("1");
+  expect(h.client.binding(h.context().sessionId, document.id)?.baseSha256).toBe(await sha(file));
+  h.datesPending = false;
+  const result = await h.client.push(await h.input(file));
+  expect(result).toMatchObject({ status: "saved", changed: false });
+  expect(result).not.toHaveProperty("datesPending");
 });

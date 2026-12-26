@@ -587,6 +587,12 @@ app
       `window.cloudPushes.length===2 && !Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Simpan versi')?.disabled`,
     );
     assert.equal(await execute(`window.cloudPushes[1].force`), false);
+    await execute(`window.hightex.cloud.push = async () => ({status:"conflict",strategy:"prefer_server",requiresPull:true,sha256:"a".repeat(64)}); void 0`);
+    await clickText("Simpan versi");
+    await until(`document.querySelector('.workspace-notice')?.textContent.includes('Tarik Versi Terbaru')`);
+    await execute(`window.hightex.cloud.push = async () => ({status:"saved",datesPending:true,changed:false,serverDocumentId:"server-a",sha256:"a".repeat(64)}); void 0`);
+    await clickText("Simpan versi");
+    await until(`document.querySelector('.workspace-notice')?.textContent.includes('Tanggal akademik belum tersinkron')`);
     writeFileSync(
       path.join(profile, "cloud-desktop.png"),
       (await win.webContents.capturePage()).toPNG(),

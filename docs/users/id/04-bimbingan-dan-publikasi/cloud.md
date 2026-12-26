@@ -42,7 +42,7 @@ Catatan maksimal 255 karakter. Ukuran paket yang dikirim maksimal 64 MiB.
 
 ### Tanggal yang ikut terkirim
 
-HighTex mengambil tanggal dari naskah yang diunggah. Periksa [Tanggal dokumen](../01-memulai/tanggal-dokumen.md) di Desktop dan terapkan perubahan sebelum menyimpan versi. Jika tanggal yang terlihat di web masih lama, pastikan unggahan terakhir berhasil dan kamu memeriksa akun yang sama.
+HighTex mengambil tanggal dari naskah yang diunggah. Periksa [Tanggal dokumen](../01-memulai/tanggal-dokumen.md) di Desktop dan terapkan perubahan sebelum menyimpan versi. Jika muncul peringatan tanggal belum tersinkron, simpan sekali lagi ke Cloud. Kamu bisa mengulangi langkah ini tanpa mengedit bab. Jika tanggal yang terlihat di web masih lama, pastikan unggahan terakhir berhasil dan kamu memeriksa akun yang sama.
 
 ## Menyimpan perubahan berikutnya
 
@@ -51,11 +51,14 @@ Dokumen lokal yang sudah tertaut menampilkan status **Tertaut dengan** versi Clo
 - Pilih **Simpan perubahan lokal ke cloud** untuk menyimpan versi baru.
 - Tambahkan catatan agar riwayat versi mudah dikenali.
 - Jika versi Cloud belum berubah sejak unggahan atau unduhan terakhir, perubahan lokal disimpan sebagai versi baru.
-- Jika versi Cloud sudah berubah, HighTex menampilkan konflik.
+- Jika hanya profil akademik berubah, HighTex memperbarui paket Cloud tanpa menambah versi isi bab.
+- Jika versi Cloud berubah di perangkat lain, tindakan berikutnya mengikuti pengaturan konflik di server.
 
 ### Jika versi Cloud berubah
 
-HighTex tidak menimpa perubahan Cloud secara diam-diam. Pilihan yang tersedia:
+Pada pilihan manual, unduh salinan untuk membandingkan. Jika server mengutamakan Cloud, gunakan **Tarik Versi Terbaru** dan periksa konfirmasi penggantian dokumen tertaut. Jika kamu mengatur prioritas Desktop, server dapat langsung menerima versi lokal.
+
+Kamu juga bisa memilih tindakan berikut.
 
 - **Unduh sebagai salinan** untuk membandingkan perubahan Cloud dengan dokumen lokal.
 - **Perbarui dokumen tertaut...** untuk menarik versi Cloud ke dokumen lokal yang tertaut. Isi lokal saat ini dicadangkan terlebih dahulu.

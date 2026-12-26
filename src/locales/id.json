@@ -1733,6 +1733,8 @@
     }
   },
   "remote": {
+    "dates_pending": "Dokumen tersimpan. Tanggal akademik belum tersinkron. Simpan lagi ke Cloud untuk mencoba kembali tanpa mengubah isi bab.",
+    "pull_required": "Server mengutamakan versi Cloud. Unduh versi terbaru sebelum melanjutkan. HighTex meminta konfirmasi dan mencadangkan dokumen lokal sebelum menggantinya.",
     "login_required": "Login Diperlukan",
     "login_description": "Hubungkan Workspace cloud kamu buat mengakses dokumen remote",
     "offline": "Kamu lagi offline",
@@ -1815,7 +1817,7 @@
     "linked_cloud": "Dokumen tertaut ke cloud",
     "replaces_cloud_slot": "Dokumen ini akan menggantikan slot cloud",
     "ready_first_backup": "Siap untuk pencadangan pertama",
-    "cloud_ahead_hint": "Unduh sebagai salinan untuk membandingkan perubahan, atau gunakan Force push jika isi lokal yang ingin dipertahankan.",
+    "cloud_ahead_hint": "Tarik versi terbaru untuk memperbarui dokumen tertaut atau unduh salinan untuk membandingkan perubahan.",
     "linked_save_hint": "Simpan versi untuk mengirim perubahan lokal terbaru sebelum mengajukan review.",
     "save_review_hint": "Periksa dokumen yang dipilih sebelum menyimpan. Server menyediakan satu slot per akun.",
     "note": "Catatan",

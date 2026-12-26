@@ -259,15 +259,7 @@ export class CloudSyncClient {
     return path;
   }
 
-  async push(input: CloudPushInput): Promise<
-    | {
-        status: "saved";
-        changed: boolean;
-        sha256: string;
-        serverDocumentId: string;
-      }
-    | { status: "conflict"; sha256: string }
-  > {
+  async push(input: CloudPushInput): Promise<CloudPushResult> {
     this.require(input.sessionId);
     if (this.writing) return fail("busy");
     if (
@@ -347,6 +339,7 @@ export class CloudSyncClient {
       );
       const headers: Record<string, string> = {
         "X-HighTex-SHA256": sha256,
+        "X-HighTex-Refresh-Archive": "1",
         "X-Document-Title": encodeURIComponent(doc.title),
         "X-Document-En-Title": encodeURIComponent(doc.altTitle || doc.title),
         "X-Document-Category-ID": String(doc.category),
@@ -373,7 +366,13 @@ export class CloudSyncClient {
         result.error === "conflict" &&
         validHash(result.sha256)
       )
-        return { status: "conflict", sha256: result.sha256 };
+        return {
+          status: "conflict",
+          sha256: result.sha256,
+          strategy: result.conflict_strategy === "prefer_server" || result.conflict_strategy === "prefer_desktop"
+            ? result.conflict_strategy : "manual",
+          requiresPull: result.requires_pull === true || result.conflict_strategy === "prefer_server",
+        };
       if (!response.ok) return failResponse(response);
       if (result.sha256 !== sha256 || typeof result.changed !== "boolean")
         return fail("invalid_response");
@@ -391,6 +390,7 @@ export class CloudSyncClient {
       return {
         status: "saved",
         changed: result.changed,
+        ...(result.thesis_dates_pending === true && { datesPending: true }),
         sha256,
         serverDocumentId: latest.document_id,
       };
