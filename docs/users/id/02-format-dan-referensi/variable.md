@@ -1,50 +1,37 @@
-# Variabel
+# Variabel dalam naskah
 
-Variabel menyimpan nilai yang dapat digunakan ulang di dalam dokumen, misalnya tahun penelitian atau nama instansi. Nilai variabel dapat disisipkan ke naskah agar konsisten di seluruh bagian.
-
-## Menggunakan variabel
-
-Ketik `\` di editor, lalu pilih variabel dari saran yang muncul atau ketik namanya. Contoh:
-
-```text
-Penelitian ini dilakukan pada tahun \tahun.
-```
-
-Jika variabel `tahun` bernilai `2026`, hasilnya menjadi:
-
-```text
-Penelitian ini dilakukan pada tahun 2026.
-```
-
-## Menguji perubahan nilai
-
-Coba gunakan variabel `tahun` di dua paragraf berbeda. Ubah nilainya dari `2026` menjadi `2027` di panel **Variabel**. Kedua pemakaian mengikuti nilai baru. Angka yang sebelumnya kamu ketik sebagai teks biasa tetap sama.
-
-Jika salah satu angka tidak berubah, hapus teks angka tersebut lalu sisipkan kembali dari saran variabel.
-
-## Variabel bawaan
-
-Nilai variabel bawaan mengikuti data dokumen. Namanya sudah dicadangkan oleh HighTex.
-
-| Nama | Nilai |
-| --- | --- |
-| `title` | Judul dokumen |
-| `altTitle` | Judul dokumen dalam bahasa Inggris |
-| `chapter{num}` | Judul bab berdasarkan kategori dokumen |
-
-Contoh: `chapter1` menghasilkan judul bab pertama dokumen.
+Simpan nilai yang sering muncul, seperti tahun penelitian, lalu sisipkan di beberapa paragraf. Saat nilainya berubah, kamu cukup memperbaruinya di satu tempat.
 
 ## Menambah dan melihat variabel
 
-1. Buka **Sidebar** editor.
-2. Pilih tab **Variabel**.
-3. Pilih **Tambah variabel**.
-4. Isi dalam format `key = value`, misalnya:
+1. Buka panel samping editor dan pilih **Variabel → Tambah variabel**.
+2. Isi nama dan nilai dengan tanda sama dengan, misalnya `tahun = 2026`. Pakai nama singkat tanpa spasi. Tulis nama tanpa awalan `\` saat membuatnya.
+3. Klik **Simpan** atau tekan **Enter**. Cari **tahun** di daftar variabel.
 
-```text
-tahun = 2026
-```
+![Panel Variabel dengan isian tahun = 2026 dan tombol Simpan](../images/variabel.webp)
 
-Gunakan nama singkat tanpa spasi. Nama yang dicadangkan untuk HighTex tidak dapat dipakai. Jika format tidak valid, HighTex menampilkan pesan dan variabel belum tersimpan.
+Jika gagal, periksa tanda `=` dan nama variabel. Nama bawaan seperti `title` sudah dicadangkan. Gunakan nama yang spesifik, misalnya `tahunSurvei`.
 
-Di tab yang sama kamu dapat melihat daftar variabel, mengedit nilainya, dan menghapus variabel buatan sendiri. Perubahan variabel langsung dipakai di naskah. Untuk simbol matematika dan karakter khusus, lihat [Symbol Variable](./symbol.md).
+## Menggunakan variabel
+
+Ketik `Penelitian ini dilakukan pada tahun `, lanjutkan dengan `\tahun`, lalu pilih **tahun** dari saran editor. Tambahkan titik setelah memilih. Hasilnya terbaca *Penelitian ini dilakukan pada tahun 2026.*
+
+Gunakan cara yang sama di paragraf kedua, misalnya *Data dikumpulkan pada tahun 2026.* Pastikan kedua angka disisipkan dari menu saran.
+
+## Menguji perubahan nilai
+
+Kembali ke tab **Variabel**. Klik ikon pensil di baris **tahun**, ubah nilainya menjadi `2027`, lalu simpan dengan tanda centang. Periksa dua paragraf tadi. Angka yang kamu ketik sebagai teks biasa tetap sama. Jika ada angka yang tertinggal, hapus dan sisipkan kembali dari saran variabel.
+
+Untuk membuang variabel buatan sendiri, periksa pemakaiannya di naskah terlebih dahulu, lalu pilih ikon tempat sampah di barisnya.
+
+## Variabel bawaan
+
+| Ketik di editor | Sumber nilai |
+| --- | --- |
+| `\title` dan `\altTitle` | Judul dan judul alternatif di detail dokumen |
+| `\chapter1` | Judul bab pertama sesuai kategori. Ganti angka untuk bab lain. |
+| `\name` dan `\nim` | Nama dan NIM penulis |
+| `\advisorName` dan `\advisorNip` | Nama dan NIP pembimbing pertama |
+| `\secondAdvisorName` dan `\secondAdvisorNip` | Nama dan NIP pembimbing kedua jika tersedia |
+
+Perbaiki data bawaan melalui [detail dokumen](./editor.md#pengaturan-dokumen-di-panel-samping) atau [profil penulis](../01-memulai/profil-dan-cv.md). Untuk memasukkan karakter seperti α atau β, gunakan [simbol](./symbol.md).

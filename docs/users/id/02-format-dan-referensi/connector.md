@@ -1,6 +1,8 @@
 # Mengambil referensi dari Chrome
 
-HighTex Reference Connector mengambil data artikel dari browser. Kamu bisa menyalin sitasi di Chrome, mengekspor BibTeX, atau mengirim sumber ke HighTex Desktop.
+HighTex Reference Connector mengambil data artikel dari browser ke HighTex Desktop.
+
+Kamu bisa menyalin sitasi di Chrome, mengekspor BibTeX, atau mengirim sumber langsung ke Desktop.
 
 ## Memasang Connector
 
@@ -19,6 +21,12 @@ Klik **Ambil halaman** jika data yang tampil belum sesuai. Di tab **Metadata**, 
 ![Tab Metadata di Connector memperlihatkan judul artikel, tahun, nama penulis, dan workspace Riset Skripsi di bagian bawah](../images/metadata.webp)
 
 Periksa bagian **Detail referensi** untuk melengkapi jurnal, volume, nomor, halaman, atau DOI. Semua data artikel pada gambar hanya contoh latihan.
+
+## Menyalin BibTeX dari halaman artikel
+
+Di **Referensi**, pilih **BibTeX** dan klik **Salin** di kanan atas kotak kode. Di Desktop, buka **Referensi → Tambah referensi**, tempel kodenya, lalu periksa judul dan penulis sebelum menyimpan. Cara ini juga bisa dipakai jika Connector belum tersambung ke workspace tujuan.
+
+![Tab BibTeX di Connector dengan tombol Salin di kanan atas kode dan Simpan ke HighTex di bawah](../images/connector-bibtex.webp)
 
 ## Menyalin sitasi tanpa Desktop
 

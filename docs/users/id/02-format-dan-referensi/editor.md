@@ -12,9 +12,11 @@ Di bagian atas editor tersedia:
 
 - **Kembali** ke daftar atau detail dokumen.
 - Pemilih bagian untuk membuka lembar awal, bab, atau subbab. Gunakan tombol **⌘ K** di macOS atau **Ctrl K** di Windows/Linux, atau tombol panah untuk berpindah ke bagian sebelumnya dan berikutnya.
+- Ikon bercabang [Versi dokumen](../05-versi-dan-pemulihan/versi-lokal.md) untuk mencoba revisi terpisah, membandingkan hasilnya, dan menggabungkannya ke naskah utama.
 - Tombol **Undo** dan **Redo**.
+- [Evaluasi HTX dan MCP](./htx-mcp.md) untuk mengubah teks terpilih menjadi elemen naskah atau meninjau usulan agen AI.
 - Alat pemformatan: **Heading 2**, **Heading 3**, **Tebal**, **Miring**, **Garis bawah**, **Coret**, **Daftar berurutan**, **Rumus matematika**, **Grid**, **Tabel**, **Gambar**, dan **Sitasi**.
-- **Cari dan ganti di bab ini**, kontrol zoom, tombol panel samping, **Panduan penggunaan**, menu simpan dan versi, serta tombol ekspor PDF.
+- **Cari dan ganti di bab ini**, kontrol zoom, tombol panel samping, **Panduan penggunaan**, [menu simpan](./versi-dan-penyimpanan.md), dan tombol ekspor PDF.
 
 Panel samping editor memiliki beberapa tab:
 
@@ -55,20 +57,33 @@ Gunakan pintasan berikut di area tulisan. Pilih saran yang muncul untuk menyisip
 
 - **Gambar** — gunakan tombol **Gambar** di toolbar atau ketik `!fig.{caption}`. Detail ada di [Gambar](../03-objek-naskah/image.md).
 - **Tabel** — tombol **Tabel** membuat **Figure Table** bernomor dan ber-caption, sedangkan tombol **Grid** membuat tabel tata letak tanpa nomor. Detail ada di [Tabel](../03-objek-naskah/table.md).
-- **Persamaan** — tombol **Σ** menyisipkan persamaan LaTeX. Kamu juga dapat menulis `$$...$$` untuk persamaan terpisah dan `$...$` untuk rumus di dalam kalimat. Detail ada di [Persamaan](../03-objek-naskah/persamaan.md).
+- **Persamaan** — tombol **Σ** membuka editor visual dan LaTeX untuk rumus dalam teks atau persamaan bernomor. Kamu juga dapat menulis `$$...$$` untuk persamaan terpisah dan `$...$` untuk rumus di dalam kalimat. Detail ada di [Persamaan](../03-objek-naskah/persamaan.md).
 - **Rujukan objek** — ketik `/img`, `/table`, atau `/eq` lalu pilih objeknya, atau gunakan **Copy Ref** pada pengaturan objek. Detail ada di [Merujuk Figure dan Persamaan](../03-objek-naskah/merujuk-figure-dan-persamaan.md).
 - **Sitasi** — ketik `@` atau `#` lalu pilih sumber, atau gunakan tab **Sitasi** di panel samping. Detail ada di [Mengutip sumber dan mengelola referensi](./citation.md).
 - **Variabel dan simbol** — ketik `\` lalu pilih saran variabel atau simbol, misalnya `\title` atau `\alpha`. Detail ada di [Variabel](./variable.md) dan [Symbol Variable](./symbol.md).
 
-Saat memblok teks, menu seleksi menyediakan format **Tebal** dan **Miring**, **Definisikan alias** untuk satu kata singkatan, **Tambahkan catatan**, serta tombol untuk mengubah teks terpilih menjadi rumus inline atau persamaan blok. Alias disimpan untuk dokumen dan diurutkan otomatis di daftar singkatan.
+## Menggunakan menu seleksi
+
+Blok teks dalam satu paragraf untuk membuka menu di bawahnya. Arahkan penunjuk ke ikon untuk membaca nama tindakan.
+
+| Tujuan | Pilihan |
+| --- | --- |
+| Menyimpan kepanjangan satu singkatan | [Definisikan alias](./alias.md) |
+| Menandai kalimat yang perlu diperiksa | [Tambahkan catatan](./catatan.md) |
+| Mengubah teks LaTeX menjadi rumus | [Jadikan rumus inline atau persamaan blok](../03-objek-naskah/persamaan.md#mengubah-teks-menjadi-rumus) |
+| Mengubah sintaks HTX menjadi elemen editor | [Evaluasi HTX](./htx-mcp.md#mengubah-teks-pilihan-menjadi-elemen-editor) |
 
 ## Mencari dan mengganti teks
 
-Gunakan tombol **Cari dan ganti di bab ini** atau tombol pintas **⌘ F** di macOS dan **Ctrl F** di Windows/Linux. Pencarian berlaku untuk bab yang sedang aktif.
+1. Di bab yang ingin diperbaiki, klik **Cari dan ganti di bab ini** atau tekan **Ctrl + F** di Windows/Linux dan **⌘ + F** di macOS.
+2. Ketik `artikel` di kolom atas. Tekan **Enter** untuk hasil berikutnya atau **Shift + Enter** untuk hasil sebelumnya. Gunakan **Aa** untuk membedakan huruf besar dan kecil.
+3. Klik ikon dua panah berlawanan arah **Ganti…**. Ketik `publikasi` di kolom bawah.
 
-- Lihat jumlah kecocokan sebelum mengganti teks.
-- Aktifkan **Cocokkan Huruf Besar/Kecil** bila diperlukan.
-- Gunakan **Ganti** untuk satu kecocokan atau **Ganti semua di bab ini** untuk seluruh kecocokan.
+![Kolom atas menemukan empat kata artikel di bab aktif. Kolom bawah berisi publikasi dan dua tombol penggantian](../images/cari-ganti.webp)
+
+Di kolom bawah, tekan **Enter** untuk mengganti satu hasil. Gunakan **Ganti semua di bab ini** di ujung kanan hanya bila semua pemakaian memang perlu diubah. Tekan **Esc** untuk menutup pencarian. Ulangi di bab lain jika perlu.
+
+Untuk menemukan kalimat yang mengutip artikel tertentu, gunakan [tab Penggunaan](./citation.md#menemukan-kalimat-yang-mengutip-sumber).
 
 ## Pemindai dokumen
 
@@ -112,6 +127,6 @@ Gunakan pemilih bagian (**⌘ K** / **Ctrl K**) untuk membuka sampul, lembar pen
 - Daftar isi, daftar tabel, dan daftar gambar mengikuti judul serta objek di naskah.
 - Daftar pustaka mengikuti sitasi yang digunakan.
 - Daftar riwayat hidup mengikuti profil dan CV.
-- Daftar singkatan dapat dikelola dari lembar singkatan.
+- [Daftar singkatan](./alias.md) dapat dikelola dari lembar singkatan.
 
 Pelajari aturan lembar dan perubahan kategori di [Format dokumen dan pembaruan kategori](./format-naskah.md).

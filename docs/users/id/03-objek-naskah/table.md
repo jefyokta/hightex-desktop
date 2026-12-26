@@ -8,7 +8,15 @@ Figure Table digunakan untuk tabel yang merupakan bagian dari isi dokumen dan pe
 
 Baris pertama menjadi kepala tabel. Keterangan muncul di atasnya bersama nomor otomatis. Gunakan `/table` saat menyebut tabel di dalam kalimat.
 
-Gunakan tombol **Tabel** di toolbar editor untuk menyisipkan Figure Table. Isi nama kolom dan data, lalu ubah caption sesuai isi tabel.
+### Memilih ukuran tabel
+
+1. Letakkan kursor di paragraf tempat tabel akan disisipkan. Klik **Tabel** di toolbar, di antara **Grid** dan **Gambar**.
+2. Untuk tiga kolom dan empat baris, klik kotak ketiga dari kiri pada baris keempat. Kamu juga bisa mengisi **Kolom** dengan `3` dan **Baris** dengan `4`, lalu klik **Sisipkan Tabel**.
+3. Isi kepala tabel dan tiga baris data. Ubah keterangan di atas tabel tanpa mengetik nomornya.
+
+![Pemilih Tabel menyorot tiga kolom dan empat baris. Kolom dan Baris bisa diisi langsung di bawah kisi](../images/ukuran-tabel.webp)
+
+Untuk ukuran yang melebihi kisi 8 × 8, gunakan dua kolom angka. Keduanya harus berupa bilangan bulat positif dengan hasil kali maksimal 10.000 sel.
 
 ### Shortcut
 

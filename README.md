@@ -33,6 +33,16 @@ HighTex Desktop is the desktop version of HighTex, a thesis-writing application 
 
 The goal is simple: help students focus on writing their theses instead of struggling with document formatting.
 
+## Installation
+
+On **macOS and Linux**, the official one-line installer downloads the latest release, verifies its checksum, and installs HighTex Desktop together with `hightex-cli`:
+
+```bash
+curl -fsSL https://hightex.jefyokta.dev/install.sh | bash
+```
+
+On **Windows**, download and run the `.exe` installer from the [download page](https://hightex.jefyokta.dev/download). Manual macOS options (`.dmg` and Homebrew), manual Linux AppImage steps, installer flags, and troubleshooting are covered in the [installation guide](./docs/users/id/01-memulai/installation.md) (Bahasa Indonesia).
+
 ---
 
 ## Why HighTex?

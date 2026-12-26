@@ -1,6 +1,8 @@
 # Data dosen
 
-Data dosen adalah direktori dosen lokal di perangkatmu untuk memilih pembimbing, penguji, dan ketua sidang dengan nama serta NIP yang konsisten. Daftar ini dapat diisi manual, diimpor dari file JSON, atau diambil dari Cloud.
+Kelola direktori dosen lokal di perangkatmu untuk memilih pembimbing, penguji, dan ketua sidang dengan nama serta NIP yang konsisten.
+
+Daftar ini dapat diisi manual, diimpor dari file JSON, atau diambil dari Cloud.
 
 ## Pilih cara mengisi direktori
 

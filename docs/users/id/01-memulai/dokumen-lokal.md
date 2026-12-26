@@ -1,56 +1,53 @@
 # Dokumen lokal
 
-Dokumen lokal adalah naskah yang tersimpan di perangkatmu dan dapat ditulis tanpa akun maupun koneksi internet. Semua dokumen lokal dikelola dari menu **Dokumen lokal**.
+Buka **Dokumen lokal** untuk membuat naskah, mengimpor file .hightex, atau melanjutkan revisi. Kamu bisa menulis di perangkat ini tanpa akun Cloud.
+
+![Halaman Dokumen lokal dengan tombol Impor dari file, Dokumen baru, Lanjutkan naskah utama, dan jumlah versi di samping judul](../images/dokumen-lokal.webp)
 
 ## Membuat dan mengimpor dokumen
 
-Di halaman **Dokumen lokal**, pilih **Baru** untuk melihat pilihan:
+- Untuk memulai naskah, pilih **Dokumen baru**. Isi judul, pilih [kategori dokumen](../02-format-dan-referensi/format-naskah.md), lalu klik **Buat & mulai menulis**. Ikuti [latihan sampai PDF pertama](./mulai-cepat.md) untuk mencoba editor.
+- Untuk membuka naskah dari laptop lain, klik **Impor dari file** dan pilih berkas `.hightex`.
+- Untuk mengambil salinan dari akun, buka [Dokumen Cloud](../04-bimbingan-dan-publikasi/cloud.md) di workspace Cloud.
 
-- **Buat Kosong** — isi judul, pilih kategori dokumen yang menentukan susunan bab dan format, lalu pilih **Buat & mulai menulis**.
-- **Impor dari file** — buka file `.hightex` yang sudah ada di perangkat.
-- **Impor dari Cloud** — ambil dokumen dari slot Cloud akunmu bila workspace terhubung ke Cloud.
+## Melanjutkan tulisan
 
-Kamu juga dapat membuat dokumen dari tombol **Buat Kosong** di halaman ringkasan workspace. Dokumen baru langsung tersimpan di perangkat dan dibuka di editor.
+Kartu **Lanjutkan menulis** menunjukkan naskah utama yang terakhir diperbarui. Membuka naskah lain untuk dibaca belum tentu mengubah pilihan ini. Jika kartu tidak terlihat, kosongkan pencarian, pilih **Semua kategori**, dan keluar dari mode pemilihan.
 
-## Mengubah detail dokumen
-
-Pilih **Ubah detail dokumen** dari menu tindakan dokumen. Kamu dapat mengubah:
-
-- Judul dokumen.
-- Judul bahasa Inggris (**Judul bahasa Inggris**).
-- Kata kunci bahasa Indonesia dan Inggris. Ketik kata kunci lalu tekan Enter; tekan **Hapus kata kunci** untuk membuangnya.
-- Kategori dokumen. Jika kategori berubah, HighTex menjelaskan bab yang ditambahkan atau dihapus sebelum kamu mengonfirmasi.
-
-Untuk dokumen yang sedang terbuka atau file `.hightex`, ubah kategori melalui **Pengaturan** di editor, lalu simpan file agar perubahan ikut ke disk. Detail pada dokumen yang belum diterapkan dapat disimpan dengan **Terapkan detail** di panel Dokumen editor.
+Bila naskah memiliki versi lain, **Lanjutkan naskah utama** membuka induknya. Untuk melanjutkan salinan kerja, klik jumlah versi di samping judul, misalnya **1 versi**, lalu pilih **Buka dokumen** pada baris revisi yang sesuai.
 
 ## Mencari dan memilih dokumen
 
-Gunakan kolom **Cari dan atur dokumen** untuk mencari berdasarkan judul atau kata kunci, memfilter kategori, dan memilih urutan:
+Cari dengan judul, judul bahasa Inggris, kata kunci, atau nama versi. Kamu dapat membatasi hasil berdasarkan kategori dan mengurutkannya berdasarkan waktu pembaruan atau judul.
 
-- Terakhir diperbarui.
-- Judul A–Z.
-- Pembaruan terlama.
+Misalnya, ketik `Revisi latar`. HighTex menampilkan judul naskah induk beserta tautan **Buka versi “Revisi latar belakang”**. Klik tautan tersebut untuk melanjutkan revisinya.
 
-Dokumen dikelompokkan menjadi **Hari ini**, **7 hari terakhir**, dan **Lebih lama**. Kamu dapat memilih beberapa dokumen sekaligus dengan **Pilih dokumen**, **Pilih yang tampil**, atau **Batal pilih yang tampil**. Pilihan yang tidak terlihat karena filter ditampilkan terpisah agar tidak tertukar.
+![Hasil pencarian Revisi latar menampilkan satu naskah dengan tautan ke versi yang cocok di bawah judul](../images/cari-versi.webp)
+
+Jika hasil kosong, periksa [workspace yang aktif](./workspace.md) dan filter kategori. Lihat [Versi lokal dokumen](../05-versi-dan-pemulihan/versi-lokal.md) untuk membuat atau menggabungkan revisi.
+
+## Mengubah detail dokumen
+
+Klik **… → Ubah detail dokumen** di kanan judul. Ubah judul, judul bahasa Inggris, atau kata kunci, lalu klik **Simpan perubahan**. Tekan **Enter** sesudah setiap kata kunci. Untuk membuangnya, gunakan tombol hapus di samping kata tersebut.
+
+Sebelum mengganti kategori, periksa bab yang ditambahkan atau dihapus. Untuk dokumen yang sedang terbuka atau tertaut ke file, [ganti kategori melalui editor](../02-format-dan-referensi/format-naskah.md#mengganti-kategori). Terapkan detail dan simpan kembali file jika diperlukan.
 
 ## Tindakan dokumen
 
-Dari menu tindakan setiap dokumen atau pilihan massal, kamu dapat:
+Dari menu **…**, pilih **Ekspor .hightex** untuk menyimpan salinan yang dapat diedit, atau [ekspor PDF](../02-format-dan-referensi/ekspor-pdf.md) dengan atau tanpa watermark. Di workspace Cloud mahasiswa, kamu juga bisa [melihat perubahan sejak pengajuan](../04-bimbingan-dan-publikasi/bimbingan.md#bandingkan-pengajuan).
 
-- Membuka dokumen di editor.
-- Melihat dan membuka **versi** dokumen dari dialog **Versi dari ...**.
-- Mengekspor file `.hightex`.
-- Mengekspor **PDF** atau **PDF dengan watermark**.
-- Menghapus dokumen atau versi tertentu.
+![Menu titik tiga dokumen berisi Lihat perubahan sejak pengajuan, Ubah detail dokumen, Ekspor .hightex, Ekspor PDF, Ekspor PDF dengan watermark, dan Hapus](../images/menu-dokumen.webp)
 
-Menghapus dokumen lokal bersifat permanen di perangkat ini. Jika dokumen memiliki versi lokal, semua versi tersebut ikut dihapus. Tutup dokumen beserta versinya terlebih dahulu sebelum menghapus. Menghapus dokumen tidak menghapus referensi dari pustaka workspace; gunakan [Hapus sitasi tak terpakai](./pengaturan.md) bila perlu membersihkannya.
+## Mengekspor atau menghapus beberapa dokumen
+
+1. Klik **Pilih dokumen**, lalu centang naskah satu per satu atau klik **Pilih yang tampil**.
+2. Jika kamu mengganti filter, buka **Lihat pilihan**. Hapus centang pada naskah yang tidak ingin disertakan. **Batal pilih yang tampil** hanya memengaruhi baris yang sedang terlihat.
+3. Cocokkan jumlah pilihan sebelum menekan **Ekspor .hightex** atau **Hapus**.
+
+![Satu dokumen tetap dicentang di bagian pilihan di luar hasil filter. Hilangkan centangnya untuk mengeluarkan dokumen dari pilihan](../images/pilihan-tersembunyi.webp)
+
+**Menghapus dokumen utama ikut menghapus semua versi lokalnya secara permanen.** Tutup jendela dokumen dan versinya terlebih dahulu. Jika hanya satu revisi yang ingin dibuang, [hapus dari daftar versi](../05-versi-dan-pemulihan/versi-lokal.md#menyimpan-atau-menghapus-salinan). Referensi tetap ada di pustaka workspace.
 
 ## Melanjutkan naskah di perangkat lain
 
-Pilih **Simpan .hightex** pada perangkat asal dan cek status berkas sebelum menyalinnya. Di perangkat tujuan, buka **Baru → Impor dari file**. Lihat [Pindah laptop dan melanjutkan naskah](./pindah-perangkat.md) jika draf lokal dan Cloud berbeda.
-
-## Versi, penyimpanan, dan ekspor
-
-- Pelajari penyimpanan otomatis, file `.hightex`, versi dokumen, perbandingan, dan pemulihan di [Penyimpanan dan versi dokumen](../02-format-dan-referensi/versi-dan-penyimpanan.md).
-- Pelajari ekspor PDF, watermark, dan pemecahan masalah ekspor di [Ekspor PDF dan .hightex](../02-format-dan-referensi/ekspor-pdf.md).
-- Pelajari penyimpanan versi di Cloud di [Dokumen Cloud](../04-bimbingan-dan-publikasi/cloud.md).
+Periksa [status penyimpanan](../02-format-dan-referensi/versi-dan-penyimpanan.md) sebelum menyalin berkas. Jika ada beberapa revisi yang perlu dibawa, ikuti panduan [pindah laptop](./pindah-perangkat.md).

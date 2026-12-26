@@ -1,6 +1,8 @@
 # Profil penulis dan CV
 
-Profil penulis menyimpan identitas dan data akademik yang dipakai bersama oleh semua dokumen dalam workspace. Lengkapi profil sekali agar sampul, lembar pengesahan, formulir, dan daftar riwayat hidup terisi otomatis.
+Profil penulis menyimpan identitas dan data akademik yang dipakai bersama oleh semua dokumen dalam workspace.
+
+Lengkapi profil sekali agar sampul, lembar pengesahan, formulir, dan daftar riwayat hidup terisi otomatis.
 
 ## Mengisi profil workspace Lokal
 

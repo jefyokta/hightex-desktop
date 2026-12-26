@@ -1,6 +1,8 @@
 # Gambar
 
-HighTex menyediakan **Figure Image** untuk menambahkan gambar yang menjadi bagian dari isi dokumen. Gambar figur mendapat caption dan penomoran otomatis sehingga dapat dirujuk di naskah.
+Sisipkan gambar sebagai Figure Image bernomor dan ber-caption, atau gambar biasa yang tidak memengaruhi penomoran.
+
+**Figure Image** menjadi bagian dari isi dokumen. Gambar figur mendapat caption dan penomoran otomatis sehingga dapat dirujuk di naskah.
 
 ## Pilih jenis gambar
 

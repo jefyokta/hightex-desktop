@@ -12,7 +12,7 @@ Baru memakai HighTex? Ikuti [latihan membuat naskah sampai PDF pertama](./id/01-
 
 ## Memulai
 
-- [Instalasi HighTex Desktop](./id/01-memulai/installation.md) — unduh, pasang, dan buka aplikasi pertama kali.
+- [Instalasi HighTex Desktop](./id/01-memulai/installation.md) — pasang lewat installer macOS/Linux satu perintah atau paket manual, lalu buka aplikasi pertama kali.
 - [Dari dokumen kosong sampai PDF pertama](./id/01-memulai/mulai-cepat.md) — latihan menulis subbab, tabel, persamaan, dan sitasi.
 - [Workspace](./id/01-memulai/workspace.md) — mengelola workspace lokal dan Cloud serta berpindah akun.
 - [Dokumen lokal](./id/01-memulai/dokumen-lokal.md) — membuat, mengimpor, mencari, dan mengelola naskah.
@@ -25,6 +25,7 @@ Baru memakai HighTex? Ikuti [latihan membuat naskah sampai PDF pertama](./id/01-
 ## Format dan Referensi
 
 - [Editor dan menulis](./id/02-format-dan-referensi/editor.md) — antarmuka editor, panel, pencarian, dan pemeriksaan naskah.
+- [HTX dan agen MCP](./id/02-format-dan-referensi/htx-mcp.md) — perintah untuk Codex, Claude Code, Gemini CLI, Copilot CLI dan OpenCode, konfigurasi VS Code dan Cursor, serta cara meninjau draf.
 - [Format dokumen dan pembaruan kategori](./id/02-format-dan-referensi/format-naskah.md) — kategori `.hxc`, pilihan bab, dan pembaruan format.
 - [Penyimpanan dan versi dokumen](./id/02-format-dan-referensi/versi-dan-penyimpanan.md) — autosave, file `.hightex`, cabang versi, dan pemulihan.
 - [Ekspor PDF dan .hightex](./id/02-format-dan-referensi/ekspor-pdf.md) — mengekspor naskah, watermark, dan pengaturan ekspor.

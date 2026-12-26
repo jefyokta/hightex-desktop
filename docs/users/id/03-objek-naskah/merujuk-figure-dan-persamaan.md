@@ -39,7 +39,7 @@ Hasil akhirnya terbaca *Data pada Tabel 1.1 dihitung dengan Persamaan 1.* Untuk 
 
 ## Memeriksa pemakaian dan rujukan
 
-- Buka **Dipakai di mana** di panel samping untuk menelusuri pemakaian objek. Pilih salah satu hasil untuk menuju kalimatnya.
+- Untuk mencari kalimat yang memuat nama objek, gunakan [Cari dan ganti di bab ini](../02-format-dan-referensi/editor.md#mencari-dan-mengganti-teks) pada teks di sekitar rujukan. Untuk artikel atau buku, buka [Penggunaan sitasi](../02-format-dan-referensi/citation.md#menemukan-kalimat-yang-mengutip-sumber).
 - Jika nomor tidak berubah setelah menyisipkan tabel lain, hapus teks rujukan lama dan pilih ulang objek melalui `/table`.
 - Jika objek tidak muncul di menu, periksa jenisnya. Grid, gambar biasa tanpa figur, dan rumus sebaris tidak memiliki nomor objek.
 - Jika objek tujuan terhapus, periksa kembali kalimat yang menyebutnya. Pilih pengganti yang benar atau hapus rujukan yang sudah tidak relevan.

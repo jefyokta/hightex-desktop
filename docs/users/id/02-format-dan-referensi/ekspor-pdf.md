@@ -1,12 +1,14 @@
 # Ekspor PDF dan .hightex
 
-HighTex dapat mengekspor dokumen menjadi file PDF siap baca atau file `.hightex` yang dapat diedit kembali. Ekspor PDF selalu memakai seluruh dokumen, bukan hanya bab yang sedang terbuka.
+HighTex dapat mengekspor dokumen menjadi file PDF siap baca atau file `.hightex` yang dapat diedit kembali.
+
+Ekspor PDF selalu memakai seluruh dokumen, bukan hanya bab yang sedang terbuka.
 
 ## Mengekspor file .hightex
 
 Gunakan **Simpan .hightex** di editor atau menu **Ekspor .hightex** di halaman Dokumen lokal. File ini menyimpan naskah, format, aset gambar, variabel, alias, dan referensi yang dikutip di dalam dokumen sehingga dapat dipindahkan ke perangkat lain dan diedit lagi.
 
-File `.hightex` tidak membawa seluruh pustaka workspace. Referensi yang tidak dikutip di dokumen tidak ikut ke dalam file.
+Jika kamu mengerjakan [versi lokal](../05-versi-dan-pemulihan/versi-lokal.md), buka versi yang ingin dibawa lalu gunakan **Simpan .hightex sebagai…**. Berkas hanya memuat naskah yang dipilih. Versi lokal lain dan sumber yang belum dikutip tetap berada di workspace.
 
 ## Mengekspor PDF
 

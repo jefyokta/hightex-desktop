@@ -1,6 +1,8 @@
 # Workspace
 
-Workspace memisahkan dokumen, profil penulis, dan akun HighTex untuk setiap peran atau kebutuhan menulismu. Satu perangkat dapat memiliki beberapa workspace lokal maupun Cloud.
+Workspace memisahkan dokumen, profil penulis, dan akun HighTex untuk setiap peran atau kebutuhan menulismu.
+
+Satu perangkat dapat memiliki beberapa workspace lokal maupun Cloud.
 
 ## Memilih workspace pertama
 

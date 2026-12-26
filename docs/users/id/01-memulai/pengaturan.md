@@ -17,7 +17,7 @@ Sesuaikan alat bantu menulis:
 - **Pemeriksa Ejaan** untuk menandai ejaan yang mungkin salah.
 - **Scrollbar Editor** untuk menampilkan atau menyembunyikan bilah gulir.
 - **Selalu tampilkan garis bantu ukuran kolom** — jika dimatikan, garis bantu muncul saat kursor berada di tepi kolom tabel.
-- **Aktifkan Petunjuk Alias** — menampilkan arti alias saat kursor diarahkan ke kata di editor.
+- **Aktifkan Petunjuk Alias** — menampilkan arti [singkatan yang sudah diberi alias](../02-format-dan-referensi/alias.md) saat kursor diarahkan ke kata di editor.
 - **Mode halaman (eksperimental)** — menampilkan halaman A4 saat mengedit. Nomor halaman dimulai dari 1 per bab; gunakan pratinjau cetak untuk pembagian halaman akhir.
 
 Dari sini kamu juga dapat membuka **Pengaturan dokumen** untuk mengubah judul, kata kunci, dan data dokumen yang sedang aktif.

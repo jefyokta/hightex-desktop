@@ -1,6 +1,6 @@
 # Symbol Variable
 
-Symbol Variable digunakan untuk memasukkan simbol yang umum digunakan tetapi tidak tersedia secara langsung pada keyboard. Simbol dimasukkan dengan mengetik `\` diikuti nama simbol.
+Symbol Variable memasukkan simbol umum yang tidak tersedia langsung di keyboard dengan mengetik `\` diikuti nama simbol.
 
 ## Kapan memakai simbol
 

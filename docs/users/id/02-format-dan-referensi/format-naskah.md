@@ -1,6 +1,8 @@
 # Format dokumen dan pembaruan kategori
 
-Format dokumen mengatur susunan bab, lembar awal, margin, nomor halaman, sitasi, dan daftar pustaka. HighTex menyimpan aturan tersebut dalam paket kategori berekstensi `.hxc`. Saat membuat dokumen, pilih kategori yang sesuai dengan varian dan pedoman program studimu.
+Atur susunan bab, lembar awal, margin, nomor halaman, sitasi, dan daftar pustaka dengan paket kategori `.hxc`.
+
+HighTex menyimpan aturan format tersebut dalam paket kategori berekstensi `.hxc`. Saat membuat dokumen, pilih kategori yang sesuai dengan varian dan pedoman program studimu.
 
 ## Sebelum memilih kategori
 
@@ -62,7 +64,7 @@ Buka lembar dari navigasi editor (**⌘ K** / **Ctrl K**). Lembar seperti sampul
 | Bab, abstrak, kata pengantar, dan lampiran | Ubah isi pada bagian yang menyediakan editor. Abstrak menyediakan kontrol kata kunci bahasa Indonesia dan Inggris. |
 | Sampul dan lembar persetujuan | Ubah judul, data profil, pembimbing, atau tanggal melalui pengaturan yang sesuai. |
 | Daftar isi, tabel, dan gambar | Ubah judul atau keterangan pada bagian asalnya. |
-| Daftar singkatan | Gunakan kontrol singkatan/alias jika tersedia. |
+| Daftar singkatan | [Tambahkan singkatan dan kepanjangannya](./alias.md#memeriksa-daftar-singkatan) jika lembar ini tersedia. |
 | Daftar pustaka | Kelola sitasi dan referensi pada dokumen. |
 | Daftar riwayat hidup | Lengkapi data profil dan CV. |
 

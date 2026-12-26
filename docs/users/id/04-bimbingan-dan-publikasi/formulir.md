@@ -1,6 +1,6 @@
 # Formulir
 
-Halaman **Formulir** membantu menyiapkan paket formulir administrasi dan ujian tugas akhir dari dokumen yang sudah kamu tulis. Formulir dibuat sebagai PDF per lembar dan dapat diunduh sekaligus dalam arsip ZIP.
+Siapkan paket formulir administrasi dan ujian tugas akhir dari dokumenmu sebagai PDF per lembar, lalu unduh sekaligus dalam arsip ZIP.
 
 ## Memilih dokumen dan tahap
 

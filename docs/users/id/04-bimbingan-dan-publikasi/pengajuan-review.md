@@ -1,6 +1,8 @@
 # Pengajuan review
 
-Fitur **Pengajuan review** mengirim versi tersimpan dari dokumen lokal yang sudah tertaut ke Cloud kepada pembimbing untuk diperiksa. Pengajuan membekukan snapshot naskah sehingga isi yang dibaca pembimbing tidak berubah meskipun kamu terus mengedit draf lokal.
+Kirim versi dokumen lokal yang tertaut ke Cloud kepada pembimbing. Pengajuan membekukan snapshot agar isi yang diperiksa tidak berubah.
+
+Draf lokal tetap bisa kamu edit selama pengajuan berjalan.
 
 Untuk melihat langkah dari persiapan naskah hingga menanggapi komentar, baca [Alur bimbingan](./alur-bimbingan.md).
 
@@ -23,6 +25,14 @@ Dokumen Kerja Praktek belum dapat diajukan secara online.
 3. Pilih satu **Pembimbing tujuan** dari daftar pembimbing yang tersedia.
 4. Klik **Simpan dan ajukan review**.
 5. Periksa konfirmasi, lalu kirim.
+
+Dialog **Pengaturan pengajuan** merangkum dokumen dan pembimbing tujuan yang kamu pilih. Catatan di dialog mengingatkan agar editor ditutup dan server memakai versi Cloud terbaru.
+
+![Dialog Pengaturan pengajuan berisi pilihan Dokumen, Pembimbing tujuan, catatan penyimpanan arsip, dan tombol Selesai](../images/atur-review.webp)
+
+Sebelum dikirim, HighTex meminta konfirmasi berisi nama pembimbing tujuan. Pilih **Simpan dan ajukan review** untuk melanjutkan atau **Batal** untuk kembali.
+
+![Dialog konfirmasi Simpan dan ajukan untuk review dengan tombol Batal dan Simpan dan ajukan review](../images/konfirmasi-review.webp)
 
 Saat dikirim, HighTex menyiapkan versi tersimpan, mengunggahnya ke Cloud, membekukannya sebagai snapshot pengajuan, dan memverifikasi hash snapshot di server. Versi Cloud terbaru yang dipakai saat pengajuan, jadi hindari mengubah Cloud dari perangkat lain selama proses berlangsung.
 

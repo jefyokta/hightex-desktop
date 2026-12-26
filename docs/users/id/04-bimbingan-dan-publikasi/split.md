@@ -1,6 +1,8 @@
 # Memisahkan PDF publik dan privat
 
-Fitur **Pisahkan dokumen** memisahkan halaman pendukung dari naskah skripsi sebelum diunggah ke repository kampus. Hasilnya berupa arsip ZIP berisi PDF publik, PDF privat, PDF asli, dan metadata pemisahan.
+Pisahkan halaman pendukung dari naskah sebelum diunggah ke repository kampus. Hasilnya arsip ZIP berisi PDF publik, privat, dan asli.
+
+Fitur **Pisahkan dokumen** menghasilkan PDF publik, PDF privat, PDF asli, dan metadata pemisahan dalam satu arsip ZIP.
 
 ## Menyiapkan dokumen utama
 

@@ -5,9 +5,13 @@ Buat satu bab latihan berisi tabel, persamaan, dan sitasi. Setelah selesai, kamu
 ## Buat dokumen latihan
 
 1. Setelah [memasang HighTex](./installation.md), pilih [workspace lokal](./workspace.md). Kamu bisa mengikuti latihan ini tanpa akun Cloud.
-2. Buka **Dokumen lokal → Baru → Buat Kosong**. Beri judul `Evaluasi Pencarian Artikel`.
+2. Buka **Dokumen lokal → Dokumen baru**. Beri judul `Evaluasi Pencarian Artikel`.
 3. Pilih [kategori dokumen](../02-format-dan-referensi/format-naskah.md) yang sesuai dengan pedomanmu, lalu klik **Buat & mulai menulis**.
 4. Buka bab Pendahuluan lewat pemilih bagian di kiri atas editor. Tekan **Ctrl + K** di Windows atau **⌘ + K** di macOS untuk mencari bagian.
+
+![Formulir Dokumen baru dengan judul Evaluasi Pencarian Artikel, pilihan kategori Skripsi dan tombol Buat dan mulai menulis](../images/dokumen-baru.webp)
+
+Kategori pada gambar hanya contoh. Setelah editor terbuka, cari tombol H2 dan H3 di toolbar untuk latihan berikutnya.
 
 ![Editor HighTex menampilkan Bab 1 dengan pemilih bagian di kiri atas, tombol H2 dan H3 di tengah, serta Simpan .hightex di kanan](../images/editor.webp)
 
@@ -61,5 +65,7 @@ Kembali ke paragraf yang memakai sumber tersebut. Ketik `@`, cari nama penulis, 
 1. Buka [Pemindai](../02-format-dan-referensi/pemindai.md) dan periksa apakah tabel serta persamaan masih ditandai **Tidak dirujuk di teks**.
 2. Pilih **Simpan .hightex** untuk menyimpan berkas yang bisa kamu edit lagi. Periksa lokasi dan status berkas dari menu simpan.
 3. Pilih **Ekspor PDF**, lalu **Buka file**. Periksa judul bab, keterangan tabel, nomor persamaan, dan daftar pustaka.
+
+Jika ingin mencoba pembukaan lain, [buat versi lokal](../05-versi-dan-pemulihan/versi-lokal.md) sebelum mengganti paragraf pertama. Dengan begitu kamu bisa membandingkan kedua pembukaan.
 
 Untuk naskah sebenarnya, lengkapi [profil penulis](./profil-dan-cv.md) dan [tanggal dokumen](./tanggal-dokumen.md). Jika pembimbingmu memakai HighTex, lanjutkan ke [Dokumen Cloud](../04-bimbingan-dan-publikasi/cloud.md).

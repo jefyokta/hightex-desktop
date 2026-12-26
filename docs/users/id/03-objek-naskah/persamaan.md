@@ -1,6 +1,21 @@
 # Persamaan
 
-Tulis rumus LaTeX di dalam kalimat atau buat persamaan terpisah yang memiliki nomor dan bisa dirujuk dengan `/eq`.
+Buat rumus di tengah kalimat atau persamaan bernomor yang bisa dirujuk dengan `/eq`. Editor rumus bekerja tanpa koneksi internet.
+
+## Menggunakan editor visual
+
+1. Letakkan kursor di paragraf dan klik **Σ**. Pilih **Dalam teks** atau **Persamaan bernomor**.
+2. Di tab **Visual**, ketik rumus atau pilih simbol. Untuk membuat pecahan, klik **a/b**, isi pembilang dan penyebut, lalu gunakan tombol panah untuk keluar dari pecahan. Kamu juga bisa menyisipkan akar, pangkat, integral, dan matriks.
+3. Buka **LaTeX** untuk melihat atau mengubah kode. Periksa **Pratinjau naskah** dan lengkapi isian yang masih kosong.
+4. Klik **Terapkan** untuk menyimpan. Klik **Batal** atau tekan Esc untuk mempertahankan isi sebelumnya.
+
+Klik rumus yang sudah ada untuk mengeditnya. Rujukan ke persamaan bernomor tetap terhubung saat isinya diubah. Gunakan **Undo** sekali untuk membatalkan satu perubahan.
+
+## Menempelkan rumus
+
+Tempel satu rumus ke paragraf biasa. HighTex membuka editor rumus jika mengenali MathML, rumus dengan data LaTeX, atau teks berpembungkus `$...$`, `$$...$$`, `\(...\)`, atau `\[...\]`. Periksa hasil konversi sebelum menerapkan, terutama simbol dan struktur pecahan. Untuk kode LaTeX tanpa pembungkus, buka **Σ → LaTeX** dan tempel kode di sana.
+
+Teks campuran dan gambar tetap mengikuti cara tempel biasa. Untuk rumus dari tangkapan layar, susun ulang rumus memakai tombol visual.
 
 ## Persamaan terpisah
 
@@ -12,7 +27,7 @@ $$E=mc^2$$
 
 Saat kamu menyelesaikan pasangan `$$` terakhir, HighTex mengubah baris tadi menjadi persamaan. Angka **(1)** muncul di samping persamaan pertama. Nomor berikutnya menjadi **(2)** meskipun kamu menulisnya di bab lain.
 
-Untuk rumus yang lebih panjang, gunakan **Σ** di toolbar, lalu isi sintaks LaTeX di kotak rumus. Misalnya, masukkan isi berikut untuk menampilkan rata-rata waktu pencarian.
+Untuk rumus yang lebih panjang, gunakan **Σ → LaTeX** di toolbar. Misalnya, masukkan isi berikut untuk menampilkan rata-rata waktu pencarian.
 
 ```latex
 \bar{t}=\frac{1}{n}\sum_{i=1}^{n}t_i
@@ -38,12 +53,12 @@ Gunakan persamaan terpisah bila rumus membutuhkan nomor dan rujukan.
 
 ## Mengubah teks menjadi rumus
 
-Kamu dapat mengetik atau menempelkan teks rumus terlebih dahulu, lalu membloknya di dalam satu paragraf. Pada menu seleksi, pilih:
+Kamu dapat mengetik atau menempelkan teks rumus terlebih dahulu, lalu membloknya di dalam satu paragraf. Gunakan salah satu pilihan di menu seleksi.
 
 - **Jadikan rumus inline** untuk mengganti teks terpilih menjadi rumus di dalam kalimat.
 - **Jadikan persamaan blok** untuk mengganti teks terpilih menjadi persamaan tersendiri bernomor.
 
-Teks terpilih langsung menjadi rumus dengan mesin **KaTeX** yang sama seperti penyisipan biasa. Pembungkus seperti `$...$`, `$$...$$`, `\(...\)`, dan `\[...\]` dilepas otomatis. Jika sintaks LaTeX tidak valid, HighTex menampilkan fallback rumus tanpa membatalkan perubahan. Kamu dapat membatalkannya dalam satu langkah dengan **Undo**.
+Editor rumus membuka teks pilihan dan melepas pembungkus rumus. Perbaiki sintaks yang ditandai sampai pratinjau KaTeX sesuai, lalu klik **Terapkan** untuk mengganti teks pilihan.
 
 ## Merujuk persamaan
 

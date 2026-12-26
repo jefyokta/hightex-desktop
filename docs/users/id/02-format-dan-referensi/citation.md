@@ -74,11 +74,18 @@ Jika Zotero tidak tersedia, referensi lokal tetap bisa dicari dan digunakan.
 
 1. Buka **Sidebar** lalu tab **Sitasi**.
 2. Cari sitasi yang ingin digunakan.
-3. Tekan tombol **Salin** atau **Salin Cite** pada sitasi tersebut.
-4. Pindahkan kursor ke posisi yang diinginkan di editor.
-5. **Paste** sitasi tersebut.
+3. Klik panah di samping tombol salin. Pilih **Salin Cite A** untuk menyebut penulis dalam kalimat atau **Salin Cite** untuk sitasi dalam kurung.
+4. Pindahkan kursor ke posisi yang diinginkan dan tempel. Periksa hasilnya sesuai gaya sitasi kategori naskah.
 
-Sitasi yang sudah dimasukkan ke dalam dokumen akan dikenali oleh HighTex dan digunakan untuk menghasilkan **Daftar Pustaka otomatis**.
+## Menemukan kalimat yang mengutip sumber
+
+1. Buka tab **Sitasi** di panel samping editor. Cari judul atau nama penulis.
+2. Klik judul artikel, lalu pilih **Penggunaan**. Buka **Dipakai … kali** jika daftar masih tertutup.
+3. Cocokkan bab dan kutipan singkatnya. Klik baris yang diinginkan untuk menuju kalimat tersebut.
+
+![Tab Penggunaan menunjukkan artikel Utama tahun 2023 dipakai satu kali di Pendahuluan beserta potongan kalimatnya](../images/penggunaan.webp)
+
+Di editor, daftar ini mengikuti dokumen yang sedang dibuka. Untuk memeriksa pemakaian di dokumen lain, buka **Referensi** dari jendela utama. Jika hanya ada nama penulis yang diketik sebagai teks, [sisipkan sitasi](./citation.md#shortcut) agar sumber terhubung dengan daftar pustaka.
 
 ## Zotero Desktop
 

@@ -33,6 +33,16 @@ HighTex Desktop adalah versi desktop dari HighTex, aplikasi penulisan tugas akhi
 
 Tujuannya sederhana: membantu mahasiswa fokus menulis tugas akhir tanpa harus berkutat dengan masalah pemformatan dokumen.
 
+## Instalasi
+
+Di **macOS dan Linux**, installer resmi satu perintah mengunduh rilis terbaru, memverifikasi checksum-nya, lalu memasang HighTex Desktop sekaligus `hightex-cli`:
+
+```bash
+curl -fsSL https://hightex.jefyokta.dev/install.sh | bash
+```
+
+Di **Windows**, unduh dan jalankan installer `.exe` dari [halaman unduhan](https://hightex.jefyokta.dev/download). Pilihan manual macOS (`.dmg` dan Homebrew), langkah AppImage Linux, opsi installer, dan penanganan masalah dijelaskan di [panduan instalasi](./docs/users/id/01-memulai/installation.md).
+
 ---
 
 ## Mengapa HighTex?
