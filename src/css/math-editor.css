@@ -1,0 +1,27 @@
+.formula-dialog::backdrop { background: rgb(0 0 0 / .23); }
+.formula-dialog[open] {
+  display: grid;
+  margin: auto;
+  gap: 1rem;
+  width: min(36rem, calc(100vw - 2rem));
+  grid-template-columns: minmax(0, 1fr);
+  max-height: 92vh;
+  overflow: auto;
+  user-select: text;
+}
+.formula-field math-field {
+  display: block;
+  width: 100%;
+  min-height: 4rem;
+  padding: .65rem;
+  font-size: 1.35rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  background: var(--background);
+  color: var(--foreground);
+  --caret-color: var(--foreground);
+}
+.formula-field math-field::part(virtual-keyboard-toggle),
+.formula-field math-field::part(menu-toggle) { display: none; }
+.formula-preview { text-align: center; padding: .5rem; overflow-x: auto; }
+.formula-preview .katex-display { margin: .25rem 0; }

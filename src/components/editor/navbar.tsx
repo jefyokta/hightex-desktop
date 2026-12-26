@@ -30,7 +30,7 @@ import { activeTable } from "@/editor/extensions/table/interaction";
 import { ToolbarButton as Button } from "./toolbar-button";
 import { useEditorState } from "@tiptap/react";
 import { TablePicker } from "./table-picker";
-import { createMathBlock } from "@/editor/utils/create-math-block";
+import { editFormula } from "@/editor/extensions/math/request";
 import { useChapterStore } from "@/hooks/use-chapter";
 import { SettingModal } from "./settings-modal";
 import { DocumentSaveActions } from "./document-save-actions";
@@ -253,13 +253,7 @@ export const NavBar: React.FC<{ findReplace: React.ReactNode; onFind(): void; se
                 title={t("editor.inline.toolbar_math")}
                 icon={Sigma}
                 active={state?.isMath}
-                onClick={() =>
-                  editor
-                    .chain()
-                    ?.focus()
-                    .insertContent(createMathBlock())
-                    .run()
-                }
+                onClick={() => editFormula(editor, { mode: "block", latex: "" })}
               />
               <TablePicker editor={editor} grid active={state?.isGrid} />
               <TablePicker editor={editor} active={state?.isTable && !state?.isGrid} />

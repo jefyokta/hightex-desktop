@@ -1,4 +1,18 @@
 {
+  "writing": {
+    "mathTitle": "Equation editor",
+    "mathVisual": "Visual",
+    "mathInline": "Inline",
+    "mathBlock": "Numbered equation",
+    "mathPreview": "Document preview",
+    "mathApply": "Apply",
+    "mathBack": "Cancel",
+    "mathInvalid": "Check the LaTeX or fill in the missing values before applying.",
+    "mathHint": "Type or paste a formula",
+    "mathLoad": "Visual input unavailable. Your LaTeX is preserved.",
+    "mathConflict": "The text changed. Reopen the equation editor.",
+    "mathSymbols": "Math symbols"
+  },
   "guidance_card": {
     "count": "Reviews ({count})",
     "unlinked": "This document has no Cloud link. The card will be blank.",

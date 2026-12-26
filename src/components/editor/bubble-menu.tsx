@@ -1,3 +1,4 @@
+import { editFormula } from "@/editor/extensions/math/request";
 import { CellSelection } from "@tiptap/pm/tables";
 import { t } from "@/utils/lang";
 import { BubbleMenu as TiptapBubbleMenu } from "@tiptap/react/menus";
@@ -22,7 +23,6 @@ import { useAppLanguage } from "@/hooks/use-app-language";
 import { NoteCreation } from "./bubbles/note-creation";
 import {
   selectionMathInfo,
-  transformSelectionToMath,
   type MathTransformMode,
 } from "@/editor/utils/transform-math";
 
@@ -135,7 +135,7 @@ export const BubbleMenu: React.FC<BubbleProps> = ({ editor }) => {
 
   const applyMath = (mode: MathTransformMode) => {
     if (!selection?.math) return;
-    if (transformSelectionToMath(editor, mode)) setTab(null);
+    if (editFormula(editor, { mode, latex: selection.math.latex })) setTab(null);
   };
 
   const mathUnavailable = t("editor.bubble.math_unavailable");

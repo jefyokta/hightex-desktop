@@ -1,16 +1,8 @@
+import { useReviewPresentation } from "@/editor/review-state";
 import { useAppLanguage } from "@/hooks/use-app-language";
-import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { editFormula } from "./request";
 import { NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { useEffect, useState } from "react";
-import { Copy, Trash2 } from "lucide-react";
-
-import TextareaAutosize from "react-textarea-autosize";
-import { toast } from "sonner";
 import { Manager } from "@/editor/manager";
 import { Document } from "@/editor/document";
 import { getEditorChapter } from "@/editor/event";
@@ -20,26 +12,20 @@ import { paginationReport } from "@/editor/pagination/report-error";
 
 export const MathBlockComponent = ({
   node,
-  updateAttributes,
-  deleteNode,
+  getPos,
   editor,
 }: NodeViewProps) => {
   useAppLanguage();
+  const preview = useReviewPresentation(editor);
   const latex = String(node.attrs.latex ?? "");
-  const [open, setOpen] = useState(false);
+  const open = () => {
+    const pos = getPos();
+    if (pos !== undefined) editFormula(editor, { mode: "block", latex, pos });
+  };
 
   const [number, setNumber] = useState<number | null>(null);
 
   const content = mathPresentation(latex, true);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const frame = requestAnimationFrame(() => {
-      if (!editor.isDestroyed) editor.view.dom.blur();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [editor, open]);
 
   useEffect(() => {
     const equationId: string | null = node.attrs.id;
@@ -79,69 +65,20 @@ export const MathBlockComponent = ({
       id={node.attrs.id}
       data-latex={latex}
     >
-      <Popover open={open} onOpenChange={setOpen} modal>
-        <PopoverTrigger
-          onClick={(e) => {
-            e.preventDefault();
-            setOpen(true);
-          }}
-          asChild
-        >
-          <MathBlockPresentation
-            html={content.html}
-            number={number}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                setOpen(true);
-              }
-            }}
-          />
-        </PopoverTrigger>
-
-        <PopoverContent className="w-90 p-4 space-y-4">
-          <TextareaAutosize
-            value={latex}
-            onKeyDownCapture={(e) => {
-              e.stopPropagation();
-              e.nativeEvent.stopImmediatePropagation();
-            }}
-            minRows={3}
-            maxRows={10}
-            onMouseDownCapture={(e) => {
-              e.stopPropagation();
-              e.nativeEvent.stopImmediatePropagation();
-            }}
-            className="w-full ring-0 rounded-md bg-neutral-100 dark:bg-black outline-0! min-h-37.5 font-mono text-xs"
-            onChange={(e) => {
-              e.preventDefault();
-              updateAttributes({ latex: e.target.value });
-            }}
-          />
-
-          <div className="flex gap-2 pt-2 border-t">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                navigator.clipboard
-                  .writeText(node.attrs.id)
-                  .then(() => toast.success(t("editor.inline.equation_copied")))
-              }
-            >
-              <Copy className="w-4 h-4 mr-1" />
-              {t("editor.inline.quote")}
-            </Button>
-
-            <Button size="sm" variant="destructive" onClick={deleteNode}>
-              <Trash2 className="w-4 h-4 mr-1" />
-              {t("editor.inline.delete")}
-            </Button>
-          </div>
-        </PopoverContent>
-      </Popover>
+      <MathBlockPresentation
+        html={content.html}
+        number={preview ? preview.context.equations.find(e => e.id === node.attrs.id)?.pos : number}
+        role="button"
+        tabIndex={0}
+        aria-label={t("writing.mathTitle")}
+        onClick={open}
+        onKeyDown={event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            open();
+          }
+        }}
+      />
     </NodeViewWrapper>
   );
 };

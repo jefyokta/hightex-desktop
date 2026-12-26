@@ -1,12 +1,13 @@
-import { InputRule, Node, nodePasteRule } from "@tiptap/core";
+import { Plugin } from "@tiptap/pm/state";
+import { pastedFormula } from "./clipboard";
+import { editFormula } from "./request";
+import { InputRule, Node } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import katex from "katex";
 import { MathBlockComponent } from "./math-block-component";
 import { mathBlockFlowClass } from "./math-block-layout";
 
 const MathBlockRegex = /^\$\$\s*([\w\S]+?)\s*\$\$\s*$/;
-const MathBlockPasteRegex = /^\$\$\s*([\s\S]+?)\s*\$\$$/g;
-
 export const MathBlock = Node.create({
   name: "blockMath",
   group: "block",
@@ -67,13 +68,17 @@ export const MathBlock = Node.create({
       }),
     ];
   },
-  addPasteRules() {
-    return [
-      nodePasteRule({
-        find: MathBlockPasteRegex,
-        type: this.type,
-        getAttributes: (match) => ({ latex: match[1].trim() }),
-      }),
-    ];
+  addProseMirrorPlugins() {
+    return [new Plugin({
+      props: {
+        handlePaste: (view, event) => {
+          const { $from, $to } = view.state.selection;
+          if (!event.clipboardData || !$from.sameParent($to) || !$from.parent.isTextblock ||
+              $from.parent.type.spec.code || $from.parent.type.name === "heading") return false;
+          const input = pastedFormula(event.clipboardData);
+          return !!input && editFormula(this.editor, input);
+        },
+      },
+    })];
   },
 });

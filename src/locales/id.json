@@ -1,4 +1,18 @@
 {
+  "writing": {
+    "mathTitle": "Editor rumus",
+    "mathVisual": "Visual",
+    "mathInline": "Dalam teks",
+    "mathBlock": "Persamaan bernomor",
+    "mathPreview": "Pratinjau naskah",
+    "mathApply": "Terapkan",
+    "mathBack": "Batal",
+    "mathInvalid": "Periksa LaTeX atau lengkapi isian rumus sebelum menerapkan.",
+    "mathHint": "Ketik atau tempel rumus",
+    "mathLoad": "Input visual tidak tersedia. LaTeX Anda tetap utuh.",
+    "mathConflict": "Teks berubah. Buka kembali editor rumus.",
+    "mathSymbols": "Simbol matematika"
+  },
   "guidance_card": {
     "count": "{count} review",
     "unlinked": "Dokumen belum terhubung ke Cloud. Kartu akan kosong.",

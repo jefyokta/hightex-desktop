@@ -1,3 +1,4 @@
+import { MathEditor } from "@/editor/extensions/math/math-editor";
 import { useIPC } from "@/hooks/use-ipc";
 import { useChapterTarget } from "@/hooks/use-chapter-target";
 import React, {
@@ -712,6 +713,7 @@ const EditorComponent = ({
           />
         </SectionCompositionEditor>
         {!composite && chapter.getDecorator()}
+        <MathEditor editor={editor} />
         <BubbleMenu editor={editor} />
         <TableMenu editor={editor} />
       </div>
