@@ -12,7 +12,12 @@
     "mathLoad": "Input visual tidak tersedia. LaTeX Anda tetap utuh.",
     "mathConflict": "Teks berubah. Buka kembali editor rumus.",
     "mathSymbols": "Simbol matematika",
-    "codeLanguage": "Bahasa kode"
+    "codeLanguage": "Bahasa kode",
+    "evaluate": "Evaluasi HTX",
+    "unavailable": "Buka bab yang bisa diedit untuk menggunakan HTX.",
+    "invalidSelection": "Pilih teks HTX biasa. Untuk blok, pilih paragraf utuh.",
+    "conflict": "Draf atau bab berubah. Baca ulang sebelum melanjutkan.",
+    "failed": "Evaluasi HTX gagal"
   },
   "guidance_card": {
     "count": "{count} review",

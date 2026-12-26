@@ -22,6 +22,7 @@ export function citationSuggestion(editor: Editor, char: "@" | "#") {
     editor,
     pluginKey: key,
     char,
+    allow: ({ state, range }) => !/^@\w+\(/.test(state.doc.textBetween(range.from, range.to)),
     allowSpaces: true,
     floatingUi: { middleware: [shift({ padding: 12 })] },
     items: () => [],

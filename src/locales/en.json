@@ -12,7 +12,12 @@
     "mathLoad": "Visual input unavailable. Your LaTeX is preserved.",
     "mathConflict": "The text changed. Reopen the equation editor.",
     "mathSymbols": "Math symbols",
-    "codeLanguage": "Code language"
+    "codeLanguage": "Code language",
+    "evaluate": "Evaluate HTX",
+    "unavailable": "Open an editable chapter to use HTX.",
+    "invalidSelection": "Select plain HTX text. For blocks, select whole paragraphs.",
+    "conflict": "The draft or chapter changed. Read it again before continuing.",
+    "failed": "Could not evaluate HTX"
   },
   "guidance_card": {
     "count": "Reviews ({count})",

@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   Bold,
+  CodeXml,
   BookType,
   Italic,
   NotebookTextIcon,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { AliasCreation } from "./bubbles/alias-creation";
+import { evaluateSelection, selectionSource } from "@/editor/htx";
 import { ToolbarButton } from "./toolbar-button";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { NoteCreation } from "./bubbles/note-creation";
@@ -211,6 +213,13 @@ export const BubbleMenu: React.FC<BubbleProps> = ({ editor }) => {
             <BubbleDivider />
 
             <BubbleGroup>
+              <ToolbarButton
+                onMouseDown={event => event.preventDefault()}
+                title={t("writing.evaluate")}
+                icon={CodeXml}
+                disabled={!editor.isEditable || !selectionSource(editor)}
+                onClick={() => void evaluateSelection(editor)}
+              />
               <ToolbarButton
                 onMouseDown={(event) => event.preventDefault()}
                 title={

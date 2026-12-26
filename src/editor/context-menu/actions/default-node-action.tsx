@@ -1,5 +1,6 @@
 import { TextSelection } from "@tiptap/pm/state";
-import { Trash2 } from "lucide-react";
+import { CodeXml, Trash2 } from "lucide-react";
+import { evaluateSelection, selectionSource } from "@/editor/htx";
 import { t } from "@/utils/lang";
 import type { ContextMenuContext, NodeActionItem } from "../contracts";
 import { NodeAction } from "../node-action";
@@ -9,6 +10,12 @@ export class DefaultNodeAction extends NodeAction {
 
   public items({ editor, target }: ContextMenuContext): NodeActionItem[] {
     return [
+      ...(editor.isEditable && selectionSource(editor) ? [{
+        key: "evaluate-htx",
+        label: t("writing.evaluate"),
+        icon: <CodeXml className="size-4" />,
+        onClick: () => void evaluateSelection(editor),
+      }] : []),
       {
         key: "delete-node",
         label: t("editor.context_menu.delete"),
