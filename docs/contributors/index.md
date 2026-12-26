@@ -148,6 +148,7 @@ implementation before relying on a note for a new change.
 
 - [Product FAQ](./product-faq.md) — HighTex's thesis-specialist scope and
   product constraints.
+- [HTX writing and local MCP](./htx-writing.md) — manual evaluation, draft review, authorization and integration checks.
 - [Editor and document persistence](./editor-persistence.md) — IndexedDB,
   autosave, flush, and portable archive boundaries.
 - [Document rendering pipeline](./document-rendering.md) — canonical capture,
