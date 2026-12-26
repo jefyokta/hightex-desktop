@@ -1,0 +1,283 @@
+import type { Editor, JSONContent } from "@tiptap/core";
+import { closeHistory } from "@tiptap/pm/history";
+import type { Node as PMNode } from "@tiptap/pm/model";
+import { blockRange, chapterRevision, selection, selectionRevision, revision, readDocumentTool } from "./document-tools";
+import { readsDocument, type WritingCall, type WritingReply } from "../../shared/writing";
+import { htxContext, prepareChange, requireChapter,
+  writingSnapshot, type EditRange } from "@/editor/htx";
+import { getEditorChapter, getEditorChapterBuffer, markReviewSaved, rememberRestoredSource } from "@/editor/event";
+import { chapterTrailingContent } from "@/editor/chapter/trailing-content";
+import type { EditorState, Transaction } from "@tiptap/pm/state";
+import { ReviewState, type ReviewPresentation } from "@/editor/review-state";
+import { projectDraft } from "./project-draft";
+import { normalizeTransactionIds } from "@/editor/extensions/uuid/normalize-editor";
+import { writingWarnings } from "./warnings";
+import { t } from "@/utils/lang";
+import { DraftResources } from "./resources";
+
+type Begin = Extract<WritingCall, { name: "begin_draft" }>["args"];
+type Status = "writing" | "evaluating" | "review" | "error" | "applying" | "accepted" | "rejected" | "cancelled";
+export type Preview = { state: EditorState; end: number; presentation: ReviewPresentation; nodes: JSONContent[]; range: EditRange };
+export type Draft = {
+  context?: ReturnType<typeof htxContext>;
+  review: ReviewState; warnings?: string[];
+  paragraphIds: string[]; revising?: boolean;
+  begin: Begin; range: EditRange; doc: PMNode; editor: Editor; markdown: string;
+  revision: number; status: Status; resources: DraftResources; preview?: Preview; error?: string;
+};
+type Receipt = { draftId: string; revision: number; status: Status; error?: string; warnings?: string[] };
+const conflict = () => Error(t("writing.conflict"));
+const message = (e: unknown) => e instanceof Error ? e.message : String(e);
+
+/** One in-memory review queue per authorized editor window. Only local UI calls accept or undo. */
+export class WritingSession {
+  draft?: Draft;
+  last?: Receipt;
+  private receipts = new Map<string, Receipt>();
+  private history: { chapter: string; before: JSONContent[]; original?: JSONContent[]; after: string }[] = [];
+  private busy = false;
+  private disposed = false;
+
+  constructor(
+    private readonly documentId: string,
+    private readonly current: () => Editor | null,
+    private readonly navigate: (chapter: string) => void,
+    private readonly changed: () => void,
+  ) {}
+
+  get canUndo() { return this.history.length > 0 && !this.draft; }
+
+  private live() {
+    const editor = this.current();
+    if (this.disposed || !editor || requireChapter(editor).getDocumentId() !== this.documentId)
+      throw Error(t("writing.unavailable"));
+    return editor;
+  }
+
+  private async open(key: string) {
+    const editor = this.live();
+    const chapter = requireChapter(editor);
+    if (chapter.getChapter() === key) return editor;
+    if (!chapter.document.chapters.some(c => c.getChapter() === key && !c.frozen && !c.getVersion()))
+      throw Error("Unavailable chapter");
+    this.navigate(key);
+    for (let i = 0; i < 200 && !this.disposed; i++) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+      const next = this.current();
+      if (next && getEditorChapter(next)?.getChapter() === key) return this.live();
+    }
+    throw Error(t("writing.unavailable"));
+  }
+
+  private publish(draft: Draft, status: Status, error?: string): Receipt {
+    draft.error = error;
+    draft.status = status;
+    const receipt = { draftId: draft.begin.draftId, revision: draft.revision, status, error, warnings: draft.warnings };
+    this.last = receipt;
+    this.receipts.set(receipt.draftId, receipt);
+    if (status === "accepted" || status === "rejected" || status === "cancelled") {
+      this.draft = undefined;
+      if (!draft.editor.isDestroyed && draft.editor.isEditable &&
+          !document.activeElement?.closest("input,textarea,[role=dialog]")) draft.editor.view.focus();
+    }
+    if (!this.disposed) this.changed();
+    return receipt;
+  }
+
+  discard(reject = false) {
+    if (this.draft && this.draft.status !== "applying") {
+      this.draft.review.close();
+      return this.publish(this.draft, reject ? "rejected" : "cancelled");
+    }
+  }
+
+  dispose() {
+    this.disposed = true;
+    this.draft?.review.close();
+    this.draft = undefined;
+    this.history = [];
+    this.receipts.clear();
+  }
+
+  private check(draft: Draft) {
+    if (this.draft !== draft || this.live() !== draft.editor || !draft.review.current) throw conflict();
+  }
+
+  async handle(call: WritingCall): Promise<WritingReply> {
+    if (this.disposed) return { error: "Editor disconnected" };
+    if (call.name === "get_draft_status")
+      return { result: this.receipts.get(call.args.draftId) ?? { status: "unknown" } };
+    if (this.busy) return { error: "Editor busy" };
+    this.busy = true;
+    try {
+      return { result: await this.execute(call) };
+    } catch (cause) {
+      return { error: message(cause) };
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private async begin(begin: Begin) {
+    const key = requireChapter(this.live()).getChapter();
+    const previous = this.receipts.get(begin.draftId);
+    if (previous) return previous;
+    if (this.draft) throw Error("A draft is active. Check get_draft_status and wait for review or cancel_draft before starting another.");
+    if (begin.action === "selection" && begin.chapter !== key) throw Error(t("writing.selectionChanged"));
+    const target = await this.open(begin.chapter);
+    const source = target.state.doc;
+    const chapter = requireChapter(target);
+    const inline = begin.action === "selection" ? selection(target) : undefined;
+    const expected = await (inline ? selectionRevision(source, inline) : chapterRevision(target));
+    if (target !== this.live() || chapter !== getEditorChapter(target)) throw Error(t("writing.targetChanged"));
+    const doc = target.state.doc;
+    if (inline && (target.state.selection.from !== inline.from || target.state.selection.to !== inline.to))
+      throw Error(t("writing.selectionChanged"));
+    // A transaction can recreate nodes while the digest is pending. Validate
+    // structural equality and bind the review to the current editor state.
+    if (expected !== begin.revision || !doc.eq(source))
+      throw Error(t(inline ? "writing.selectionChanged" : "writing.sourceChanged"));
+    const range = inline ?? blockRange(doc, chapter, begin);
+    const draft = this.draft = { begin, doc, range, editor: target, revision: 0, markdown: "",
+      status: "writing", review: new ReviewState(target), resources: new DraftResources(), paragraphIds: [] };
+    return this.publish(draft, "writing");
+  }
+
+  private async execute(call: Exclude<WritingCall, { name: "get_draft_status" }>) {
+    if (call.name === "begin_draft") return this.begin(call.args);
+    const editor = this.live();
+    const draft = this.draft;
+    if (readsDocument(call)) return readDocumentTool(editor, call, draft?.resources);
+    if (!draft || draft.begin.draftId !== call.args.draftId)
+      throw Error("No matching draft. Check get_draft_status and use a fresh draftId for a new proposal.");
+    if (draft.revision !== call.args.revision)
+      throw Error("Stale draft revision. Check get_draft_status before retrying with the latest numeric revision.");
+    if (call.name === "cancel_draft") return this.discard();
+    this.check(draft);
+    if (draft.status === "review") {
+      if (call.name === "evaluate_draft") return this.receipts.get(draft.begin.draftId);
+      throw Error("Awaiting user approval. Cancel the draft before starting a different proposal.");
+    }
+    if (call.name === "evaluate_draft") return this.evaluate(draft);
+    if (draft.begin.action === "delete" || draft.begin.action === "move")
+      throw Error("This action has no Markdown input");
+    let keys: string[] | undefined;
+    if (call.name === "import_image" || call.name === "import_references") {
+      const data = await writingSnapshot(editor);
+      this.check(draft);
+      if (call.name === "import_image") await draft.resources.stageImage(call.args.name, call.args.base64, data);
+      else keys = draft.resources.stageReferences(call.args.bibtex, data);
+      draft.context = undefined;
+      this.check(draft);
+    } else {
+      const next = (call.name === "append_draft" ? draft.markdown : "") + call.args.markdown;
+      if (next.length > 500_000) throw Error("Draft exceeds 500000 characters");
+      draft.revising = call.name === "update_draft" && !!next && !next.startsWith(draft.markdown);
+      if (!next || draft.revising) draft.paragraphIds = [];
+      draft.markdown = next;
+    }
+    draft.preview = undefined;
+    draft.warnings = undefined;
+    draft.revision++;
+    return { ...this.publish(draft, "writing"), keys };
+  }
+
+  private async context(draft: Draft) {
+    const data = await writingSnapshot(draft.editor);
+    this.check(draft);
+    return htxContext(data, draft.resources.overlay(data));
+  }
+
+  // A stream can end in the middle of an HTX directive. Only project parseable
+  // revisions. The explicit evaluation below always re-reads current resources.
+  async stream(draft: Draft, revision: number) {
+    const context = await (draft.context ??= this.context(draft));
+    if (this.draft !== draft || draft.revision !== revision || draft.status !== "writing") return;
+    this.check(draft);
+    return projectDraft(draft, context);
+  }
+
+  private async evaluate(draft: Draft) {
+    this.publish(draft, "evaluating");
+    try {
+      const context = await this.context(draft);
+      this.check(draft);
+      draft.preview = projectDraft(draft, context);
+      draft.context = undefined;
+      draft.warnings = writingWarnings(draft.preview.nodes).map(code => t(`writing.${code}`));
+      return this.publish(draft, "review");
+    } catch (cause) {
+      if (this.draft !== draft) throw conflict();
+      return this.publish(draft, "error", message(cause));
+    }
+  }
+
+  async accept(approved: Preview) {
+    const draft = this.draft;
+    if (!draft || draft.preview !== approved || draft.status !== "review" || this.busy) return;
+    const { preview, editor, doc } = draft;
+    this.busy = true;
+    this.publish(draft, "applying");
+    try {
+      this.check(draft);
+      const chapter = requireChapter(editor);
+      const before: JSONContent[] = doc.toJSON().content;
+      const raw = getEditorChapterBuffer(editor)!.content;
+      const original = JSON.stringify(raw) === JSON.stringify(before) ? undefined : raw;
+      let tr!: Transaction;
+      let ids!: Set<string>;
+      await chapter.acceptReview(async () => {
+        this.check(draft);
+        const nodes = await draft.resources.commit(preview.nodes, chapter.getId(), this.documentId,
+          () => { this.check(draft); return true; });
+        this.check(draft);
+        tr = prepareChange(editor, preview.range, nodes);
+        const content = chapterTrailingContent(editor.schema, tr.doc.toJSON().content ?? []);
+        if (content.length > tr.doc.childCount)
+          tr.insert(tr.doc.content.size, editor.schema.nodeFromJSON(content[content.length - 1]));
+        ids = normalizeTransactionIds(tr, chapter.document.identities?.reserved(chapter.getId()));
+        return tr.doc.toJSON().content ?? [];
+      });
+      if (this.disposed || editor.isDestroyed) return;
+      draft.review.close();
+      markReviewSaved(editor, tr.doc, ids);
+      editor.view.dispatch(tr);
+      const after = editor.state.doc;
+      editor.view.dispatch(closeHistory(editor.state.tr));
+      const digest = await revision(after.toJSON().content);
+      if (this.disposed) return;
+      const item = { chapter: chapter.getChapter(), before, original, after: digest };
+      this.history.push(item);
+      if (this.history.length > 30) this.history.shift();
+      this.publish(draft, "accepted");
+      return async () => {
+        if (this.history[this.history.length - 1] !== item || !this.canUndo || this.busy) throw conflict();
+        await this.undo();
+      };
+    } catch (cause) {
+      if (!this.disposed) this.publish(draft, "error", message(cause));
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  async undo() {
+    const item = this.history[this.history.length - 1];
+    if (!item || !this.canUndo || this.busy) return;
+    this.busy = true;
+    try {
+      const editor = await this.open(item.chapter);
+      const doc = editor.state.doc;
+      if (await revision(doc.toJSON().content) !== item.after || this.live() !== editor || !editor.state.doc.eq(doc))
+        throw conflict();
+      const tr = prepareChange(editor, { from: 0, to: doc.content.size, inline: false }, item.before);
+      if (item.original) rememberRestoredSource(editor, tr.doc, item.original);
+      editor.view.dispatch(tr);
+      editor.view.dispatch(closeHistory(editor.state.tr));
+      this.history.pop();
+      this.changed();
+    } finally {
+      this.busy = false;
+    }
+  }
+}

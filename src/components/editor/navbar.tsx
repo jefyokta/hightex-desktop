@@ -42,8 +42,8 @@ import { useDocumentPDFRequest } from "@/context/document-pdf-context";
 import { PaginationStatus } from "./pagination-status";
 import { CategoryEditorNavigation } from "@/editor/document/category-navigation";
 
-export const NavBar: React.FC<{ findReplace: React.ReactNode; onFind(): void; searching: boolean }> = ({
-  findReplace, onFind, searching,
+export const NavBar: React.FC<{ writing?: React.ReactNode; findReplace: React.ReactNode; onFind(): void; searching: boolean }> = ({
+  writing, findReplace, onFind, searching,
 }) => {
   useAppLanguage();
   const { editor } = useCurrentEditor();
@@ -83,6 +83,7 @@ export const NavBar: React.FC<{ findReplace: React.ReactNode; onFind(): void; se
 
   const fileActions = (
     <div className="writing-tool-group writing-file-actions">
+      {writing}
       <PaginationStatus editor={editor} />
       <DocumentPDFToolbarButton />
       <Button

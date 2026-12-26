@@ -1,0 +1,860 @@
+// Hidden editor with real HTTP, MCP client, IPC, preload, native nodes and storage.
+const { app, BrowserWindow, ipcMain } = require("electron");
+const { Client, StreamableHTTPClientTransport } = require("@modelcontextprotocol/client");
+const { createServer } = require("node:http");
+const { mkdtempSync, readFileSync, writeFileSync } = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+const ts = require("typescript");
+
+const dir = mkdtempSync(path.join(os.tmpdir(), "hightex-htx-writing-"));
+app.setPath("userData", dir);
+app.disableHardwareAcceleration();
+const limit = setTimeout(() => { console.error("HTX fixture timed out"); app.exit(1); }, 60000);
+
+function transpile(file) {
+  return ts.transpileModule(readFileSync(path.join(__dirname, "../..", file + ".ts"), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+}
+
+const preload = path.join(dir, "writing.cjs");
+writeFileSync(preload, `(function(exports) { ${transpile("electron/preload/writing")} })({});
+  const { contextBridge, ipcRenderer } = require("electron");
+  contextBridge.exposeInMainWorld("fixture", {
+    call: call => ipcRenderer.invoke("fixture:call", call),
+    agentConfig: () => ipcRenderer.invoke("fixture:agentConfig"),
+    compact: enabled => ipcRenderer.invoke("fixture:compact",enabled),
+    preview: view => ipcRenderer.invoke("fixture:preview",view),
+    abortWait: () => ipcRenderer.invoke("fixture:abort-wait"),
+    closed: () => ipcRenderer.invoke("fixture:closed"),
+  });`);
+
+// Substitute only the host's workspace/window registry and URL guard. The
+// fixture page is served over loopback instead of a registered workspace URL.
+function connect(win) {
+  let client, endpoint, bearer;
+  const bindings = {
+    electron: { ...require("electron"), dialog: {showMessageBox: async () => ({ response: 1 })} },
+    "../workspaces/runtime": { WorkspaceRuntime: { profile: { id: "test" } } },
+    "../windows/editor-window": { EditorWindow: {
+      getFromWindow: w => w === win && { document: { id: "fixture" } },
+      get: id => id === "fixture" && win,
+    } },
+    "../utilities/ipc-main": { IPCMain: {
+      handle: (name, handler) => ipcMain.handle(name, async (...args) => {
+        const auth = await handler(...args);
+        if (name === "writing:start") {
+          endpoint = auth.url;
+          bearer = auth.token;
+          client = new Client({ name: "native-fixture", version: "1" });
+          await client.connect(new StreamableHTTPClientTransport(new URL(endpoint), {
+            requestInit: { headers: { Authorization: "Bearer " + auth.token } },
+          }));
+        }
+        return auth;
+      }),
+    } },
+  };
+  function load(file) {
+    const exports = {};
+    const dependency = name => bindings[name] ??
+      (name.startsWith(".") ? load(path.join(path.dirname(file), name)) : require(name));
+    new Function("exports", "require", transpile(file))(exports, dependency);
+    return exports;
+  }
+  load("electron/handlers/writing-handler").registerWriting(0);
+  ipcMain.handle("fixture:agentConfig", () => ({
+    executable: process.env.HIGHTEX_FIXTURE_NODE || require("node:child_process")
+      .execFileSync(process.platform === "win32" ? "where.exe" : "/usr/bin/which", ["node"], {encoding:"utf8"}).trim().split(/\r?\n/)[0],
+    argument: path.join(__dirname,"fixture-acp.mjs"),
+  }));
+  ipcMain.handle("fixture:call", async (_, call) => {
+    const reply = await client.callTool({ name: call.name, arguments: call.args });
+    const data = JSON.parse(reply.content[0].text);
+    return reply.isError ? data : { result: data };
+  });
+  let controller;
+  ipcMain.handle("fixture:abort-wait", async () => {
+    if (controller) {
+      controller.abort();
+      controller = undefined;
+      return;
+    }
+    controller = new AbortController();
+    void fetch(endpoint, {
+      method: "POST", signal: controller.signal, headers: {
+        Authorization: "Bearer " + bearer, Accept: "application/json, text/event-stream",
+        "Content-Type": "application/json", "Mcp-Protocol-Version": "2025-11-25",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call",
+        params: { name: "wait_for_message", arguments: { agent: "Leaving" } } }),
+    }).then(response => response.text()).catch(() => undefined);
+  });
+  ipcMain.handle("fixture:closed", async () => {
+    await client.close();
+    return fetch(endpoint).then(() => false, () => true);
+  });
+}
+
+const html = String.raw`<!doctype html><html><body>
+<div id="toolbar" data-editor-shell></div>
+<div id="main-scroll" style="height:680px;overflow:auto">
+<div data-editor-canvas style="transform:scale(.85);transform-origin:top left">
+<div id="page" class="page ch" style="--start-counter:0"><div id="editor"></div></div>
+</div></div>
+<script type="module">
+import React from "react";
+import { Toaster } from "/src/components/ui/sonner.tsx";
+import { createRoot } from "react-dom/client";
+import { EditorContent } from "@tiptap/react";
+import { useChapterEditor } from "/src/editor/chapter/use-chapter-editor.ts";
+import { MemoryRouter, createMemoryRouter, RouterProvider } from "react-router-dom";
+import { TooltipProvider } from "/src/components/ui/tooltip.tsx";
+import "/src/App.css";
+import "/src/css/workspace.css";
+import { EditorPagination, paginationKey } from "/src/editor/pagination/index.ts";
+import "/src/css/editor.css";
+import "katex/dist/katex.min.css";
+window.hightex={categories:async()=>[{id:"test",chapters:[{chapter:"1",title:"Chapter 1"},{chapter:"2",title:"Chapter 2"}]}]};
+import { Chapter } from "/src/editor/chapter/chapter.ts";
+import { Document } from "/src/editor/document/index.ts";
+import { HighTexDB } from "/src/editor/storage/hightex-db.ts";
+import { Storage } from "/src/editor/storage/index.ts";
+import { events, getEditorChapterBuffer } from "/src/editor/event/index.ts";
+import { prepareEditorExport } from "/src/document-export/source/prepare-editor.ts";
+import { captureDocumentArchive } from "/src/editor/document/files/archive.ts";
+import { MathEditor } from "/src/editor/extensions/math/math-editor.tsx";
+import { pastedFormula } from "/src/editor/extensions/math/clipboard.ts";
+import { editFormula } from "/src/editor/extensions/math/request.ts";
+import { evaluateSelection } from "/src/editor/htx.ts";
+import { WritingSession } from "/src/mcp/session.ts";
+import { useWriting } from "/src/mcp/writing-control.tsx";
+import { setCurrentLanguage } from "/src/utils/lang.ts";
+window.config={get:()=>({language:"en",editor:{}})};
+window.profile={get:()=>({name:"Tester",nim:"1"}),picture:()=>null};
+setCurrentLanguage("en");
+const check=(ok,label)=>{if(!ok)throw Error(label+" | "+document.body.innerText.slice(0,700))};
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const until=async(predicate,label)=>{
+  for(let i=0;i<150;i++){if(predicate())return;await wait(20)}
+  check(false,label);
+};
+const button=label=>Array.from(document.querySelectorAll("button")).find(el=>el.textContent.trim()===label || el.getAttribute("aria-label")===label);
+async function click(label){
+  await until(()=>button(label)&&!button(label).disabled,"Button "+label);
+  button(label).click();
+  await wait(45);
+}
+async function call(name,args={}){
+  const reply=await fixture.call({name,args});
+  check(!reply.error && !reply.result.error,name+" "+JSON.stringify(reply));
+  return reply.result;
+}
+const id="fixture", db=HighTexDB.getInstance();
+const owner=new Document(id);
+Document.instance=owner;
+owner.doc={id,title:"Writing",altTitle:"Example",category:"test",config:{},keywords:[]};
+owner.ready=true;
+owner.chapters=["1","2"].map(chapter=>new Chapter({chapter,documentId:id,document:owner,isolated:true}).setTitle("Chapter "+chapter));
+let editor, current;
+const root=createRoot(document.getElementById("toolbar"));
+const content=createRoot(document.getElementById("editor"));
+const toolbarState=React.createContext(null);
+function Toolbar(){
+  React.useContext(toolbarState);
+  return React.createElement(React.Fragment,null,useWriting(id,editor,open),React.createElement(MathEditor,{editor}),React.createElement(Toaster,{position:"bottom-right"}));
+}
+const router=createMemoryRouter([{path:"*",element:React.createElement(Toolbar)}],{initialEntries:["/document/fixture/1"]});
+function renderToolbar(){
+  root.render(React.createElement(toolbarState.Provider,{value:{editor}},React.createElement(RouterProvider,{router})));
+}
+const saved=()=>Storage.instance.waitForDocument(id);
+import { usePDFEditingLock } from "/src/hooks/use-editor.tsx";
+function ChapterView({chapter,pdf}) {
+  const extensions=React.useMemo(()=>[...chapter.extensions.get(),EditorPagination.configure({documentNumbering:false})],[chapter]);
+  const instance=useChapterEditor(chapter,{extensions,onUpdate:({editor})=>events.update({editor})});
+  usePDFEditingLock(instance,pdf);
+  React.useLayoutEffect(()=>{editor=instance},[instance]);
+  return React.createElement(EditorContent,{editor:instance});
+}
+function renderChapter(pdf=false) {
+  content.render(React.createElement(MemoryRouter,null,React.createElement(TooltipProvider,null,
+    React.createElement(ChapterView,{key:current.getId(),chapter:current,pdf}))));
+}
+async function open(key) {
+  await saved();
+  if(editor){events.destroy({editor});editor.destroy()}
+  current=owner.chapters.find(c=>c.getChapter()===key);
+  Chapter.setInstance(current);
+  editor=null;
+  renderChapter();
+  await until(()=>editor && editor.view.dom.isConnected,"EditorContent mounted");
+  await events.create({editor,chapter:current});
+  editor.commands.setEditorPagination(true);
+  renderToolbar();
+}
+const text=()=>JSON.stringify(editor.getJSON());
+window.run=async()=>{
+  const bib="@article{knuth2025,author={Knuth, Donald},title={Algorithms},journal={Example},year={2025}}";
+  await db.documents.put(owner.doc);
+  await db.cite.put({key:"knuth2025",bib});
+  const count=await db.cite.count();
+  for(const [key,value] of [["1","See @cite(knuth2025)."],["2","Other chapter"]]){
+    await db.chapters.put({id:id+"."+key,content:[{type:"paragraph",attrs:{id:"para-"+key},content:[{type:"text",text:value}]}]});
+  }
+  owner.category=(await window.hightex.categories())[0];
+  await open("1");
+  const initial=text();
+  await until(()=>paginationKey.getState(editor.state)?.result && !paginationKey.getState(editor.state)?.pending,"Initial style capture before controls");
+  editor.commands.insertContentAt(editor.state.doc.content.size,{type:"codeBlock",attrs:{language:"javascript"},content:[{type:"text",text:"let n = 0"}]});
+  await until(()=>document.querySelector("#page pre")&&document.querySelector('[data-editor-node-controls] [role=combobox]'),"Code block selector");
+  const lang=document.querySelector('[data-editor-node-controls] [role=combobox]');
+  for(const zoom of [.75,1,1.5]){
+    document.querySelector("[data-editor-canvas]").style.transform="scale("+zoom+")";
+    await wait(60);
+    const r=lang.getBoundingClientRect();
+    const value=lang.querySelector("[data-slot=select-value]");
+    check(value.scrollHeight<=value.clientHeight+1 && value.scrollWidth<=value.clientWidth+1 && r.height>0 && r.top>=0 && r.right<innerWidth,"Visible code selector "+zoom+" "+[value.scrollHeight,value.clientHeight,value.scrollWidth,value.clientWidth,r.height]);
+  }
+  document.querySelector("[data-editor-canvas]").style.transform="scale(.85)";
+  lang.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
+  await until(()=>document.querySelector('[role=option]'),"Language options");
+  const option=[...document.querySelectorAll('[role=option]')].find(el=>el.textContent.trim()==="python");
+  option.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
+  await until(()=>lang.textContent.includes("python"),"Select language");
+  editor.commands.undo();
+  if(text()!==initial) editor.commands.undo();
+  check(text()===initial,"Restore code fixture");
+
+  const fill=(el,value)=>{
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),"value").set.call(el,value);
+    el.dispatchEvent(new Event("input",{bubbles:true}));
+  };
+  const from=editor.state.doc.firstChild.nodeSize+5;
+  editor.commands.setTextSelection(from);
+  editFormula(editor,{mode:"block",latex:""});
+  await until(()=>document.querySelector("math-field"),"Visual math");
+  await until(()=>document.querySelector("math-field")?.shadowRoot,"MathLive mounted");
+  await click("π");
+  await fixture.preview("math");
+  await until(()=>document.querySelector(".formula-preview .katex")?.textContent.includes("π"),"Live KaTeX");
+  await click("LaTeX");
+  const latex=document.querySelector(".formula-dialog textarea");
+  check(latex.value.includes("pi"),"Visual LaTeX");
+  fill(latex,"\\notAFormula{");
+  await until(()=>button("Apply")?.disabled,"Invalid formula disabled");
+  fill(latex,"E=mc^2");
+  await click("Apply");
+  await until(()=>document.querySelector("#page [data-latex]"),"New equation");
+  const eq=document.querySelector("#page [data-latex]");
+  check(eq.id && eq.dataset.latex==="E=mc^2","Equation ID and source");
+  eq.querySelector("[role=button]").click();
+  await click("LaTeX");
+  fill(document.querySelector(".formula-dialog textarea"),"x=2");
+  await click("Cancel");
+  check(eq.dataset.latex==="E=mc^2","Cancel keeps source");
+  const equationId=eq.id;
+  eq.querySelector("[role=button]").click();
+  await click("LaTeX");
+  fill(document.querySelector(".formula-dialog textarea"),"x=2");
+  await click("Apply");
+  await until(()=>document.getElementById(equationId)?.dataset.latex==="x=2","Edit preserves equation target");
+  editor.commands.undo();
+  await until(()=>document.getElementById(equationId)?.dataset.latex==="E=mc^2","Undo formula edit");
+  editor.commands.undo();
+  check(text()===initial,"Equation undo");
+  const paste=(mime,value)=>{
+    const data=new DataTransfer();
+    data.setData(mime,value);
+    return data;
+  };
+  check(pastedFormula(paste("text/latex","x^2"))?.latex==="x^2","LaTeX clipboard");
+  check(!pastedFormula(paste("text/plain","mixed $x$ text")),"Keep mixed text");
+  check(!pastedFormula(paste("text/html","<p>before</p><math><mi>x</mi></math>")),"Keep mixed HTML");
+  check(pastedFormula(paste("text/html",'<span class="katex"><math><semantics><mi>x</mi><annotation encoding="application/x-tex">x^2</annotation></semantics></math><span>x2</span></span>')).latex==="x^2","TeX annotation");
+  check(pastedFormula(paste("text/plain","$$x^2$$")).mode==="block","Block delimiter");
+  const data=paste("text/html","<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>");
+  editor.commands.setTextSelection(from);
+  editor.view.dom.dispatchEvent(new ClipboardEvent("paste",{clipboardData:data,bubbles:true,cancelable:true}));
+  await click("LaTeX");
+  check(document.querySelector(".formula-dialog textarea").value.includes("frac"),"MathML fraction");
+  await click("Apply");
+  await until(()=>document.querySelector("#page [data-math-inline]"),"Inline formula");
+  document.querySelector("#page [data-math-inline]").click();
+  await click("LaTeX");
+  fill(document.querySelector(".formula-dialog textarea"),"x^2");
+  await click("Apply");
+  check(text().includes("x^2"),"Edit inline formula");
+  editor.commands.undo();
+  editor.commands.undo();
+  check(text()===initial,"Inline undo");
+
+  editor.commands.setTextSelection({from,to:from+"@cite(knuth2025)".length});
+  await evaluateSelection(editor);
+  check(text().includes('"type":"cite"'),"Native citation "+text());
+  editor.commands.undo();
+  check(text()===initial,"Manual Undo");
+  // Interleave a structurally identical ProseMirror replacement with the
+  // async revision check, before the external MCP client starts.
+  const local=new WritingSession(id,()=>editor,open,()=>{});
+  const baseline=await local.handle({name:"read_chapter",args:{chapter:"1"}});
+  const race=local.handle({name:"begin_draft",args:{
+    chapter:"1",draftId:"same-content",action:"insert",revision:baseline.result.revision,
+  }});
+  await Promise.resolve();
+  const old=editor.state.doc;
+  const pos=old.firstChild.nodeSize;
+  editor.view.dispatch(editor.state.tr.setNodeMarkup(pos,undefined,old.child(1).attrs).setMeta("addToHistory",false));
+  check(editor.state.doc!==old && editor.state.doc.eq(old),"Rebuilt document keeps identical content");
+  const equal=await race;
+  check(equal.result?.status==="writing","Identical document during begin_draft "+JSON.stringify(equal));
+  local.discard();
+  const changedRace=local.handle({name:"begin_draft",args:{
+    chapter:"1",draftId:"real-change",action:"insert",revision:baseline.result.revision,
+  }});
+  await Promise.resolve();
+  editor.view.dispatch(editor.state.tr.insertText("Transient ",pos+1));
+  check((await changedRace).error?.includes("read_chapter") && editor.isEditable,"Concurrent real edit blocks begin_draft");
+  editor.commands.undo();
+  await saved();
+  check(text()===initial,"Original content after race");
+  local.dispose();
+  await click("MCP");
+  setCurrentLanguage("id");
+  renderToolbar();
+  await until(()=>button("Aktifkan untuk dokumen ini"),"Indonesian permission notice");
+  await wait(180);
+  await fixture.preview("enable");
+  setCurrentLanguage("en");
+  renderToolbar();
+  await click("Enable for this document");
+  await until(()=>button("Stop MCP"),"Session listener ready");
+  let copied;
+  Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{copied=text}}});
+  const choose=async(label,value)=>{
+    const trigger=document.querySelector('[role="combobox"][aria-label="'+label+'"]');
+    trigger.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
+    const option=()=>Array.from(document.querySelectorAll('[role="option"]')).find(el=>el.textContent.trim()===value);
+    await until(option,"Option "+value);
+    option().dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
+    await until(()=>trigger.textContent.includes(value)&&!document.querySelector('[role="listbox"]'),"Selected "+value);
+  };
+  const popup=()=>document.querySelector("[data-slot=popover-content]");
+  const checkPanel=()=>{
+    for(const action of popup().querySelectorAll("button[data-slot=button]")){
+      check(action.scrollWidth<=action.clientWidth,"Label fits button "+action.textContent);
+    }
+    for(const element of [popup(),popup().querySelector('[role="tabpanel"][data-state="active"]')]){
+      check(element.scrollWidth<=element.clientWidth,"No horizontal overflow");
+      check(element.scrollHeight<=element.clientHeight,"Popup fits fixture at normal height");
+    }
+  };
+  checkPanel();
+  const showIndonesian=async view=>{
+    setCurrentLanguage("id");
+    renderToolbar();
+    await until(()=>button("Hentikan MCP"),"Indonesian panel");
+    await wait(200);
+    checkPanel();
+    await fixture.preview(view);
+    setCurrentLanguage("en");
+    renderToolbar();
+    await until(()=>button("Stop MCP"),"English panel");
+  };
+  await showIndonesian("connect");
+  check(getComputedStyle(popup()).boxShadow!=="none","Visible panel over the editor");
+  document.documentElement.classList.add("dark");
+  await fixture.compact(true);
+  await until(()=>innerWidth===360 && innerHeight===425,"Compact editor window");
+  await wait(200);
+  const compactBody=popup().querySelector('[role="tabpanel"][data-state="active"]');
+  check(popup().getBoundingClientRect().bottom<=innerHeight && compactBody.scrollWidth<=compactBody.clientWidth,"Compact panel fits");
+  compactBody.scrollTop=compactBody.scrollHeight;
+  await wait(100);
+  check(button("Copy token").getBoundingClientRect().bottom<=innerHeight,"Token reachable while scrolling");
+  await fixture.preview("compact");
+  document.documentElement.classList.remove("dark");
+  await fixture.compact(false);
+  await until(()=>innerWidth>900,"Restore normal editor window");
+  await wait(180);
+  popup().querySelector('[aria-label="Copy URL"]').click();
+  const endpoint=copied;
+  const checkToast=label=>until(()=>{
+    const node=Array.from(document.querySelectorAll("[data-sonner-toast]"))
+      .find(el=>el.textContent.includes(label) && el.dataset.removed!=="true");
+    if(!node) return false;
+    const rect=node.getBoundingClientRect();
+    return rect.left>innerWidth/2 && rect.top>innerHeight/2 && rect.bottom<=innerHeight && rect.right<=innerWidth;
+  },"Toast in bottom-right corner: "+label);
+  await click("Copy token");
+  await checkToast("Copied");
+  const token=copied;
+  check(token.length===64 && !document.body.textContent.includes(token),"Token only copied on request");
+  await click("Copy setup");
+  check(copied==="codex mcp add hightex --url "+endpoint+" --bearer-token-env-var HIGHTEX_MCP_TOKEN","Codex endpoint");
+  check(!popup().querySelector("pre"),"Commands start collapsed");
+  await click("Register once");
+  check(popup().querySelector("pre").textContent===copied,"Setup preview matches clipboard");
+  await choose("MCP client","Claude Code");
+  await click("Copy setup");
+  check(copied.startsWith("claude mcp add") && copied.includes(endpoint) && !copied.includes(token),"Claude setup");
+  await choose("Terminal shell","PowerShell");
+  await click("Copy command");
+  check(copied.includes("-AsSecureString") && copied.includes("claude") && !copied.includes(token),"PowerShell launch");
+  await click("Start a session");
+  check(popup().querySelector("pre").textContent===copied && !popup().textContent.includes(token),"Manual token entry only");
+  await fixture.preview("launch");
+  await choose("MCP client","VS Code · Copilot");
+  await click("Copy JSON");
+  const copilot=JSON.parse(copied).mcpServers.hightex;
+  check(copilot.url===endpoint && copilot.headers.Authorization==="Bearer $"+"{HIGHTEX_MCP_TOKEN}" &&
+    !copied.includes(token) && popup().textContent.includes(".copilot/mcp-config.json"),"VS Code Copilot Global");
+  await click("Copy command");
+  check(copied.includes("code .") && copied.includes("-AsSecureString") && !copied.includes(token),"VS Code token prompt");
+  checkPanel();
+  await choose("MCP client","VS Code · Local (legacy)");
+  await click("Copy JSON");
+  check(JSON.parse(copied).servers.hightex.url===endpoint && !copied.includes(token),"VS Code Local JSON");
+  checkPanel();
+  const tab=button("Agent prompts");
+  tab.dispatchEvent(new MouseEvent("mousedown",{bubbles:true,button:0}));
+  await until(()=>button("Copy prompt"),"Agent prompts tab");
+  checkPanel();
+  await showIndonesian("prompts");
+  await click("Copy prompt");
+  check(copied.includes("get_document") && !copied.includes(token),"Read-only prompt");
+  await click("MCP chat");
+  check(popup().querySelector("pre").textContent.includes("wait_for_message"),"Preview chat instructions");
+  await click("Copy instructions");
+  check(copied.includes("get_writing_guide") && copied.includes("evaluate_draft") && !copied.includes(token),"Writing prompt");
+  check((await call("get_writing_guide")).guide.includes("read_selection"),"Agent guide");
+  check((await call("get_document")).chapters.length===2,"Grant");
+  history.pushState({}, "", "/document/fixture/1");
+  check((await call("list_references")).length===0,"Unrelated workspace keys are private");
+  document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
+  const read=chapter=>call("read_chapter",{chapter});
+  const begin=async(draftId,chapter,action="insert",extra={})=>{
+    const source=await read(chapter);
+    return call("begin_draft",{draftId,chapter,action,revision:source.revision,...extra});
+  };
+  const status=draftId=>call("get_draft_status",{draftId});
+  await until(()=>paginationKey.getState(editor.state)?.result,"Real editor page layout");
+  const scroll=document.getElementById("main-scroll");
+  const geometry=node=>{
+    // A different viewport origin changes fractional DOMRect rounding at 85%.
+    // Compare at the same scroll position without changing the user's viewport.
+    const before=scroll.scrollTop;
+    scroll.scrollTop=0;
+    const paper=node.closest(".page").getBoundingClientRect();
+    const rect=node.getBoundingClientRect(), computed=getComputedStyle(node);
+    scroll.scrollTop=before;
+    return JSON.stringify([rect.left-paper.left,rect.top-paper.top,rect.width,rect.height,computed.fontFamily,
+      computed.fontSize,computed.lineHeight,computed.textIndent,computed.textAlign]);
+  };
+  const beforeReview=JSON.stringify(getEditorChapterBuffer(editor));
+  const exportedSource=async()=>{
+    const input=await prepareEditorExport(editor,new AbortController().signal);
+    return JSON.stringify(input.model.chapters.find(c=>c.id==="1").content);
+  };
+  const archive=async()=>{
+    const {entries}=await captureDocumentArchive(id,editor,current);
+    return Object.values(entries).map(bytes=>new TextDecoder().decode(bytes)).join("");
+  };
+  const committed=await exportedSource();
+  const toggleChat=()=>document.querySelector('[aria-label="Agent chat"][aria-expanded]').click();
+  toggleChat();
+  const chatStatus=()=>document.querySelector(".agent-chat [role=status]")?.textContent;
+  await until(()=>chatStatus()==="No listener","MCP chat opens by default");
+  await until(()=>!document.querySelector("[data-sonner-toast]"),"Clear previous connection prompt toast");
+  await fixture.preview("chat-start");
+  await click("Copy chat prompt");
+  await until(()=>document.querySelector(".agent-chat").textContent.includes("Copied"),"Inline prompt confirmation");
+  check(copied.includes("wait_for_message") && copied.includes("send_message") && !copied.includes(token),"MCP chat setup");
+  fill(document.querySelector(".agent-chat textarea"),"Read the chapter");
+  check(button("Send").disabled,"No send before a listener arrives");
+  await fixture.abortWait();
+  await until(()=>chatStatus()==="Ready for a message","External chat waiting");
+  await fixture.abortWait();
+  await until(()=>chatStatus()==="Turn ended" && button("Send").disabled,"Dropped HTTP request releases listener");
+  check(document.querySelector(".agent-chat textarea").value==="Read the chapter","Keep input on disconnect");
+  const incoming=call("wait_for_message",{agent:"External"});
+  await until(()=>button("Send") && !button("Send").disabled,"MCP chat ready");
+  check((await call("get_document")).chapters.length===2,"Can read while listening");
+  await click("Send");
+  const delivery=await incoming;
+  check(delivery.text==="Read the chapter" && delivery.role==="user","Message on MCP request");
+  check(chatStatus()==="Awaiting reply…","Wait before the first reply");
+  await call("read_chapter",{chapter:"1"});
+  await until(()=>chatStatus()?.includes("Read chapter"),"Display recent MCP activity");
+  await call("send_message",{replyTo:delivery.messageId,text:"First ",more:true});
+  await until(()=>document.querySelector(".agent-log")?.textContent.includes("First"),"Partial response");
+  await until(()=>chatStatus()?.includes("Typing…"),"MCP partial reply shows typing indicator");
+  setCurrentLanguage("id");
+  renderToolbar();
+  await until(()=>chatStatus()?.includes("Sedang mengetik") && chatStatus().includes("Baca bab"),"Localize active turn");
+  await wait(180);
+  await fixture.preview("chat-typing");
+  setCurrentLanguage("en");
+  renderToolbar();
+  await until(()=>chatStatus()?.includes("Typing…"),"Restore chat language");
+  toggleChat();
+  await call("send_message",{replyTo:delivery.messageId,text:"response.",part:1});
+  toggleChat();
+  await until(()=>document.querySelector(".agent-log")?.textContent.includes("First response."),"Reply continued while closed");
+  check(!document.querySelector(".agent-activity"),"Clear activity after reply");
+  await fixture.preview("chat");
+  const secondWait=call("wait_for_message",{agent:"External"});
+  await until(()=>chatStatus()==="Ready for a message","Next turn");
+  fill(document.querySelector(".agent-chat textarea"),"Next question");
+  await click("Send");
+  const next=await secondWait;
+  check(next.text==="Next question" && next.messageId!==delivery.messageId,"Distinct turn");
+  await click("Stop waiting for reply");
+  check(!document.querySelector(".agent-activity"),"Clear activity after cancel");
+  check((await fixture.call({name:"send_message",args:{replyTo:next.messageId,text:"Late"}})).error,"Reject late reply");
+  const finalWait=call("wait_for_message");
+  await click("Cancel wait");
+  check((await finalWait).status==="cancelled","Cancel before sending");
+  await click("Local ACP");
+  const config=await fixture.agentConfig();
+  await until(()=>document.querySelector(".agent-chat form"),"Agent form");
+  const [name,path]=document.querySelectorAll(".agent-chat input");
+  fill(name,"Test");fill(path,config.executable);fill(document.querySelector(".agent-chat textarea"),config.argument);
+  await click("Connect agent");
+  await until(()=>button("Send"),"Connected agent");
+  fill(document.querySelector(".agent-chat textarea"),"wait");
+  await click("Send");
+  await until(()=>chatStatus()==="Awaiting reply…","ACP waiting indicator");
+  await click("Stop response");
+  await until(()=>button("Send") && !document.querySelector(".agent-activity"),"ACP cancel clears activity");
+  fill(document.querySelector(".agent-chat textarea"),"Read fixture");
+  await click("Send");
+  await until(()=>chatStatus()?.includes("get_document"),"ACP running tool");
+  await until(()=>chatStatus()==="Typing…","ACP streaming indicator");
+  await until(()=>document.querySelector(".agent-log")?.textContent.includes("Writing 1") &&
+    !document.querySelector(".agent-activity"),"Chat via MCP");
+  toggleChat();
+  const motion=window.matchMedia.bind(window);
+  const reduced=new EventTarget();
+  reduced.matches=false;
+  window.matchMedia=query=>query==="(prefers-reduced-motion: reduce)" ? reduced : motion(query);
+  const mask=()=>CSS.highlights.get("hightex-draft-pending");
+  const hidden=()=>mask() ? Array.from(mask(),range=>range.toString()).join("") : "";
+  const caret=()=>document.querySelector(".mcp-caret").style.left;
+  await begin("typing","1");
+  await until(()=>document.querySelector(".mcp-draft")?.textContent.includes("Preparing draft"),"Preparing feedback");
+  const sentence="The manuscript now grows progressively as the agent writes each sentence. ";
+  await call("append_draft",{draftId:"typing",revision:0,markdown:sentence.repeat(3)});
+  await until(()=>hidden().length>130 && caret(),"One large chunk starts partially hidden");
+  const firstTail=hidden().length, firstCaret=caret(), projected=editor.state.doc;
+  await until(()=>hidden().length<firstTail-5 && caret()!==firstCaret,"Agent caret follows typing");
+  check(projected===editor.state.doc && hidden().length>0 && !editor.isEditable,"Paint only, no extra edits");
+  await fixture.preview("typing");
+  document.getElementById("main-scroll").dispatchEvent(new WheelEvent("wheel"));
+  await click("Follow agent");
+  const pending=hidden().length;
+  await call("append_draft",{draftId:"typing",revision:1,markdown:"More words."});
+  await until(()=>hidden().endsWith("More words."),"Continuous stream");
+  check(hidden().length<=pending+11,"No replay of visible text");
+  await click("Show all");
+  check(!mask() && !button("Show all"),"Skip to end");
+  await call("update_draft",{draftId:"typing",revision:2,markdown:"A corrected paragraph."});
+  await until(()=>editor.state.doc.textContent.includes("corrected"),"Update after skip");
+  check(!mask(),"Skip lasts through correction");
+  await click("Cancel draft");
+  check(text()===initial && editor.isEditable,"Cancel after typing");
+  await begin("revising","1");
+  await call("append_draft",{draftId:"revising",revision:0,markdown:"Start old end."});
+  await until(()=>editor.state.doc.textContent.includes("Start old end.") && !mask(),"Initial rendering");
+  await call("update_draft",{draftId:"revising",revision:1,markdown:"Start "+sentence.repeat(2)+"end."});
+  await until(()=>hidden().length>40 && !hidden().includes("Start") && !hidden().includes("end."),"Only reveal correction");
+  await call("evaluate_draft",{draftId:"revising",revision:2});
+  await until(()=>button("Accept")?.disabled && mask(),"Review waits for animation");
+  check(!hidden().includes("end."),"Evaluation retains unchanged suffix");
+  await until(()=>!mask() && button("Accept") && !button("Accept").disabled,"Review finishes promptly");
+  await click("Reject");
+  await begin("cancel-typing","1");
+  await call("append_draft",{draftId:"cancel-typing",revision:0,markdown:sentence.repeat(3)});
+  await until(()=>mask(),"Animation running");
+  await click("Cancel draft");
+  check(!mask() && text()===initial && editor.isEditable,"No late frame after cancel");
+  reduced.matches=true;
+  await begin("reduced-motion","1");
+  await call("append_draft",{draftId:"reduced-motion",revision:0,markdown:sentence.repeat(3)});
+  await until(()=>editor.state.doc.textContent.includes("progressively"),"Reduced motion shows proposal");
+  check(!mask() && !button("Show all"),"No typing for reduced motion");
+  await click("Cancel draft");
+  window.matchMedia=motion;
+  await begin("warning","1");
+  await call("append_draft",{draftId:"warning",revision:0,markdown:"## 1.1 Methods\n\n| A | B |\n|---|---|\n| 1 | 2 |"});
+  const warning=await call("evaluate_draft",{draftId:"warning",revision:1});
+  check(warning.status==="review"&&warning.warnings.length===2,"Nonblocking guidance");
+  const confirm=window.confirm;
+  let asked=false;
+  window.confirm=()=>{asked=true;return false};
+  await router.navigate("/document/fixture/2");
+  await until(()=>asked && router.state.blockers.values().next().value?.state!=="blocked","Stay in current chapter");
+  check(router.state.location.pathname==="/document/fixture/1" && (await status("warning")).status==="review","Keep pending review");
+  window.confirm=confirm;
+  await click("Reject");
+  await begin("a","1");
+  await call("append_draft",{draftId:"a",revision:0,markdown:"First "});
+  await until(()=>document.querySelector("#page .tiptap")?.textContent.includes("First"),"First native chunk");
+  await call("append_draft",{draftId:"a",revision:1,markdown:"@cite("});
+  await until(()=>document.querySelector(".mcp-draft [role=status]")?.textContent.includes("Waiting"),"Incomplete HTX");
+  check(document.querySelector("#page .tiptap").textContent.includes("First"),"Keep valid stream");
+  await call("update_draft",{draftId:"a",revision:2,markdown:""});
+  await until(()=>text()===initial && !button("Original content"),"Clear partial draft");
+  await call("update_draft",{draftId:"a",revision:3,markdown:"First **change**"});
+  check((await fixture.call({name:"append_draft",args:{draftId:"a",revision:1,markdown:"duplicate"}})).error,"Stale chunk");
+  await until(()=>document.querySelector("#page strong")?.textContent==="change","Streaming bold");
+  check(document.querySelector("#page .mcp-caret") && !button("Accept"),"Agent caret before evaluation");
+  const streaming=geometry(document.querySelector("#page strong").parentElement);
+  await click("Original content");
+  check(text()===initial,"Original visible");
+  await click("Show proposal");
+  check(text()!==initial && JSON.stringify(getEditorChapterBuffer(editor))===beforeReview,"Live preview keeps save buffer");
+  await events.update({editor});
+  check(!(await read("1")).markdown.includes("First") && !JSON.stringify(await db.chapters.get("fixture.1")).includes("First"),"Read tools and storage exclude proposal");
+  await call("evaluate_draft",{draftId:"a",revision:4});
+  await until(()=>document.querySelector("#page strong"),"Rendered HTX");
+  await until(()=>button("Accept")&&!button("Accept").disabled,"Final proposal rendered");
+  check(geometry(document.querySelector("#page strong").parentElement)===streaming,"Stream and review geometry");
+  check(await exportedSource()===committed && !(await archive()).includes("First"),"PDF input and .hightex archive use approved content");
+  renderChapter(true);
+  await until(()=>!editor.options.editable,"PDF editing lock");
+  await click("Reject");
+  check(!editor.isEditable && !editor.view.dom.inert,"Ending review keeps PDF lock");
+  renderChapter();
+  await until(()=>editor.isEditable,"PDF unlock after review");
+  check(!document.querySelector(".mcp-caret,.mcp-range"),"Preview cleanup");
+  check(text()===initial && (await status("a")).status==="rejected","Rejection");
+  await begin("rollback","1");
+  const failedRef=await call("import_references",{draftId:"rollback",revision:0,bibtex:bib.replace("knuth2025","rollback").replace("Algorithms","Rollback test")});
+  await call("append_draft",{draftId:"rollback",revision:1,markdown:"Test @cite("+failedRef.keys[0]+")."});
+  await call("evaluate_draft",{draftId:"rollback",revision:2});
+  const rejectSave=()=>{throw Error("Test save failure")};
+  db.chapters.hook("updating",rejectSave);
+  await click("Accept");
+  await until(()=>document.querySelector(".mcp-draft [role=alert]")?.textContent.includes("Test save failure"),"Surface write failure");
+  db.chapters.hook("updating").unsubscribe(rejectSave);
+  check((await fixture.call({name:"get_draft_status",args:{draftId:"rollback"}})).result.status==="error"&&await db.cite.count()===count,"Failed save rolls back references");
+  await click("Cancel draft");
+  check(text()===initial && editor.isEditable,"Restore after failure");
+  await begin("b","1");
+  const canvas=document.createElement("canvas");
+  const paint=canvas.getContext("2d");
+  paint.fillStyle="#e2f1f0";paint.fillRect(0,0,300,150);
+  paint.fillStyle="#0d9488";[30,60,45,80,106].forEach((height,i)=>paint.fillRect(35+50*i,126-height,28,height));
+  const base64=canvas.toDataURL().split(",")[1];
+  const refs=await call("import_references",{draftId:"b",revision:0,bibtex:bib.replace("knuth2025","jones").replace("Knuth","Jones").replace("Algorithms","Graphs")});
+  const key=refs.keys[0];
+  await call("import_image",{draftId:"b",revision:1,name:"plot.png",base64});
+  const markdown="Study @cite("+key+") and $x^2$.\n\n@figure(id=diagram)\n  @image(plot.png, width=300)\n  @caption(Plot)\n\n@figure(id=data)\n  @caption(Results)\n  @table\n    | A | B |\n    |---|---|\n    | 1 | 2 |\n\n@equation(id=energy)\n  E = mc^2";
+  await call("append_draft",{draftId:"b",revision:2,markdown});
+  await until(()=>document.querySelector("#page table")&&document.querySelector("#page .katex")&&document.querySelector("#page img[data-image-id]"),"Native academic stream");
+  const positions=selector=>[".tiptap > p:nth-child(3)","table","figcaption","[data-latex]","img[data-image-id]"].map(item=>geometry(document.querySelector(selector+" "+item)));
+  await until(()=>document.querySelector("#page [data-image-status=ready]") && !paginationKey.getState(editor.state)?.pending,"Staged image and layout");
+  const streamScroll=scroll.scrollTop;
+  const streamed=positions("#page");
+  await wait(410);
+  await fixture.preview();
+  await call("evaluate_draft",{draftId:"b",revision:3});
+  await until(()=>button("Accept")&&!button("Accept").disabled,"Native preview");
+  const reviewed=positions("#page");
+  check(JSON.stringify(reviewed)===JSON.stringify(streamed),"Stream and review content geometry "+JSON.stringify([streamScroll,streamed,scroll.scrollTop,reviewed]));
+  check(await db.cite.count()===count && await db.images.count()===0 && JSON.stringify(getEditorChapterBuffer(editor))===beforeReview,"Resources remain staged");
+  const reviewedEditor=editor;
+  renderChapter(true);
+  await until(()=>!editor.options.editable,"PDF lock during review");
+  renderChapter();
+  await until(()=>editor.options.editable,"PDF unlock restores base option");
+  await wait(80);
+  check(!editor.isEditable && editor.view.dom.inert,"Locked while reviewing");
+  await click("Accept");
+  await saved();
+  check(editor===reviewedEditor && editor.isEditable && editor.view.dom.isContentEditable && !editor.view.dom.inert,
+    "Unlock after acceptance across React render, options="+editor.options.editable+" view="+editor.view.editable+" inert="+editor.view.dom.inert);
+  check((await status("b")).status==="accepted" && await db.cite.count()===count+1 && await db.images.count()===1,"Accepted resources");
+  await until(()=>paginationKey.getState(editor.state)?.result && !paginationKey.getState(editor.state)?.pending,"Accepted page layout");
+  const acceptedGeometry=positions("#page");
+  check(JSON.stringify(acceptedGeometry)===JSON.stringify(streamed),"Content geometry "+JSON.stringify(streamed)+" vs "+JSON.stringify(acceptedGeometry));
+  check((await exportedSource()).includes("diagram") && (await archive()).includes("diagram"),"Accepted assets in PDF input and archive");
+  const result=await read("1");
+  check(result.markdown.includes("@cite") && result.markdown.includes("diagram"),"HTX reading");
+  check(document.activeElement===editor.view.dom,"Manual editing focus restored");
+  editor.commands.setTextSelection(from);
+  check(document.execCommand("insertText",false,"Typed "),"Native input after approval");
+  await until(()=>editor.state.doc.textContent.includes("Typed "),"ProseMirror receives native input");
+  await saved();
+  check(JSON.stringify(await db.chapters.get("fixture.1")).includes("Typed "),"Manual edit persisted");
+  const stale=await fixture.call({name:"begin_draft",args:{chapter:"1",draftId:"old-source",action:"insert",revision:result.revision}});
+  check(stale.error?.includes("read_chapter") && editor.isEditable,"Reject outdated chapter with recovery guidance");
+  const fresh=await read("1");
+  check(fresh.markdown.includes("Typed ") && fresh.revision!==result.revision,"New revision after typing");
+  await call("begin_draft",{chapter:"1",draftId:"after-typing",action:"insert",revision:fresh.revision});
+  await call("append_draft",{draftId:"after-typing",revision:0,markdown:"Another proposal."});
+  await call("evaluate_draft",{draftId:"after-typing",revision:1});
+  renderChapter();
+  await click("Reject");
+  check((await status("after-typing")).status==="rejected" && editor.isEditable && editor===reviewedEditor,"Another proposal without reload");
+  check(text().includes("Typed ") && !text().includes("Another proposal."),"Keep manual input");
+  editor.commands.undo();
+  await saved();
+  check(!text().includes("Typed ") && text().includes("diagram"),"Undo manual input separately");
+  await begin("pages","1");
+  await call("append_draft",{draftId:"pages",revision:0,markdown:"@pagebreak\n\nSecond page."});
+  await until(()=>document.querySelectorAll("#page .editor-pagination-sheet").length===2,"Page break while streaming");
+  const pageTwo=geometry(document.querySelector("#page .tiptap > p:last-child"));
+  await call("evaluate_draft",{draftId:"pages",revision:1});
+  await click("Accept");
+  await until(()=>paginationKey.getState(editor.state)?.result?.pages===2,"Accepted page break");
+  const finalPage=geometry(document.querySelector("#page .tiptap > p:last-child"));
+  check(pageTwo===finalPage,"Page 2 position "+pageTwo+" vs "+finalPage);
+  check(editor===reviewedEditor && editor.isEditable && (await status("pages")).status==="accepted","Second approval without reload");
+  await checkToast("Changes applied");
+  await click("Undo");
+  await until(()=>paginationKey.getState(editor.state)?.result?.pages===1,"Toast undo page break");
+  const accepted=text();
+  await begin("move","1","move",{start:0,end:1,destination:2});
+  await call("evaluate_draft",{draftId:"move",revision:0});
+  await click("Accept");
+  check(editor.state.doc.child(2).attrs.id==="para-1","Move preserves IDs");
+  editor.commands.undo();
+  check(text()===accepted,"Undo move");
+  editor.commands.redo();
+  await click("MCP");
+  // Open the select during the popover transition to catch ResizeObserver feedback.
+  check(getComputedStyle(popup()).getPropertyValue("--tw-enter-scale").trim()==="1","Stable select anchor");
+  await choose("MCP client","Codex CLI");
+  await showIndonesian("undo");
+  await click("Undo last MCP edit across chapters");
+  check(text()===accepted,"Session Undo move");
+  document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
+  await begin("c","2");
+  check(current.getChapter()==="2","Cross-chapter navigation");
+  toggleChat();
+  await until(()=>document.querySelector(".agent-log")?.textContent.includes("Writing 1"),"Chat kept across chapters");
+  await click("MCP chat");
+  check(document.querySelector(".agent-log").textContent.includes("First response.") &&
+    !document.querySelector(".agent-log").textContent.includes("Writing 1"),"Separate MCP chat across chapters");
+  await click("Local ACP");
+  fill(document.querySelector(".agent-chat textarea"),"Continue");
+  await click("Send");
+  await until(()=>document.querySelector(".agent-log")?.textContent.includes("Writing 2"),"Chat continues");
+  await click("Disconnect");
+  toggleChat();
+  await call("append_draft",{draftId:"c",revision:0,markdown:"See @ref(diagram)."});
+  await call("evaluate_draft",{draftId:"c",revision:1});
+  await click("Accept");
+  check(text().includes("refComponent"),"Accepted cross reference");
+  await click("MCP");
+  await click("Undo last MCP edit across chapters");
+  check(!text().includes("refComponent"),"Undo second chapter");
+  await click("Undo last MCP edit across chapters");
+  await until(()=>editor && current.getChapter()==="1" && text()===initial,"Undo first chapter");
+  await saved();
+  check((await db.chapters.get("fixture.1")).content.length===1,"Restore stored source without generated title");
+  document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
+  editor.commands.setTextSelection({from,to:from+"@cite(knuth2025)".length});
+  const selection=await call("read_selection");
+  editor.commands.setTextSelection(from+1);
+  const staleSelection=await fixture.call({name:"begin_draft",args:{draftId:"stale-selection",chapter:"1",action:"selection",revision:selection.revision}});
+  check(staleSelection.error?.includes("read_selection") && editor.isEditable,"Reject changed selection and keep editing");
+  editor.commands.setTextSelection({from,to:from+"@cite(knuth2025)".length});
+  await call("begin_draft",{draftId:"inline",chapter:"1",action:"selection",revision:selection.revision});
+  await call("update_draft",{draftId:"inline",revision:0,markdown:"@cite(unknown)"});
+  const invalid=await fixture.call({name:"evaluate_draft",args:{draftId:"inline",revision:1}});
+  check(invalid.result.status==="error" && text()===initial,"Missing resource validation");
+  await call("update_draft",{draftId:"inline",revision:1,markdown:"**fixed**"});
+  await call("evaluate_draft",{draftId:"inline",revision:2});
+  const locked=await fixture.call({name:"update_draft",args:{draftId:"inline",revision:2,markdown:"surprise"}});
+  check(locked.error,"Reviewed content is locked");
+  await click("Accept");
+  check(editor.state.doc.textContent.includes("See fixed."),"Replace only selection");
+  editor.commands.undo();
+  check(text()===initial,"Ordinary Undo after MCP");
+  await begin("stale","1","replace",{start:0,end:1});
+  await call("append_draft",{draftId:"stale",revision:0,markdown:"Replacement"});
+  await call("evaluate_draft",{draftId:"stale",revision:1});
+  await until(()=>button("Accept"),"Approval button");
+  editor.commands.insertContent("manual change");
+  check(!editor.state.doc.textContent.includes("manual change"),"Reject manual change during review");
+  await click("Reject");
+  check(text()===initial && editor.isEditable,"Restore unlocked editor");
+  editor.commands.insertContent("manual change");
+  await begin("remove","1","delete",{start:0,end:1});
+  await call("evaluate_draft",{draftId:"remove",revision:0});
+  await click("Accept");
+  check(!editor.state.doc.textContent.includes("manual change"),"Delete reviewed range");
+  editor.commands.insertContent("more edits");
+  const changed=text();
+  await click("MCP");
+  await click("Undo last MCP edit across chapters");
+  check(text()===changed,"MCP Undo cannot overwrite manual changes");
+  await begin("disconnect","1");
+  await call("append_draft",{draftId:"disconnect",revision:0,markdown:"Temporary draft"});
+  await until(()=>editor.state.doc.textContent.includes("Temporary draft"),"Live before stop");
+  await click("Stop MCP");
+  check(text()===changed && editor.isEditable,"Session stop restores chapter");
+  check(await fixture.closed(),"Revoked");
+  root.unmount();
+  router.dispose();
+  content.unmount();
+  editor.destroy();
+  return "HTX manual, streaming, review, resources, cross-chapter Undo and revoke passed";
+};
+</script></body></html>`;
+
+app.whenReady().then(async () => {
+  const project = path.resolve(__dirname, "../..");
+  const vite = await (await import("vite")).createServer({
+    configFile: false, root: project, cacheDir: path.join(dir, "vite"),
+    plugins: [(await import("@vitejs/plugin-react")).default(),(await import("@tailwindcss/vite")).default()],
+    resolve: { alias: { "@": path.join(project, "src") } },
+    server: { middlewareMode: true, hmr: false }, logLevel: "error",
+  });
+  const server = createServer(async (req, res) => {
+    if (req.url !== "/") return vite.middlewares(req, res);
+    res.setHeader("content-type", "text/html");
+    res.end(await vite.transformIndexHtml("/", html));
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const win = new BrowserWindow({ show: false, width: 1040, height: 860, webPreferences: { preload, backgroundThrottling: false } });
+  connect(win);
+  let errors = 0;
+  win.webContents.on("console-message", e => { if (e.level === "error") { ++errors; console.error(e.message); } });
+  const size = win.getContentSize();
+  ipcMain.handle("fixture:compact", (_,enabled) => {
+    if (enabled) win.setContentSize(360, 425);
+    else win.setContentSize(...size);
+  });
+  ipcMain.handle("fixture:preview", async (_,view) => {
+    let bounds;
+    if (["enable","connect","prompts","launch","undo"].includes(view)) {
+      const { right, bottom } = await win.webContents.executeJavaScript(
+        'document.querySelector(".mcp-popup").getBoundingClientRect().toJSON()'
+      );
+      bounds = { x: 0, y: 0, width: Math.ceil(right) + 14, height: Math.ceil(bottom) + 18 };
+    } else if (view?.startsWith("chat")) {
+      bounds = { x: 630, y: 40, width: 410, height: 820 };
+    }
+    const screenshot = await win.webContents.capturePage(bounds);
+    const file = path.join(dir, view ? view+".png" : "preview.png");
+    writeFileSync(file, screenshot.toPNG());
+    console.log(file);
+  });
+  try {
+    await win.loadURL(`http://127.0.0.1:${server.address().port}/`);
+    const report = await win.webContents.executeJavaScript("window.run().catch(e=>e.stack)", true);
+    console.log(report);
+    process.exitCode = !errors && report.endsWith("passed") ? 0 : 1;
+  } finally {
+    win.destroy();
+    server.close();
+    await vite.close();
+    clearTimeout(limit);
+  }
+  app.exit(process.exitCode);
+}).catch(e => { console.error(e); app.exit(1); });

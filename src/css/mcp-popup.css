@@ -1,0 +1,117 @@
+/* This panel contains forms and long previews, unlike the editor's compact menus. */
+body [data-slot="popover-content"][data-editor-ui].mcp-popup {
+  max-height: var(--radix-popover-content-available-height);
+  background-color: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: .875rem;
+  box-shadow: 0 10px 30px rgb(0 0 0 / .12), 0 2px 6px rgb(0 0 0 / .06);
+  container-type: inline-size;
+  /* Radix measures the trigger during opening. Scaling it continually resizes the portalled list. */
+  --tw-enter-scale: 1;
+  --tw-exit-scale: 1;
+}
+.mcp-server-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  color: var(--workspace-brand-text, var(--foreground));
+  background: var(--workspace-soft, var(--muted));
+  border-radius: .625rem;
+}
+.mcp-server-icon i {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: .75rem;
+  height: .75rem;
+  border-radius: 50%;
+  background: #10b981;
+  border: 2px solid var(--popover);
+}
+.mcp-popup [data-slot=tabs] .mcp-tabs[data-variant] {
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 1rem;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+}
+.mcp-tabs [role=tab] { font-size: .8125rem; }
+.mcp-tabs [role=tab][data-state=active]::after {
+  bottom: -2px;
+  background: var(--workspace-brand-text, var(--foreground));
+}
+.mcp-tab-panel {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: .25rem 1rem 1rem;
+}
+.mcp-options {
+  display: flex;
+  gap: .75rem;
+  padding-block: .625rem .25rem;
+}
+.mcp-options > div {
+  display: grid;
+  gap: .375rem;
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.mcp-options > div:first-child { flex: 1; min-width: 0; }
+.mcp-options [role=combobox] {
+  width: 100%;
+  min-width: 0;
+  color: var(--foreground);
+  font-size: .8125rem;
+  font-weight: 450;
+  background: var(--workspace-soft, var(--muted));
+}
+.mcp-options [data-slot=select-value] { display: block; text-overflow: ellipsis; }
+.mcp-step {
+  display: grid;
+  grid-template-columns: 1.375rem minmax(0, 1fr) auto;
+  gap: .25rem .625rem;
+  align-items: center;
+  font-size: .8125rem;
+  padding-block: .8rem;
+}
+.mcp-step + .mcp-step { border-top: 1px solid var(--border); }
+.mcp-step [aria-expanded] { justify-self: start; }
+.mcp-step [aria-expanded]:hover { color: var(--workspace-brand-text, var(--foreground)); }
+.mcp-marker {
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  border-radius: 50%;
+  font-weight: 600;
+  font-size: .75rem;
+}
+.mcp-marker svg, .mcp-note svg { width: .875rem; height: .875rem; flex: none; }
+.mcp-step p, .mcp-note {
+  grid-column: 2 / -1;
+  font-size: .75rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+.mcp-note {
+  display: flex;
+  gap: .625rem;
+  background: var(--workspace-soft, var(--muted));
+  padding: .625rem;
+  border-radius: .5rem;
+}
+.mcp-note svg { margin-top: .125rem; }
+.mcp-popup footer { background: var(--workspace-soft, var(--muted)); }
+@container (width < 22rem) {
+  .mcp-options { flex-direction: column; }
+  .mcp-popup header .mcp-server-icon, .mcp-tabs svg { display: none; }
+  .mcp-step { column-gap: .375rem; }
+}

@@ -1,0 +1,158 @@
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Bot, Check } from "lucide-react";
+import { toast } from "sonner";
+import { t } from "@/utils/lang";
+import { Button } from "@/components/ui/button";
+import type { WritingSession, Draft, Preview } from "./session";
+import { paginationKey } from "@/editor/pagination/state";
+import { DraftMarker } from "./draft-marker";
+import { paginationReport } from "@/editor/pagination/report-error";
+
+export function DraftPanel({ owner, draft }: { owner: WritingSession; draft: Draft }) {
+  const paper = useRef<DraftMarker>();
+  const refreshStream = useRef<() => void>();
+  const [shown, setShown] = useState<Preview>();
+  const [original, setOriginal] = useState(false);
+  const [renderError, setRenderError] = useState("");
+  const [stale, setStale] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [animating, setAnimating] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const { editor, begin, status, preview, revision, markdown, resources } = draft;
+  const hasSource = !!markdown;
+  const reviewing = status === "review";
+  const applying = status === "applying";
+  useLayoutEffect(() => {
+    if (editor.isDestroyed) return;
+    toast.dismiss("mcp-copied");
+    toast.dismiss("mcp-accepted");
+    const check = () => setStale(!draft.review.current);
+    editor.on("update", check);
+    check();
+    const surface = new DraftMarker(draft, () => setPaused(true), setAnimating);
+    paper.current = surface;
+    return () => {
+      editor.off("update", check);
+      surface.destroy();
+      paper.current = undefined;
+    };
+  }, [draft, editor]);
+  useLayoutEffect(() => {
+    if (stale || !draft.review.current) return;
+    paper.current?.show(original || status === "error" ? undefined : shown);
+  }, [original, stale, status, shown, draft]);
+  useLayoutEffect(() => {
+    const surface = paper.current;
+    if (!surface || stale || (!reviewing && status !== "writing")) return;
+    if (!preview && !hasSource) {
+      setShown(undefined);
+      setWaiting(false);
+      setRenderError("");
+      return;
+    }
+    const task = new AbortController();
+    const render = async (version: number) => {
+      let proposal = preview;
+      if (!proposal) {
+        try {
+          proposal = await owner.stream(draft, version);
+        } catch {
+          // Incomplete chunks are normal. Explicit evaluation owns diagnostics.
+          if (!task.signal.aborted) setWaiting(true);
+          return;
+        }
+      }
+      if (!proposal || task.signal.aborted) return;
+      try {
+        if (!original) surface.show(proposal);
+        if (task.signal.aborted) return;
+        setShown(proposal);
+        setWaiting(false);
+        setRenderError("");
+      } catch (error) {
+        if (task.signal.aborted) return;
+        setRenderError(error instanceof Error ? error.message : String(error));
+        const report = paginationReport(error, "MCP draft preview " + begin.chapter);
+        if (report) throw report;
+      }
+    };
+    // Finish one visible revision while more chunks arrive. Keep just the
+    // newest queued revision so a fast, continuous stream cannot starve paint.
+    let busy = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      if (busy || task.signal.aborted) return;
+      busy = true;
+      timer = setTimeout(async () => {
+        const version = draft.revision;
+        try {
+          await render(version);
+        } finally {
+          busy = false;
+          if (draft.revision !== version) schedule();
+        }
+      }, preview ? 0 : 45);
+    };
+    refreshStream.current = schedule;
+    schedule();
+    return () => {
+      refreshStream.current = undefined;
+      clearTimeout(timer);
+      task.abort();
+    };
+  }, [owner, draft, begin, status, preview, reviewing, stale, hasSource, original]);
+  useLayoutEffect(() => refreshStream.current?.(), [revision]);
+  const page = useSyncExternalStore(notify => {
+    editor.on("transaction", notify);
+    return () => { editor.off("transaction", notify); };
+  }, () => editor.isDestroyed ? undefined : paginationKey.getState(editor.state));
+  const ready = !animating && !!preview && shown === preview && (!page?.enabled || (!page.pending && !page.error));
+  const editing = draft.revising || begin.action === "replace" || begin.action === "selection";
+  const activity = editing ? "revising" : "writing";
+  const label = animating ? activity :
+    reviewing && !ready ? "evaluating" :
+    status !== "writing" ? status :
+    waiting ? "waiting" : hasSource ? activity : "preparing";
+  return <aside className="mcp-draft bg-popover text-popover-foreground shadow-xl" data-editor-ui="">
+    <header className="flex flex-wrap items-center gap-2 text-sm">
+      <Bot size={17} /><strong>{t("writing.agent")}</strong>
+      <span role="status">{t(`writing.${label}`)}</span>
+      <span className="text-xs text-muted-foreground">{begin.chapter} · {t(`writing.${begin.action}`, { index: begin.destination })}</span>
+      <div className="ml-auto flex flex-wrap gap-2">
+        {animating && <Button size="sm" variant="secondary" onClick={() => paper.current?.typing.skip()}>
+          {t("writing.showAll")}
+        </Button>}
+        {paused && <Button size="sm" variant="ghost" onClick={() => { paper.current?.follow(); setPaused(false); }}>{t("writing.follow")}</Button>}
+        {shown && !stale && status !== "error" && <Button variant="ghost" size="sm"
+          onClick={() => setOriginal(!original)}>{t(original ? "writing.proposal" : "writing.original")}</Button>}
+        <Button variant="outline" size="sm" disabled={applying} onClick={() => owner.discard(reviewing)}>
+          {t(reviewing ? "writing.reject" : "writing.cancel")}
+        </Button>
+        {reviewing && preview && <Button size="sm" disabled={!ready || original || !!renderError || stale}
+          onClick={async () => {
+            const undo = await owner.accept(preview);
+            if (undo) toast.success(t("writing.applied"), {
+              id: "mcp-accepted",
+              action: { label: t("writing.undoChange"), onClick: () => {
+                void undo().catch(error => toast.error(error.message));
+              } },
+            });
+          }}>
+          <Check />{t("writing.accept")}
+        </Button>}
+      </div>
+    </header>
+    <div className="mcp-scroll">
+      {draft.warnings?.map(warning => <p key={warning} className="text-amber-700 dark:text-amber-300">{warning}</p>)}
+      {markdown && <details><summary>HTX</summary><pre className="mcp-source">{markdown}</pre></details>}
+      {(resources.images.size > 0 || resources.references.size > 0) && <details>
+        <summary>{t("writing.resources")}</summary>
+        <pre className="mcp-source">{[...resources.images.keys(), ...Array.from(resources.references.values(), c => c.bib)].join("\n")}</pre>
+      </details>}
+      {page?.error && <p role="alert" className="text-destructive">{page.error}</p>}
+      {(stale || draft.error || renderError) && <p className="text-destructive whitespace-pre-wrap" role="alert">
+        {stale ? t("writing.conflict") : renderError || draft.error}
+      </p>}
+    </div>
+  </aside>;
+}

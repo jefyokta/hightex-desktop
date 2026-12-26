@@ -1,0 +1,96 @@
+.mcp-draft {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  z-index: 45;
+  width: min(46rem, 94vw);
+  padding: .75rem 1rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid #0d9488;
+  border-radius: .8rem;
+  user-select: text;
+  overflow-wrap: anywhere;
+  font-size: .84rem;
+}
+.mcp-draft summary { cursor: pointer; padding-top: .3rem; font-size: .78rem; }
+.mcp-scroll { overflow: auto; max-height: 36vh; overscroll-behavior: contain; }
+.mcp-source { white-space: pre-wrap; max-height: 30vh; overflow: auto; line-height: 1.55; }
+
+/* Change only paint. Keep the final line breaks and positions while typing. */
+::highlight(hightex-draft-pending) {
+  color: transparent;
+  text-shadow: none;
+  text-decoration-color: transparent;
+}
+
+.mcp-range, .mcp-caret {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background: #0d9488;
+  border-radius: 2px;
+}
+.mcp-range { width: 3px; left: calc(var(--editor-margin-left, 3cm) - 14px); }
+.mcp-caret { width: 2px; animation: mcp-cursor 1s ease-in-out infinite; }
+@keyframes mcp-cursor { 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) {
+  .mcp-caret { animation: none; }
+}
+
+.agent-chat {
+  position: fixed;
+  z-index: 46;
+  inset: 4rem .75rem .75rem auto;
+  width: min(23rem, calc(100vw - 1.5rem));
+  display: flex;
+  flex-direction: column;
+  gap: .8rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1rem;
+  font-size: .875rem;
+  overflow: auto;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.agent-chat textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  padding: .6rem;
+  border-radius: .5rem;
+  background: var(--background);
+  resize: none;
+}
+.agent-log { flex: 1; min-height: 5rem; overflow: auto; overscroll-behavior: contain; }
+.agent-log > div { margin-block: .8rem; white-space: pre-wrap; }
+.agent-log [data-author=you] { background: var(--muted); border-radius: .7rem; padding: .65rem; }
+.agent-log :is([data-author=tool],[data-author=review]) { font-size: .8rem; color: var(--muted-foreground); }
+.agent-log [data-author=tool] { display: flex; align-items: center; gap: .4rem; }
+.agent-log [data-author=tool] svg { flex-shrink: 0; }
+.agent-activity {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .625rem .875rem;
+  border-radius: .75rem;
+  color: var(--muted-foreground);
+  background: var(--muted);
+  font-size: .75rem;
+}
+.agent-activity strong { color: var(--foreground); font-weight: 500; }
+.agent-dots { display: flex; gap: 3px; }
+.agent-dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  .agent-dots i { animation: agent-typing 1.2s ease-in-out infinite; }
+  .agent-dots i:nth-child(2) { animation-delay: .15s; }
+  .agent-dots i:last-child { animation-delay: .3s; }
+}
+@keyframes agent-typing {
+  0%, 60%, 100% { opacity: .4; }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+body:has(.agent-chat) .mcp-draft { left: calc(50% - 12rem); width: min(46rem, calc(100vw - 26rem)); }
+@media (width < 820px) {
+  body:has(.agent-chat) .mcp-draft { left: 50%; width: 94vw; }
+}

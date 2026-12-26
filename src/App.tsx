@@ -3,7 +3,6 @@ import {
   //  HashRouter,
   Routes,
   Route,
-  BrowserRouter,
   Navigate,
   useNavigate,
   useLocation,
@@ -92,14 +91,18 @@ function EditorWindowRoutes({ documentId }: { documentId: string }) {
   );
 }
 
+// Use the same data router as the main window so draft review can block
+// chapter changes from links, history and application navigation alike.
+function EditorWindowRouter({documentId}: {documentId: string}) {
+  const [router] = useState(() => createBrowserRouter([
+    { path: "*", element: <EditorWindowRoutes documentId={documentId} /> },
+  ]));
+  return <RouterProvider router={router} />;
+}
+
 function App() {
   const editorDocumentId = useIPC("application").application?.editorDocumentId;
-  if (editorDocumentId)
-    return (
-      <BrowserRouter>
-        <EditorWindowRoutes documentId={editorDocumentId} />
-      </BrowserRouter>
-    );
+  if (editorDocumentId) return <EditorWindowRouter documentId={editorDocumentId} />;
   return <MainApplication />;
 }
 

@@ -9,6 +9,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { useWriting } from "@/mcp/writing-control";
 import { NavBar } from "../components/editor/navbar";
 import { EditorContent } from "@tiptap/react";
 import { useChapterEditor } from "@/editor/chapter/use-chapter-editor";
@@ -117,6 +118,9 @@ const DocumentEditorBody: React.FC = () => {
   const requiresDesktopUpdate = minimumDesktopVersion && !CategoryDesktopVersion.supports(minimumDesktopVersion);
   const [applyingFormat, setApplyingFormat] = useState(false);
   const { editor } = useCurrentEditor();
+  const writing = useWriting(version ? undefined : id, editor, key => {
+    if (id) navigate(editorChapterPath(id, key));
+  });
   const [, refreshMetadata] = useState(0);
   const chapterId = `${id}.${chapter ?? "1"}${version ? `.${version}` : ""}`;
   // Opening an HXC sheet can reuse the document already open in this window.
@@ -427,6 +431,7 @@ const DocumentEditorBody: React.FC = () => {
         id="main-scroll"
       >
         <NavBar
+          writing={writing}
           onFind={openFind}
           searching={showFind}
           findReplace={
