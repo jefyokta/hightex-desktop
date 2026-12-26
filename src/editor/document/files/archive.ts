@@ -1,3 +1,4 @@
+import { reviewing } from "@/editor/review-state";
 import type { Editor } from "@tiptap/core";
 import type { Chapter } from "../../chapter";
 import { getEditorChapter } from "../../event";
@@ -14,7 +15,7 @@ export async function flushDocumentChanges(
   chapter: Chapter | null,
 ) {
   const bound = editor ? getEditorChapter(editor) : undefined;
-  if (bound?.getDocumentId() === documentId && editor?.isEditable)
+  if (bound?.getDocumentId() === documentId && editor && (editor.isEditable || reviewing(editor)))
     await Manager.emit("update", { editor });
   else if (!chapter?.frozen || chapter.getDocumentId() !== documentId)
     throw Error(t("editor.save.not_ready"));

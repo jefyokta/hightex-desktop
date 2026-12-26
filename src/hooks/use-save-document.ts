@@ -6,6 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { reviewing } from "@/editor/review-state";
 import type { Editor } from "@tiptap/core";
 import type { Chapter } from "@/editor/chapter";
 import {
@@ -41,12 +42,12 @@ export function useSaveDocument(
             editor && !editor.isDestroyed
               ? getEditorChapter(editor)
               : undefined;
-          if (!editor?.isEditable || !bound || bound !== chapter) return;
+          if (!editor || (!editor.isEditable && !reviewing(editor)) || !bound || bound !== chapter) return;
           return getEditorChapterBuffer(editor);
         },
         isInitial() {
           return Boolean(
-            editor?.isEditable &&
+            editor && (editor.isEditable || reviewing(editor)) &&
             getEditorChapter(editor) === chapter &&
             isInitialEditorSource(editor),
           );

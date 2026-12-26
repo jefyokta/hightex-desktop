@@ -1,3 +1,4 @@
+import { useReviewPresentation } from "@/editor/review-state";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import {
   Tooltip,
@@ -54,6 +55,8 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
 }) => {
   useAppLanguage();
   const dbId = node.attrs["src"] as string | null;
+  const preview = useReviewPresentation(editor);
+  const asset = dbId && preview?.model.images[dbId];
   const width = imageWidth(node.attrs["width"]);
 
   const [load, setLoad] = useState<LoadState>({ status: "idle" });
@@ -95,6 +98,11 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
     let cancelled = false;
     setLoad({ status: "loading" });
 
+    if (asset) {
+      const blobUrl = URL.createObjectURL(new Blob([new Uint8Array(asset.bytes)], { type: asset.mime }));
+      setLoad({ status: "ready", blobUrl });
+      return () => URL.revokeObjectURL(blobUrl);
+    }
     const db = HighTexDB.getInstance();
     const documentId = Document.instance!.id;
     const failed = (err: unknown) => {
@@ -143,7 +151,7 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
         blobUrlRef.current = null;
       }
     };
-  }, [dbId, editor, updateAttributes]);
+  }, [dbId, editor, updateAttributes, asset]);
 
   const handleDelete = useCallback(async () => {
     if (dbId !== null) await HighTexDB.getInstance().deleteImageById(dbId);

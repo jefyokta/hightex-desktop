@@ -1,3 +1,4 @@
+import { useReviewPresentation } from "@/editor/review-state";
 import { liveQuery } from "dexie";
 import { useConfig } from "@/hooks/use-config";
 import { ReferencePicker } from "@/components/citation/reference-picker";
@@ -101,7 +102,9 @@ export const Citation: React.FC<NodeViewProps> = ({
   const [selectedReference, setSelectedReference] = useState<string>();
   const referencesList = useRef<HTMLDivElement>(null);
   const source = editor.storage.cite?.csl;
-  const presentation = useSyncExternalStore(source?.subscribe ?? subscribeWithoutNumbering, source?.get ?? noNumbering);
+  const preview = useReviewPresentation(editor);
+  const currentPresentation = useSyncExternalStore(source?.subscribe ?? subscribeWithoutNumbering, source?.get ?? noNumbering);
+  const presentation = preview?.model.cslCitations ?? currentPresentation;
   const numeric = source?.mode === "numeric-csl";
 
   const manual = isManualCitation(node.attrs.manual);
@@ -127,6 +130,14 @@ export const Citation: React.FC<NodeViewProps> = ({
       setLoaded({ ids: citeIds, records: [] });
       return;
     }
+    if (preview) {
+      const records = citeIds.flatMap(key => {
+        const bib = preview.model.references[key];
+        return bib ? [{ key, bib }] : [];
+      });
+      setLoaded({ ids: citeIds, records });
+      return;
+    }
     // CSL already observes the document. Only its open details need raw records.
     if (source && !open) return;
     const subscription = liveQuery(() => repository.get(citeIds)).subscribe({
@@ -134,7 +145,7 @@ export const Citation: React.FC<NodeViewProps> = ({
       error: () => setLoaded({ ids: citeIds, records: [], error: true }),
     });
     return () => subscription.unsubscribe();
-  }, [citeIds, manual, repository, source, open]);
+  }, [citeIds, manual, repository, source, open, preview]);
 
   const citation: { status: CitationStatus; text: string } = (() => {
     if (resolved) return { status: resolved.missing.length ? "error" : "ready", text: resolved.tokens.map(({ text }) => text).join("") };

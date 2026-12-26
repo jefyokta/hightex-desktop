@@ -1,3 +1,4 @@
+import { committedState } from "@/editor/review-state";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { liveQuery } from "dexie";
 import { ReferenceRepository } from "@/editor/storage/reference-repository";
@@ -47,7 +48,7 @@ export function useReferenceUsage(documentId?: string) {
           ? {
               id: chapter.getId(),
               documentId: chapter.getDocumentId(),
-              content: editor.getJSON().content ?? [],
+              content: committedState(editor).doc.toJSON().content ?? [],
             }
           : undefined,
       );

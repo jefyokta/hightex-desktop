@@ -1,3 +1,4 @@
+import { useReviewPresentation } from "@/editor/review-state";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { PreviewCardPanel } from "@/components/animate-ui/components/base/preview-card";
 import {
@@ -430,6 +431,7 @@ export const RefComponent: FC<NodeViewProps> = ({ node, editor, getPos }) => {
   const type: string = node.attrs.ref || "imageFigure";
   const reference: string | undefined = node.attrs.link;
 
+  const preview = useReviewPresentation(editor);
   const Component = isReferenceKind(type) ? REF_COMPONENTS[type] : undefined;
   const locate = useCallback(() => {
     const pos = getPos();
@@ -459,7 +461,9 @@ export const RefComponent: FC<NodeViewProps> = ({ node, editor, getPos }) => {
       data-type="ref-component"
       data-status={Component && reference ? undefined : "missing"}
     >
-      {Component && reference ? (
+      {preview && reference && isReferenceKind(type) ? (
+        <span>{preview.context.referenceLabels[type].get(reference) ?? formatReferenceLabel(type, "?")}</span>
+      ) : Component && reference ? (
         <Component reference={reference} locate={locate} />
       ) : (
         <span>

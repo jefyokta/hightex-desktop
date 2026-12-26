@@ -15,13 +15,14 @@ export class Storage {
     return Storage._instance;
   }
 
-  async setChapter(chapter: HighTexChapter) {
+  async setChapter(chapter: HighTexChapter, prepare?: () => Promise<HighTexChapter["content"]>) {
     const persist = () =>
       this.db.transaction(
         "rw",
-        this.db.documents,
-        this.db.chapters,
+        [this.db.documents, this.db.chapters, ...(prepare ? [this.db.cite, this.db.images] : [])],
         async () => {
+          // Resolve staged references and write the resulting chapter in one transaction.
+          if (prepare) chapter = { ...chapter, content: await prepare() };
           await this.db.chapters.put(chapter);
           const documentId = chapter.id.split(".")[0];
           await this.db.documents.update(documentId, { updatedAt: new Date() });
@@ -32,7 +33,8 @@ export class Storage {
     const write = previous ? previous.then(persist, persist) : persist();
     this.chapterWrites.set(chapter.id, write);
     try {
-      return await write;
+      await write;
+      return chapter.content;
     } finally {
       if (this.chapterWrites.get(chapter.id) === write) {
         this.chapterWrites.delete(chapter.id);

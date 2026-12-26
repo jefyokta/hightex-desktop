@@ -169,13 +169,20 @@ export class Chapter {
     await this.persistContent(content);
   }
 
-  private async persistContent(cleanContent: JSONContent[]) {
-    await Storage.instance.setChapter({
+  async acceptReview(prepare: () => Promise<JSONContent[]>) {
+    await this.persistContent([], async () => {
+      const nodes = await prepare();
+      return this.query.isAttachmentChapter() ? nodes : this.filterContent(nodes);
+    });
+  }
+
+  private async persistContent(cleanContent: JSONContent[], prepare?: () => Promise<JSONContent[]>) {
+    const saved = await Storage.instance.setChapter({
       id: this.chapterId,
       content: cleanContent,
-    });
+    }, prepare);
 
-    this.graph.extract(cleanContent);
+    this.graph.extract(saved);
 
     Manager.app.dispatch("chapter:update", {
       chapterId: this.chapterId,

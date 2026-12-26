@@ -1,3 +1,4 @@
+import { committedState, reviewing } from "@/editor/review-state";
 import type { Editor, JSONContent } from "@tiptap/core";
 import type { Node as ModelNode } from "@tiptap/pm/model";
 import { ensureUniqueId } from "../extensions/uuid/normalize-editor";
@@ -13,6 +14,7 @@ interface EditorSession {
   ready: boolean;
   original: JSONContent[];
   initial?: ModelNode;
+  restored?: { doc: ModelNode; original: JSONContent[] };
   lastSource?: ModelNode;
 }
 const editorSessions = new WeakMap<Editor, EditorSession>();
@@ -27,8 +29,20 @@ export function isInitialEditorSource(editor: Editor): boolean {
   const session = editorSessions.get(editor);
   return (
     !editor.isDestroyed &&
-    Boolean(session?.ready && editor.state.doc.eq(session.initial!))
+    Boolean(session?.ready && committedState(editor).doc.eq(session.initial!))
   );
+}
+
+/** After reopening a chapter, an earlier undo point may also have a generated
+ * title or trailing block that was never present in its stored source. */
+export function rememberRestoredSource(editor: Editor, doc: ModelNode, original: JSONContent[]) {
+  const session = editorSessions.get(editor);
+  if (session?.ready && !doc.eq(session.initial!)) session.restored = { doc, original };
+}
+
+function storedSource(session: EditorSession, doc: ModelNode) {
+  if (doc.eq(session.initial!)) return session.original;
+  if (session.restored?.doc.eq(doc)) return session.restored.original;
 }
 
 /** An untouched or fully undone editor still represents its original stored source. */
@@ -37,10 +51,16 @@ export function getEditorChapterBuffer(editor: Editor) {
   if (editor.isDestroyed || !session?.ready) return;
   return {
     id: session.chapter.getId(),
-    content: isInitialEditorSource(editor)
-      ? session.original
-      : (editor.getJSON().content ?? []),
+    content: storedSource(session, committedState(editor).doc) ?? committedState(editor).doc.toJSON().content ?? [],
   };
+}
+
+/** Review writes finish before their undoable changes reach the editor. */
+export function markReviewSaved(editor: Editor, doc: ModelNode, ids: Set<string>) {
+  const session = editorSessions.get(editor);
+  if (!session?.ready) return;
+  session.lastSource = doc;
+  session.chapter.document.identities?.remember(session.chapter.getId(), ids);
 }
 
 export const events = {
@@ -105,7 +125,7 @@ export const events = {
   },
   update: async ({ editor }: { editor: Editor }): Promise<void> => {
     const chapter = getEditorChapter(editor);
-    if (!chapter || !editor.isEditable || normalizing.has(editor)) return;
+    if (!chapter || reviewing(editor) || !editor.isEditable || normalizing.has(editor)) return;
     const session = editorSessions.get(editor)!;
     if (editor.state.doc.eq(session.lastSource!)) return;
 
@@ -124,8 +144,9 @@ export const events = {
     // so undo cannot skip its restoration while an earlier edit is still saving.
     session.lastSource = source;
     try {
-      if (source.eq(session.initial!))
-        await chapter.restoreContent(session.original);
+      const original = storedSource(session, source);
+      if (original)
+        await chapter.restoreContent(original);
       else await chapter.setContent(editor.getJSON().content ?? []);
     } catch (error) {
       if (session.lastSource === source) session.lastSource = previous;

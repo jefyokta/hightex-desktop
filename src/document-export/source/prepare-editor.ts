@@ -1,4 +1,5 @@
 import type { Editor } from "@tiptap/core";
+import { committedState } from "../../editor/review-state";
 import { getEditorChapter } from "../../editor/event";
 import { paginationKey } from "../../editor/pagination/state";
 import { paginationGeometry } from "../../editor/pagination/options";
@@ -24,17 +25,20 @@ export async function prepareEditorExport(
 ): Promise<
   DocumentExportInput & { active: NonNullable<DocumentExportInput["active"]> }
 > {
-  const { chapter, source, plan, options } = await waitForEditorExport(
+  const { chapter, source: visible, plan, options } = await waitForEditorExport(
     editor,
     signal,
   );
+  // The view may be showing a temporary proposal. Readiness belongs to the
+  // displayed revision, while persisted-source equivalence belongs to its base.
+  const source = committedState(editor).doc;
   const appearance = document.documentElement.className;
   const category = chapter.document.category;
   if (!category)
     throw new EditorPDFStateError(t("editor.pagination.pdf_editor_not_ready"));
   const version = chapter.getVersion() ?? undefined;
   const images = new PageImageSnapshot(editor.view);
-  const visibleText = chapterRenderedText(editor.view, 0, source.content.size);
+  const visibleText = chapterRenderedText(editor.view, 0, visible.content.size);
   const { data, model, sourceHash } = await readExportDocument(
     chapter.getDocumentId(),
     signal,
@@ -54,14 +58,15 @@ export async function prepareEditorExport(
     next.layout !== plan ||
     next.options !== options ||
     document.documentElement.className !== appearance ||
-    editor.state.doc !== source ||
+    editor.state.doc !== visible ||
+    committedState(editor).doc !== source ||
     getEditorChapter(editor) !== chapter ||
     chapter.document.category !== category
   )
     throw new EditorPDFStateError(t("editor.pagination.pdf_source_changed"));
   if (document.fonts.status !== "loaded")
     throw new EditorPDFStateError(t("editor.pagination.pdf_resources_loading"));
-  if (chapterRenderedText(editor.view, 0, source.content.size) !== visibleText)
+  if (chapterRenderedText(editor.view, 0, visible.content.size) !== visibleText)
     throw new EditorPDFStateError(t("editor.pagination.pdf_citations_changed"));
   const issue = images.issue;
   if (issue)

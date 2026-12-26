@@ -10,7 +10,8 @@ import React, {
   useState,
 } from "react";
 import { NavBar } from "../components/editor/navbar";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent } from "@tiptap/react";
+import { useChapterEditor } from "@/editor/chapter/use-chapter-editor";
 
 import "./../css/editor.css";
 import "katex/dist/katex.css";
@@ -577,9 +578,7 @@ const EditorComponent = ({
     ],
     [chapter, config?.editor.aliasHint],
   );
-  const editor = useEditor({
-    content: "",
-    editable: false,
+  const editor = useChapterEditor(chapter, {
     extensions,
 
     onCreate: async ({ editor }) => {

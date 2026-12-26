@@ -4,7 +4,7 @@ import type { EditorView } from "@tiptap/pm/view";
 import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { Chapter } from "../chapter";
 import { getEditorChapter } from "../event";
-import { paginationGeometry, type PaginationOptions } from "./options";
+import type { PaginationOptions } from "./options";
 import {
   paginationKey,
   type PaginationState,
@@ -12,7 +12,7 @@ import {
 } from "./state";
 import { PaginationSurface } from "./surface";
 import { PaginationCaret } from "./caret";
-import { paginationSection } from "./section-context";
+import { editorPageGeometry } from "./section-context";
 import { SectionComposition } from "@/document-engine/composition/section-composition";
 import {
   ChapterLayoutCompiler,
@@ -22,7 +22,6 @@ import { EditorLayoutSource } from "../chapter/layout-source";
 import { documentLayoutCache } from "../document/layout-cache";
 import { paginationReport } from "./report-error";
 import { paginationDiagnostic } from "./diagnostic";
-import { mergeSectionOptions } from "@/utils/section-options";
 
 /** Schedule canonical chapter compilation; the live DOM only consumes published effects. */
 export class PaginationView {
@@ -97,7 +96,7 @@ export class PaginationView {
   }
 
   private present(state: PaginationState) {
-    this.surface.update(state, this.geometry(state.options, getEditorChapter(this.editor)));
+    this.surface.update(state, editorPageGeometry(this.view.dom, state.options, getEditorChapter(this.editor)));
     SectionComposition.forEditor(this.view.dom)?.apply(
       {
         breaks: state.layout.breaks,
@@ -105,20 +104,6 @@ export class PaginationView {
       },
       state.layoutComposition ?? null,
     );
-  }
-
-  private geometry(options: PaginationOptions, chapter?: Chapter) {
-    const group = paginationSection(this.view.dom.closest(".page"));
-    const format = chapter?.document.getCustomCategoryFormat();
-    if (!format?.presentation || !chapter) return paginationGeometry(options, group);
-    const key = chapter.getChapter();
-    const id = group === "appendix"
-      ? "attachment"
-      : format.print.front.find((section) => section.content === key)?.id ?? key;
-    const section = format.sectionOptions(
-      group, id, mergeSectionOptions(options.sections?.[group], options.section),
-    );
-    return paginationGeometry({ ...options, sections: undefined, section }, group);
   }
 
   private deactivate(wasEnabled: boolean) {
@@ -273,7 +258,7 @@ export class PaginationView {
         ...input,
         source,
         sectionId: chapter.getId(),
-        geometry: this.geometry(options, chapter),
+        geometry: editorPageGeometry(this.view.dom, options, chapter),
         categoryDigest: chapter.document.getCustomCategoryFormat()?.presentation?.digest,
         className: chapter.getHtmlClass(),
         counter: chapter.getNumber(),

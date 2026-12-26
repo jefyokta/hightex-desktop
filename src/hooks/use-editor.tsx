@@ -38,17 +38,22 @@ export const EditorProvider: React.FC<PropsWithChildren> = ({ children }) => {
 /** Own the editing lock independently of modal pointer/focus protection. */
 function DocumentPDFSession({ editor }: { editor: Editor | null }) {
   const request = useDocumentPDFRequest();
+  usePDFEditingLock(editor, !!request?.busy);
+  return request ? (
+    <PDFRequestStatus request={request} editor={editor ?? undefined} />
+  ) : null;
+}
+
+export function usePDFEditingLock(editor: Editor | null, busy: boolean) {
   useLayoutEffect(() => {
-    if (!editor || editor.isDestroyed || !request?.busy) return;
-    const editable = editor.isEditable;
+    if (!editor || editor.isDestroyed || !busy) return;
+    // ReviewLock can temporarily veto editing without changing this option.
+    const editable = editor.options.editable;
     editor.setEditable(false, false);
     return () => {
       if (!editor.isDestroyed) editor.setEditable(editable, false);
     };
-  }, [editor, request?.busy]);
-  return request ? (
-    <PDFRequestStatus request={request} editor={editor ?? undefined} />
-  ) : null;
+  }, [editor, busy]);
 }
 
 export const useCurrentEditor = () => useContext(EditorContext);

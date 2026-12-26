@@ -1,3 +1,4 @@
+import { ReviewLock } from "../review-state";
 import StarterKit from "@tiptap/starter-kit";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
@@ -149,6 +150,7 @@ export class ChapterExtensions {
         : []),
       Note,
       NodeIdentity,
+      ReviewLock,
       ChapterClipboard,
     ];
   }
@@ -165,6 +167,7 @@ export class ChapterExtensions {
       SearchReplace,
       Note,
       NodeIdentity,
+      ReviewLock,
       ChapterClipboard,
       ...(hasPlaceholder
         ? [Placeholder.configure({ placeholder: hasPlaceholder })]

@@ -1,3 +1,4 @@
+import { reviewPresentation } from "../review-state";
 import type { Chapter } from "./chapter";
 import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
@@ -34,6 +35,7 @@ export class EditorLayoutSource {
   private revision?: AbortController;
   private observer?: ReturnType<typeof observeDocumentSources>;
   private model?: Promise<ResolvedSource>;
+  private reviewImages?: ChapterImageResources;
   private images?: ChapterImageResources;
   private resources?: DocumentResources;
   private presentation?: Promise<string>;
@@ -54,6 +56,10 @@ export class EditorLayoutSource {
   }
 
   update(chapter: Chapter | undefined, buffer?: ModelNode): boolean {
+    if (this.buffer !== buffer) {
+      this.reviewImages?.dispose();
+      this.reviewImages = undefined;
+    }
     this.buffer = buffer;
     if (this.chapter === chapter) return false;
     this.stop();
@@ -141,8 +147,12 @@ export class EditorLayoutSource {
       Promise.all([this.model, this.presentation]),
       signal,
     );
+    signal.throwIfAborted();
+    const proposal = reviewPresentation(buffer);
+    const images = proposal ? (this.reviewImages ??= new ChapterImageResources(proposal.model.images)) : source.images;
     const model: DocumentRenderModel = {
       ...source.model,
+      ...(proposal && { images: proposal.model.images, references: proposal.model.references }),
       chapters: source.model.chapters.map((item) =>
         item.id === chapter.getChapter()
           ? { ...item, content: buffer.toJSON().content ?? [] }
@@ -169,12 +179,13 @@ export class EditorLayoutSource {
         model,
         context,
         sourceTargets,
-        source.images,
+        images,
       ),
       signal,
     );
     return {
       ...source,
+      images,
       model,
       presentationHash,
       context,
@@ -184,6 +195,8 @@ export class EditorLayoutSource {
   }
 
   private stop() {
+    this.reviewImages?.dispose();
+    this.reviewImages = undefined;
     this.lifecycle?.abort();
     this.revision?.abort();
     this.images?.dispose();

@@ -1,3 +1,4 @@
+import * as reviewState from "../src/editor/review-state";
 import { expect, test } from "bun:test";
 import type { Editor, JSONContent } from "@tiptap/core";
 import type { Chapter } from "../src/editor/chapter";
@@ -92,6 +93,7 @@ function editorFixture() {
   const source = loadSource<typeof import("../src/editor/event")>(
     "../src/editor/event/index.ts",
     {
+      "@/editor/review-state": reviewState,
       "../extensions/uuid/normalize-editor": {
         ensureUniqueId: () => normalizeUpdate?.(),
       },
