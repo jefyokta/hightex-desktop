@@ -25,6 +25,7 @@ const fieldNames: Record<string, string> = {
   "people.internAdvisor.nip": "NIP/NIK Pembimbing KP",
   eventDate: "Tanggal kegiatan",
   eventTime: "Waktu kegiatan",
+  eventTimeZone: "Zona waktu",
   eventPlace: "Tempat kegiatan",
   signDate: "Tanggal penandatanganan",
 };

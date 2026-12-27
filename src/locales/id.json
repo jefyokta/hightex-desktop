@@ -995,6 +995,8 @@
     "people_hint": "Pembimbing, penguji, dan ketua mengikuti profil workspace aktif. Ubah melalui halaman Profil. Kaprodi dan tanggal mengikuti pengaturan dokumen.",
     "italic_hint": "Gunakan _teks_ untuk bagian judul yang dicetak miring.",
     "schedule": "Jadwal kegiatan",
+    "event_time_zone": "Zona waktu",
+    "no_time_zone": "Tanpa zona",
     "signing": "Penandatanganan",
     "scores": "Nilai dan keputusan (opsional)",
     "scores_hint": "Kosongkan untuk diisi oleh dosen pada lembar cetak. Skor yang diisi harus 0–100.",

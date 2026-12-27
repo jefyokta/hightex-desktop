@@ -1,6 +1,7 @@
 import {
   defaultSelection,
   emptyFormData,
+  isEventTimeZone,
   type FormData,
   type FormSelection,
   type FormStage,
@@ -24,6 +25,7 @@ export const SHARED_FORM_FIELDS = [
 export const STAGE_FORM_FIELDS = [
   "eventDate",
   "eventTime",
+  "eventTimeZone",
   "eventPlace",
   "signDate",
 ] as const;
@@ -96,6 +98,7 @@ function normalizeValues(value: unknown): WorkspaceFormDraft["values"] {
   for (const field of fields) {
     const item = (value as Record<string, unknown>)[field];
     if (typeof item !== "string" || item.length > 1000) continue;
+    if (field.endsWith(".eventTimeZone") && !isEventTimeZone(item)) continue;
     if (field.endsWith(".choices")) {
       try {
         const selected = choices(
@@ -175,7 +178,7 @@ export function migrateFormDrafts(
   return draft;
 }
 
-/** A single key belongs to the current profile's isolated browser origin. Legacy keys stay intact. */
+/** Browser origins isolate each profile's draft key. Migration preserves legacy keys. */
 export function readWorkspaceFormDraft(
   storage: DraftStorage,
 ): WorkspaceFormDraft {
@@ -232,7 +235,7 @@ export function formDraftData(draft: WorkspaceFormDraft): FormData {
   return data;
 }
 
-/** Only changed supplements are stored; document-derived values never erase hidden shared inputs. */
+/** Saving only changed fields keeps document defaults from overwriting hidden shared inputs. */
 export function updateFormDraft(
   draft: WorkspaceFormDraft,
   before: FormData,
@@ -257,7 +260,7 @@ export function updateFormDraft(
   };
 }
 
-/** Each stage starts with history enabled unless the user explicitly chose a blank B2. */
+/** B2 uses review history by default. A blank card is a per-stage choice. */
 export function autoGuidance(draft: WorkspaceFormDraft) {
   return draft.values[`${draft.stage}.autoGuidance`] !== "no";
 }

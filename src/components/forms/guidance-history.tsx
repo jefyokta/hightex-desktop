@@ -6,6 +6,7 @@ import { t } from "@/utils/lang";
 import { RefreshCw } from "lucide-react";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
+import { Disclosure } from "../ui/disclosure";
 import { Input } from "../ui/input";
 
 export function useGuidanceHistory(documentId: string, stage: FormStage, proposalDate: string, enabled: boolean) {
@@ -60,8 +61,11 @@ export function GuidanceHistory({ history: h, toggle }: {
         <>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
             {count !== undefined && count > 0 && (
-              <details className="min-w-0 flex-1 basis-20 open:basis-full">
-                <summary className="cursor-pointer text-foreground">{t("guidance_card.count", { count })}</summary>
+              <Disclosure
+                className="min-w-0 flex-1 basis-20 data-[state=open]:basis-full"
+                triggerClassName="gap-1 text-xs"
+                label={t("guidance_card.count", { count })}
+              >
                 {h.cards?.map(card => (
                   <div className="mt-2 break-words" key={card.recipient + card.recipientId}>
                     <p className="font-medium text-foreground">
@@ -74,7 +78,7 @@ export function GuidanceHistory({ history: h, toggle }: {
                     ))}
                   </div>
                 ))}
-              </details>
+              </Disclosure>
             )}
             {!h.automatic.needsPeriod && (
               <button type="button" data-guidance-period aria-expanded={h.range} className="workspace-link hover:underline"

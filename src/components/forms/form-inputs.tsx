@@ -4,11 +4,12 @@ import { useState } from "react";
 import { ArrowUpRight, RotateCcw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
+import { ListFilter } from "@/components/dashboard/list-filter";
 import { Button } from "@/components/ui/button";
 import { FormDocumentPicker } from "./form-document-picker";
 import { ParsedItalic } from "@/utils/parse-italic";
 import { t } from "@/utils/lang";
-import { displayDate, type FormData, type FormStage } from "@/forms/model";
+import { displayDate, EVENT_TIME_ZONES, type FormData, type FormStage } from "@/forms/model";
 import {
   GENERAL_FORM_FIELDS,
   IDENTITY_FORM_FIELDS,
@@ -141,6 +142,34 @@ export function FormInputs({
           )}
         </div>
       );
+    const input = (
+      <Input
+        id={id}
+        className={field.key === "eventTime" ? "flex-1 basis-28" : undefined}
+        value={value}
+        aria-label={label}
+        aria-invalid={Boolean(invalid)}
+        aria-describedby={invalid ? `${id}-hint` : undefined}
+        placeholder={t(
+          field.required ? "forms.data_required_empty" : "forms.optional",
+        )}
+        type={field.type ?? "text"}
+        inputMode={
+          field.key === "gpa"
+            ? "decimal"
+            : field.key === "credits"
+              ? "numeric"
+              : undefined
+        }
+        maxLength={isTitle ? 1000 : 300}
+        onChange={(event) =>
+          onChange(
+            fieldStage,
+            changeFormField(data, field.key, event.target.value),
+          )
+        }
+      />
+    );
     return (
       <div
         key={row.id}
@@ -155,31 +184,24 @@ export function FormInputs({
             </span>
           )}
         </label>
-        <Input
-          id={id}
-          value={value}
-          aria-label={label}
-          aria-invalid={Boolean(invalid)}
-          aria-describedby={invalid ? `${id}-hint` : undefined}
-          placeholder={t(
-            field.required ? "forms.data_required_empty" : "forms.optional",
-          )}
-          type={field.type ?? "text"}
-          inputMode={
-            field.key === "gpa"
-              ? "decimal"
-              : field.key === "credits"
-                ? "numeric"
-                : undefined
-          }
-          maxLength={isTitle ? 1000 : 300}
-          onChange={(event) =>
-            onChange(
-              fieldStage,
-              changeFormField(data, field.key, event.target.value),
-            )
-          }
-        />
+        {field.key === "eventTime" ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {input}
+            <ListFilter<FormData["eventTimeZone"]>
+              id={inputId(`${fieldStage}.eventTimeZone`)}
+              className="w-auto data-[size=default]:h-8"
+              label={`${t("forms.event_time_zone")} · ${row.stageLabel}`}
+              value={data.eventTimeZone}
+              options={EVENT_TIME_ZONES.map(zone => ({
+                value: zone,
+                label: zone || t("forms.no_time_zone"),
+              }))}
+              onChange={eventTimeZone => onChange(fieldStage, { ...data, eventTimeZone })}
+            />
+          </div>
+        ) : (
+          input
+        )}
         {isTitle && value.includes("_") && (
           <p className="text-xs leading-relaxed text-muted-foreground">
             <ParsedItalic text={value} />

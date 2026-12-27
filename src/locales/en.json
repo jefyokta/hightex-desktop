@@ -995,6 +995,8 @@
     "people_hint": "Advisors, examiners, and the chair follow the active workspace profile. Edit them on the Profile page. The program head and dates follow document settings.",
     "italic_hint": "Use _text_ for italic passages in titles.",
     "schedule": "Event schedule",
+    "event_time_zone": "Time zone",
+    "no_time_zone": "No zone",
     "signing": "Signing details",
     "scores": "Scores and decision (optional)",
     "scores_hint": "Leave blank for faculty to complete on paper. Entered scores must be between 0 and 100.",

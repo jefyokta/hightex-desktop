@@ -156,7 +156,7 @@ export function formFieldProblem(
   }
 }
 
-/** Review the complete selected package; never depend on which PDF is being previewed. */
+/** Validation covers every selected form, including those outside the current preview. */
 export function formPackageProblems(
   data: FormData,
   stage: FormStage,

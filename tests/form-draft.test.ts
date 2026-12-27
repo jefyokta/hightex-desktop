@@ -13,6 +13,7 @@ import {
 } from "../src/forms/draft";
 import {
   documentFormData,
+  displayEventTime,
   emptyFormData,
   resolveFormData,
 } from "../src/forms/model";
@@ -111,6 +112,31 @@ test("shared inputs survive document changes, while schedules and selections sta
   expect(formDraftData(draft).eventTime).toBe("09:00");
 });
 
+test("an old schedule defaults to WIB and an explicit blank zone survives reload per stage", () => {
+  const initial = emptyWorkspaceFormDraft();
+  initial.values["proposal.eventTime"] = "09:15";
+  const load = (draft: typeof initial) =>
+    readWorkspaceFormDraft(storage({ [FORM_DRAFT_KEY]: JSON.stringify(draft) }));
+  const data = (draft: typeof initial) =>
+    resolveFormData(documentFormData(undefined), formDraftData(draft));
+  let draft = load(initial);
+  expect(displayEventTime(data(draft))).toBe("09:15 WIB");
+  draft = updateFormDraft(draft, data(draft), { ...data(draft), eventTimeZone: "" });
+  draft.stage = "defense";
+  expect(data(draft).eventTimeZone).toBe("WIB");
+  expect(displayEventTime(data(draft))).toBe("");
+  draft = updateFormDraft(draft, data(draft), {
+    ...data(draft), eventTime: "00:00", eventTimeZone: "WITA",
+  });
+  const restored = load(draft);
+  expect(displayEventTime(data(restored))).toBe("00:00 WITA");
+  restored.stage = "proposal";
+  expect(displayEventTime(data(restored))).toBe("09:15");
+  expect(displayEventTime({ ...data(restored), eventTimeZone: "WIT" })).toBe("09:15 WIT");
+  restored.values["proposal.eventTimeZone"] = "invalid";
+  expect(displayEventTime(data(load(restored)))).toBe("09:15 WIB");
+});
+
 test("editing another input never erases shared values hidden by document config", () => {
   const draft = emptyWorkspaceFormDraft();
   draft.values["people.head.name"] = "Shared head";
@@ -145,7 +171,11 @@ test("migration and updates cannot store author identity, titles, core lecturers
   data.people.advisor1.name = "Old advisor";
   data.people.head.name = "Head";
   const draft = readWorkspaceFormDraft(
-    storage({ [`${LEGACY_FORM_DRAFT_PREFIX}a`]: legacy({ proposal: data }) }),
+    storage({
+      [`${LEGACY_FORM_DRAFT_PREFIX}a`]: legacy({
+        proposal: { ...data, eventTimeZone: undefined },
+      }),
+    }),
   );
   expect(draft.values).toEqual({
     program: "Sistem Informasi",

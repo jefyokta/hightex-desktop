@@ -4,6 +4,7 @@ import { name } from "@/utils/name";
 import { ParsedItalic } from "@/utils/parse-italic";
 import {
   displayDate,
+  displayEventTime,
   PERSON_LABELS,
   type FormData,
   type FormStage,
@@ -120,7 +121,7 @@ export function Schedule({
       rows={[
         ["Hari / Tanggal", displayDate(data.eventDate, true)],
         ["Tempat", data.eventPlace],
-        ["Waktu", data.eventTime],
+        ["Waktu", displayEventTime(data)],
       ]}
     />
   );

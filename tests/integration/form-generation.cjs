@@ -72,6 +72,13 @@ async function chooseDocument(title) {
   await execute(`Array.from(document.querySelectorAll('[role=option]')).find(item => item.textContent === ${JSON.stringify(title)}).click()`);
   await until("!document.querySelector('[role=listbox]')");
 }
+async function chooseTimeZone(stage, label) {
+  const selector = `#forms-field-${stage}-eventTimeZone`;
+  await execute(`document.querySelector('${selector}').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}))`);
+  await until("document.querySelectorAll('[role=option]').length===4");
+  await execute(`Array.from(document.querySelectorAll('[role=option]')).find(item => item.textContent === ${JSON.stringify(label)}).click()`);
+  await until(`!document.querySelector('[role=listbox]') && document.querySelector('${selector}').textContent === ${JSON.stringify(label)}`);
+}
 async function setValue(selector, value) {
   await execute(
     `const e=document.querySelector(${JSON.stringify(selector)});if(!e)throw Error('Missing field');const p=e.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}));`,
@@ -232,6 +239,7 @@ app
       "Schedule dates remain optional",
     );
     await setValue('[data-form-field="defense.eventTime"] input', "14:30");
+    await chooseTimeZone("defense", "WIT");
     assert.equal(
       await execute(
         "return JSON.parse(localStorage.getItem('hightex:forms:workspace:v1')).values['defense.eventTime']",
@@ -277,12 +285,25 @@ app
     await until("document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Perjelas metode 6')");
     await execute("document.querySelector('#forms-package').scrollIntoView({block:'start',behavior:'instant'});await new Promise(r=>setTimeout(r,500))");
     writeFileSync(path.join(profile,"b2-history.png"), (await win.webContents.capturePage()).toPNG());
+    const historyTrigger = '.forms-choice:has([data-view-form=B2]) [data-slot=collapsible-trigger]';
+    const historyOpen = () => execute(`return document.querySelector('${historyTrigger}').getAttribute('aria-expanded')`);
+    assert.equal(await historyOpen(), "false");
+    await click(historyTrigger);
+    await until("document.querySelector('.forms-choice:has([data-view-form=B2])').innerText.includes('Perjelas metode 6')", 3000);
+    assert.equal(await historyOpen(), "true");
+    await click(historyTrigger);
+    await until("!document.querySelector('.forms-choice:has([data-view-form=B2])').innerText.includes('Perjelas metode 6')", 3000);
+    assert.equal(await historyOpen(), "false");
     await click('[data-guidance-period]');
     await until("document.querySelector('[data-period=from]') && !document.querySelector('iframe')");
     await setValue('[data-period=from]', '2026-09-03');
     await setValue('[data-period=to]', '2026-09-04');
     await until("document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Perjelas metode 3')");
     assert.equal(await execute("return document.querySelector('iframe').contentDocument.body.innerText.includes('Perjelas metode 4')"), false);
+    if (process.argv.includes("--guidance-history-only")) {
+      console.log("PASS: B2 history opens, closes and filters by period.");
+      return;
+    }
     await click('[data-guidance-period]');
     await click('[data-include-form=B1]');
     assert.equal(await checked('[data-form-group=B]'), "mixed");
@@ -527,6 +548,7 @@ app
       `const buttons=[...document.querySelectorAll('button')];buttons.find(button=>button.textContent.trim()==='Sidang Akhir').click()`,
     );
     await until("document.querySelector('[data-view-form=TA10]')");
+    assert.equal(await execute("return document.querySelector('#forms-field-defense-eventTimeZone').textContent"), "WIT");
     assert.equal(await checked("[data-guidance-auto]"), "true", "Defense enables automatic B2 independently");
     await setValue(
       '[data-form-field="defense.eventPlace"] input',
@@ -572,6 +594,15 @@ app
       "Ruang Lokal",
     );
     await setValue('[data-form-field="proposal.eventTime"] input', "09:00");
+    const checkTime = expected => until(
+      `Array.from(document.querySelector('iframe')?.contentDocument?.querySelectorAll('.form-detail-value') ?? []).some(el => el.textContent === ${JSON.stringify(expected)})`,
+      10000,
+    );
+    await checkTime("09:00 WIB");
+    await chooseTimeZone("proposal", "Tanpa zona");
+    await checkTime("09:00");
+    await chooseTimeZone("proposal", "WITA");
+    await checkTime("09:00 WITA");
     await until(
       "document.querySelector('iframe')?.contentDocument?.body?.innerText?.includes('Ruang Lokal')",
     );
@@ -599,6 +630,10 @@ app
       assert(Math.abs(size.width - (file.code === "B1" ? 596.52 : 596.04)) < 1);
       assert(Math.abs(size.height - 936) < 1);
       writeFileSync(path.join(profile, file.filename), archive[file.filename]);
+      if (["TA01", "TA07", "TA08"].includes(file.code)) {
+        const printed = execFileSync("pdftotext", [path.join(profile, file.filename), "-"], { encoding: "utf8" });
+        assert.match(printed, /09:00\s+WITA/, file.filename);
+      }
     }
     const text = execFileSync(
       "/opt/homebrew/bin/pdftotext",

@@ -24,12 +24,19 @@ export type PersonKey =
   | "head"
   | "internAdvisor";
 export type FormPerson = AcademicPerson;
-// Only supplemental administrative data. Assessment, comments, revisions and
-// signatures belong to faculty and are deliberately absent from this model.
+export const EVENT_TIME_ZONES = ["WIB", "WITA", "WIT", ""] as const;
+type EventTimeZone = (typeof EVENT_TIME_ZONES)[number];
+
+export function isEventTimeZone(value: unknown): value is EventTimeZone {
+  return EVENT_TIME_ZONES.some(zone => zone === value);
+}
+
+// Faculty supply assessments, comments, revisions and signatures outside the student form.
 export interface FormAdditionalData {
   program: string;
   eventDate: string;
   eventTime: string;
+  eventTimeZone: EventTimeZone;
   eventPlace: string;
   signDate: string;
   city: string;
@@ -191,6 +198,7 @@ export function emptyFormData(): FormData {
     city: "Pekanbaru",
     eventDate: "",
     eventTime: "",
+    eventTimeZone: "WIB",
     eventPlace: "",
     signDate: "",
     internTitle: "",
@@ -203,7 +211,7 @@ export function emptyFormData(): FormData {
   };
 }
 
-/** The active workspace supplies author-profile values for every document. */
+/** The document supplies author details only when no workspace profile is available. */
 export function documentFormData(
   document: HighTexDocument | undefined,
   intern?: HighTexDocument,
@@ -266,6 +274,11 @@ export function dateInput(value: unknown): string {
   if (!Number.isFinite(date.getTime())) return "";
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
+export function displayEventTime({ eventTime, eventTimeZone }: FormData): string {
+  const time = eventTime.trim();
+  return time && eventTimeZone ? `${time} ${eventTimeZone}` : time;
+}
+
 export function displayDate(value: string, weekday = false): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   return new Intl.DateTimeFormat("id-ID", {
@@ -280,10 +293,14 @@ export function resolveFormData(
   draft?: Partial<FormData>,
 ): FormData {
   const data = emptyFormData();
-  // Whitelist fields so old drafts cannot bring back assessment/revision data.
+  // Restrict legacy drafts to current fields so they cannot restore assessments or revisions.
   for (const key of Object.keys(data) as (keyof FormData)[]) {
     if (key === "people") continue;
     const saved = draft?.[key];
+    if (key === "eventTimeZone") {
+      if (isEventTimeZone(saved)) data.eventTimeZone = saved;
+      continue;
+    }
     Object.assign(data, {
       [key]: typeof saved === "string" ? saved : data[key],
     });
@@ -295,7 +312,7 @@ export function resolveFormData(
       Object.assign(data, { [key]: source[key] });
   }
   for (const key of Object.keys(PERSON_LABELS) as PersonKey[]) {
-    // Core lecturer assignments always come from profile, including intentional blanks.
+    // A blank advisor or examiner in the profile must clear any stale draft assignment.
     if (!["head", "internAdvisor"].includes(key)) {
       data.people[key] = { ...source.people[key] };
       continue;
@@ -327,6 +344,7 @@ export function validatePrintInput(input: FormPrintInput): boolean {
         FORM_CATALOG.some((form) => form.code === item.code),
       ) &&
       JSON.stringify(input).length <= 2_000_000 &&
+      isEventTimeZone(input.data.eventTimeZone) &&
       Object.keys(emptyFormData())
         .filter((key) => key !== "people")
         .every(

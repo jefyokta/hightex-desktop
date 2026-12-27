@@ -20,12 +20,12 @@ export interface CardPeriod {
 const calendar = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
 function reviewTime(value: string | null) {
   if (!value) return NaN;
-  // Laravel's uncast reviewed_at is a UTC SQL datetime.
+  // Laravel sends raw reviewed_at values in UTC without a time zone suffix.
   return Date.parse(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(value)
     ? value.replace(" ", "T") + "Z" : value);
 }
 
-/** Historical roles and account IDs stay attached even if the student's advisors change. */
+/** Each card keeps the advisor's ID and role at review time, even after reassignment. */
 export function cardHistory(items: SubmissionSummary[], stage: FormStage, proposalDate: string, period?: CardPeriod) {
   const groups = new Map<string, CardHistory>();
   let needsPeriod = false;
