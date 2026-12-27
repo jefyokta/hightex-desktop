@@ -97,6 +97,7 @@ test("browser login persists state across restart, consumes callback once, and a
   const client = f.rebuild();
   expect(client.status().status).toBe("waiting");
   expect((await client.callback(f.callback())).ok).toBe(true);
+  expect(new Headers(f.calls.at(-1)?.options?.headers).get("X-HighTex-Desktop-Platform")).toBe(process.platform);
   expect(f.session().token).toBe("browser-token");
   expect(f.session().user?.role).toBeNull();
   expect((await client.callback(f.callback())).ok).toBe(false);
@@ -185,6 +186,7 @@ test("logout while exchange is pending prevents a late callback restoring the ac
 test("direct login returns real user and logout clears locally before revoking its captured token", async () => {
   const f = fixture();
   expect((await f.client.login("s@test", "password")).ok).toBe(true);
+  expect(new Headers(f.calls.at(-1)?.options?.headers).get("X-HighTex-Desktop-Platform")).toBe(process.platform);
   f.respond(async (_, options) => {
     expect(f.session().token).toBeUndefined();
     expect(new Headers(options?.headers).get("Authorization")).toBe(

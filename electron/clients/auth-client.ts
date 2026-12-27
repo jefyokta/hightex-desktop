@@ -1,5 +1,10 @@
 import { ServerUrl } from "../url/server-url";
 
+const loginHeaders = {
+  "Content-Type": "application/json",
+  "X-HighTex-Desktop-Platform": process.platform,
+};
+
 interface AuthTransport {
   serverUrl(): string;
   request(
@@ -184,7 +189,7 @@ export class AuthClient {
         "/auth/desktop/exchange",
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: loginHeaders,
           body: JSON.stringify({ code, state }),
         },
       );
@@ -229,7 +234,7 @@ export class AuthClient {
     try {
       const response = await this.transport.request(server, "/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: loginHeaders,
         body: JSON.stringify({ email, password, exp: 30 * 86400 }),
       });
       if (!this.current(generation, server))
