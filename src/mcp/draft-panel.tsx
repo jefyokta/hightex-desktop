@@ -3,6 +3,7 @@ import { Bot, Check } from "lucide-react";
 import { toast } from "sonner";
 import { t } from "@/utils/lang";
 import { Button } from "@/components/ui/button";
+import { Disclosure } from "@/components/ui/disclosure";
 import type { WritingSession, Draft, Preview } from "./session";
 import { paginationKey } from "@/editor/pagination/state";
 import { DraftMarker } from "./draft-marker";
@@ -107,10 +108,19 @@ export function DraftPanel({ owner, draft }: { owner: WritingSession; draft: Dra
     return () => { editor.off("transaction", notify); };
   }, () => editor.isDestroyed ? undefined : paginationKey.getState(editor.state));
   const ready = !animating && !!preview && shown === preview && (!page?.enabled || (!page.pending && !page.error));
+  const automatic = owner.mode === "workspace";
+  useLayoutEffect(() => {
+    if (!automatic || !reviewing || !preview) return;
+    const problem = stale ? t("writing.conflict") : renderError || page?.error;
+    if (problem) return owner.previewFailed(draft, problem);
+    if (!ready || owner.activity) return;
+    const timer = setTimeout(() => void owner.accept(preview), 0);
+    return () => clearTimeout(timer);
+  }, [automatic, reviewing, ready, preview, stale, renderError, page?.error, draft, owner, owner.activity]);
   const editing = draft.revising || begin.action === "replace" || begin.action === "selection";
   const activity = editing ? "revising" : "writing";
   const label = animating ? activity :
-    reviewing && !ready ? "evaluating" :
+    reviewing && (!ready || automatic) ? "evaluating" :
     status !== "writing" ? status :
     waiting ? "waiting" : hasSource ? activity : "preparing";
   return <aside className="mcp-draft bg-popover text-popover-foreground shadow-xl" data-editor-ui="">
@@ -123,12 +133,12 @@ export function DraftPanel({ owner, draft }: { owner: WritingSession; draft: Dra
           {t("writing.showAll")}
         </Button>}
         {paused && <Button size="sm" variant="ghost" onClick={() => { paper.current?.follow(); setPaused(false); }}>{t("writing.follow")}</Button>}
-        {shown && !stale && status !== "error" && <Button variant="ghost" size="sm"
+        {!automatic && shown && !stale && status !== "error" && <Button variant="ghost" size="sm"
           onClick={() => setOriginal(!original)}>{t(original ? "writing.proposal" : "writing.original")}</Button>}
         <Button variant="outline" size="sm" disabled={applying} onClick={() => owner.discard(reviewing)}>
-          {t(reviewing ? "writing.reject" : "writing.cancel")}
+          {t(reviewing && !automatic ? "writing.reject" : "writing.cancel")}
         </Button>
-        {reviewing && preview && <Button size="sm" disabled={!ready || original || !!renderError || stale}
+        {!automatic && reviewing && preview && <Button size="sm" disabled={!ready || original || !!renderError || stale}
           onClick={async () => {
             const undo = await owner.accept(preview);
             if (undo) toast.success(t("writing.applied"), {
@@ -144,11 +154,10 @@ export function DraftPanel({ owner, draft }: { owner: WritingSession; draft: Dra
     </header>
     <div className="mcp-scroll">
       {draft.warnings?.map(warning => <p key={warning} className="text-amber-700 dark:text-amber-300">{warning}</p>)}
-      {markdown && <details><summary>HTX</summary><pre className="mcp-source">{markdown}</pre></details>}
-      {(resources.images.size > 0 || resources.references.size > 0) && <details>
-        <summary>{t("writing.resources")}</summary>
+      {markdown && <Disclosure label="HTX" triggerClassName="text-xs"><pre className="mcp-source">{markdown}</pre></Disclosure>}
+      {(resources.images.size > 0 || resources.references.size > 0) && <Disclosure label={t("writing.resources")} triggerClassName="text-xs">
         <pre className="mcp-source">{[...resources.images.keys(), ...Array.from(resources.references.values(), c => c.bib)].join("\n")}</pre>
-      </details>}
+      </Disclosure>}
       {page?.error && <p role="alert" className="text-destructive">{page.error}</p>}
       {(stale || draft.error || renderError) && <p className="text-destructive whitespace-pre-wrap" role="alert">
         {stale ? t("writing.conflict") : renderError || draft.error}

@@ -186,6 +186,17 @@ test("concurrent library and archive imports share a single record", async () =>
   expect(await db.cite.count()).toBe(1);
 });
 
+test("agent versions isolate staged keys from shared metadata and sibling versions", async () => {
+  const source = { key: "shared", bib: "@book{shared,title={Original},author={Writer},year={2026}}" };
+  await db.cite.put(source);
+  const left = await references.importDocument([source], "left", true);
+  const right = await references.importDocument([source], "right", true);
+  expect(left.keys.get(source.key)).toBe("branch_left_cite0");
+  expect(right.keys.get(source.key)).toBe("branch_right_cite0");
+  expect((await references.importDocument([source], "left", true)).added).toBe(0);
+  expect(await db.cite.get(source.key)).toEqual(source);
+});
+
 test("workspace keys take precedence without rewriting old duplicates or overwriting collisions", async () => {
   const bib = "@book{original,title={Preserved publication}}";
   const legacy = [

@@ -15,7 +15,7 @@ const flushes = [];
 const preload = path.join(artifacts, "preload.cjs");
 writeFileSync(
   preload,
-  "const {contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('editor',{flush:id=>ipcRenderer.invoke('fixture:flush',id)});",
+  "const {contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('editor',{has:async()=>false,flush:id=>ipcRenderer.invoke('fixture:flush',id)});",
 );
 setTimeout(() => {
   console.error("Comparison integration deadline exceeded");
@@ -24,12 +24,36 @@ setTimeout(() => {
 const html = `<!doctype html><html><body><div id="root"></div><script type="module">
 import React from 'react';import {createRoot} from 'react-dom/client';import {useEditor,EditorContent} from '@tiptap/react';import {ChapterExtensions} from '/src/editor/chapter/chapter-extensions.ts';
 import {BranchComparisonDialog} from '/src/components/editor/branch-comparison-dialog.tsx';
+import {documentBranchRevision} from '/src/editor/storage/document-branches.ts';
+import {prepareDocumentExport} from '/src/document-export/source/prepare-document.ts';
+import {DocumentRenderSession} from '/src/document-export/document-render.ts';
+window.measureComparison=async id=>{
+  const signal=new AbortController().signal;
+  const rendering=new DocumentRenderSession(await prepareDocumentExport(id,signal));
+  const extents=root=>{
+    const origin=root.getBoundingClientRect();
+    return [...root.querySelectorAll('.tiptap[data-editor-pagination] :is(h1,p,li,td,th,img:not(.ProseMirror-separator),figcaption,.katex)')].map(node=>{
+      const rect=node.getBoundingClientRect();
+      return [node.tagName,rect.left-origin.left,rect.top-origin.top,rect.width,rect.height];
+    });
+  };
+  try{
+    let result;
+    await rendering.previewChapter("1",signal,async pages=>{
+      const panel=document.querySelector('[data-comparison-side='+id+']');
+      result={count:pages.length,preview:panel.querySelectorAll('.comparison-page-gap').length+1,
+        canonical:extents(pages[0].projection.context),display:extents(panel.querySelector('.page'))};
+    });
+    return result;
+  } finally {rendering.destroy()}
+};
 import {HighTexDB} from '/src/editor/storage/hightex-db.ts';
 import {compareDocumentBranch,compareDocumentModels} from '/src/editor/storage/document-comparison.ts';import {Chapter} from '/src/editor/chapter/chapter.ts';import {Document} from '/src/editor/document/index.ts';
 import '/src/App.css';
 window.activeChapter={getChapter:()=>"1",getId:()=>"branch.1",query:{isAttachmentChapter:()=>false}};window.activeDocument={id:'branch'};Chapter.instance=window.activeChapter;Document.instance=window.activeDocument;window.globalsIntact=()=>Chapter.instance===window.activeChapter&&Document.instance===window.activeDocument;
 window.config={get:()=>({language:'en'})};window.profile={get:async()=>({name:'Writer',nim:'001',advisorName:'Advisor',advisorNip:'002',cv:'',isCloud:false}),picture:async()=>false};
 const db=HighTexDB.getInstance();await db.open();window.db=db;
+window.hightex={categories:async()=>[{id:1,name:'Thesis',variant:'thesis',chapters:['1','2','3','4'].map(chapter=>({chapter,title:'Chapter '+chapter}))}]};
 const doc={id:'main',title:'Main title',altTitle:'',category:'1',keywords:{indonesian:[],english:[]},config:{}};
 await db.documents.bulkPut([doc,{...doc,id:'branch',parentId:'main',branchName:'Revision',title:'Branch title'}]);
 const text=(text,marks)=>({type:'text',text,...(marks?{marks}: {})});
@@ -47,6 +71,13 @@ const bib='@article{shared,author={Example, Jane},title={Reference},year={2025},
 await db.cite.bulkPut([{key:'main-cite',documentId:'main',bib},{key:'branch-cite',documentId:'branch',bib}]);
 window.capture=async()=>JSON.stringify({documents:await db.documents.toArray(),chapters:await db.chapters.toArray(),cites:await db.cite.toArray(),variables:await db.documentVariables.toArray(),aliases:await db.aliases.toArray(),images:await Promise.all((await db.images.toArray()).map(async image=>({...image,blob:[...new Uint8Array(await image.blob.arrayBuffer())]})))});
 window.original=await window.capture();window.comparison=await compareDocumentBranch('branch');
+window.enableWorkspaceMerge=async()=>{
+ const {buffer}=await new Exporter('main').buildExport();
+ const parentRevision=await documentBranchRevision(buffer);
+ await db.documents.update('branch',{agentWorkspace:true,parentRevision});
+ window.confirm=()=>window.approveMerge;
+ window.mergeButton=()=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Merge into the main version');
+};
 function TableEditor(){const editor=useEditor({extensions:ChapterExtensions.contentSchema('1'),content:{type:'doc',content:[table]},editable:true});window.tableEditor=editor;return React.createElement('div',{className:'page',id:'editor-table-proof',style:{position:'fixed',left:'-10000px',top:0}},React.createElement(EditorContent,{editor}))};
 import {SubmissionComparisonDialog} from '/src/components/submission/submission-comparison-dialog.tsx';
 import {DocumentComparisonDialog} from '/src/components/editor/document-comparison-dialog.tsx';
@@ -335,7 +366,9 @@ window.original=await window.capture();`,
       "Citations stay legible on light paper in dark mode",
     );
     await execute(`document.documentElement.classList.remove('dark');document.querySelector('[data-comparison-mode=full]').click()`);
-    await until(`!document.querySelector('[data-comparison-focused]')`);
+    await until(`document.querySelectorAll('.comparison-paper').length===2 || document.querySelector('[role=alert]')`);
+    assert.equal(await execute(`document.querySelector('[role=alert]')?.innerText`),undefined);
+    assert.equal(await execute(`document.querySelectorAll('.comparison-paper [data-current]').length>=2`),true);
     assert.equal(
       await execute(
         `getComputedStyle(document.querySelector('[data-comparison-side=main] .tiptap > p')).textIndent`,
@@ -358,11 +391,25 @@ window.original=await window.capture();`,
       path.join(artifacts, "comparison.png"),
       (await win.webContents.capturePage()).toPNG(),
     );
+    await execute(`{const zoom=document.querySelector('select[aria-label=Zoom]');zoom.value="1";zoom.dispatchEvent(new Event('change',{bubbles:true}))}`);
+    await until(`document.querySelector('.comparison-paper').style.transform==='scale(1)'`);
+    for (const side of ['main','branch']) {
+      const geometry=await execute(`window.measureComparison('${side}')`);
+      assert.equal(geometry.count,geometry.preview);
+      assert.ok(geometry.count>1 && geometry.canonical.length>10);
+      assert.deepEqual(geometry.display,geometry.canonical);
+    }
+    await execute(`document.querySelector('[aria-label="Next page"]').click()`);
+    await until(`[...document.querySelectorAll('[data-comparison-scroll]')].every(panel=>panel.scrollTop>0)`);
+    await until(`!document.querySelector('[aria-label="Previous page"]').disabled`);
+    await execute(`document.querySelector('[role=dialog] input[type=checkbox]').click();document.querySelector('[aria-label="Previous page"]').click()`);
+    await until(`document.querySelector('[data-comparison-scroll=main]').scrollTop===0`);
+    assert.ok(await execute(`document.querySelector('[data-comparison-scroll=branch]').scrollTop>0`));
     await execute(
       `document.querySelector('[aria-label="Next change"]').click()`,
     );
     await until(
-      `document.body.textContent.includes('Formatting or structure changed')`,
+      `document.body.textContent.includes('Formatting or structure changed') && document.querySelector('[data-comparison-side=main] em')?.textContent==='Same words'`,
     );
     assert.equal(
       await execute(
@@ -535,6 +582,22 @@ window.original=await window.capture();`,
     console.log(
       "PASS: actual archive comparison; editor schema and styles; text marks, notes, tables, images, lists, math, citations and variables; block highlights; formatting-only/add/remove navigation; responsive UI; source preservation; reopen.",
     );
+    await execute("window.enableWorkspaceMerge()");
+    await reopenComparison();
+    await until("window.mergeButton() && !window.mergeButton().disabled");
+    await execute("window.mergeButton().click()");
+    const mainTitle = () => execute("(async()=>(await window.db.documents.get('main')).title)()");
+    assert.equal(await mainTitle(), "Main title");
+    failFlush = true;
+    await execute("window.approveMerge=true;window.mergeButton().click()");
+    await until("document.querySelector('[role=alert]')");
+    assert.equal(await mainTitle(), "Main title");
+    failFlush = false;
+    await execute("window.mergeButton().click()");
+    await until("!document.querySelector('[role=dialog]')");
+    assert.equal(await mainTitle(), "Branch title");
+    assert.equal(await execute("(async()=>(await window.db.documents.toArray()).find(doc=>doc.recovery)?.title)()"), "Main title");
+    console.log("PASS: workspace merge cancellation, confirmation and recovery copy.");
     console.log("Artifacts:", artifacts);
   })
   .catch((error) => {

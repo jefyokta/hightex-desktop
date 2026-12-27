@@ -1,14 +1,18 @@
 import { McpServer } from "@modelcontextprotocol/server";
-import { writingTools, type WritingCall, type WritingReply } from "../../shared/writing";
-import { instructions, registerWritingGuide } from "./writing-guide";
+import { allowsWritingTool, writingTools, type WritingCall, type WritingMode, type WritingReply } from "../../shared/writing";
+import { instructionsFor, registerWritingGuide } from "./writing-guide";
 
 export type Dispatch = (call: WritingCall) => Promise<WritingReply>;
 
-export function writingRegistry(dispatch: Dispatch) {
-  const server = new McpServer({ name: "hightex", version: "1.0.0" }, { instructions });
-  registerWritingGuide(server);
+export function writingRegistry(dispatch: Dispatch, mode: WritingMode = "interactive") {
+  const server = new McpServer({ name: "hightex", version: "1.0.0" }, { instructions: instructionsFor(mode) });
+  registerWritingGuide(server, mode);
   for (const name of Object.keys(writingTools) as Array<keyof typeof writingTools>) {
-    const [description, inputSchema] = writingTools[name];
+    if (!allowsWritingTool(mode, name)) continue;
+    const [help, inputSchema] = writingTools[name];
+    const description = mode === "workspace" && name === "evaluate_draft"
+      ? "Validate and save to the working version. Poll get_draft_status until accepted or error."
+      : help;
     server.registerTool(name, { description, inputSchema }, async (args: WritingCall["args"]) => {
       // The SDK has validated args with the exact schema registered under this name.
       const reply = await dispatch({ name, args } as WritingCall);

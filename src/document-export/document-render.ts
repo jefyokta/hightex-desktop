@@ -230,25 +230,38 @@ export class DocumentRenderSession {
     const parts = await this.prepare(signal, watermark);
     const current = selected ? parts.sections.find(({ id }) => id === selected) : parts.sections[0];
     if (current && current.id !== "bibliography" && !(current.kind === "template" && current.index)) {
-      const definition = { ...current, options: this.resolvedOptions(current, this.sectionPolicies({})) };
-      const context = { runId: this.input.data.id, signal };
-      const editor = definition.kind === "editor" ? this.editorRenderer(parts.model) : undefined;
-      try {
-        const rendered = definition.kind === "editor"
-          ? await editor!.render(definition, context)
-          : await this.renderTemplate(definition, signal);
-        try {
-          await publish(current, rendered.pages);
-        } finally {
-          rendered.destroy();
-        }
-      } finally {
-        editor?.destroy();
-      }
+      await this.previewSection(current, parts.model, signal, pages => publish(current, pages));
     }
     signal.throwIfAborted();
     const engine = await this.renderPrepared(parts, signal, {});
     return { engine, titles: new Map(parts.sections.map(({ id, title }) => [id, title])) };
+  }
+
+  async previewChapter(chapter: string, signal: AbortSignal, publish: (pages: readonly DocumentPage[]) => Promise<void>) {
+    const parts = await this.prepare(signal);
+    const current = parts.sections.find(section => section.kind === "editor" && section.chapter === chapter);
+    if (!current || current.kind !== "editor") throw Error("Missing editable section " + chapter);
+    await this.previewSection(current, parts.model, signal, publish);
+  }
+
+  private async previewSection(
+    current: DocumentSection, model: DocumentRenderModel, signal: AbortSignal,
+    publish: (pages: readonly DocumentPage[]) => Promise<void>,
+  ) {
+    const definition = { ...current, options: this.resolvedOptions(current, this.sectionPolicies({})) };
+    const renderer = definition.kind === "editor" ? this.editorRenderer(model) : undefined;
+    try {
+      const rendered = definition.kind === "editor"
+        ? await renderer!.render(definition, { runId: this.input.data.id, signal })
+        : await this.renderTemplate(definition, signal);
+      try {
+        await publish(rendered.pages);
+      } finally {
+        rendered.destroy();
+      }
+    } finally {
+      renderer?.destroy();
+    }
   }
 
   private editorRenderer(model: DocumentRenderModel) {

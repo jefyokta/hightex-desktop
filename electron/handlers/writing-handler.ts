@@ -5,7 +5,7 @@ import { EditorWindow } from "../windows/editor-window";
 import { WorkspaceRuntime } from "../workspaces/runtime";
 import { DocumentAgent, registerAgent } from "./agent-handler";
 import { WritingServer } from "../server/writing-server";
-import type { WritingReply } from "../../shared/writing";
+import { writingModes, type WritingMode, type WritingReply } from "../../shared/writing";
 
 export function registerWriting(port?: number) {
   let agent: DocumentAgent | undefined;
@@ -14,7 +14,8 @@ export function registerWriting(port?: number) {
   let revoke: (() => void) | undefined;
   app.on("will-quit", () => revoke?.());
 
-  IPCMain.handle("writing:start", async (event, documentId: string) => {
+  IPCMain.handle("writing:start", async (event, documentId: string, mode: WritingMode = "interactive") => {
+    if (!writingModes.includes(mode)) throw Error("Invalid MCP access mode");
     const sender = event.sender;
     const window = BrowserWindow.fromWebContents(sender);
     const owner = window && EditorWindow.getFromWindow(window);
@@ -69,7 +70,7 @@ export function registerWriting(port?: number) {
         ipcMain.on(channel, answer);
         try { sender.send("writing:call", id, server.session, call); }
         catch { cancel(); }
-      }), port);
+      }), port, mode);
       if (!valid()) throw Error("MCP session expired");
       agent = new DocumentAgent(window, server, connection.url, valid);
       return connection;

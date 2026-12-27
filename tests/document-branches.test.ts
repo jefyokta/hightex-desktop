@@ -5,6 +5,8 @@ import { strToU8, zipSync } from "fflate";
 import { indexedDB, IDBKeyRange } from "fake-indexeddb";
 import { HighTexDB } from "../src/editor/storage/hightex-db";
 import { Exporter } from "../src/utils/htx/exporter";
+import { compareDocumentBranch } from "../src/editor/storage/document-comparison";
+import { checkWorkspace } from "../src/mcp/workspace";
 import { archiveSha256 } from "../src/utils/htx/import-model";
 import {
   createDocumentBranch,
@@ -77,6 +79,41 @@ afterAll(async () => {
     Object.defineProperty(globalThis, "window", originalWindow);
   else Reflect.deleteProperty(globalThis, "window");
 });
+test("workspace review binds both sources and preserves the pre-merge document", async () => {
+  const branch = await createDocumentBranch("main", "AI", { agentWorkspace: true });
+  await expect(checkWorkspace("main", true)).rejects.toThrow();
+  await checkWorkspace(branch.id);
+  const old = await compareDocumentBranch(branch.id);
+  await db.chapters.put({ id: branch.id + ".1", content: content("Revision") });
+  await expect(mergeDocumentBranch(branch.id)).rejects.toThrow();
+  await expect(mergeDocumentBranch(branch.id, old.review)).rejects.toThrow();
+  const fresh = await compareDocumentBranch(branch.id);
+  await mergeDocumentBranch(branch.id, fresh.review);
+  const backup = (await db.documents.toArray()).find(item => item.recovery);
+  expect(backup?.recovery?.sourceDocumentId).toBe("main");
+  expect(JSON.stringify(await db.chapters.get(backup!.id + ".1"))).toContain("Original content");
+  expect(JSON.stringify(await db.chapters.get("main.1"))).toContain("Revision");
+  expect((await db.documents.get(branch.id))?.agentWorkspace).toBe(true);
+  await expect(checkWorkspace(backup!.id, true)).rejects.toThrow();
+});
+
+test("a failed recovery write leaves both reviewed manuscripts intact", async () => {
+  const branch = await createDocumentBranch("main", "AI", { agentWorkspace: true });
+  await db.chapters.put({ id: branch.id + ".1", content: content("Revision") });
+  const { review } = await compareDocumentBranch(branch.id);
+  const failRecovery = (_id: unknown, doc: HighTexDocument) => {
+    if (doc.recovery) throw Error("Recovery storage full");
+  };
+  db.documents.hook("creating", failRecovery);
+  try {
+    await expect(mergeDocumentBranch(branch.id, review)).rejects.toThrow("Recovery storage full");
+  } finally {
+    db.documents.hook("creating").unsubscribe(failRecovery);
+  }
+  expect(await db.documents.count()).toBe(2);
+  expect((await compareDocumentBranch(branch.id)).review).toEqual(review);
+});
+
 test("a new version cannot be deleted by an older confirmation", async () => {
   const original = await createDocumentBranch("main", "First revision");
   const confirmed = await db.documentDeletionIds("main");

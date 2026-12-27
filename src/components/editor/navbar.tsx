@@ -38,11 +38,12 @@ import { FormattingStrip } from "./formatting-strip";
 import "@/css/editor-chrome.css";
 import { ChapterNavigation } from "./chapter-navigation";
 import { BranchManagerDialog } from "./branch-manager-dialog";
+import type { useWriting } from "@/mcp/writing-control";
 import { useDocumentPDFRequest } from "@/context/document-pdf-context";
 import { PaginationStatus } from "./pagination-status";
 import { CategoryEditorNavigation } from "@/editor/document/category-navigation";
 
-export const NavBar: React.FC<{ writing?: React.ReactNode; findReplace: React.ReactNode; onFind(): void; searching: boolean }> = ({
+export const NavBar: React.FC<{ writing?: ReturnType<typeof useWriting>; findReplace: React.ReactNode; onFind(): void; searching: boolean }> = ({
   writing, findReplace, onFind, searching,
 }) => {
   useAppLanguage();
@@ -83,7 +84,7 @@ export const NavBar: React.FC<{ writing?: React.ReactNode; findReplace: React.Re
 
   const fileActions = (
     <div className="writing-tool-group writing-file-actions">
-      {writing}
+      {writing?.controls}
       <PaginationStatus editor={editor} />
       <DocumentPDFToolbarButton />
       <Button
@@ -295,6 +296,7 @@ export const NavBar: React.FC<{ writing?: React.ReactNode; findReplace: React.Re
       {settings}
       {chapter && editor && (
         <BranchManagerDialog
+          reviewWorkspace={writing?.reviewWorkspace}
           open={openBranchDialog}
           onOpenChange={setOpenBranchDialog}
           editor={editor}

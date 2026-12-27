@@ -123,9 +123,11 @@ export class AgentClient {
     if (this.busy || this.closed || !this.session || !this.connection) return "busy";
     this.busy = true;
     try {
-      const result = await this.connection.agent.request("session/prompt", {
+      const response = this.connection.agent.request("session/prompt", {
         sessionId: this.session, prompt: [{ type: "text", text }],
       });
+      this.host.event({ type: "prompt" });
+      const result = await response;
       return result.stopReason === "cancelled" ? "cancelled" : result.stopReason === "end_turn" ? "ok" : "failed";
     } catch (cause) {
       return this.reason(cause);

@@ -2,7 +2,8 @@ import type { Editor, JSONContent } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { blockRange, chapterRevision, selection, selectionRevision, revision, readDocumentTool } from "./document-tools";
-import { readsDocument, type WritingCall, type WritingReply } from "../../shared/writing";
+import { allowsWritingTool, readsDocument, type WritingCall, type WritingMode, type WritingReply } from "../../shared/writing";
+import { checkWorkspace } from "./workspace";
 import { htxContext, prepareChange, requireChapter,
   writingSnapshot, type EditRange } from "@/editor/htx";
 import { getEditorChapter, getEditorChapterBuffer, markReviewSaved, rememberRestoredSource } from "@/editor/event";
@@ -29,8 +30,10 @@ type Receipt = { draftId: string; revision: number; status: Status; error?: stri
 const conflict = () => Error(t("writing.conflict"));
 const message = (e: unknown) => e instanceof Error ? e.message : String(e);
 
-/** Each authorized editor window keeps its own review queue. Only the local UI can accept or undo. */
 export class WritingSession {
+  private paused = false;
+  activity?: WritingCall["name"];
+  readonly saved: { chapter: string; warnings: string[]; images: number; references: number }[] = [];
   draft?: Draft;
   last?: Receipt;
   private receipts = new Map<string, Receipt>();
@@ -43,9 +46,21 @@ export class WritingSession {
     private readonly current: () => Editor | null,
     private readonly navigate: (chapter: string) => void,
     private readonly changed: () => void,
+    readonly mode: WritingMode = "interactive",
   ) {}
 
-  get canUndo() { return this.history.length > 0 && !this.draft; }
+  get canUndo() { return this.history.length > 0 && !this.draft && !this.reviewing; }
+  get reviewing() { return this.paused; }
+
+  setReview(enabled: boolean) {
+    if (this.disposed || this.mode !== "workspace") return false;
+    if (this.paused === enabled) return true;
+    // Only reads can be in flight while paused. They must not swallow Resume.
+    if (enabled && (this.busy || this.draft)) return false;
+    this.paused = enabled;
+    this.changed();
+    return true;
+  }
 
   private live() {
     const editor = this.current();
@@ -72,7 +87,8 @@ export class WritingSession {
   private publish(draft: Draft, status: Status, error?: string): Receipt {
     draft.error = error;
     draft.status = status;
-    const receipt = { draftId: draft.begin.draftId, revision: draft.revision, status, error, warnings: draft.warnings };
+    const receipt = { draftId: draft.begin.draftId, revision: draft.revision, status, error, warnings: draft.warnings,
+      target: this.mode === "workspace" ? "branch" : "active" };
     this.last = receipt;
     this.receipts.set(receipt.draftId, receipt);
     if (status === "accepted" || status === "rejected" || status === "cancelled") {
@@ -105,16 +121,30 @@ export class WritingSession {
 
   async handle(call: WritingCall): Promise<WritingReply> {
     if (this.disposed) return { error: "Editor disconnected" };
+    if (!allowsWritingTool(this.mode, call.name)) return { error: "Tool unavailable in this session" };
+    if (call.name === "request_review") return this.setReview(true)
+      ? { result: { status: "ready_for_review" } } : { error: "Finish or cancel the active draft first" };
     if (call.name === "get_draft_status")
       return { result: this.receipts.get(call.args.draftId) ?? { status: "unknown" } };
+    if (this.reviewing && !readsDocument(call)) return { error: "Writes paused for user review" };
+    if (call.name === "evaluate_draft") {
+      const receipt = this.receipts.get(call.args.draftId);
+      if (receipt?.revision === call.args.revision && ["accepted", "applying"].includes(receipt.status))
+        return { result: receipt };
+    }
     if (this.busy) return { error: "Editor busy" };
     this.busy = true;
+    this.activity = call.name;
+    this.changed();
     try {
+      if (this.mode === "workspace" && !readsDocument(call)) await checkWorkspace(this.documentId);
       return { result: await this.execute(call) };
     } catch (cause) {
       return { error: message(cause) };
     } finally {
       this.busy = false;
+      this.activity = undefined;
+      if (!this.disposed) this.changed();
     }
   }
 
@@ -142,11 +172,16 @@ export class WritingSession {
     return this.publish(draft, "writing");
   }
 
-  private async execute(call: Exclude<WritingCall, { name: "get_draft_status" }>) {
+  private async execute(call: Exclude<WritingCall, { name: "get_draft_status" | "request_review" }>) {
     if (call.name === "begin_draft") return this.begin(call.args);
     const editor = this.live();
     const draft = this.draft;
-    if (readsDocument(call)) return readDocumentTool(editor, call, draft?.resources);
+    if (readsDocument(call)) {
+      const result = await readDocumentTool(editor, call, draft?.resources);
+      if (call.name !== "get_document") return result;
+      return { ...result, mode: this.mode, version: requireChapter(editor).document.getDocument().branchName ?? null,
+        canWrite: this.mode !== "readOnly" && !this.reviewing, autoSave: this.mode === "workspace", reviewing: this.reviewing };
+    }
     if (!draft || draft.begin.draftId !== call.args.draftId)
       throw Error("No matching draft. Check get_draft_status and use a fresh draftId for a new proposal.");
     if (draft.revision !== call.args.revision)
@@ -211,6 +246,10 @@ export class WritingSession {
     }
   }
 
+  previewFailed(draft: Draft, error: string) {
+    if (this.draft === draft && draft.status === "review") this.publish(draft, "error", error);
+  }
+
   async accept(approved: Preview) {
     const draft = this.draft;
     if (!draft || draft.preview !== approved || draft.status !== "review" || this.busy) return;
@@ -226,9 +265,10 @@ export class WritingSession {
       let tr!: Transaction;
       let ids!: Set<string>;
       await chapter.acceptReview(async () => {
+        if (this.mode === "workspace") await checkWorkspace(this.documentId);
         this.check(draft);
         const nodes = await draft.resources.commit(preview.nodes, chapter.getId(), this.documentId,
-          () => { this.check(draft); return true; });
+          () => { this.check(draft); return true; }, this.mode === "workspace");
         this.check(draft);
         tr = prepareChange(editor, preview.range, nodes);
         const content = chapterTrailingContent(editor.schema, tr.doc.toJSON().content ?? []);
@@ -248,6 +288,7 @@ export class WritingSession {
       const item = { chapter: chapter.getChapter(), before, original, after: digest };
       this.history.push(item);
       if (this.history.length > 30) this.history.shift();
+      this.saved.push({ chapter: item.chapter, warnings: draft.warnings ?? [], ...draft.resources.saved });
       this.publish(draft, "accepted");
       return async () => {
         if (this.history[this.history.length - 1] !== item || !this.canUndo || this.busy) throw conflict();
@@ -274,6 +315,7 @@ export class WritingSession {
       editor.view.dispatch(tr);
       editor.view.dispatch(closeHistory(editor.state.tr));
       this.history.pop();
+      this.saved.pop();
       this.changed();
     } finally {
       this.busy = false;

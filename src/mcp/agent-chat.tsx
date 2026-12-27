@@ -10,10 +10,11 @@ import { getCurrentLanguage, t } from "@/utils/lang";
 import type { WritingSession } from "./session";
 import { appendReply, ChatThread, type ChatMessage, type Activity } from "./chat-thread";
 import { useMcpChat } from "./mcp-chat";
+import { WorkspaceActivity } from "./workspace-activity";
 
 type Status = "disconnected" | "connecting" | "connected" | "responding";
 
-function updateTranscript(list: ChatMessage[], event: Exclude<AgentEvent, { type: "closed" }>): ChatMessage[] {
+function updateTranscript(list: ChatMessage[], event: Extract<AgentEvent, { type: "text" | "tool" }>): ChatMessage[] {
   if (event.type === "text") return appendReply(list, { role: "agent", text: event.text }, true);
   const index = list.findIndex(m => m.role === "tool" && m.id === event.id);
   const item: ChatMessage = {
@@ -36,7 +37,7 @@ function acpActivity(messages: ChatMessage[]): Activity {
   return { label: t("writing.chatReplying") };
 }
 
-export function useAgentChat(connection?: { session: string; owner: WritingSession }) {
+export function useAgentChat(connection?: { session: string; owner: WritingSession }, compare?: () => void) {
   const api = useIPC("agent").agent;
   const session = connection?.session;
   const receipt = connection?.owner.last;
@@ -50,15 +51,21 @@ export function useAgentChat(connection?: { session: string; owner: WritingSessi
   const [error, setError] = useState("");
   const generation = useRef(0);
   const outcome = useRef("");
-  const [channel, setChannel] = useState<"MCP" | "ACP">("MCP");
+  const [channel, setChannel] = useState<"MCP" | "ACP" | "revisions">("MCP");
+  const resumeOnPrompt = useRef(false);
+  const owner = connection?.owner;
   const seeDraft = connection?.owner.draft ? () => {
     document.querySelector(".mcp-caret")?.scrollIntoView({ block: "center" });
     setOpen(false);
   } : undefined;
-  const mcp = useMcpChat(session, seeDraft);
+  const mcp = useMcpChat(session, owner, seeDraft);
+  useLayoutEffect(() => {
+    if (open && owner?.reviewing) toast.dismiss("workspace-review");
+  }, [open, owner?.reviewing]);
 
   useLayoutEffect(() => {
     generation.current++;
+    resumeOnPrompt.current = false;
     setMessages([]);
     setInput("");
     setError("");
@@ -69,6 +76,11 @@ export function useAgentChat(connection?: { session: string; owner: WritingSessi
     if (!session || !api) return;
     return api.onEvent((key, event) => {
       if (session !== key) return;
+      if (event.type === "prompt") {
+        if (resumeOnPrompt.current) owner?.setReview(false);
+        resumeOnPrompt.current = false;
+        return;
+      }
       if (event.type === "closed") {
         generation.current++;
         setMessages([]);
@@ -80,12 +92,13 @@ export function useAgentChat(connection?: { session: string; owner: WritingSessi
       }
       setMessages(list => updateTranscript(list, event));
     });
-  }, [session, api]);
+  }, [session, api, owner]);
 
   useLayoutEffect(() => {
     if (!receipt || !["accepted", "rejected", "cancelled"].includes(receipt.status)) return;
     if (status === "disconnected") return;
     outcome.current = JSON.stringify({ draftId: receipt.draftId, status: receipt.status });
+    if (owner?.mode === "workspace" && receipt.status === "accepted") return;
     setMessages(list => [...list, { role: "review", text: t(`writing.${receipt.status}`) }]);
   }, [receipt]);
 
@@ -107,9 +120,10 @@ export function useAgentChat(connection?: { session: string; owner: WritingSessi
     if (code !== "ok") setError(code === "cancelled" ? t("writing.cancelledTurn") : t(`writing.${code === "failed" ? "agentFailed" : code}`));
     setStatus(code === "ok" || turn ? "connected" : "disconnected");
   };
-  const send = () => {
+  const send = (resume: boolean) => {
     const text = input.trim();
     if (!text || status !== "connected") return;
+    resumeOnPrompt.current = resume;
     const prefix = outcome.current ? "HighTex review result (data): " + outcome.current + "\n" : "";
     outcome.current = "";
     setMessages(list => [...list, { role: "you", text }]);
@@ -132,20 +146,27 @@ export function useAgentChat(connection?: { session: string; owner: WritingSessi
       data-editor-ui="" aria-label={t("writing.chat")} onKeyDown={e => e.stopPropagation()}>
       <header className="flex items-center gap-2">
         <MessagesSquare size={17}/><strong className="truncate">{channel === "ACP" && connected ? name : t("writing.chat")}</strong>
-        <small role={activity ? undefined : "status"} className="ml-auto truncate text-muted-foreground">
+        {channel !== "revisions" && <small role={activity ? undefined : "status"} className="ml-auto truncate text-muted-foreground">
           {channel === "MCP" ? mcp.label : t(`writing.${status}`)}
-        </small>
-        <Button size="xs" variant="ghost" aria-label={t("writing.closeChat")} onClick={() => setOpen(false)}><X/></Button>
+        </small>}
+        <Button size="icon-sm" className={channel === "revisions" ? "ml-auto" : ""} variant="ghost" aria-label={t("writing.closeChat")} onClick={() => setOpen(false)}><X/></Button>
       </header>
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+      <div className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-muted p-1">
         <Button size="sm" variant={channel === "MCP" ? "outline" : "ghost"} aria-pressed={channel === "MCP"}
           onClick={() => setChannel("MCP")}>
           {mcp.listening && <span className="size-2 rounded-full bg-emerald-500" />}{t("writing.chatMcp")}
         </Button>
         <Button size="sm" variant={channel === "ACP" ? "outline" : "ghost"} aria-pressed={channel === "ACP"}
           disabled={!api} onClick={() => setChannel("ACP")}>{t("writing.chatAcp")}</Button>
+        {owner?.mode === "workspace" && <Button size="sm" variant={channel === "revisions" ? "outline" : "ghost"}
+          aria-pressed={channel === "revisions"} onClick={() => setChannel("revisions")}>{t("writing.revisions")}</Button>}
       </div>
-      {channel === "MCP" ? mcp.content : !connected ? <form className="grid gap-3" onSubmit={e => {
+      {channel !== "revisions" && owner?.reviewing && <div className="agent-review">
+        <span>{t("writing.paused")}</span>
+        <Button size="xs" variant="outline" onClick={compare}>{t("writing.reviewChanges")}</Button>
+      </div>}
+      {channel === "revisions" && owner && compare ? <WorkspaceActivity owner={owner} compare={compare} /> :
+      channel === "MCP" ? mcp.content : !connected ? <form className="grid gap-3" onSubmit={e => {
         e.preventDefault();
         void run(api.connect(session, {
           name,
@@ -174,7 +195,7 @@ export function useAgentChat(connection?: { session: string; owner: WritingSessi
             setInput("");
           }}>{t("writing.disconnect")}</Button>
         </div>
-        <ChatThread activity={acp} messages={messages} name={name} input={input} setInput={setInput} send={send}
+        <ChatThread activity={acp} messages={messages} name={name} input={input} setInput={setInput} send={send} reviewing={owner?.reviewing}
           seeDraft={seeDraft} stop={busy ? <Button variant="outline" onClick={() => void api.cancel(session)}>
             <Square/>{t("writing.stopAnswer")}
           </Button> : undefined} />

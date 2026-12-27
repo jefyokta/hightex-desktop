@@ -2,7 +2,7 @@ import { contextBridge, ipcRenderer } from "electron";
 import type { WritingCall } from "../../shared/writing";
 
 contextBridge.exposeInMainWorld("writing", {
-  start: documentId => ipcRenderer.invoke("writing:start", documentId),
+  start: (documentId, mode) => ipcRenderer.invoke("writing:start", documentId, mode),
   stop: session => ipcRenderer.invoke("writing:stop", session),
   chatState: key => ipcRenderer.invoke("writing:chat-state", key),
   sendChat: (key, ticket, text) => ipcRenderer.invoke("writing:chat-send", key, ticket, text),

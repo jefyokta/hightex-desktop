@@ -11,6 +11,8 @@ import { getWorkspaceAuthorProfile } from "@/utils/document-profile";
 import { writeProfileEntries } from "@/utils/htx/profile";
 import { DocumentCategoryFormat } from "./document-category-format";
 import { zipSync } from "fflate";
+import { documentRecoveries } from "../document/files/recoveries";
+import { comparisonSource, type BranchReview } from "./document-comparison";
 import {
   captureDraft,
   installDraft,
@@ -145,6 +147,7 @@ export async function listDocumentBranches(
 export async function createDocumentBranch(
   sourceDocumentId: string,
   branchName: string,
+  options?: { agentWorkspace: boolean },
 ): Promise<HighTexDocument> {
   const name = branchName.trim();
   if (!name) {
@@ -200,6 +203,7 @@ export async function createDocumentBranch(
     parentRevision,
   );
   const before = await captureDraft(db, prepared.state.document.id);
+  if (options?.agentWorkspace) prepared.state.document.agentWorkspace = true;
   await installDraft(db, prepared, before);
   Manager.app.dispatch("document:updated", {
     document: prepared.state.document,
@@ -233,10 +237,11 @@ export async function prepareDocumentBranch(
   return prepared;
 }
 
-export async function mergeDocumentBranch(branchId: string) {
+export async function mergeDocumentBranch(branchId: string, review?: BranchReview) {
   const db = HighTexDB.getInstance();
   const branch = await db.documents.get(branchId);
-  if (!branch?.parentId || !branch.parentRevision) {
+  if (!branch?.parentId || !branch.parentRevision || (branch.agentWorkspace && !review) ||
+      (review && review.id !== branchId)) {
     throw new ShouldNotified({
       message: t("editor.branches.merge_unavailable"),
       description: t("editor.branches.merge_unavailable_description"),
@@ -265,6 +270,7 @@ export async function mergeDocumentBranch(branchId: string) {
     });
   }
 
+  const before = await captureDraft(db, main.id);
   const mainArchive = await new Exporter(main.id).buildExport();
   if (!(await matchesParent(mainArchive, branch, db))) {
     throw new ShouldNotified({
@@ -273,9 +279,16 @@ export async function mergeDocumentBranch(branchId: string) {
     });
   }
 
+  const verify = async () => {
+    if (!review) return;
+    const [left, right] = await Promise.all([comparisonSource(main.id), comparisonSource(branchId)]);
+    if (left.revision !== review.main || right.revision !== review.branch ||
+        right.data.parentRevision !== branch.parentRevision || right.data.parentId !== main.id)
+      throw new ShouldNotified({ message: t("editor.branches.compare_stale"), description: t("editor.branches.compare_refresh") });
+  };
+  await verify();
   const branchArchive = await new Exporter(branch.id).buildExport();
   const model = readImportModel(branchArchive.buffer);
-  const before = await captureDraft(db, main.id);
   const categories = await useIPC("hightex").hightex.categories();
   const prepared = await prepareDraftImport(
     model,
@@ -289,8 +302,15 @@ export async function mergeDocumentBranch(branchId: string) {
   prepared.state.document.parentRevision = undefined;
   prepared.state.document.file = main.file;
   prepared.state.document.cloudAcademic = main.cloudAcademic;
-  await installDraft(db, prepared, before);
-
+  await documentRecoveries.preserve(main, mainArchive.buffer);
+  if (await useIPC("editor").editor?.has(main.id))
+    throw new ShouldNotified({ message: t("editor.branches.close_main"), description: t("editor.branches.close_main_description") });
+  await installDraft(db, prepared, before, async () => {
+    const latest = await db.documents.get(branchId);
+    if (!latest || latest.parentRevision !== branch.parentRevision || (latest.agentWorkspace && !review))
+      throw new ShouldNotified({ message: t("editor.branches.compare_stale"), description: t("editor.branches.compare_refresh") });
+    if (review) await verify();
+  });
   const mergedArchive = await new Exporter(main.id).buildExport();
   await db.documents.update(branch.id, {
     parentRevision: await documentBranchRevision(mergedArchive.buffer),

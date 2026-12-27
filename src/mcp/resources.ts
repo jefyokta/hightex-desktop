@@ -10,6 +10,7 @@ import { replaceCitationKeys } from "@/editor/extensions/citation/repair";
 import { isManualCitation } from "@/utils/citation-keys";
 
 export class DraftResources {
+  saved = { images: 0, references: 0 };
   readonly references = new Map<string, CiteRecord>();
   readonly images = new Map<string, ImageRecord>();
 
@@ -49,16 +50,21 @@ export class DraftResources {
     return images;
   }
 
-  async commit(content: JSONContent[], chapterId: string, documentId: string, current: () => boolean) {
+  async commit(content: JSONContent[], chapterId: string, documentId: string, current: () => boolean, isolate = false) {
     if (!this.images.size && !this.references.size) return content;
     const used = contentAssets([{ id: chapterId, content }]);
     const db = HighTexDB.getInstance();
     const references = [...this.references.values()].filter(c => used.references.has(c.key));
     const nodes = structuredClone(content);
     await db.transaction("rw", db.cite, db.images, async () => {
-      for (const record of this.images.values())
-        if (used.images.has(record.id) && !(await db.images.get(record.id))) await db.images.add(record);
-      const { keys } = await new ReferenceRepository(db).importDocument(references, documentId);
+      let images = 0;
+      for (const record of this.images.values()) {
+        if (!used.images.has(record.id) || await db.images.get(record.id)) continue;
+        await db.images.add(record);
+        images++;
+      }
+      const { keys, added } = await new ReferenceRepository(db).importDocument(references, documentId, isolate);
+      this.saved = { images, references: added };
       const visit = (node: JSONContent) => {
         if (node.type === "cite" && node.attrs && !isManualCitation(node.attrs.manual))
           node.attrs.cite = replaceCitationKeys(node.attrs.cite.split("|"), keys);

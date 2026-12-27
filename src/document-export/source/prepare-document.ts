@@ -37,6 +37,14 @@ export async function prepareDocumentExport(
   const format = preview ?? await (includeBundled
     ? DocumentCategoryFormat.read(data, known)
     : DocumentCategoryFormat.readCustom(data, known));
+  return prepareFrozenDocument({ data, model, sourceHash, appearance, version }, signal, format);
+}
+
+export async function prepareFrozenDocument(
+  { data, model, sourceHash, appearance, version }: Pick<DocumentExportInput, "data" | "model" | "sourceHash" | "appearance" | "version">,
+  signal: AbortSignal,
+  format?: CategoryFormat,
+): Promise<DocumentExportInput> {
   const category = structuredClone(format?.category ?? await Document.resolveCategory(data.category, data));
   signal.throwIfAborted();
   return {

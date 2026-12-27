@@ -13,7 +13,6 @@
   overflow-wrap: anywhere;
   font-size: .84rem;
 }
-.mcp-draft summary { cursor: pointer; padding-top: .3rem; font-size: .78rem; }
 .mcp-scroll { overflow: auto; max-height: 36vh; overscroll-behavior: contain; }
 .mcp-source { white-space: pre-wrap; max-height: 30vh; overflow: auto; line-height: 1.55; }
 
@@ -54,13 +53,39 @@
   user-select: text;
   overflow-wrap: anywhere;
 }
-.agent-chat textarea {
+.agent-chat form textarea, .agent-composer {
   width: 100%;
   border: 1px solid var(--border);
   padding: .6rem;
   border-radius: .5rem;
   background: var(--background);
   resize: none;
+}
+.agent-composer {
+  padding: 0;
+  border-radius: .75rem;
+  flex: none;
+}
+.agent-composer:focus-within {
+  border-color: var(--ring);
+}
+.agent-composer textarea {
+  display: block;
+  width: 100%;
+  padding: .75rem .75rem .25rem;
+  resize: none;
+  outline: none;
+}
+.agent-review {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  flex-wrap: wrap;
+  padding-bottom: .625rem;
+  border-bottom: 1px solid var(--border);
+  font-size: .8rem;
+  font-weight: 500;
 }
 .agent-log { flex: 1; min-height: 5rem; overflow: auto; overscroll-behavior: contain; }
 .agent-log > div { margin-block: .8rem; white-space: pre-wrap; }
@@ -91,6 +116,10 @@
   30% { opacity: 1; transform: translateY(-3px); }
 }
 body:has(.agent-chat) .mcp-draft { left: calc(50% - 12rem); width: min(46rem, calc(100vw - 26rem)); }
+@media (width >= 820px) {
+  body:has(.agent-chat) [data-sonner-toaster][data-x-position="right"] { right: 24.5rem; }
+}
 @media (width < 820px) {
   body:has(.agent-chat) .mcp-draft { left: 50%; width: 94vw; }
+  body:has(.agent-chat) [data-sonner-toaster][data-y-position="bottom"] { bottom: 10rem; }
 }

@@ -274,11 +274,13 @@ export const installDraft = async (
   db: HighTexDB,
   prepared: PreparedDraft,
   before: DraftState,
+  verify?: () => Promise<void>,
 ) => {
   const id = prepared.state.document.id;
   if (before.document) {
     prepared.state.document.parentId = before.document.parentId ?? null;
     prepared.state.document.branchName = before.document.branchName;
+    if (before.document.agentWorkspace) prepared.state.document.agentWorkspace = true;
     prepared.state.document.parentRevision = before.document.parentRevision;
     prepared.state.document.categoryFormat ??= DocumentCategoryFormat.pinnedIdentity(
       before.document,
@@ -292,6 +294,7 @@ export const installDraft = async (
       expected
     )
       throw new CloudError("local_changed");
+    await verify?.();
     const references = await new ReferenceRepository(db).importDocument(prepared.references, id);
     const rewrite = (node: JSONContent): JSONContent => ({
       ...node,

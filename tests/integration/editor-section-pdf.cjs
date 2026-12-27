@@ -183,16 +183,39 @@ exports.run = async (
           const canonical=rendered.pages[0].projection.context;
           const resolved=(${measureContent.toString()})([{root:canonical.querySelector('.tiptap'),paper:canonical},...Array.from(canonical.querySelectorAll('.editor-pagination-furniture'),root=>({root,paper:canonical}))],geometry);
           const resolvedTables=(${measureTableContent.toString()})(canonical,geometry);
+          let comparison;
+          if (${process.env.HIGHTEX_COMPARE_PAGES === "1"}) {
+            const {comparisonLayout}=await import('/src/components/editor/comparison-layout.ts');
+            const {comparisonSource}=await import('/src/editor/storage/document-comparison.ts');
+            const snapshot=await comparisonSource('fixture');
+            const controller=new AbortController();
+            try {
+              const preview=await comparisonLayout(
+                {main:snapshot.data,sources:{main:snapshot.model},review:{main:snapshot.revision}},
+                {entry:{key:'1'},blocks:{main:[true,true]}},'main',new Map(),controller.signal);
+              Object.assign(preview.surface.style,{position:'absolute',left:'-100000px',top:'0'});
+              document.body.append(preview.surface);
+              const sheet=preview.surface.querySelector('.page');
+              const roots=[sheet.querySelector('.tiptap'),...sheet.querySelectorAll('.editor-pagination-furniture')];
+              comparison={pages:preview.pages,content:(${measureContent.toString()})(roots.map(root=>({root,paper:sheet})),geometry),
+                tables:(${measureTableContent.toString()})(sheet,geometry)};
+            } finally { controller.abort(); }
+          }
           window.tablePDFSnapshot=await captureDocumentContexts(rendered.pages,{documentId:'fixture',title:'Table native',author:'Fixture',sourceHash:input.sourceHash,planHash:'a'.repeat(64),
             sections:[{id:'1',firstPage:1,pages:rendered.pages.length,labels:Array(rendered.pages.length).fill('')}]},input.resources,input.appearance,task.signal);
           const published=paginationKey.getState(editor.state).result;
-          return {live,tables,resolved,resolvedTables,generated,pages:rendered.pages.length,geometry:geometry,
+          return {live,tables,resolved,resolvedTables,generated,comparison,pages:rendered.pages.length,geometry:geometry,
             provenance:{blocks,decisions:published?.decisions,images:live.images},
             sourceUnchanged:source===JSON.stringify(editor.getJSON()),issues:rendered.issues};
         }finally{clearTimeout(timer);rendered?.destroy();renderer?.destroy()}
       `);
         const { geometry } = input;
         entry.editorToCanonical = compareContent(input.live, input.resolved);
+        if (input.comparison) {
+          assert.equal(input.comparison.pages, input.pages);
+          entry.editorToCompare = compareContent(input.live, input.comparison.content);
+          entry.compareTables = compareTableContent(input.tables, input.comparison.tables);
+        }
         entry.tableGeometry = compareTableContent(
           input.tables,
           input.resolvedTables,

@@ -1,10 +1,11 @@
 import type { JSONContent } from "@tiptap/core";
 import type { DocumentAsset, DocumentRenderModel } from "@/types/document-snapshot";
-import { Exporter } from "@/utils/htx/exporter";
-import { readImportModel } from "@/utils/htx/import-model";
+import { readDocumentSnapshot } from "./document-snapshot";
+import { documentRenderFingerprint, documentRenderModel } from "../document/render-model";
 import { aliasKey } from "@/utils/alias-key";
 import { textOf } from "@/utils/text-of";
 import { HighTexDB } from "./hightex-db";
+import Dexie from "dexie";
 
 export type CompareStatus = "added" | "removed" | "modified";
 
@@ -28,12 +29,22 @@ export type DocumentCompareSection = {
 };
 
 export type DocumentComparison = {
+  review?: BranchReview;
   main: HighTexDocument;
   branch: HighTexDocument;
   sections: DocumentCompareSection[];
   summary: Record<CompareStatus, number>;
   sources: { main: DocumentRenderModel; branch: DocumentRenderModel };
 };
+
+export type BranchReview = { id: string; main: string; branch: string };
+
+export async function comparisonSource(id: string) {
+  const snapshot = await readDocumentSnapshot(id);
+  const model = await Dexie.waitFor(documentRenderModel(snapshot));
+  const fingerprint = await Dexie.waitFor(documentRenderFingerprint(model));
+  return { data: snapshot.document, model, revision: JSON.stringify([fingerprint, snapshot.document.categoryFormat?.digest]) };
+}
 
 const canonical = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(canonical);
@@ -240,16 +251,12 @@ export async function compareDocumentBranch(
   const db = HighTexDB.getInstance();
   const branch = await db.documents.get(branchId);
   if (!branch?.parentId) throw new Error("Document is not a branch");
-  const main = await db.documents.get(branch.parentId);
-  if (!main) throw new Error("Main document is unavailable");
-
-  const [mainArchive, branchArchive] = await Promise.all([
-    new Exporter(main.id).buildExport(),
-    new Exporter(branch.id).buildExport(),
+  const [before, after] = await Promise.all([
+    comparisonSource(branch.parentId), comparisonSource(branchId),
   ]);
-  const mainModel = readImportModel(mainArchive.buffer);
-  const branchModel = readImportModel(branchArchive.buffer);
-  return compareDocumentModels(mainModel, branchModel, { main, branch });
+  const comparison = await compareDocumentModels(before.model, after.model, { main: before.data, branch: after.data });
+  comparison.review = { id: branchId, main: before.revision, branch: after.revision };
+  return comparison;
 }
 
 /** Compare immutable models without importing either document into the workspace. */

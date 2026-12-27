@@ -4,6 +4,7 @@ import { ChevronUp, ChevronDown, GitCompare, LockKeyhole, ListFilter, RefreshCw 
 import { ComparisonNavigation, ComparisonStatus } from "./comparison-navigation";
 import { ComparisonValue, describeComparison } from "./comparison-values";
 import { ComparisonChapter } from "./comparison-chapter";
+import { ComparisonPages } from "./comparison-pages";
 import { diffText } from "@/editor/storage/comparison-text";
 import { comparisonNavigation, filterComparison, type ComparisonStop } from "@/editor/storage/comparison-navigation";
 import { chapterInlineChanges } from "@/editor/storage/comparison-inline";
@@ -34,6 +35,7 @@ export function DocumentComparisonDialog({
   error,
   description,
   controls,
+  action,
   emptyMessage,
 }: {
   open: boolean;
@@ -49,6 +51,7 @@ export function DocumentComparisonDialog({
   error?: string;
   description?: string;
   controls?: ReactNode;
+  action?: ReactNode;
   emptyMessage?: string;
 }) {
   useAppLanguage();
@@ -91,10 +94,10 @@ export function DocumentComparisonDialog({
           <DialogTitle title={title} className="min-w-0 truncate text-sm leading-snug sm:text-base">
             {title}
           </DialogTitle>
-          <span className="ml-auto hidden shrink-0 items-center gap-1.5 text-xs text-muted-foreground sm:flex">
+          {action || <span className="ml-auto hidden shrink-0 items-center gap-1.5 text-xs text-muted-foreground sm:flex">
             <LockKeyhole className="size-3.5" />
             {t("editor.branches.compare_readonly")}
-          </span>
+          </span>}
           <DialogDescription className="sr-only">
             {description || t("editor.branches.compare_description")}
           </DialogDescription>
@@ -246,7 +249,7 @@ function ComparisonViewer({
             <p className="min-w-0 truncate font-semibold" title={item?.label}>{item?.label}</p>
             {current?.status && <ComparisonStatus status={current.status} />}
           </div>
-          {chapter && current.range && (
+          {chapter && (current.range || comparison.review) && (
             <div className="flex rounded-lg bg-muted p-0.5 max-md:order-last max-md:w-full">
               {([false, true] as const).map((mode) => (
                 <button
@@ -257,7 +260,7 @@ function ComparisonViewer({
                   onClick={() => setFull(mode)}
                   className="flex-1 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
                 >
-                  {t(mode ? "editor.branches.compare_full" : "editor.branches.compare_focus")}
+                  {t(mode ? comparison.review ? "editor.branches.pages" : "editor.branches.compare_full" : "editor.branches.compare_focus")}
                 </button>
               ))}
             </div>
@@ -327,7 +330,9 @@ function ComparisonViewer({
                 );
               })}
             </div>
-            <div className="grid min-h-0 flex-1 grid-cols-1 bg-muted/40 lg:grid-cols-2 lg:divide-x">
+            {chapter && comparison.review && full ? (
+              <ComparisonPages key={`pages-${item.id}`} comparison={comparison} current={current} inline={inline} side={side} />
+            ) : <div className="grid min-h-0 flex-1 grid-cols-1 bg-muted/40 lg:grid-cols-2 lg:divide-x">
               {sides.map((value) => {
                 const nodes = value === "main" ? item.entry.beforeNodes : item.entry.afterNodes;
                 return (
@@ -356,7 +361,7 @@ function ComparisonViewer({
                   </div>
                 );
               })}
-            </div>
+            </div>}
             {full && chapter && item.changed && !item.entry.textUnchanged && (
               <Disclosure key={item.id} className="max-h-40 shrink-0 overflow-y-auto border-t px-4 py-1.5" label={t("editor.branches.compare_text_changes")}>
                 <InlineDiff before={item.entry.beforeText ?? ""} after={item.entry.afterText ?? ""} />

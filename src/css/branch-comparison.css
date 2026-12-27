@@ -1,3 +1,42 @@
+.comparison-paper {
+  position: relative;
+  transform-origin: top left;
+  overflow: hidden;
+  color-scheme: light;
+  --editor-paper: white;
+  --editor-ink: black;
+  --foreground: #171717;
+  --accent-foreground: #171717;
+}
+.comparison-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.comparison-overlay i {
+  position: absolute;
+  background-color: rgb(236 176 27 / 24%);
+  border-bottom: 1px dashed #956600;
+}
+.comparison-overlay i[data-highlight="added"] {
+  background-color: rgb(16 185 129 / 21%);
+  border-bottom: 2px solid #07815e;
+}
+.comparison-overlay i[data-highlight="removed"] {
+  background-color: rgb(244 63 94 / 19%);
+  border-bottom: 2px dotted #be3450;
+}
+.comparison-overlay i[data-current] {
+  outline: 1px solid #91650f;
+  outline-offset: 2px;
+}
+.comparison-page-gap {
+  position: absolute;
+  width: 100%;
+  background: var(--muted);
+  border-block: 1px solid var(--border);
+}
 .comparison-chapter .page {
   overflow: visible;
   background: #fff;

@@ -106,7 +106,7 @@ export class ReferenceRepository {
   }
 
   /** Reserve keys and match the entire batch inside the caller's write transaction. */
-  private async store(incoming: readonly CiteRecord[], documentId?: string) {
+  private async store(incoming: readonly CiteRecord[], documentId?: string, isolate = false) {
     const additions: CiteRecord[] = [];
     const records: CiteRecord[] = [];
     if (!incoming.length) return { records, added: 0, reused: 0 };
@@ -126,6 +126,7 @@ export class ReferenceRepository {
     for (const record of stored) {
       // Generated keys belong to one branch. A legacy documentId alone permits sharing.
       const branch = /^branch_(.+)_cite\d+(?:_\d+)?$/.exec(record.key);
+      if (isolate && branch?.[1] !== documentId) continue;
       if (documentId && branch && branch[1] !== documentId) continue;
       const signature = identity(record.bib);
       const existing = byIdentity.get(signature);
@@ -136,11 +137,12 @@ export class ReferenceRepository {
       const signature = identity(input.bib);
       let record = byIdentity.get(signature);
       if (!record) {
-        let key = input.key;
+        const base = isolate ? `branch_${documentId}_cite${records.length}` : input.key;
+        let key = base;
         for (let suffix = 1; keys.has(key); suffix++)
-          key = `${input.key}_${suffix}`;
+          key = `${base}_${suffix}`;
         keys.add(key);
-        record = { key, bib: input.bib };
+        record = isolate ? { key, bib: input.bib, documentId } : { key, bib: input.bib };
         additions.push(record);
         byIdentity.set(signature, record);
       }
@@ -154,11 +156,11 @@ export class ReferenceRepository {
     };
   }
 
-  async importDocument(incoming: readonly CiteRecord[], documentId?: string) {
+  async importDocument(incoming: readonly CiteRecord[], documentId?: string, isolate = false) {
     return this.db.transaction("rw", this.db.cite, async () => {
-      const { records } = await this.store(incoming, documentId);
+      const { records, added } = await this.store(incoming, documentId, isolate);
       const keys = new Map(incoming.map(({ key }, i) => [key, records[i].key]));
-      return { keys, records: [...new Set(records)] };
+      return { keys, records: [...new Set(records)], added };
     });
   }
 

@@ -34,11 +34,13 @@ export function BranchManagerDialog({
   onOpenChange,
   editor,
   chapter,
+  reviewWorkspace,
 }: {
   open: boolean;
   onOpenChange(open: boolean): void;
   editor: Editor;
   chapter: Chapter;
+  reviewWorkspace?(): boolean;
 }) {
   const [branches, setBranches] = useState<HighTexDocument[]>([]);
   const [name, setName] = useState("");
@@ -156,6 +158,10 @@ export function BranchManagerDialog({
   };
 
   const compare = async (branch: HighTexDocument) => {
+    if (branch.id === currentBranchId && reviewWorkspace) {
+      if (reviewWorkspace()) onOpenChange(false);
+      return;
+    }
     setAction("compare");
     try {
       await flushCurrent();
@@ -298,6 +304,7 @@ export function BranchManagerDialog({
                 <GitBranch className="size-4 text-muted-foreground" />
                 <div className="min-w-20 flex-1">
                   <p className="break-words font-medium [overflow-wrap:anywhere]">{branchName}</p>
+                  {branch.agentWorkspace && <p className="text-xs text-muted-foreground">{t("writing.workspace")}</p>}
                   {isCurrent && (
                     <p className="text-xs text-muted-foreground">
                       {t("editor.branches.current")}
@@ -333,8 +340,8 @@ export function BranchManagerDialog({
                       data-merge-version
                       title={t("editor.branches.merge_to_main")}
                       aria-label={t("editor.branches.merge_to_main")}
-                      disabled={busy || mergeBlocked || detailsPending || !current}
-                      onClick={() => void merge(branch)}
+                      disabled={busy || mergeBlocked || detailsPending || !current || (!!branch.agentWorkspace && !isCurrent)}
+                      onClick={() => void (branch.agentWorkspace || (isCurrent && reviewWorkspace) ? compare(branch) : merge(branch))}
                     >
                       <GitMerge />
                       {isCurrent && t("editor.branches.merge")}
@@ -364,6 +371,8 @@ export function BranchManagerDialog({
           if (!nextOpen) setCompareBranchId(undefined);
         }}
         branchId={compareBranchId}
+        allowMerge={compareBranchId === currentBranchId && !detailsPending}
+        onMerged={() => void refresh()}
       />
     </Dialog>
   );

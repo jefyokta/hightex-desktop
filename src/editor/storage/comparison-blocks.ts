@@ -5,6 +5,18 @@ export interface ChapterBlockChange {
   branch: { from: number; to: number };
 }
 
+export function pairedBlock(index: number, side: keyof ChapterBlockChange, changes: ChapterBlockChange[]) {
+  let offset = 0;
+  for (const change of changes) {
+    const source = change[side];
+    const target = change[side === "main" ? "branch" : "main"];
+    if (index < source.from) break;
+    if (index < source.to) return Math.min(target.from + index - source.from, Math.max(target.from, target.to - 1));
+    offset = target.to - source.to;
+  }
+  return index + offset;
+}
+
 /** UI-only matching of normalized top-level blocks. The stored comparison is unchanged. */
 export function chapterBlockChanges(before: unknown[], after: unknown[]) {
   const main = before.map(() => true);

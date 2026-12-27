@@ -8,6 +8,7 @@ export const agentConfig = z.strictObject({
 });
 export type AgentConfig = z.infer<typeof agentConfig>;
 export type AgentEvent =
+  | { type: "prompt" }
   | { type: "text"; text: string }
   | { type: "tool"; id: string; title?: string; status: string }
   | { type: "closed" };

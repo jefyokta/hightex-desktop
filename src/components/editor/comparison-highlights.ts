@@ -35,6 +35,7 @@ function project(element: Element, leaf: ComparisonLeaf) {
     for (const node of Array.from(parent.childNodes)) {
       const start = text.length;
       if (node instanceof Text) text += node.data;
+      else if (node instanceof Element && node.matches("[data-editor-page-break],.ProseMirror-trailingBreak,img.ProseMirror-separator")) continue;
       else if (node instanceof Element && node.matches(atomSelector)) {
         const type = slots.get(start);
         if (!type || !atoms[type] || !node.matches(atoms[type])) return false;
@@ -99,7 +100,7 @@ function decorate(element: Element, leaf: ComparisonLeaf, pieces: Piece[]) {
   }
 }
 
-export function markComparisonText(root: Element, leaves: ComparisonLeaf[]) {
+function projectChanges(root: Element, leaves: ComparisonLeaf[]) {
   const elements = root.matches(blockSelector) ? [root] : Array.from(root.querySelectorAll(blockSelector));
   if (elements.length !== leaves.length) return;
   const plans: { element: Element; leaf: ComparisonLeaf; pieces: Piece[] }[] = [];
@@ -111,6 +112,31 @@ export function markComparisonText(root: Element, leaves: ComparisonLeaf[]) {
     if (!pieces) return;
     plans.push({ element, leaf, pieces });
   }
+  return plans;
+}
+
+export function markComparisonText(root: Element, leaves: ComparisonLeaf[]) {
+  const plans = projectChanges(root, leaves);
+  if (!plans) return;
   for (const plan of plans) decorate(plan.element, plan.leaf, plan.pieces);
   root.setAttribute("data-compare-inline", "true");
+}
+
+export function comparisonRects(root: Element, leaves: ComparisonLeaf[]) {
+  const rects: { box: DOMRect; kind: string }[] = [];
+  for (const { element, leaf, pieces } of projectChanges(root, leaves) ?? []) {
+    if (leaf.whole) rects.push({ box: element.getBoundingClientRect(), kind: leaf.whole });
+    for (const { node, start, end } of pieces) {
+      for (const { from, to, kind } of leaf.ranges) {
+        if (to <= start || from >= end) continue;
+        if (node instanceof Text) {
+          const range = document.createRange();
+          range.setStart(node, Math.max(from - start, 0));
+          range.setEnd(node, Math.min(to, end) - start);
+          for (const box of range.getClientRects()) rects.push({ box, kind });
+        } else rects.push({ box: node.getBoundingClientRect(), kind });
+      }
+    }
+  }
+  return rects;
 }

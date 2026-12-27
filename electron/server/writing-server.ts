@@ -5,6 +5,7 @@ import { toNodeHandler } from "@modelcontextprotocol/node";
 import { WritingChat } from "./writing-chat";
 import type { ChatEvent } from "../../shared/writing-chat";
 import { writingRegistry, type Dispatch } from "./writing-tools";
+import { allowsWritingTool, type WritingMode } from "../../shared/writing";
 
 export class WritingServer {
   readonly session = randomUUID();
@@ -26,18 +27,22 @@ export class WritingServer {
     this.agentToken = undefined;
   }
 
-  async start(dispatch: Dispatch, port = 23121) {
+  async start(dispatch: Dispatch, port = 23121, mode: WritingMode = "interactive") {
     if (this.server) throw Error("MCP already enabled");
     const token = randomBytes(32).toString("hex");
     const chat = this.chatSession = new WritingChat(this.onChat, this.valid);
+    const invoke: Dispatch = async call => {
+      if (!this.valid() || !allowsWritingTool(mode, call.name)) return { error: "Tool unavailable in this session" };
+      return dispatch(call);
+    };
     const create = (responseMode: "auto" | "sse") => createMcpHandler(({ requestInfo }) => {
       // The standalone ACP process has a separate credential and conversation.
       if (!requestInfo || requestInfo.headers.get("authorization") !== "Bearer " + token)
-        return writingRegistry(dispatch);
+        return writingRegistry(invoke, mode);
       const registry = writingRegistry(call => {
         chat.observeTool(call.name);
-        return dispatch(call);
-      });
+        return invoke(call);
+      }, mode);
       chat.register(registry, requestInfo);
       return registry;
     }, { maxRequestBodySize: 6_500_000, responseMode });

@@ -5,6 +5,8 @@ const index = z.number().int().nonnegative();
 const draft = { draftId: id };
 const version = { ...draft, revision: index };
 const text = z.string().max(500_000);
+export const writingModes = ["readOnly", "interactive", "workspace"] as const;
+export type WritingMode = typeof writingModes[number];
 
 const documentTools = {
   get_document: ["Get the authorized document and editable chapter keys. Before drafting, read get_writing_guide once.", z.strictObject({})],
@@ -33,7 +35,15 @@ const draftTools = {
   cancel_draft: ["Discard the pending draft and staged assets.", z.strictObject(version)],
 } as const;
 
-export const writingTools = { ...documentTools, ...draftTools };
+export const writingTools = {
+  ...documentTools, ...draftTools,
+  request_review: ["Finish the workspace revision and pause writes until the user resumes.", z.strictObject({})],
+} as const;
+
+export function allowsWritingTool(mode: WritingMode, name: keyof typeof writingTools) {
+  if (name === "request_review") return mode === "workspace";
+  return mode !== "readOnly" || Object.prototype.hasOwnProperty.call(documentTools, name);
+}
 
 export type WritingCall = {
   [K in keyof typeof writingTools]: { name: K; args: z.infer<(typeof writingTools)[K][1]> };
@@ -50,7 +60,7 @@ export type WritingConnection = { url: string; token: string; session: string };
 declare global {
   interface Window {
     writing: import("./writing-chat").WritingChatAPI & {
-      start(documentId: string): Promise<WritingConnection>;
+      start(documentId: string, mode?: WritingMode): Promise<WritingConnection>;
       stop(session: string): Promise<void>;
       listen(fn: (session: string, call: WritingCall) => Promise<WritingReply>): () => void;
     };

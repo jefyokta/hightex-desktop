@@ -23,6 +23,8 @@ test("ACP conversations can use MCP, stream, cancel and revoke only their own to
     expect(key).not.toBe(token);
     expect(await client.send("first")).toBe("ok");
     expect(await client.send("second")).toBe("ok");
+    expect(events[0]?.type).toBe("prompt");
+    expect(events.filter(event => event.type === "prompt")).toHaveLength(2);
     expect(events.filter(e => e.type === "text").map(e => e.text).join("")).toBe("Fixture 1Fixture 2");
     expect(events.some(e => e.type === "tool")).toBeTrue();
     expect(await client.send("permission")).toBe("ok");

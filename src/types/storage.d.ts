@@ -77,7 +77,6 @@ declare global {
     validityDate?: Date;
     categoryFields?: Record<string, Record<string, string>>;
     statementDate?: Date;
-    // intern only
     intern?: {
       onsite_at?: string;
       advisor?: {
@@ -101,10 +100,11 @@ declare global {
   }
   interface HighTexDocument {
     id: string;
-    /** Null for a main document; child documents are local branches. */
+    /** Main documents have no parent. A parent ID identifies a local branch. */
     parentId?: string | null;
     branchName?: string;
-    /** Versioned document revision (or legacy archive hash) at creation/merge. */
+    agentWorkspace?: boolean;
+    /** Parent revision at branch creation or merge. Legacy branches use the archive hash. */
     parentRevision?: string;
     category: string;
     categoryFormat?: DocumentCategoryFormatIdentity;
@@ -115,11 +115,11 @@ declare global {
     profile?: AuthorProfile;
     /** Whether author details follow the workspace default or belong to this document. */
     authorProfileMode?: "workspace" | "document";
-    // Local cloud policy/cache, deliberately excluded from portable archives.
+    // Cloud policy and cached academic data stay local to the workspace.
     cloudAcademic?: CloudAcademicSource;
     updatedAt?: Date;
     file?: string;
-    /** Local recovery provenance; not part of the portable archive. */
+    /** Portable archives omit the local recovery history. */
     recovery?: {
       sourceDocumentId: string;
       sourceTitle: string;

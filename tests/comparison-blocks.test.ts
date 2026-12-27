@@ -1,5 +1,13 @@
 import { expect, test } from "bun:test";
-import { changedChapterBlocks } from "../src/editor/storage/comparison-blocks";
+import { changedChapterBlocks, chapterBlockChanges, pairedBlock } from "../src/editor/storage/comparison-blocks";
+
+test("scrolling tracks matching blocks through insertion and deletion", () => {
+  const { changes } = chapterBlockChanges(["intro", "table", "old", "end"], ["intro", "new", "more", "table", "end"]);
+  expect(pairedBlock(1, "main", changes)).toBe(3);
+  expect(pairedBlock(3, "branch", changes)).toBe(1);
+  expect(pairedBlock(3, "main", changes)).toBe(4);
+  expect(pairedBlock(4, "branch", changes)).toBe(3);
+});
 
 test("comparison highlights changed blocks without flattening unchanged structure", () => {
   const heading = {

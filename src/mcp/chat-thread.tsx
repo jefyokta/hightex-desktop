@@ -41,7 +41,8 @@ type Props = {
   name: string;
   input: string;
   setInput(value: string): void;
-  send(): void;
+  send(resume: boolean): void;
+  reviewing?: boolean;
   disabled?: boolean;
   seeDraft?: () => void;
   activity?: Activity;
@@ -50,7 +51,7 @@ type Props = {
   stop?: ReactNode;
 };
 
-export function ChatThread({ messages, name, input, setInput, send, disabled, seeDraft, empty, children, stop, activity }: Props) {
+export function ChatThread({ messages, name, input, setInput, send, reviewing = false, disabled, seeDraft, empty, children, stop, activity }: Props) {
   const log = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   useLayoutEffect(() => {
@@ -71,14 +72,25 @@ export function ChatThread({ messages, name, input, setInput, send, disabled, se
     {activity && <ActivityLine {...activity} />}
     {seeDraft && <Button size="sm" variant="outline" onClick={seeDraft}>{t("writing.seeDraft")}</Button>}
     {children}
-    <textarea placeholder={t("writing.message")} aria-label={t("writing.message")} rows={3}
-      maxLength={96000} value={input} onChange={e => setInput(e.target.value)}
-      onKeyDown={e => {
-        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-          e.preventDefault();
-          if (!disabled && !stop) send();
-        }
-      }}/>
-    {stop ?? <Button key="send" disabled={disabled || !input.trim()} onClick={send}><Send/>{t("writing.send")}</Button>}
+    <div className="agent-composer">
+      <textarea placeholder={t("writing.message")} aria-label={t("writing.message")} rows={2}
+        maxLength={96000} value={input} onChange={e => setInput(e.target.value)}
+        onKeyDown={e => {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            if (!disabled && !stop) send(reviewing);
+          }
+        }}/>
+      <div className="flex flex-wrap items-center justify-end gap-1 p-1.5">
+        {stop ?? <>
+          {reviewing && <Button size="sm" variant="ghost" disabled={disabled || !input.trim()} onClick={() => send(false)}>
+            {t("writing.askOnly")}
+          </Button>}
+          <Button size="sm" disabled={disabled || !input.trim()} onClick={() => send(reviewing)}>
+            <Send/>{t(reviewing ? "writing.resumeSend" : "writing.send")}
+          </Button>
+        </>}
+      </div>
+    </div>
   </>;
 }

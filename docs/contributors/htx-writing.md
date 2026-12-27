@@ -6,7 +6,13 @@ Desktop uses the browser entry point `@hightex/htx/translator` from HTX 0.3.0. B
 
 The document toolbar starts one opt-in Streamable HTTP server on `http://127.0.0.1:23121/mcp`. Use the per-session token in the HTTP `Authorization` header with the Bearer scheme. Closing or reloading the window, leaving the document, or stopping MCP revokes access. Ordinary chapter navigation keeps the session. The client may forward content to a third-party model.
 
-The main process binds the server to the owning editor window and workspace. It validates the Host, Origin when present, and token before handing requests to the SDK. The preload forwards validated calls to the active renderer. Only the review UI can apply or undo changes. The protocol exposes HTX Markdown and block metadata. The editor retains the native schema, transactions and storage lifecycle.
+The main process binds the server to the owning editor window and workspace. It validates the Host, Origin when present, and token before handing requests to the SDK. The preload forwards validated calls to the active renderer. The protocol exposes HTX Markdown and block metadata. The editor retains the native schema, transactions and storage lifecycle.
+
+The session mode applies to both external and ACP credentials. `get_document` reports the mode, working version name, write access and review state. In `readOnly`, clients can read document tools and chat. The default `interactive` mode requires local approval for every draft.
+
+In `workspace`, Desktop checks the local branch and its parent at authorization and again at commit. After evaluation the preview waits for layout and typing to finish. Poll `get_draft_status` until the draft reaches a terminal state. An `accepted` receipt with `target: "branch"` means the working version was saved. After the last draft call `request_review` to pause edits. The user can resume in Desktop. Only the local comparison UI can confirm merging an agent branch. The merge checks both reviewed snapshots, preserves the original and refuses a changed parent.
+
+During review, **Ask only** keeps the pause. **Resume & send** and Enter resume on delivery of the matching MCP ticket or dispatch of the local ACP prompt. The client can then reread `get_document` before beginning a draft. External messages, incoming tool calls and closing Compare leave the review state unchanged.
 
 ## Client setup
 
@@ -27,7 +33,7 @@ The guidance covers scope, author voice, evidence, citations and review. Clients
 3. Use the exact revision from `read_selection` for selection edits and from `read_chapter` for all other actions. Reread after any accepted or manual edit. Call `begin_draft` with a fresh `draftId`, chapter, revision and action. Use `insert` with a start index or omit it to append. Use `replace`, `delete` or `move` with a half-open range `[start,end)`. The destination for a move is an index before removal. For an inline edit, use `read_selection` and its revision with action `selection`. It accepts a cursor or a selection in one text block.
 4. Send `draftId` and the latest numeric draft revision, initially zero, with each mutation. Stage BibTeX via `import_references` and raw base64 PNG, JPEG or WebP via `import_image`. Use returned keys and image names. Only assets used in accepted content are persisted. The reference repository resolves duplicate records and key collisions.
 5. Stream exact chunks through `append_draft`, or submit the whole source via `update_draft`. Each successful mutation advances the revision. Delete and move need no source.
-6. Call `evaluate_draft`. Correct diagnostics with `update_draft` and evaluate again. A successful preview locks that proposal for user review. Wait for `get_draft_status` to return `accepted` before reading the next chapter. A client may call `cancel_draft`, and the user may reject in the editor. On disconnect or timeout, check status before retrying.
+6. Call `evaluate_draft`. Correct diagnostics with `update_draft` and evaluate again. A successful preview locks that proposal for review or automatic saving. Wait for `get_draft_status` to return `accepted` before reading the next chapter. A client may call `cancel_draft`, and the user may reject in the editor. On disconnect or timeout, check status before retrying.
 7. Undo uses normal editor history or the last 30 accepted changes in this session. The cross-chapter action checks the chapter digest before restoring a previous source. Imported library records survive Undo.
 
 ## Agent chat

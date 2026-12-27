@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChevronDown, KeyRound, LockKeyhole, MessageSquareText, PenLine, Plug, Radio } from "lucide-react";
-import type { WritingConnection } from "../../shared/writing";
+import type { WritingConnection, WritingMode } from "../../shared/writing";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -36,21 +36,24 @@ function GuideItem({ marker, label, hint, action, value }: GuideItemProps) {
   </Collapsible>;
 }
 
-function AgentPrompts() {
+function AgentPrompts({ mode }: { mode: WritingMode }) {
   return <ul className="mcp-steps">
     <GuideItem marker={<Radio />} label={t("writing.test")} hint={t("writing.testHint")}
       action={t("writing.copyPrompt")} value={t("writing.testPrompt")} />
     <GuideItem marker={<MessageSquareText />} label={t("writing.chatMcp")} hint={t("writing.promptHint")}
       action={t("writing.copyChat")} value={t("writing.chatPrompt")} />
-    <GuideItem marker={<PenLine />} label={t("writing.agentGuide")} hint={t("writing.guideHint")}
-      action={t("writing.copyGuide")} value={t("writing.agentPrompt")} />
+    <GuideItem marker={<PenLine />} label={t("writing.agentGuide")} hint={t(`writing.${mode}Hint`)}
+      action={t("writing.copyGuide")} value={t(mode === "interactive" ? "writing.agentPrompt" : `writing.${mode}Prompt`)} />
   </ul>;
 }
 
 type ConnectionProps = {
+  mode?: WritingMode;
   connection: WritingConnection;
   client: ClientId;
   onClientChange(id: ClientId): void;
+  revisions?: ReactNode;
+  reviewing?: boolean;
 };
 
 function ConnectionSteps({ connection, client, onClientChange, shell, setShell }: ConnectionProps & {
@@ -102,16 +105,24 @@ function ConnectionSteps({ connection, client, onClientChange, shell, setShell }
 
 export function ConnectionGuide(props: ConnectionProps) {
   const [shell, setShell] = useState<Shell>(() => /^Win/i.test(navigator.platform) ? "powershell" : "unix");
-  return <Tabs defaultValue="connect" className="min-h-0 gap-0">
+  const [tab, setTab] = useState(props.reviewing ? "revisions" : "connect");
+  useEffect(() => {
+    if (props.reviewing) setTab("revisions");
+  }, [props.reviewing]);
+  return <Tabs value={tab} onValueChange={setTab} className="min-h-0 gap-0">
     <TabsList variant="line" className="mcp-tabs" aria-label={t("writing.title")}>
       <TabsTrigger value="connect"><Plug />{t("writing.connect")}</TabsTrigger>
       <TabsTrigger value="prompts"><MessageSquareText />{t("writing.prompts")}</TabsTrigger>
+      {props.revisions && <TabsTrigger value="revisions">{t("writing.revisions")}</TabsTrigger>}
     </TabsList>
     <TabsContent value="connect" className="mcp-tab-panel has-scrollbar">
       <ConnectionSteps {...props} shell={shell} setShell={setShell} />
     </TabsContent>
     <TabsContent value="prompts" className="mcp-tab-panel has-scrollbar">
-      <AgentPrompts />
+      <AgentPrompts mode={props.mode ?? "interactive"} />
     </TabsContent>
+    {props.revisions && <TabsContent value="revisions" className="mcp-tab-panel has-scrollbar">
+      {props.revisions}
+    </TabsContent>}
   </Tabs>;
 }

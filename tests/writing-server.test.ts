@@ -19,7 +19,7 @@ test("authenticated MCP tools and resources remain bound to one local session", 
     expect(client.getInstructions()).toContain("get_writing_guide");
     const catalog = (await client.listTools()).tools;
     const tools = catalog.map(t => t.name);
-    expect(tools.sort()).toEqual([...Object.keys(writingTools), "get_writing_guide", "wait_for_message", "send_message"].sort());
+    expect(tools.sort()).toEqual([...Object.keys(writingTools).filter(name => name !== "request_review"), "get_writing_guide", "wait_for_message", "send_message"].sort());
     expect(catalog.find(t => t.name === "get_writing_guide")?.annotations?.readOnlyHint).toBe(true);
     expect(tools).not.toContain("accept_draft");
     const readMarkdown = async (uri: string) => {
@@ -60,3 +60,31 @@ test("authenticated MCP tools and resources remain bound to one local session", 
     server.stop();
   }
 });
+
+for (const mode of ["readOnly", "workspace"] as const) {
+  test(`${mode} applies to the external and ACP credentials`, async () => {
+    const calls: string[] = [];
+    const server = new WritingServer();
+    try {
+      const { url, token } = await server.start(async call => {
+        calls.push(call.name);
+        return { result: {} };
+      }, 0, mode);
+      for (const key of [token, server.issueAgentToken()]) {
+        const client = new Client({ name: "fixture", version: "1.0" });
+        const headers = { Authorization: "Bearer " + key };
+        try {
+          await client.connect(new StreamableHTTPClientTransport(new URL(url), { requestInit: { headers } }));
+          const tools = (await client.listTools()).tools.map(tool => tool.name);
+          expect(tools).toContain("read_chapter");
+          for (const name of ["begin_draft", "import_references", "import_image", "evaluate_draft", "request_review"])
+            expect(tools.includes(name)).toBe(mode === "workspace");
+          await client.callTool({ name: "request_review", arguments: {} }).catch(() => undefined);
+        } finally {
+          await client.close();
+        }
+      }
+      expect(calls).toEqual(mode === "workspace" ? ["request_review", "request_review"] : []);
+    } finally { server.stop(); }
+  });
+}
