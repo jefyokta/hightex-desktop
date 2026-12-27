@@ -30,7 +30,7 @@ export interface RemoteDocumentNotice {
   action?: { label: string; run(): void };
 }
 
-/** Local drafts outlive a reconnect, but are discarded on account/workspace change. */
+/** Unsent commit messages survive reconnects until the account or workspace changes. */
 export function useCloudDraft() {
   const selection = useCloudDocumentSelection();
   const workspace = useOutletContext<{
@@ -54,7 +54,7 @@ export function useCloudDraft() {
   return { ...selection, commitMessage: notes.get(selectedId) ?? "", setCommitMessage };
 }
 
-/** Own the screen's request lifecycle; file installation belongs to the cloud domain. */
+/** The Cloud download helper owns file installation and rollback, even if the view unmounts. */
 export function useRemoteDocuments(online: boolean, draft: ReturnType<typeof useCloudDraft>) {
   const alive = useRef(true);
   const operation = useRef(false);
@@ -229,7 +229,7 @@ export function useRemoteDocuments(online: boolean, draft: ReturnType<typeof use
             });
             return;
           case "saved":
-            // A navigation from an editor during the download takes precedence.
+            // Preserve any document the user selected during the download.
             setSelectedId(previous =>
               previous === selectedId ? result.document.id : previous,
             );

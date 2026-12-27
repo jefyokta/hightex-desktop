@@ -25,7 +25,7 @@ export async function loadLecturerDirectory(): Promise<void> {
 }
 
 export async function saveLecturer(input: LecturerDirectoryInput) {
-  // Finish the initial read before publishing a mutation's newer state.
+  // A late initial read would overwrite the newly saved entry in the UI.
   if (bootstrap) await bootstrap;
   const result = await useIPC("hightex").hightex.lecturers.save(input);
   publish({ data: result.data });

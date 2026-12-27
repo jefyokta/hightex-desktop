@@ -46,7 +46,7 @@ function reportCleanup(event: CleanProgressEvent, id: ProgressToast) {
   }
 }
 
-/** Keep maintenance progress and request ownership out of the settings view. */
+/** Reserve the task before confirmation so repeated clicks cannot start overlapping cleanups. */
 export function useSettingsMaintenance() {
   const { resetConfig } = useConfig();
   const citations = useCitationCleanup();

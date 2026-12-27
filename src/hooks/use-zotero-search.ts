@@ -11,7 +11,7 @@ interface ZoteroSearchState {
 
 const emptyItems: readonly ZoteroItem[] = [];
 
-/** Local results stay independent; outdated Zotero responses never replace the current query. */
+/** Local search runs independently. Ignore late Zotero results from a previous query or endpoint. */
 export function useZoteroSearch(
   query: string,
   config?: ConfigShape["zotero"],

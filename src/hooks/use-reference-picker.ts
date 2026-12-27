@@ -21,7 +21,7 @@ interface ReferencePickerOptions {
   onChoose(key: string): void;
 }
 
-/** Search and selection lifecycle shared by the caret popup, dialog and popover. */
+/** The caret popup, dialog and popover share citation selection rules. */
 export function useReferencePicker({
   query,
   zotero,
@@ -98,7 +98,7 @@ export function useReferencePicker({
       }
       const record = imported.records[0];
       if (!record) return;
-      // The Zotero key can resolve to a different, already selected local key.
+      // Import can match an existing citation under a different local key.
       if (selectedKeys?.includes(record.key)) {
         toast.info(t("editor.inline.citation_already_added"));
         return;

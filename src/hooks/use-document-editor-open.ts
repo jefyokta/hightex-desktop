@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useIPC } from "./use-ipc";
 
-/** Recheck when returning from the editor. Mutations still check at execution time. */
+/** The focus check can go stale. Mutations must check again before writing. */
 export function useDocumentEditorOpen(documentId?: string) {
   const [openId, setOpenId] = useState<string>();
   const generation = useRef(0);
@@ -15,7 +15,7 @@ export function useDocumentEditorOpen(documentId?: string) {
   useEffect(() => {
     if (!documentId) return;
     const refresh = () => {
-      // On a background IPC failure, leave the final check to the action.
+      // A failed background check leaves the last known state visible.
       void checkEditor(documentId).catch(() => {});
     };
     refresh();

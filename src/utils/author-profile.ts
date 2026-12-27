@@ -21,8 +21,7 @@ export const resolveAuthorProfile = (
   };
   if (!workspaceProfile) return profile;
 
-  // The active workspace is the only author-profile source. This also keeps
-  // older documents and imported archives from restoring a second identity.
+  // Mixing in legacy or imported profile fields could restore another author's identity.
   const authorProfile = { ...workspaceProfile };
   delete authorProfile.isCloud;
   return {

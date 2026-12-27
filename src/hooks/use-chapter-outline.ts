@@ -7,7 +7,7 @@ import { getEditorChapter } from "@/editor/event";
 import { Manager } from "@/editor/manager";
 import { useCurrentEditor } from "./use-editor";
 
-/** Active headings follow the buffer; other chapters use their existing graph. */
+/** Unsaved headings appear only in the active editor. Other chapters use their stored graph. */
 export function useChapterOutline(chapter: Chapter) {
   const { editor } = useCurrentEditor();
   const source = useEditorState({

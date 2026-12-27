@@ -61,7 +61,7 @@ export function useSubmissionComparison(
         throw Error(t("submission_review.errors.session_changed"));
       if (active) setResult({ comparison, previous });
     };
-    // SnapshotSource carries the session object; the bridge takes its request identity.
+    // Discard the comparison if the review session changed while the files loaded.
     void load()
       .catch((error) => {
         if (active)
