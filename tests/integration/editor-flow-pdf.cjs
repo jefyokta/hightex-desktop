@@ -1,4 +1,5 @@
 const path = require("node:path");
+const listAndHeadingNumbers = "7.c.d.8.1.2.1.1";
 exports.run = (context) =>
   require("./editor-section-pdf.cjs").run(context, {
     cases: process.env.HIGHTEX_FLOW_PDF_CASES?.split(",") ?? ["flow"],
@@ -6,13 +7,12 @@ exports.run = (context) =>
     reportName: "flow-pdf.json",
     inputModule: "/tests/helpers/text-flow-input.ts",
     inputFunction: "textFlowInput",
-    // Chromium paints disc markers as graphics; numbered markers are extractable text.
     generatedText: {
-      flow: "7.8.c.d.1.1",
+      flow: listAndHeadingNumbers,
       rules: "1.1",
-      "cut-before": "7.8.c.d.1.1",
-      "cut-at": "7.8.c.d.1.1",
-      "cut-after": "7.8.c.d.1.1",
+      "cut-before": listAndHeadingNumbers,
+      "cut-at": listAndHeadingNumbers,
+      "cut-after": listAndHeadingNumbers,
     },
     cutOffsets: { "cut-before": -1, "cut-at": 0, "cut-after": 1 },
     requiredBreakReasons: { rules: ["widow", "orphan", "keep-with-next"] },

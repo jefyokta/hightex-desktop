@@ -40,7 +40,14 @@ exports.prepare = ({ root, artifacts }) => {
     ),
   );
   const printPreload = path.join(artifacts, "editor-pdf-print-preload.cjs");
-  fs.writeFileSync(printPreload, compile(preloadSource));
+  // The sandboxed print preload cannot require sibling modules such as ./writing.
+  require("esbuild").buildSync({
+    entryPoints: [path.join(root, "electron/preload/index.ts")],
+    bundle: true,
+    platform: "node",
+    external: ["electron"],
+    outfile: printPreload,
+  });
   let base,
     dialogMode = "save",
     count = 0,
