@@ -1,6 +1,9 @@
-# Editor dan menulis
+# Menulis dan berpindah bab di editor
+<!-- order: 10 -->
 
-Di editor, kamu bisa berpindah bab, membuat subbab bernomor, menyisipkan objek dan sitasi, serta memeriksa naskah sebelum ekspor.
+Pelajari cara membuat subbab bernomor, mencari dan mengganti teks, serta meninjau halaman sebelum ekspor.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ![Editor HighTex dengan pemilih bab di kiri, alat pemformatan di tengah, serta pencarian dan menu simpan di kanan](../images/editor.webp)
 
@@ -8,7 +11,7 @@ Jika kamu baru membuka HighTex, ikuti [latihan membuat satu bab sampai menjadi P
 
 ## Mengenal antarmuka editor
 
-Di bagian atas editor tersedia:
+Gunakan tombol di bagian atas editor untuk berpindah bagian dan mengatur tulisan.
 
 - **Kembali** ke daftar atau detail dokumen.
 - Pemilih bagian untuk membuka lembar awal, bab, atau subbab. Gunakan tombol **⌘ K** di macOS atau **Ctrl K** di Windows/Linux, atau tombol panah untuk berpindah ke bagian sebelumnya dan berikutnya.
@@ -18,12 +21,14 @@ Di bagian atas editor tersedia:
 - Alat pemformatan: **Heading 2**, **Heading 3**, **Tebal**, **Miring**, **Garis bawah**, **Coret**, **Daftar berurutan**, **Rumus matematika**, **Grid**, **Tabel**, **Gambar**, dan **Sitasi**.
 - **Cari dan ganti di bab ini**, kontrol zoom, tombol panel samping, **Panduan penggunaan**, [menu simpan](./versi-dan-penyimpanan.md), dan tombol ekspor PDF.
 
-Panel samping editor memiliki beberapa tab:
+Buka panel samping untuk melihat masukan atau mengubah data naskah.
 
-- **Masukan** — komentar dan daftar revisi bimbingan untuk dokumen yang terhubung ke pengajuan.
-- **Sitasi** — daftar referensi workspace untuk disalin atau disisipkan ke tulisan.
-- **Dokumen** — detail dan pengaturan dokumen, kategori, kata kunci, tanggal, serta data akademik.
-- **Variabel** — daftar dan pengelolaan variabel dokumen.
+| Tab | Isi panel |
+| --- | --- |
+| **Masukan** | Komentar dan daftar revisi bimbingan untuk dokumen yang terhubung ke pengajuan. |
+| **Sitasi** | Daftar referensi workspace untuk disalin atau disisipkan ke tulisan. |
+| **Dokumen** | Detail dan pengaturan dokumen, kategori, kata kunci, tanggal, serta data akademik. |
+| **Variabel** | Daftar dan pengelolaan variabel dokumen. |
 
 ## Menulis paragraf dan judul
 
@@ -55,12 +60,14 @@ Jika judul tidak masuk ke daftar isi, periksa apakah baris itu memakai H2 atau H
 
 Gunakan pintasan berikut di area tulisan. Pilih saran yang muncul untuk menyisipkan objek atau rujukan.
 
-- **Gambar** — gunakan tombol **Gambar** di toolbar atau ketik `!fig.{caption}`. Detail ada di [Gambar](../03-objek-naskah/image.md).
-- **Tabel** — tombol **Tabel** membuat **Figure Table** bernomor dan ber-caption, sedangkan tombol **Grid** membuat tabel tata letak tanpa nomor. Detail ada di [Tabel](../03-objek-naskah/table.md).
-- **Persamaan** — tombol **Σ** membuka editor visual dan LaTeX untuk rumus dalam teks atau persamaan bernomor. Kamu juga dapat menulis `$$...$$` untuk persamaan terpisah dan `$...$` untuk rumus di dalam kalimat. Detail ada di [Persamaan](../03-objek-naskah/persamaan.md).
-- **Rujukan objek** — ketik `/img`, `/table`, atau `/eq` lalu pilih objeknya, atau gunakan **Copy Ref** pada pengaturan objek. Detail ada di [Merujuk Figure dan Persamaan](../03-objek-naskah/merujuk-figure-dan-persamaan.md).
-- **Sitasi** — ketik `@` atau `#` lalu pilih sumber, atau gunakan tab **Sitasi** di panel samping. Detail ada di [Mengutip sumber dan mengelola referensi](./citation.md).
-- **Variabel dan simbol** — ketik `\` lalu pilih saran variabel atau simbol, misalnya `\title` atau `\alpha`. Detail ada di [Variabel](./variable.md) dan [Symbol Variable](./symbol.md).
+| Elemen | Cara menyisipkan |
+| --- | --- |
+| **Gambar** | Gunakan tombol **Gambar** di toolbar atau ketik `!fig.{caption}`. Detail ada di [Gambar](../03-objek-naskah/image.md). |
+| **Tabel** | Tombol **Tabel** membuat **Figure Table** bernomor dan ber-caption, sedangkan tombol **Grid** membuat tabel tata letak tanpa nomor. Detail ada di [Tabel](../03-objek-naskah/table.md). |
+| **Persamaan** | Tombol **Σ** membuka editor visual dan LaTeX untuk rumus dalam teks atau persamaan bernomor. Kamu juga dapat menulis `$$...$$` untuk persamaan terpisah dan `$...$` untuk rumus di dalam kalimat. Detail ada di [Persamaan](../03-objek-naskah/persamaan.md). |
+| **Rujukan objek** | Ketik `/img`, `/table`, atau `/eq` lalu pilih objeknya, atau gunakan **Copy Ref** pada pengaturan objek. Detail ada di [Merujuk Figure dan Persamaan](../03-objek-naskah/merujuk-figure-dan-persamaan.md). |
+| **Sitasi** | Ketik `@` atau `#` lalu pilih sumber, atau gunakan tab **Sitasi** di panel samping. Detail ada di [Mengutip sumber dan mengelola referensi](./citation.md). |
+| **Variabel dan simbol** | Ketik `\` lalu pilih saran variabel atau simbol, misalnya `\title` atau `\alpha`. Detail ada di [Variabel](./variable.md) dan [Symbol Variable](./symbol.md). |
 
 ## Menggunakan menu seleksi
 
@@ -89,7 +96,7 @@ Untuk menemukan kalimat yang mengutip artikel tertentu, gunakan [tab Penggunaan]
 
 Panel **Pemindai** membantu memeriksa referensi dan tanda baca pada dokumen. Pilih **Mulai scan** atau **Scan ulang** untuk memeriksa ulang setelah mengubah isi.
 
-Hasil pemindaian dapat mencakup:
+Periksa setiap temuan di panel.
 
 - Tanda baca yang perlu diperiksa.
 - Gambar, tabel, atau persamaan yang belum dirujuk di teks.
@@ -101,11 +108,11 @@ Lihat [panduan Pemindai](./pemindai.md) untuk contoh hasil pemeriksaan dan langk
 
 ## Pengaturan dokumen di panel samping
 
-Buka tab **Dokumen** lalu bagian **Detail** untuk mengubah:
+Buka **Dokumen → Detail** untuk memeriksa atau mengubah data naskah.
 
 - Judul dan **Judul alternatif**.
 - Kategori dokumen.
-- Kata kunci bahasa Indonesia dan Inggris. Klik baris **Kata Kunci** pada lembar abstrak atau isi lewat editor kata kunci; maksimal 5 kata kunci per bahasa.
+- Kata kunci bahasa Indonesia dan Inggris. Klik baris **Kata Kunci** pada lembar abstrak atau isi lewat editor kata kunci. Kamu bisa memasukkan hingga 5 kata kunci per bahasa.
 - Panitia penguji, tanggal dokumen (persetujuan, sidang, pengesahan, pernyataan), serta detail magang untuk dokumen kerja praktek.
 - Nama dan NIP Kaprodi serta Dekan.
 
@@ -122,7 +129,7 @@ Aktifkan **Mode halaman (eksperimental)** di [Pengaturan](../01-memulai/pengatur
 
 ## Lembar dan navigasi bagian
 
-Gunakan pemilih bagian (**⌘ K** / **Ctrl K**) untuk membuka sampul, lembar pengesahan, abstrak, daftar isi, daftar pustaka, lampiran, dan bab lainnya. Sebagian lembar diisi otomatis dari data dokumen:
+Gunakan pemilih bagian (**⌘ K** / **Ctrl K**) untuk membuka sampul, lembar pengesahan, abstrak, daftar isi, daftar pustaka, lampiran, dan bab lainnya. HighTex mengisi sebagian lembar dari data dokumen.
 
 - Daftar isi, daftar tabel, dan daftar gambar mengikuti judul serta objek di naskah.
 - Daftar pustaka mengikuti sitasi yang digunakan.

@@ -1,17 +1,20 @@
-# Profil penulis dan CV
+# Mengisi profil penulis dan CV
+<!-- order: 50 -->
 
 Profil penulis menyimpan identitas dan data akademik yang dipakai bersama oleh semua dokumen dalam workspace.
+
+[Buka Profil di HighTex Desktop](hightex://open/profile)
 
 Lengkapi profil sekali agar sampul, lembar pengesahan, formulir, dan daftar riwayat hidup terisi otomatis.
 
 ## Mengisi profil workspace Lokal
 
-Buka **Profil** dari sidebar. Di workspace Lokal kamu dapat mengisi:
+Buka **Profil** di bilah samping workspace lokal. Siapkan data penulis dan dosen.
 
 - **Nama** dan **NIM** penulis.
 - **Pembimbing** (nama dan NIP).
 - **Pembimbing Kedua** bila ada. Aktifkan pilihan **Pembimbing Kedua**, lalu isi nama dan NIP-nya.
-- **Penguji dan ketua** untuk keperluan ujian. Pilih dosen dari daftar **Data dosen**; nama dan NIP tersimpan pada profil.
+- **Penguji dan ketua** untuk keperluan ujian. Pilih dosen dari daftar **Data dosen**. Nama dan NIP tersimpan pada profil.
 - Data pimpinan fakultas dan program studi seperti Kaprodi dan Dekan diatur pada **Pengaturan Dokumen** di editor.
 
 Nama dan NIP pembimbing, penguji, serta ketua dapat dipilih dari [Data dosen](./data-dosen.md) dengan pencarian berdasarkan nama atau NIP. Jika dosen belum ada, tambahkan langsung dari pilihan tersebut.
@@ -41,6 +44,6 @@ Identitas yang terkunci tidak menghalangi kamu mengisi [tanggal persetujuan, sid
 
 ## Profil di editor
 
-Di editor, data profil dapat dilihat melalui panel **Dokumen**. Untuk dokumen lokal, tombol **Buka Profil di jendela utama** membuka halaman Profil. Perubahan profil tidak disimpan dari editor; gunakan halaman Profil agar semua dokumen ikut memakai nilai terbaru.
+Di editor, data profil dapat dilihat melalui panel **Dokumen**. Untuk dokumen lokal, tombol **Buka Profil di jendela utama** membuka halaman Profil. Perubahan profil tidak disimpan dari editor. Gunakan halaman Profil agar semua dokumen ikut memakai nilai terbaru.
 
 > Menyimpan dosen ke profil tidak mengikat nilainya ke daftar dosen. Jika kamu mengubah atau menghapus dosen di [Data dosen](./data-dosen.md), data yang sudah tersimpan di profil dan dokumen tetap seperti semula.

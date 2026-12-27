@@ -1,6 +1,9 @@
 # Alur bimbingan dari draf sampai revisi
+<!-- order: 10 -->
 
 Kirim satu versi naskah ke pembimbing, pantau masukan, lalu kerjakan revisi di draf lokal. Pengajuan yang sudah terkirim tetap menyimpan isi saat dikirim.
+
+[Buka Pengajuan review di HighTex Desktop](hightex://open/dashboard/submissions)
 
 ## Persiapan mahasiswa
 
@@ -10,7 +13,7 @@ Kirim satu versi naskah ke pembimbing, pantau masukan, lalu kerjakan revisi di d
 
 ## Simpan dan ajukan
 
-Buka **Dokumen cloud**. Untuk unggahan pertama, pilih naskah lokal, tulis catatan yang menjelaskan perubahannya, lalu pilih **Simpan versi**. Contoh catatan yang mudah ditemukan lagi adalah *Bab 3 — menambah skenario pengujian dan rumus rata-rata*.
+Buka **Dokumen cloud**. Untuk unggahan pertama, pilih naskah lokal, tulis catatan yang menjelaskan perubahannya, lalu pilih **Simpan versi**. Contoh catatan yang mudah ditemukan lagi adalah *Menambah skenario pengujian dan rumus rata-rata di Bab 3*.
 
 ![Versi Cloud beserta catatan, riwayat, dan tombol Buka pengajuan review](../images/cloud.webp)
 
@@ -40,3 +43,5 @@ Pembimbing dapat menandai revisi selesai atau membukanya kembali. Status review 
 Muat ulang riwayat sebelum mengirim lagi. Jika versi sudah tersimpan tetapi pengajuan belum terkonfirmasi, lihat [langkah pemulihan pengajuan](./pengajuan-review.md). Bila versi di server berbeda dengan draf, baca [pilihan konflik Cloud](./cloud.md#jika-versi-cloud-berubah) sebelum menimpa apa pun.
 
 Untuk menyiapkan bukti bimbingan, buka [Kartu Bimbingan B2](./formulir.md#kartu-bimbingan-b2-dari-riwayat).
+
+[Periksa status jika koneksi terputus saat mengirim](../06-masalah-umum/pengajuan-tertunda.md).

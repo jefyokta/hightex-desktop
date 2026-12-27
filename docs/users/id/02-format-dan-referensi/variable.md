@@ -1,6 +1,9 @@
-# Variabel dalam naskah
+# Memakai variabel untuk teks berulang
+<!-- order: 80 -->
 
 Simpan nilai yang sering muncul, seperti tahun penelitian, lalu sisipkan di beberapa paragraf. Saat nilainya berubah, kamu cukup memperbaruinya di satu tempat.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ## Menambah dan melihat variabel
 

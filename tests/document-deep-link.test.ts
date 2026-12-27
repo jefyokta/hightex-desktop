@@ -7,6 +7,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import * as importer from "@hightex/importer";
 import { zipSync, strToU8 } from "fflate";
+import { guideDestination } from "../shared/application-navigation";
 import { loadIPCModule } from "./helpers/load-source";
 
 function loadSource<T>(
@@ -349,13 +350,14 @@ test("a startup document deep link is never also treated as a local .hightex pat
   expect(opened).toEqual([]);
 });
 
-test("opening documents recreates a closed main window once and waits for its preload", async () => {
-  const { Application } = loadSource<
+function loadApplication(runtime: object = {}) {
+  return loadSource<
     typeof import("../electron/main/application")
   >("../electron/main/application.ts", {
     "node:path": path,
     "node:url": { fileURLToPath },
-    "../workspaces/runtime": { WorkspaceRuntime: {} },
+    "../workspaces/runtime": { WorkspaceRuntime: runtime },
+    "../../shared/application-navigation": { guideDestination },
     "../updater/facade": { UpdaterFacade: class {} },
     "electron-store": class {
       get() {
@@ -366,7 +368,37 @@ test("opening documents recreates a closed main window once and waits for its pr
     "../server/reference-connector-server": {
       ReferenceConnectorServer: class {},
     },
-  });
+  }).Application;
+}
+
+test("guide links respect workspace selection, migration and pending workspace switches", async () => {
+  const runtime = { profile: null as object | null, switching: false, migrating: false };
+  const Application = loadApplication(runtime);
+  const app = new Application();
+  const routes: string[] = [];
+  const main = app as unknown as {
+    handleDeepLink: (link: string) => Promise<void>;
+    openMainRoute: (route: string) => Promise<void>;
+  };
+  main.openMainRoute = async (route) => { routes.push(route); };
+  const link = "hightex://open/dashboard/forms";
+  await main.handleDeepLink(link);
+  expect(routes).toEqual(["/workspaces"]);
+  runtime.profile = {};
+  runtime.migrating = true;
+  await main.handleDeepLink(link);
+  runtime.migrating = false;
+  await main.handleDeepLink(link + "?file=some-file");
+  runtime.switching = true;
+  await main.handleDeepLink(link);
+  expect(routes).toEqual(["/workspaces"]);
+  runtime.switching = false;
+  await app.resumePendingOpens();
+  expect(routes).toEqual(["/workspaces", "/dashboard/forms"]);
+});
+
+test("opening documents recreates a closed main window once and waits for its preload", async () => {
+  const Application = loadApplication();
   const calls: string[] = [];
   const window = {
     isDestroyed: () => false,

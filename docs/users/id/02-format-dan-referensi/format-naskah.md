@@ -1,8 +1,9 @@
-# Format dokumen dan pembaruan kategori
+# Mengatur format naskah dan memperbarui kategori
+<!-- order: 20 -->
 
-Atur susunan bab, lembar awal, margin, nomor halaman, sitasi, dan daftar pustaka dengan paket kategori `.hxc`.
+Pilih paket kategori .hxc untuk mengatur susunan bab, lembar awal, margin, nomor halaman, sitasi, dan daftar pustaka.
 
-HighTex menyimpan aturan format tersebut dalam paket kategori berekstensi `.hxc`. Saat membuat dokumen, pilih kategori yang sesuai dengan varian dan pedoman program studimu.
+[Buka Kategori dokumen di HighTex Desktop](hightex://open/dashboard/categories)
 
 ## Sebelum memilih kategori
 
@@ -12,13 +13,15 @@ Jika kamu ingin mempertahankan versi proposal, [simpan salinan .hightex](./versi
 
 ## Melihat kategori dokumen
 
-Buka **Kategori dokumen** dari sidebar Desktop. Setiap kategori menampilkan rincian format seperti varian, versi, dan tanggal yang tersedia. Klik kategori untuk membuka informasi lengkapnya:
+Buka **Kategori dokumen** dari sidebar Desktop. Setiap kategori menampilkan rincian format seperti varian, versi, dan tanggal yang tersedia. Klik kategori untuk membuka informasi lengkapnya.
 
-- **Kategori dibuat** — tanggal pembuatan kategori.
-- **Data kategori diperbarui** — perubahan data kategori.
-- **Rilis HXC terbaru** — versi paket format terbaru.
-- **Paket disimpan di perangkat** — kapan paket terakhir disimpan.
-- **Dokumen yang memakai kategori ini** — pilih **Lihat dokumen** untuk melihat dokumen lokal yang memakainya.
+| Keterangan | Yang bisa kamu periksa |
+| --- | --- |
+| **Kategori dibuat** | Tanggal pembuatan kategori. |
+| **Data kategori diperbarui** | Perubahan data kategori. |
+| **Rilis HXC terbaru** | Versi paket format terbaru. |
+| **Paket disimpan di perangkat** | Kapan paket terakhir disimpan. |
+| **Dokumen yang memakai kategori ini** | Pilih **Lihat dokumen** untuk melihat dokumen lokal yang memakainya. |
 
 Tanggal yang belum tersedia ditandai **Belum tercatat**. Paket yang disertakan bersama aplikasi ditandai **Disertakan dengan aplikasi**, sedangkan paket yang diunduh ditandai **Terpasang**.
 
@@ -29,11 +32,11 @@ Tanggal yang belum tersedia ditandai **Belum tercatat**. Paket yang disertakan b
 3. Pilih **Perbarui** pada kategori yang ingin kamu pakai, atau **Perbarui semua** untuk memasang seluruh pembaruan.
 4. Versi yang sudah terpasang bisa digunakan secara offline saat membuat dokumen baru.
 
-Jika format terbaru membutuhkan versi HighTex Desktop yang lebih baru, perbarui aplikasi terlebih dahulu. Jika ada format yang gagal dipasang, pesan kesalahan akan menyebutkan kategori yang bermasalah; kamu dapat mencoba lagi satu per satu.
+Jika format terbaru membutuhkan versi HighTex Desktop yang lebih baru, perbarui aplikasi terlebih dahulu. Jika ada format yang gagal dipasang, pesan kesalahan akan menyebutkan kategori yang bermasalah. Kamu dapat mencoba lagi satu per satu.
 
 ### Pembaruan saat dokumen terbuka
 
-Jika kategori diperbarui saat dokumen terbuka, HighTex menawarkan:
+Kalau kategori berubah saat kamu menulis, pilih kapan ingin memakai format baru.
 
 - **Simpan draf dan muat ulang** untuk memakai versi baru.
 - **Nanti** untuk melanjutkan dengan versi saat ini.
@@ -46,10 +49,12 @@ Saat dokumen dibuka kembali, HighTex memeriksa format terbaru yang tersedia. Bil
 
 Di dashboard, edit detail dokumen lokal yang sedang tertutup. Untuk dokumen terbuka atau file `.hightex`, gunakan **Pengaturan** di editor lalu panel **Dokumen → Detail → Kategori**.
 
-Pilih kategori tujuan dan periksa ringkasan sebelum mengonfirmasi:
+Pilih kategori tujuan dan periksa ringkasan sebelum mengonfirmasi.
 
-- **Bab baru yang masih kosong** — bab yang ditambahkan mengikuti kategori baru.
-- **Bagian yang akan dihapus** — daftar bagian beserta isinya yang tidak lagi didukung kategori tujuan.
+| Bagian | Dampak perubahan |
+| --- | --- |
+| **Bab baru yang masih kosong** | Bab yang ditambahkan mengikuti kategori baru. |
+| **Bagian yang akan dihapus** | Daftar bagian beserta isinya yang tidak lagi didukung kategori tujuan. |
 
 Pilih **Ganti kategori** untuk melanjutkan atau **Batal** untuk mempertahankan kategori dan seluruh isi. Perubahan berlaku langsung pada draf dan tidak dapat dibatalkan dengan Undo setelah editor dimuat ulang. Untuk memperbarui file di disk, simpan file di editor.
 

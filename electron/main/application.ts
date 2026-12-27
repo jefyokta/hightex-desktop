@@ -29,6 +29,7 @@ import { ApplicationRuntime } from "./application-runtime";
 import { offerFontSmoothing } from "./startup-font-smoothing";
 import { WorkspaceRuntime } from "../workspaces/runtime";
 import {
+  guideDestination,
   workspaceRoute,
   type WorkspaceSection, type ReviewRoute,
   type ApplicationRoute,
@@ -493,12 +494,15 @@ export class Application {
       return;
     }
     try {
-      let hostname: string | undefined;
-      try {
-        hostname = new URL(url).hostname;
-      } catch {}
+      const link = new URL(url);
+      if (link.hostname === "open") {
+        const destination = guideDestination(link);
+        if (!destination || WorkspaceRuntime.migrating) return;
+        await this.openMainRoute(WorkspaceRuntime.profile ? destination : "/workspaces");
+        return;
+      }
       await new DeepLinkService(url).handle();
-      if (hostname !== "cli") {
+      if (link.hostname !== "cli") {
         this.win?.show();
         this.win?.focus();
       }

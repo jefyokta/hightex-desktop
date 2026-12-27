@@ -1,6 +1,9 @@
-# Persamaan
+# Menulis rumus dan persamaan bernomor
+<!-- order: 30 -->
 
-Buat rumus di tengah kalimat atau persamaan bernomor yang bisa dirujuk dengan `/eq`. Editor rumus bekerja tanpa koneksi internet.
+Tulis rumus di tengah kalimat atau buat persamaan bernomor. Editor visual dan masukan LaTeX bisa kamu gunakan tanpa internet.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ## Menggunakan editor visual
 
@@ -43,7 +46,7 @@ Jika rumus tetap berupa teks, periksa apakah kamu mengetiknya pada paragraf ters
 
 ## Rumus di dalam kalimat
 
-Untuk rumus singkat yang menyatu dengan kalimat, apit LaTeX dengan satu tanda dolar di setiap sisi:
+Untuk rumus singkat yang menyatu dengan kalimat, apit LaTeX dengan satu tanda dolar di setiap sisi.
 
 ```text
 Energi dinyatakan sebagai $E=mc^2$.

@@ -1,6 +1,9 @@
-# Singkatan dan alias
+# Membuat alias untuk singkatan
+<!-- order: 70 -->
 
-Gunakan alias untuk menyimpan kepanjangan singkatan di satu dokumen. Misalnya, arahkan penunjuk ke kata **TA** untuk membaca **Tugas Akhir**.
+Simpan kepanjangan singkatan di satu dokumen. Misalnya, arahkan penunjuk ke TA untuk membaca Tugas Akhir.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ## Mendefinisikan singkatan di paragraf
 

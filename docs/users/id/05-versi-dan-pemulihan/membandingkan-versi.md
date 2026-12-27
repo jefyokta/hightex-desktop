@@ -1,6 +1,9 @@
 # Membandingkan versi dokumen
+<!-- order: 20 -->
 
-Lihat paragraf, objek, dan detail yang berubah sebelum menggabungkan revisi. Jendela perbandingan hanya untuk membaca.
+Lihat paragraf, objek, dan detail yang berubah sebelum menggabungkan revisi. Kamu bisa meninjau kedua naskah tanpa mengubah isinya.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ## Membuka perbandingan
 
@@ -15,11 +18,17 @@ Lihat paragraf, objek, dan detail yang berubah sebelum menggabungkan revisi. Jen
 ## Membaca perubahan
 
 1. Lihat judul bab dan posisi perubahan di bagian atas. Teks yang dihapus ditandai merah di sisi **Sebelum** dan teks pengganti ditandai hijau di sisi **Sesudah**.
-2. Gunakan **Fokus perubahan** untuk membaca bagian yang berbeda. Pilih **Bab lengkap** jika kamu perlu melihat paragraf sebelum dan sesudahnya.
+2. Gunakan **Fokus perubahan** untuk membaca bagian yang berbeda. Pilih **Halaman** untuk melihat dampak revisi pada tata letak bab. Nomor halaman di sini dimulai dari awal bab.
 3. Gunakan panah atas dan bawah atau **Alt + ↑** dan **Alt + ↓** untuk berpindah. Jika daftar tidak terlihat, buka **Perubahan**.
 4. Cari judul bab atau potongan kalimat. Saring **Ditambahkan**, **Dihapus**, atau **Diubah**. Pilih **Hapus filter** untuk kembali ke seluruh hasil.
 
 Teks yang sama bisa memiliki format atau struktur berbeda. Periksa juga detail dokumen, konfigurasi, profil, gambar, variabel, alias, dan referensi yang muncul di daftar. **Informasi teknis** menampilkan nilai tersimpan jika tersedia.
+
+## Memeriksa tata letak
+
+HighTex menata halaman saat kamu membuka **Halaman**. Gunakan **Pas lebar** untuk melihat kedua sisi, atau pilih perbesaran yang sama untuk membaca tulisan kecil. **Gulir bersama** mengikuti bagian yang bersesuaian meskipun nomor halamannya berbeda. Matikan pilihan ini untuk menelusuri satu sisi saja.
+
+Untuk menggabungkan versi kerja agen, buka perbandingan dari jendela versi tersebut. Tutup jendela utama, periksa semua bagian, lalu konfirmasi penggabungan. HighTex membuat salinan pemulihan naskah utama terlebih dahulu. Hasilnya tetap lokal sampai kamu menyimpan berkas atau mengunggahnya.
 
 ## Jika hasilnya tidak sesuai harapan
 

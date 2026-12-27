@@ -1,38 +1,47 @@
-# Pengaturan
+# Pengaturan aplikasi dan pembaruan
+<!-- order: 80 -->
 
-Halaman **Pengaturan** mengatur tampilan aplikasi, perilaku editor, cara ekspor, integrasi Zotero, pembaruan, dan pembersihan data.
+Atur tampilan, editor, ekspor PDF, dan koneksi Zotero. Cek versi HighTex atau periksa data yang akan terhapus sebelum membersihkan workspace.
+
+[Buka Pengaturan di HighTex Desktop](hightex://open/settings)
 
 ## Tampilan
 
-Atur **Bahasa** aplikasi dan **Tema**:
+Atur **Bahasa** aplikasi dan **Tema**.
 
-- **Terang** — antarmuka terang.
-- **Gelap** — antarmuka gelap; kertas editor ikut gelap, tetapi latar PDF tetap putih.
-- **Sistem** — mengikuti pengaturan sistem operasi.
+| Tema | Tampilan |
+| --- | --- |
+| **Terang** | Antarmuka terang. |
+| **Gelap** | Antarmuka gelap. Kertas editor ikut gelap, tetapi latar PDF tetap putih. |
+| **Sistem** | Mengikuti pengaturan sistem operasi. |
 
 ## Editor
 
-Sesuaikan alat bantu menulis:
+Sesuaikan alat bantu menulis.
 
-- **Pemeriksa Ejaan** untuk menandai ejaan yang mungkin salah.
-- **Scrollbar Editor** untuk menampilkan atau menyembunyikan bilah gulir.
-- **Selalu tampilkan garis bantu ukuran kolom** — jika dimatikan, garis bantu muncul saat kursor berada di tepi kolom tabel.
-- **Aktifkan Petunjuk Alias** — menampilkan arti [singkatan yang sudah diberi alias](../02-format-dan-referensi/alias.md) saat kursor diarahkan ke kata di editor.
-- **Mode halaman (eksperimental)** — menampilkan halaman A4 saat mengedit. Nomor halaman dimulai dari 1 per bab; gunakan pratinjau cetak untuk pembagian halaman akhir.
+| Alat bantu | Fungsi |
+| --- | --- |
+| **Pemeriksa Ejaan** | Menandai ejaan yang mungkin salah. |
+| **Scrollbar Editor** | Menampilkan atau menyembunyikan bilah gulir. |
+| **Selalu tampilkan garis bantu ukuran kolom** | Jika dimatikan, garis bantu muncul saat kursor berada di tepi kolom tabel. |
+| **Aktifkan Petunjuk Alias** | Menampilkan arti [singkatan yang sudah diberi alias](../02-format-dan-referensi/alias.md) saat kursor diarahkan ke kata di editor. |
+| **Mode halaman (eksperimental)** | Menampilkan halaman A4 saat mengedit. Nomor halaman dimulai dari 1 per bab. Gunakan pratinjau cetak untuk pembagian halaman akhir. |
 
 Dari sini kamu juga dapat membuka **Pengaturan dokumen** untuk mengubah judul, kata kunci, dan data dokumen yang sedang aktif.
 
 ## Ekspor
 
-Atur cara file hasil ekspor disimpan:
+Atur cara file hasil ekspor disimpan.
 
-- **Tanyakan lokasi penyimpanan** — memilih lokasi setiap kali mengekspor.
-- **Folder ekspor default** — file otomatis disimpan di folder ini bila dialog simpan dimatikan.
-- **Batas waktu ekspor** — batas waktu dalam milidetik. Default `120000` ms (120 detik). Naikkan bila dokumen besar membutuhkan waktu lebih lama.
+| Pengaturan | Fungsi |
+| --- | --- |
+| **Tanyakan lokasi penyimpanan** | Memilih lokasi setiap kali mengekspor. |
+| **Folder ekspor default** | File otomatis disimpan di folder ini bila dialog simpan dimatikan. |
+| **Batas waktu ekspor** | Batas waktu dalam milidetik. Default `120000` ms (120 detik). Naikkan bila dokumen besar membutuhkan waktu lebih lama. |
 
 ## Zotero
 
-Hubungkan HighTex ke Zotero Desktop lokal untuk impor dan pencarian referensi langsung:
+Hubungkan HighTex ke Zotero Desktop untuk mencari dan mengimpor referensi dari perangkat ini.
 
 1. Buka pengaturan **Zotero**, lalu buka Zotero Desktop.
 2. Di Zotero, buka **Settings → Advanced** dan centang **"Allow other applications on this computer to communicate with Zotero"**.
@@ -56,13 +65,17 @@ Pembaruan format yang terpasang dapat dipakai offline. Detail paket `.hxc` dan p
 
 Sebelum membersihkan data, pastikan kamu berada di workspace yang benar. [Simpan salinan naskah](./pindah-perangkat.md) dan pertahankan berkas BibTeX asli untuk artikel yang belum dikutip. Berkas `.hightex` hanya membawa referensi yang dipakai naskah.
 
-- **Bersihkan Cache** — menghapus data sementara serta bab dan gambar yang tidak terpakai. Bab dan gambar yang tidak terpakai dihapus permanen.
-- **Hapus semua dokumen** — menghapus permanen semua dokumen lokal di workspace aktif.
-- **Reset Konfigurasi** — mengembalikan semua pengaturan aplikasi ke nilai awal.
-- **Hapus sitasi tak terpakai** — memeriksa workspace dan menghapus referensi yang tidak digunakan di bab tersimpan pada dokumen lokal. Penghapusan tidak dapat dibatalkan.
+| Tindakan | Data yang terpengaruh |
+| --- | --- |
+| **Bersihkan Cache** | Menghapus data sementara serta bab dan gambar yang tidak terpakai. Bab dan gambar yang tidak terpakai dihapus permanen. |
+| **Hapus semua dokumen** | Menghapus permanen semua dokumen lokal di workspace aktif. |
+| **Reset Konfigurasi** | Mengembalikan semua pengaturan aplikasi ke nilai awal. |
+| **Hapus sitasi tak terpakai** | Memeriksa workspace dan menghapus referensi yang tidak digunakan di bab tersimpan pada dokumen lokal. Penghapusan tidak dapat dibatalkan. |
 
 ## Tentang dan pembaruan
 
 Bagian **Tentang** menampilkan versi terpasang, lisensi GPL-3.0-only, tautan source code, dan tombol **Cek Pembaruan**.
 
-Jika pembaruan tersedia, unduh pembaruan, lalu pilih **Pasang dan buka ulang**. Simpan pekerjaanmu terlebih dahulu karena HighTex akan ditutup dan dibuka kembali. Di macOS, sistem mungkin meminta izin untuk mengganti aplikasi.
+Jika pembaruan tersedia, unduh pembaruan, lalu pilih **Pasang dan buka ulang**. Simpan pekerjaanmu terlebih dahulu karena HighTex akan ditutup dan dibuka kembali. Di macOS, sistem mungkin meminta izin untuk mengganti aplikasi. Kalau pembaruan meminta kamu memindahkan HighTex, [buka salinan di Applications](../06-masalah-umum/masalah-macos.md#pembaruan-meminta-hightex-dipindah-ke-applications).
+
+Jika masalah masih muncul setelah pembaruan, [siapkan contoh untuk laporan masalah](../06-masalah-umum/melaporkan-masalah.md).

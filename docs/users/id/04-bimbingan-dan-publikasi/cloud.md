@@ -1,12 +1,15 @@
-# Dokumen Cloud
+# Menyimpan dan mengunduh dokumen Cloud
+<!-- order: 20 -->
 
 Simpan versi naskah ke akun HighTex untuk diunduh kembali atau diajukan ke pembimbing. Draf di laptop tetap bisa kamu edit setelah mengunggahnya.
+
+[Buka Dokumen cloud di HighTex Desktop](hightex://open/dashboard/projects/cloud)
 
 ## Memerlukan workspace Cloud
 
 Buka **Dokumen cloud** dari sidebar. Halaman ini memerlukan workspace Cloud yang sudah login dan koneksi internet. Jika belum terhubung, HighTex menampilkan layar **Login Diperlukan** atau **Workspace cloud** untuk menghubungkan akun.
 
-Saat offline:
+Kamu bisa melanjutkan pekerjaan saat koneksi terputus.
 
 - Dokumen lokal di perangkat tetap aman dan dapat diedit.
 - Status dan versi Cloud belum dapat diperiksa atau diperbarui.
@@ -16,7 +19,7 @@ Saat offline:
 
 Setiap akun HighTex memiliki **satu slot dokumen Cloud**. Server menyimpan dokumen cloud terbaru beserta hingga **empat versi sebelumnya**.
 
-Di halaman **Dokumen cloud** kamu dapat melihat:
+Buka **Dokumen cloud** untuk memeriksa data yang tersimpan di akun.
 
 - Koneksi dan status workspace.
 - Versi dokumen yang sedang tersimpan di Cloud beserta judul, waktu simpan, dan catatan.
@@ -46,7 +49,7 @@ HighTex mengambil tanggal dari naskah yang diunggah. Periksa [Tanggal dokumen](.
 
 ## Menyimpan perubahan berikutnya
 
-Dokumen lokal yang sudah tertaut menampilkan status **Tertaut dengan** versi Cloud. Saat online:
+Dokumen lokal yang sudah tertaut menampilkan status **Tertaut dengan** versi Cloud. Setelah terhubung ke internet, periksa status naskahmu.
 
 - Pilih **Simpan perubahan lokal ke cloud** untuk menyimpan versi baru.
 - Tambahkan catatan agar riwayat versi mudah dikenali.
@@ -68,10 +71,12 @@ Cadangan versi Cloud disimpan di folder `cloud-backups` aplikasi. Jika penerimaa
 
 ## Riwayat versi Cloud
 
-Pilih **Riwayat versi** untuk melihat versi sebelumnya yang disimpan server, lengkap dengan waktu simpan dan catatannya. Setiap versi lama dapat diunduh dengan dua pilihan:
+Pilih **Riwayat versi** untuk melihat versi sebelumnya yang disimpan server, lengkap dengan waktu simpan dan catatannya. Setiap versi lama dapat diunduh dengan dua pilihan.
 
-- **Unduh sebagai dokumen baru** — membuat salinan lokal baru.
-- **Ganti isi dokumen lokal...** — mengganti isi dokumen lokal tertentu. Isi dokumen tersebut dicadangkan lebih dahulu.
+| Pilihan | Hasil |
+| --- | --- |
+| **Unduh sebagai dokumen baru** | Membuat salinan lokal baru. |
+| **Ganti isi dokumen lokal...** | Mengganti isi dokumen lokal tertentu. Isi dokumen tersebut dicadangkan lebih dahulu. |
 
 Versi dasar sinkronisasi tetap sama setelah pemulihan, sehingga kamu dapat melanjutkan pengeditan dan menyimpan versi berikutnya.
 
@@ -81,6 +86,10 @@ Dokumen kerja praktek (KP) tetap dapat dibuat, diedit, dan disimpan secara lokal
 
 ## Tautan terkait
 
-- [Pengajuan review](./pengajuan-review.md) — mengirim versi Cloud ke pembimbing.
-- [Bimbingan, revisi, dan perbandingan](./bimbingan.md) — membaca masukan dan mengerjakan revisi.
-- [Penyimpanan dan versi dokumen](../02-format-dan-referensi/versi-dan-penyimpanan.md) — memeriksa status simpan lokal, file, Cloud, dan pengajuan.
+| Panduan | Kapan membukanya |
+| --- | --- |
+| [Pengajuan review](./pengajuan-review.md) | Mengirim versi Cloud ke pembimbing. |
+| [Bimbingan, revisi, dan perbandingan](./bimbingan.md) | Membaca masukan dan mengerjakan revisi. |
+| [Penyimpanan dan versi dokumen](../02-format-dan-referensi/versi-dan-penyimpanan.md) | Memeriksa status simpan lokal, file, Cloud, dan pengajuan. |
+
+[Amankan perubahan jika versi di laptop dan Cloud berbeda](../06-masalah-umum/sinkronisasi-cloud.md).

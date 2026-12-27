@@ -1,6 +1,9 @@
 # Pindah laptop dan melanjutkan naskah
+<!-- order: 90 -->
 
-Pindahkan naskah dengan berkas `.hightex` atau unduh versi Cloud. Periksa isi salinan di perangkat tujuan sebelum menghapus data dari laptop lama.
+Pindahkan naskah dengan berkas .hightex atau unduh versi Cloud. Periksa isi salinan di perangkat tujuan sebelum menghapus data dari laptop lama.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ## Pilih salinan yang akan dibawa
 
@@ -38,3 +41,5 @@ Cek [status penyimpanan](../02-format-dan-referensi/versi-dan-penyimpanan.md) di
 Jika lokasi berkas berubah atau kamu ingin memeriksa autosave lama, lihat [pemulihan draf dan file sumber](../05-versi-dan-pemulihan/pemulihan-dokumen.md).
 
 Jika kedua laptop sempat mengunggah revisi berbeda, ikuti panduan [konflik versi Cloud](../04-bimbingan-dan-publikasi/cloud.md#jika-versi-cloud-berubah).
+
+Jika kedua perangkat memuat revisi berbeda, [amankan kedua salinan sebelum menyimpan ke Cloud](../06-masalah-umum/sinkronisasi-cloud.md).

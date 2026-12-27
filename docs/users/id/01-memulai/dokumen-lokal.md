@@ -1,6 +1,9 @@
-# Dokumen lokal
+# Membuat, membuka, dan mencari dokumen lokal
+<!-- order: 40 -->
 
-Buka **Dokumen lokal** untuk membuat naskah, mengimpor file .hightex, atau melanjutkan revisi. Kamu bisa menulis di perangkat ini tanpa akun Cloud.
+Buat naskah tanpa akun Cloud, impor berkas .hightex, atau cari revisi yang sudah kamu simpan di perangkat ini.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ![Halaman Dokumen lokal dengan tombol Impor dari file, Dokumen baru, Lanjutkan naskah utama, dan jumlah versi di samping judul](../images/dokumen-lokal.webp)
 
@@ -51,3 +54,5 @@ Dari menu **…**, pilih **Ekspor .hightex** untuk menyimpan salinan yang dapat 
 ## Melanjutkan naskah di perangkat lain
 
 Periksa [status penyimpanan](../02-format-dan-referensi/versi-dan-penyimpanan.md) sebelum menyalin berkas. Jika ada beberapa revisi yang perlu dibawa, ikuti panduan [pindah laptop](./pindah-perangkat.md).
+
+[Cari naskah yang hilang atau revisi terakhir yang belum terlihat](../06-masalah-umum/dokumen-hilang.md).

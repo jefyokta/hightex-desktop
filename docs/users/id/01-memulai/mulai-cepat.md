@@ -1,6 +1,9 @@
 # Dari dokumen kosong sampai PDF pertama
+<!-- order: 20 -->
 
 Buat satu bab latihan berisi tabel, persamaan, dan sitasi. Setelah selesai, kamu punya naskah yang bisa diedit lagi dan PDF untuk dibaca.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ## Buat dokumen latihan
 

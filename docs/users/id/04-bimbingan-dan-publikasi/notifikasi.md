@@ -1,22 +1,19 @@
-# Notifikasi
+# Membaca notifikasi bimbingan dan pengumuman
+<!-- order: 50 -->
 
 Notifikasi menampilkan kabar bimbingan dan pengumuman HighTex untuk workspace Cloud. Ikon lonceng di navigasi menampilkan jumlah notifikasi yang belum dibaca.
+
+[Buka Notifikasi di HighTex Desktop](hightex://open/dashboard/notifications)
 
 ## Membuka daftar notifikasi
 
 Klik ikon lonceng untuk membuka notifikasi terbaru, atau buka halaman **Notifikasi** untuk melihat seluruh riwayat. Membuka daftar tidak otomatis menandai notifikasi sebagai sudah dibaca.
 
-Di halaman **Notifikasi** kamu dapat:
-
-- Memfilter **Semua**, **Bimbingan**, atau **HighTex**.
-- Memilih notifikasi untuk membuka halaman terkait.
-- Menandai semua notifikasi sebagai dibaca.
-- Memuat ulang daftar atau memuat halaman berikutnya.
-- Melihat ringkasan terakhir saat offline.
+Pilih filter **Semua**, **Bimbingan**, atau **HighTex**, lalu klik pesan untuk membuka halaman terkait. Kamu juga bisa menandai semua pesan sebagai dibaca, memuat ulang daftar, atau membuka halaman berikutnya. Saat offline, kamu masih bisa melihat ringkasan terakhir.
 
 ## Aktivitas yang diberitahukan
 
-Notifikasi **Bimbingan** mencakup aktivitas pengajuan dan revisi, antara lain:
+Periksa **Bimbingan** untuk mengikuti perkembangan pengajuan dan revisi.
 
 - Pengajuan baru untuk diperiksa atau dialihkan kepada pembimbing.
 - Pembimbing mulai memeriksa atau selesai memeriksa pengajuan.

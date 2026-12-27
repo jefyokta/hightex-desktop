@@ -1,6 +1,9 @@
 # Merujuk gambar, tabel, dan persamaan
+<!-- order: 40 -->
 
 Sisipkan rujukan dari menu editor agar nomor dalam kalimat mengikuti objeknya ketika kamu menambah, menghapus, atau memindahkan objek lain.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ## Pilih perintah yang sesuai
 

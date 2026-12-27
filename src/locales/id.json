@@ -2534,6 +2534,8 @@
   },
   "guide": {
     "replay": "Panduan penggunaan",
+    "docs": "Panduan online",
+    "docs_failed": "Panduan gagal dibuka. Coba lagi dari situs HighTex.",
     "welcome_eyebrow": "HighTex · {version}",
     "welcome_title": "Kenali ruang menulismu",
     "position": "{current} dari {total}",

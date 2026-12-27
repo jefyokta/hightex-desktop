@@ -1,6 +1,9 @@
 # Mengambil referensi dari Chrome
+<!-- order: 50 -->
 
-HighTex Reference Connector mengambil data artikel dari browser ke HighTex Desktop.
+Kirim data artikel dari Chrome ke pustaka referensi di HighTex Desktop lewat HighTex Reference Connector.
+
+[Buka Referensi di HighTex Desktop](hightex://open/dashboard/citation)
 
 Kamu bisa menyalin sitasi di Chrome, mengekspor BibTeX, atau mengirim sumber langsung ke Desktop.
 
@@ -70,3 +73,5 @@ Buka **Riwayat** di profil Chrome yang kamu gunakan saat menyimpan artikel. Cari
 | **Belum dikirim** | Pilih sumber yang ingin dikirim dan klik **Simpan**. |
 
 Menghapus entri dari riwayat Chrome tidak menghapus sumber yang sudah tersimpan di pustaka Desktop.
+
+[Periksa artikel yang belum masuk ke Referensi](../06-masalah-umum/sitasi-hilang.md).

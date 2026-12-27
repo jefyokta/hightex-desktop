@@ -1,6 +1,11 @@
-# Bimbingan, revisi, dan perbandingan
+# Meninjau naskah dan mengerjakan revisi
+<!-- order: 40 -->
 
-Ikuti pengajuan, beri masukan pada bagian naskah, dan periksa hasil revisi. Mahasiswa dapat langsung membuka bagian [Mengerjakan revisi](#mengerjakan-revisi).
+Pembimbing bisa memberi komentar dan membandingkan pengajuan. Mahasiswa bisa membuka bagian yang perlu direvisi langsung dari masukan.
+
+[Buka Bimbingan di HighTex Desktop](hightex://open/dashboard/submissions)
+
+Kalau kamu menerima komentar dari pembimbing, langsung ke [Mengerjakan revisi](#mengerjakan-revisi).
 
 ## Membuka antrean pembimbing
 
@@ -83,8 +88,8 @@ sebelumnya atau arsipnya sudah dibersihkan, aplikasi menjelaskan alasannya.
 Sebelum mengajukan lagi, mahasiswa dapat memilih dokumen lokal yang terhubung dan
 pembimbing tujuan, lalu membandingkannya dengan pengajuan terakhir ke pembimbing
 tersebut. Tutup editor dokumennya terlebih dahulu agar seluruh perubahan selesai
-disimpan. Perbandingan menampilkan perubahan isi, format, referensi dan aset;
-kedua versi tetap utuh.
+disimpan. Perbandingan menampilkan perubahan isi, format, referensi dan aset.
+Kedua versi tetap utuh.
 
 ## Dipakai di mana
 
@@ -98,7 +103,11 @@ pada snapshot tersebut, tanpa menyalinnya menjadi dokumen lokal.
 
 ## Tautan terkait
 
-- [Pengajuan review](./pengajuan-review.md) — mengirim versi Cloud kepada pembimbing.
-- [Dokumen Cloud](./cloud.md) — menyimpan versi dan memulihkan riwayat.
-- [Formulir](./formulir.md) — mencetak B2 dan formulir administrasi lain.
-- [Notifikasi](./notifikasi.md) — kabar aktivitas bimbingan dan pengumuman.
+| Panduan | Kapan membukanya |
+| --- | --- |
+| [Pengajuan review](./pengajuan-review.md) | Mengirim versi Cloud kepada pembimbing. |
+| [Dokumen Cloud](./cloud.md) | Menyimpan versi dan memulihkan riwayat. |
+| [Formulir](./formulir.md) | Mencetak B2 dan formulir administrasi lain. |
+| [Notifikasi](./notifikasi.md) | Kabar aktivitas bimbingan dan pengumuman. |
+
+[Periksa review yang belum masuk ke kartu bimbingan B2](../06-masalah-umum/kartu-b2-kosong.md).

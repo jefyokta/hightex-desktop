@@ -1,8 +1,9 @@
-# Gambar
+# Menyisipkan gambar dan keterangannya
+<!-- order: 10 -->
 
-Sisipkan gambar sebagai Figure Image bernomor dan ber-caption, atau gambar biasa yang tidak memengaruhi penomoran.
+Tambahkan keterangan pada gambar yang akan kamu rujuk. HighTex memberi nomor secara otomatis. Untuk ilustrasi tanpa nomor, sisipkan gambar biasa.
 
-**Figure Image** menjadi bagian dari isi dokumen. Gambar figur mendapat caption dan penomoran otomatis sehingga dapat dirujuk di naskah.
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ## Pilih jenis gambar
 
@@ -18,21 +19,17 @@ Jika kamu mengubah figur yang sudah dirujuk menjadi gambar biasa, cek kembali ka
 
 Letakkan kursor pada posisi gambar, lalu pilih tombol **Gambar** di toolbar editor. Pilih berkas gambar yang ingin dimasukkan, lalu isi keterangan/caption. Kamu juga dapat menyeret gambar ke editor.
 
-Karakteristik Figure Image:
-
-- Memiliki caption.
-- Mendapat penomoran gambar otomatis mengikuti kategori dokumen.
-- Sebaiknya dirujuk di dalam naskah menggunakan reference agar nomor yang disebut selalu mengikuti urutan gambar.
+HighTex memberi nomor pada gambar sesuai urutan dalam kategori dokumen. Sisipkan [rujukan gambar](./merujuk-figure-dan-persamaan.md) agar nomornya ikut berubah saat kamu memindahkan gambar.
 
 ### Shortcut
 
-Gunakan shortcut berikut untuk membuat Figure Image:
+Ketik pola berikut untuk menyisipkan gambar bernomor.
 
 ```text
 !fig.{caption}
 ```
 
-Contoh:
+Coba ketik keterangan untuk gambar data mahasiswa.
 
 ```text
 !fig.Gambar_Data_Mahasiswa

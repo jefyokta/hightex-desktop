@@ -1,6 +1,9 @@
-# Tanggal dokumen
+# Mengatur tanggal dokumen
+<!-- order: 70 -->
 
 Isi tanggal persetujuan, sidang, pengesahan, dan pernyataan dari editor Desktop. Periksa kembali lembar yang memakai tanggal itu sebelum mencetak PDF.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ## Mengisi tanggal tugas akhir
 
@@ -31,3 +34,5 @@ Buka pemilih bagian dengan **Ctrl + K** atau **⌘ + K** dan periksa lembar terk
 Setelah menerapkan detail, tutup editor dan [simpan perubahan lokal ke Cloud](../04-bimbingan-dan-publikasi/cloud.md#menyimpan-perubahan-berikutnya). Tanggal ikut terkirim bersama versi naskah. Periksa catatan dan waktu versi terbaru sebelum mengajukan review.
 
 Jika pembimbing sudah menerima pengajuan sebelumnya, perubahan tanggal tidak mengganti isi pengajuan itu. Lihat [Pengajuan review](../04-bimbingan-dan-publikasi/pengajuan-review.md).
+
+[Periksa tanggal yang keliru di lembar awal PDF](../06-masalah-umum/pdf-bermasalah.md).

@@ -1,6 +1,9 @@
-# Daftar pustaka
+# Memeriksa daftar pustaka
+<!-- order: 60 -->
 
 HighTex menyusun daftar pustaka dari sitasi yang disisipkan ke naskah. Gunakan pemilih bagian untuk memeriksa hasilnya sebelum mengekspor PDF.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ## Cara kerja
 
@@ -35,3 +38,5 @@ Untuk memasukkan artikel B, letakkan kursor di posisi kutipan. Ketik `@` atau `#
 ## Sebelum ekspor
 
 Buka kembali daftar pustaka setelah mengubah referensi. Periksa hasil di [PDF terbaru](./ekspor-pdf.md) dan pastikan tidak ada daftar pustaka kedua yang kamu ketik sebagai paragraf biasa.
+
+[Cari sumber yang hilang dan perbaiki sitasinya](../06-masalah-umum/sitasi-hilang.md).

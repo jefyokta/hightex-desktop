@@ -1,6 +1,9 @@
-# Data dosen
+# Menambahkan data dosen
+<!-- order: 60 -->
 
 Kelola direktori dosen lokal di perangkatmu untuk memilih pembimbing, penguji, dan ketua sidang dengan nama serta NIP yang konsisten.
+
+[Buka Data dosen di HighTex Desktop](hightex://open/dashboard/lecturers)
 
 Daftar ini dapat diisi manual, diimpor dari file JSON, atau diambil dari Cloud.
 
@@ -15,7 +18,7 @@ Daftar ini dapat diisi manual, diimpor dari file JSON, atau diambil dari Cloud.
 
 ## Mengelola daftar dosen
 
-Buka menu **Data dosen** dari sidebar. Di halaman ini kamu dapat:
+Buka **Data dosen** di bilah samping untuk mengelola daftar dosen.
 
 - Menambah dosen dengan tombol **Tambah dosen** dan mengisi **Nama lengkap dan gelar** serta **NIP / NIK**.
 - Mengubah atau menghapus dosen dari menu tindakan.
@@ -29,7 +32,7 @@ Data dosen lokal tersedia offline dan tidak diunggah otomatis. Kolom sumber data
 
 Pilih **Impor JSON** untuk menambahkan banyak dosen dari file di perangkatmu. File diproses secara lokal dan tidak diunggah.
 
-Gunakan array berisi `name` dan `nip`, atau objek dengan array `data`:
+Gunakan array berisi `name` dan `nip`, atau objek dengan array `data` seperti pada contoh ini.
 
 ```json
 [
@@ -38,7 +41,7 @@ Gunakan array berisi `name` dan `nip`, atau objek dengan array `data`:
 ]
 ```
 
-Ketentuan impor:
+Sebelum mengimpor, periksa isi berkas.
 
 - Nama dan NIP wajib diisi, dan NIP harus berupa teks dalam tanda kutip.
 - Ukuran file maksimal 16 MiB dan maksimal 50.000 dosen.
@@ -49,9 +52,9 @@ Periksa ringkasan jumlah dosen sebelum memilih **Impor dosen**. Hasil impor mena
 
 ## Mengambil data dari Cloud
 
-Workspace Cloud yang sedang login dan online dapat memakai **Ambil dari Cloud** untuk mengambil direktori dosen server. Data yang sudah ada di perangkat tetap dipertahankan; hasilnya akan menampilkan jumlah yang ditambahkan, diperbarui, dan dilewati.
+Workspace Cloud yang sedang login dan online dapat memakai **Ambil dari Cloud** untuk mengambil direktori dosen server. Data yang sudah ada di perangkat tetap dipertahankan. Hasilnya akan menampilkan jumlah yang ditambahkan, diperbarui, dan dilewati.
 
-Workspace Lokal tidak dapat mengambil langsung dari server. Untuk workspace Lokal:
+Jika memakai workspace lokal, pindahkan daftar dosen lewat berkas JSON.
 
 1. Login ke web HighTex dan unduh JSON data dosen.
 2. Kembali ke HighTex Desktop, lalu pilih **Impor JSON**.

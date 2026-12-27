@@ -1,6 +1,9 @@
-# Workspace
+# Membuat dan berpindah workspace
+<!-- order: 30 -->
 
-Workspace memisahkan dokumen, profil penulis, dan akun HighTex untuk setiap peran atau kebutuhan menulismu.
+Pisahkan dokumen dan profil untuk tiap peran. Hubungkan workspace ke akun HighTex saat kamu perlu menyimpan naskah di Cloud.
+
+[Buka Workspace di HighTex Desktop](hightex://open/workspaces)
 
 Satu perangkat dapat memiliki beberapa workspace lokal maupun Cloud.
 
@@ -18,12 +21,14 @@ Jika dokumen atau referensi mendadak tidak terlihat, periksa nama workspace di k
 
 Buka menu workspace di bagian bawah sidebar, lalu pilih **Kelola workspace** atau buka halaman **Workspace**.
 
-Setiap workspace memiliki label jenis:
+Setiap workspace memiliki label jenis.
 
-- **Lokal** — dokumen dan profil disimpan di perangkat ini, tanpa akun Cloud. Workspace lokal tetap bisa dihubungkan ke akun HighTex nanti.
-- **Cloud** — workspace terhubung ke akun HighTex untuk menyimpan dokumen Cloud, menerima bimbingan, dan memakai fitur online.
+| Workspace | Penyimpanan |
+| --- | --- |
+| **Lokal** | Dokumen dan profil disimpan di perangkat ini, tanpa akun Cloud. Workspace lokal tetap bisa dihubungkan ke akun HighTex nanti. |
+| **Cloud** | Workspace terhubung ke akun HighTex untuk menyimpan dokumen Cloud, menerima bimbingan, dan memakai fitur online. |
 
-Di halaman **Workspace** kamu dapat:
+Buka **Workspace** untuk mengelola ruang kerja di perangkat ini.
 
 1. Melihat daftar workspace dan menandai workspace yang **Aktif**.
 2. Membuat workspace baru dengan nama dan jenis Lokal atau Cloud.
@@ -64,3 +69,5 @@ Dokumen, profil penulis, CV, dan pengaturan yang terkait workspace tidak tercamp
 Saat pertama membuka versi yang sudah memisahkan workspace, HighTex dapat menampilkan halaman **Pindahkan dokumen lama**. Periksa ringkasan dan tujuan setiap dokumen sebelum melanjutkan. Data asli tetap disimpan sebagai cadangan, dan data bersama seperti referensi, variabel, serta daftar dosen tersedia di setiap workspace.
 
 Setelah pemindahan selesai, HighTex dimulai ulang untuk membuka workspace baru. Jika kamu membatalkan atau menutup halaman sebelum selesai, buka kembali HighTex untuk melanjutkan.
+
+Daftar naskah kosong setelah pindah akun? [Cari dokumen di workspace sebelumnya](../06-masalah-umum/dokumen-hilang.md).

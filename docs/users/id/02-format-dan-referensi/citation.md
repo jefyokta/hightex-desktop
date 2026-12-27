@@ -1,6 +1,9 @@
 # Mengutip sumber dan mengelola referensi
+<!-- order: 40 -->
 
-Simpan referensi satu kali di workspace, lalu gunakan `@` atau `#` untuk mengutipnya di naskah. Sitasi yang kamu sisipkan membentuk daftar pustaka.
+Simpan referensi dari BibTeX atau Zotero di workspace. Ketik @ atau # di paragraf untuk memilih sumber yang ingin kamu kutip.
+
+[Buka Referensi di HighTex Desktop](hightex://open/dashboard/citation)
 
 ## Latihan dengan BibTeX
 
@@ -34,9 +37,11 @@ Pada gambar, lima dari delapan sumber sudah digunakan di workspace. Buka **Lihat
 
 Pilih cara menambah sumber sesuai bahan yang kamu miliki.
 
-- **Tambah referensi** — tempel konten BibTeX, unggah berkas `.bib`, atau ambil data dari tautan DOI melalui **Ambil BibTeX dari DOI**.
-- **Impor dari Zotero** — cari dan impor referensi dari Zotero Desktop lokal.
-- **[Reference Connector](./connector.md)** — simpan referensi dari halaman web atau Google Scholar.
+| Pilihan | Cara menambahkan sumber |
+| --- | --- |
+| **Tambah referensi** | Tempel konten BibTeX, unggah berkas `.bib`, atau ambil data dari tautan DOI melalui **Ambil BibTeX dari DOI**. |
+| **Impor dari Zotero** | Cari dan impor referensi dari Zotero Desktop lokal. |
+| **[Reference Connector](./connector.md)** | Simpan referensi dari halaman web atau Google Scholar. |
 
 Setiap entri BibTeX perlu judul, tahun, dan minimal satu penulis atau editor. Setelah impor, HighTex menampilkan jumlah sitasi baru, sitasi yang sudah tersedia, dan entri yang tidak valid.
 
@@ -50,11 +55,11 @@ Pilih salah satu cara di bawah. Kamu bisa mengutip satu entri pustaka berkali-ka
 
 Gunakan shortcut dengan mengetik **`@`** atau **`#`** di dalam editor.
 
-HighTex menampilkan referensi lokal. Jika integrasi Zotero diaktifkan, pencarian juga mengambil hasil dari Zotero Desktop. Ketik judul, penulis, tahun, DOI, atau key referensi; beberapa kata dapat digabung, misalnya `garcia editor 2026`. Pilih hasil dengan klik atau tombol panah dan Enter. Tekan Escape untuk menutup.
+HighTex menampilkan referensi lokal. Jika integrasi Zotero diaktifkan, pencarian juga mengambil hasil dari Zotero Desktop. Ketik judul, penulis, tahun, DOI, atau key referensi. Beberapa kata dapat digabung, misalnya `garcia editor 2026`. Pilih hasil dengan klik atau tombol panah dan Enter. Tekan Escape untuk menutup.
 
 Popup `@`/`#` juga memiliki input pencarian. Klik input itu untuk mencari tanpa menambahkan kata pencarian ke isi dokumen.
 
-Contoh:
+Coba ketik potongan kalimat ini di editor.
 
 ```text
 Penelitian sebelumnya menunjukkan bahwa @
@@ -103,14 +108,16 @@ File `.hightex` hanya membawa referensi yang dikutip dalam dokumen, termasuk ver
 
 Di **Referensi**, klik judul referensi atau **Lihat detail**. Tombol **Lihat detail** juga tersedia pada daftar sitasi di sidebar editor dan pembaca snapshot pengajuan.
 
-Panel detail menampilkan:
+Panel detail menampilkan.
 
-- **Detail** — metadata seperti penulis, editor, jurnal, penerbit, tahun, volume, nomor, halaman, edisi, ISBN, ISSN, dan bahasa.
-- **Sitasi & ekspor** — salin referensi dalam format **APA** atau **BibTeX**.
-- **Akses sumber** — buka DOI atau URL HTTPS yang valid di browser utama.
-- **Penggunaan** — lihat dokumen yang memakai referensi.
+| Tab | Isi dan tindakan |
+| --- | --- |
+| **Detail** | Metadata seperti penulis, editor, jurnal, penerbit, tahun, volume, nomor, halaman, edisi, ISBN, ISSN, dan bahasa. |
+| **Sitasi & ekspor** | Salin referensi dalam format **APA** atau **BibTeX**. |
+| **Akses sumber** | Buka DOI atau URL HTTPS yang valid di browser utama. |
+| **Penggunaan** | Lihat dokumen yang memakai referensi. |
 
-Untuk memperbaiki referensi, tekan **Edit referensi** di panel detail. Judul, jenis referensi, penulis/editor, detail publikasi, DOI, dan URL dapat diubah. Perubahan berlaku di semua dokumen, cabang, dan salinan pemulihan yang menggunakan key tersebut; key referensi tetap sama. Snapshot pengajuan yang sudah dikirim tetap hanya-baca.
+Untuk memperbaiki referensi, tekan **Edit referensi** di panel detail. Judul, jenis referensi, penulis/editor, detail publikasi, DOI, dan URL dapat diubah. Perubahan berlaku di semua dokumen, cabang, dan salinan pemulihan yang menggunakan key tersebut. Key referensi tetap sama. Snapshot pengajuan yang sudah dikirim tetap hanya-baca.
 
 Jika perubahan akan membuat duplikat, HighTex menampilkan key referensi yang sudah ada. Gunakan referensi tersebut atau perbaiki isian sebelum menyimpan kembali. Jika referensi sudah diubah di tempat lain, batalkan pengeditan lalu buka kembali detailnya.
 
@@ -119,3 +126,5 @@ Jika perubahan akan membuat duplikat, HighTex menampilkan key referensi yang sud
 Untuk mengambil artikel dari halaman jurnal atau beberapa hasil Google Scholar, ikuti [panduan Reference Connector](./connector.md). Setelah statusnya **Tersimpan di HighTex**, cari artikel di panel **Sitasi** pada workspace tujuan.
 
 Jika artikel sudah ada di pustaka tetapi belum muncul di naskah, periksa [cara kerja daftar pustaka](./daftar-pustaka.md) atau gunakan [Pemindai](./pemindai.md) untuk menemukan sitasi yang kehilangan sumber.
+
+[Telusuri sitasi yang hilang dari daftar pustaka](../06-masalah-umum/sitasi-hilang.md).

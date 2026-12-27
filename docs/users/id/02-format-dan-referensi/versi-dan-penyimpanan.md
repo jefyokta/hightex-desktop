@@ -1,6 +1,9 @@
-# Penyimpanan dan versi dokumen
+# Memeriksa di mana naskah tersimpan
+<!-- order: 30 -->
 
 Periksa apakah tulisan terbaru sudah tersimpan di perangkat, masuk ke file .hightex, diunggah ke Cloud, atau sudah diterima pembimbing.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 | Tujuan | Tindakan |
 | --- | --- |
@@ -58,3 +61,5 @@ Pilih **Simpan salinan…** dengan nama berbeda jika kamu ingin mempertahankan d
 ## Pemulihan
 
 Jika salinan autosave lama tersedia, buka **Opsi penyimpanan → Pemulihan**. Ikuti [langkah memeriksa dan menyimpan salinan pemulihan](../05-versi-dan-pemulihan/pemulihan-dokumen.md#membuka-salinan-pemulihan).
+
+[Temukan revisi yang belum muncul di berkas .hightex](../06-masalah-umum/dokumen-hilang.md).

@@ -1,6 +1,9 @@
 # Memeriksa naskah dengan Pemindai
+<!-- order: 120 -->
 
 Gunakan Pemindai untuk menemukan tanda baca yang perlu diperiksa, objek yang belum dirujuk, dan sitasi yang kehilangan sumber.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ## Jalankan pemeriksaan
 
@@ -42,3 +45,5 @@ Jika ada dua objek dengan keterangan serupa, cocokkan bab dan nomor sebelum memi
 ## Sebelum membagikan PDF
 
 Buka [hasil ekspor](./ekspor-pdf.md) dan cek halaman yang baru diperbaiki. Pemindai membantu menemukan masalah teknis. Kesesuaian isi kutipan dengan sumber dan ketepatan rumus tetap perlu kamu periksa sendiri.
+
+Jika peringatan muncul lagi saat ekspor, [periksa objek yang bermasalah di PDF](../06-masalah-umum/pdf-bermasalah.md).

@@ -1,6 +1,9 @@
-# Symbol Variable
+# Mengetik simbol dengan nama
+<!-- order: 90 -->
 
-Symbol Variable memasukkan simbol umum yang tidak tersedia langsung di keyboard dengan mengetik `\` diikuti nama simbol.
+Ketik garis miring terbalik diikuti nama simbol untuk menyisipkan karakter yang tidak ada di keyboard.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ## Kapan memakai simbol
 
@@ -10,33 +13,13 @@ Symbol Variable memasukkan simbol umum yang tidak tersedia langsung di keyboard 
 
 ## Cara penggunaan
 
-Ketik `\` di editor, lalu pilih simbol dari saran yang muncul atau ketik langsung namanya. Contoh, untuk memasukkan simbol alpha:
+Ketik `\` di editor, lalu pilih simbol dari daftar saran. Kamu juga bisa langsung mengetik namanya.
 
-```text
-\alpha
-```
-
-Hasilnya:
-
-```text
-α
-```
-
-Contoh di dalam kalimat:
-
-```text
-Nilai alpha dilambangkan dengan \alpha.
-```
-
-Hasilnya:
-
-```text
-Nilai alpha dilambangkan dengan α.
-```
+Coba ketik `Nilai alpha dilambangkan dengan \alpha`. Setelah memilih simbolnya, kamu akan melihat *Nilai alpha dilambangkan dengan α*.
 
 ## Daftar Symbol Variable
 
-| Nama Variable | Value |
+| Nama yang diketik | Simbol |
 | ------------- | ----- |
 | `alpha`       | α     |
 | `beta`        | β     |

@@ -1,6 +1,9 @@
 # Memulihkan draf dan menemukan file sumber
+<!-- order: 30 -->
 
 Jika isi editor berbeda dari berkas di laptop, pertahankan kedua salinan dulu. Periksa workspace, versi aktif, dan lokasi berkas sebelum mengganti isi naskah.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ## Menemukan tulisan terakhir
 
@@ -41,3 +44,5 @@ Sebelum memakai **Muat ulang dari file…**, periksa lagi lokasi file yang terta
 ![Salinan Pemulihan autosave dengan judul naskah, waktu, lokasi sumber, tombol Buka dan Simpan salinan](../images/pemulihan.webp)
 
 Periksa isi berkas yang disimpan sebelum menggunakan ikon tempat sampah **Hapus salinan pemulihan**. Jika yang dicari adalah versi yang pernah diunggah, buka [Riwayat versi Cloud](../04-bimbingan-dan-publikasi/cloud.md#riwayat-versi-cloud) dan pilih **Unduh sebagai dokumen baru** agar draf saat ini tetap ada.
+
+Jika daftar pemulihan kosong, [cari revisi di versi lokal atau workspace lain](../06-masalah-umum/dokumen-hilang.md).

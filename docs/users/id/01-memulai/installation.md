@@ -1,22 +1,15 @@
-# Instalasi HighTex Desktop
+# Memasang HighTex Desktop
+<!-- order: 10 -->
 
-Pasang HighTex Desktop di macOS, Windows, atau Linux sampai aplikasi siap dibuka. Installer macOS dan Linux sekaligus memasang `hightex-cli`.
+Pilih paket untuk macOS, Windows, atau Linux. Setelah memasang HighTex Desktop, kamu bisa langsung menulis tanpa akun Cloud.
 
-Setelah terpasang, kamu bisa membuat dokumen lokal tanpa akun. Halaman ini mencakup pilihan cara instalasi, langkah manual per sistem, verifikasi setelah memasang, pembaruan, dan penanganan masalah.
+[Buka Workspace di HighTex Desktop](hightex://open/workspaces)
 
 ## Tujuan dan yang perlu disiapkan
 
-Setelah mengikuti panduan ini, kamu akan memiliki:
+Unduh [paket HighTex Desktop](https://hightex.jefyokta.dev/download) sesuai sistem operasi dan arsitektur perangkatmu. Pilih x64 untuk Intel atau AMD, atau ARM64 untuk Apple Silicon dan Linux ARM64.
 
-- **HighTex Desktop** yang bisa dibuka dari Applications (macOS), menu aplikasi (Linux), atau Start Menu (Windows).
-- **`hightex-cli`** bila memasang lewat installer satu perintah di macOS atau Linux.
-
-Siapkan sebelum mulai:
-
-- Koneksi internet untuk mengunduh rilis resmi.
-- Terminal dan akses administrator (`sudo`) untuk installer di macOS/Linux, atau izin menjalankan installer di Windows.
-- Arsitektur perangkat: x64 (Intel/AMD) atau ARM64 (Apple Silicon/Linux ARM64). Paket manual harus sesuai arsitektur.
-- Tutup HighTex yang sedang berjalan sebelum memasang pembaruan.
+Untuk installer satu perintah di macOS dan Linux, siapkan Terminal dan akses administrator (`sudo`). Di Windows, pastikan kamu punya izin menjalankan installer. Jika ingin memperbarui aplikasi, simpan pekerjaanmu lalu tutup HighTex terlebih dahulu.
 
 ## Pilih cara instalasi
 
@@ -32,7 +25,7 @@ Installer satu perintah belum tersedia untuk Windows. Di Windows, gunakan instal
 
 ## Installer satu perintah (macOS dan Linux)
 
-Jalankan perintah berikut di Terminal:
+Buka Terminal dan jalankan perintah berikut.
 
 ```bash
 curl -fsSL https://hightex.jefyokta.dev/install.sh | bash
@@ -51,12 +44,12 @@ Installer akan memeriksa sistem dan arsitektur (x64 atau ARM64), mengambil rilis
 | Komponen | macOS | Linux |
 | --- | --- | --- |
 | Aplikasi | `/Applications/HighTex.app` | `/usr/local/libexec/HighTex.AppImage` |
-| Peluncur | — | `hightex-desktop` di `/usr/local/bin` dan entri menu aplikasi |
+| Peluncur | Gunakan Applications | `hightex-desktop` di `/usr/local/bin` dan entri menu aplikasi |
 | CLI | `/usr/local/bin/hightex` | `/usr/local/bin/hightex` |
 
 Di macOS, installer juga menghapus atribut karantina dari aplikasi resmi agar bisa dibuka tanpa diblokir Gatekeeper.
 
-Di Linux, jika AppImage melaporkan `libfuse.so.2`, pasang FUSE 2 melalui package manager distribusimu. Jika perintah `hightex` atau `hightex-desktop` tidak ditemukan setelah instalasi, tambahkan `/usr/local/bin` ke `PATH` di `~/.zshrc` atau `~/.bashrc`:
+Kalau perintah bisa dijalankan lewat lokasi lengkapnya saja, tambahkan `/usr/local/bin` ke `PATH`. Untuk Zsh, tambahkan baris berikut di `~/.zshrc`. Untuk Bash, gunakan `~/.bashrc`. Buka Terminal baru setelah menyimpan perubahan.
 
 ```bash
 export PATH="/usr/local/bin:$PATH"
@@ -64,21 +57,21 @@ export PATH="/usr/local/bin:$PATH"
 
 ### Opsi installer
 
-Tambahkan opsi setelah `bash -s --`:
+Tambahkan opsi yang kamu perlukan setelah `bash -s --`.
 
 | Opsi | Fungsi |
 | --- | --- |
-| `--yes` | Lewati konfirmasi; diperlukan bila dijalankan tanpa terminal interaktif |
+| `--yes` | Lewati konfirmasi. Gunakan opsi ini jika menjalankan installer tanpa terminal interaktif. |
 | `--no-cli` | Pasang aplikasi desktop saja |
 | `--help` | Tampilkan bantuan installer |
 
-Contoh menjalankan tanpa konfirmasi:
+Untuk melewati konfirmasi, gunakan `--yes`.
 
 ```bash
 curl -fsSL https://hightex.jefyokta.dev/install.sh | bash -s -- --yes
 ```
 
-Contoh memasang aplikasi desktop saja:
+Untuk memasang aplikasi desktop saja, gunakan `--no-cli`.
 
 ```bash
 curl -fsSL https://hightex.jefyokta.dev/install.sh | bash -s -- --no-cli
@@ -86,19 +79,19 @@ curl -fsSL https://hightex.jefyokta.dev/install.sh | bash -s -- --no-cli
 
 ### hightex-cli
 
-`hightex-cli` tersedia untuk macOS dan Linux dan ikut terpasang oleh installer satu perintah. Perintah yang tersedia:
+`hightex-cli` tersedia untuk macOS dan Linux dan ikut terpasang oleh installer satu perintah. Pilih perintah sesuai kebutuhanmu.
 
 | Perintah | Fungsi |
 | --- | --- |
 | `hightex open` | Buka HighTex Desktop |
 | `hightex documents` | Tampilkan daftar dokumen HighTex |
-| `hightex compile [docId] [saveTo]` | Kompilasi dokumen HighTex menjadi PDF; tanpa `docId`, pilih dokumen dari daftar interaktif |
+| `hightex compile [docId] [saveTo]` | Kompilasi dokumen HighTex menjadi PDF. Tanpa `docId`, pilih dokumen dari daftar interaktif |
 | `hightex update` | Periksa apakah ada versi HighTex Desktop yang lebih baru |
 | `hightex upgrade` | Perbarui `hightex-cli` |
 | `hightex version` | Tampilkan versi HighTex Desktop dan CLI |
 | `hightex help` | Tampilkan bantuan |
 
-Setelah pemasangan, periksa CLI dan versi aplikasi dengan:
+Setelah pemasangan, jalankan perintah ini untuk memeriksa versi CLI dan aplikasi.
 
 ```bash
 hightex version
@@ -120,24 +113,7 @@ Gunakan paket manual jika kamu tidak memakai installer satu perintah, memakai Wi
 2. Buka berkas `.dmg`, lalu seret `HighTex.app` ke folder **Applications**.
 3. Buka HighTex dari Applications.
 
-Jika macOS memblokir HighTex saat pertama kali dibuka dan menampilkan pesan yang meminta aplikasi dihapus, biasanya tidak tersedia opsi **Open Anyway** pada dialog tersebut. **Jangan hapus `HighTex.app`.** Untuk mengizinkan aplikasi:
-
-1. Coba buka **HighTex** terlebih dahulu hingga macOS menampilkan peringatan keamanan.
-2. Buka **System Settings**.
-3. Pilih **Privacy & Security**.
-4. Gulir ke bagian **Security**.
-5. Cari catatan bahwa **HighTex diblokir karena berasal dari developer yang tidak dapat diverifikasi**.
-6. Klik **Open Anyway**, lalu konfirmasi untuk membuka HighTex.
-
-![Empat langkah mengizinkan HighTex di macOS: buka aplikasi sampai peringatan muncul, buka System Settings, cari catatan blokir, lalu klik Open Anyway](../images/instalasi-macos-keamanan.webp)
-
-Jika cara di atas tidak berhasil, hapus atribut karantina lewat Terminal:
-
-```bash
-xattr -cr /Applications/HighTex.app
-```
-
-Sesuaikan path bila HighTex tidak berada di folder `/Applications/`.
+Kalau macOS menampilkan peringatan, [cocokkan isi pesannya sebelum membuka HighTex](../06-masalah-umum/masalah-macos.md#macos-memblokir-hightex-saat-pertama-dibuka). Jika pesan menyebut aplikasi rusak atau membahayakan komputer, hentikan pemasangan.
 
 ### Windows
 
@@ -147,16 +123,16 @@ Sesuaikan path bila HighTex tidak berada di folder `/Applications/`.
 
 ![Halaman unduhan HighTex Desktop saat dibuka di Windows dengan tombol Download versi terbaru dan paket .exe](../images/instalasi-windows.webp)
 
-Jika perlu mengatur penghalusan font secara manual, buka **Win + R**, jalankan `SystemPropertiesPerformance.exe`, centang **Smooth edges of screen fonts**, klik **Apply**, lalu mulai ulang HighTex.
+Jika pengaturan tidak berubah, [aktifkan penghalusan font secara manual dan periksa hasil ekspor](../06-masalah-umum/masalah-windows.md#teks-terpotong-di-pdf).
 
 Untuk memperbarui, buka [Pengaturan → Tentang dan pembaruan](./pengaturan.md#tentang-dan-pembaruan), atau unduh dan jalankan installer `.exe` terbaru dari halaman unduhan.
 
 ### Linux (AppImage)
 
-Jika kamu tidak memakai installer satu perintah:
+Ikuti langkah ini untuk memasang AppImage secara manual.
 
 1. Buka [halaman unduhan HighTex](https://hightex.jefyokta.dev/download), lalu unduh paket **AppImage** dan simpan di folder yang mudah ditemukan.
-2. Izinkan berkas dijalankan sebagai program. Buka properti berkas lalu aktifkan izin eksekusi, atau jalankan dari Terminal:
+2. Izinkan berkas dijalankan sebagai program. Buka properti berkas lalu aktifkan izin eksekusi, atau jalankan perintah ini dari Terminal.
 
    ```bash
    chmod +x HighTex-Linux-*.AppImage
@@ -164,13 +140,13 @@ Jika kamu tidak memakai installer satu perintah:
 
 3. Buka AppImage untuk memulai HighTex.
 
-Jika AppImage tidak bisa dibuka, pastikan arsitektur paket (x64 atau ARM64) sesuai dengan perangkat dan periksa izin eksekusi berkas. Jika muncul pesan tentang `libfuse.so.2`, pasang FUSE 2 melalui package manager distribusimu.
+Jika AppImage gagal dibuka, [periksa izin berkas, arsitektur paket, dan pesan FUSE di Terminal](../06-masalah-umum/masalah-linux.md#appimage-tidak-bereaksi-saat-diklik).
 
 Paket manual Linux tidak memasang entri menu aplikasi atau `hightex-cli`. Gunakan installer satu perintah bila kamu membutuhkan keduanya.
 
 ### Homebrew (tidak dirawat lagi)
 
-Cask Homebrew HighTex tidak lagi dirawat dan bisa tertinggal dari rilis resmi. Gunakan installer satu perintah atau paket manual. Perintah lama tetap disimpan untuk referensi:
+Cask Homebrew HighTex tidak lagi dirawat dan bisa tertinggal dari rilis resmi. Gunakan installer satu perintah atau paket manual. Perintah lama berikut hanya untuk referensi.
 
 ```bash
 brew tap jefyokta/hightex
@@ -178,7 +154,7 @@ brew trust jefyokta/hightex
 brew install --cask jefyokta/hightex/hightex
 ```
 
-Jika sebelumnya memasang lewat Homebrew, hapus dulu cask tersebut sebelum beralih ke installer resmi:
+Jika sebelumnya memasang lewat Homebrew, hapus dulu cask tersebut sebelum beralih ke installer resmi.
 
 ```bash
 brew uninstall --cask hightex
@@ -201,7 +177,7 @@ brew uninstall --cask hightex
 
 Data dokumen dan pengaturan workspace tidak ikut terhapus otomatis. [Simpan salinan `.hightex`](./pindah-perangkat.md) lebih dulu bila perlu.
 
-- **macOS:** hapus `/Applications/HighTex.app`; jika memakai CLI, hapus juga `/usr/local/bin/hightex`.
+- **macOS:** hapus `/Applications/HighTex.app`. Jika memakai CLI, hapus juga `/usr/local/bin/hightex`.
 - **Linux:** hapus `/usr/local/libexec/HighTex.AppImage`, `/usr/local/bin/hightex-desktop`, `/usr/local/bin/hightex`, dan `/usr/local/share/applications/hightex.desktop`.
 - **Windows:** hapus HighTex lewat **Settings → Apps**.
 
@@ -209,9 +185,11 @@ Data dokumen dan pengaturan workspace tidak ikut terhapus otomatis. [Simpan sali
 
 | Gejala | Solusi |
 | --- | --- |
-| macOS memblokir HighTex saat pertama dibuka | Ikuti [langkah izin macOS](#macos-dmg) atau jalankan `xattr -cr /Applications/HighTex.app`. |
-| Perintah `hightex` atau `hightex-desktop` tidak ditemukan | Tambahkan `/usr/local/bin` ke `PATH` di `~/.zshrc` atau `~/.bashrc`, lalu buka terminal baru. |
-| AppImage menampilkan pesan `libfuse.so.2` | Pasang FUSE 2 melalui package manager distribusimu. |
+| macOS memblokir HighTex saat pertama dibuka | [Cocokkan pesan Gatekeeper](../06-masalah-umum/masalah-macos.md#macos-memblokir-hightex-saat-pertama-dibuka). |
+| Perintah `hightex` atau `hightex-desktop` tidak ditemukan | Periksa [lokasi pemasangan](#lokasi-pemasangan) dan [cara memasang peluncur Linux](../06-masalah-umum/masalah-linux.md#terminal-menampilkan-command-not-found). |
+| AppImage menampilkan pesan `libfuse.so.2` | [Cari pustaka FUSE yang sesuai dengan distribusi Linux](../06-masalah-umum/masalah-linux.md#appimage-meminta-fuse). |
 | Installer berhenti karena tidak ada terminal interaktif | Jalankan `sudo -v` lebih dulu, lalu jalankan ulang installer dengan `bash -s -- --yes`. |
-| Teks PDF terpotong di Windows | Aktifkan penghalusan font sesuai [langkah Windows](#windows), lalu mulai ulang HighTex. |
+| Teks PDF terpotong di Windows | [Periksa penghalusan font lalu ekspor ulang PDF](../06-masalah-umum/masalah-windows.md#teks-terpotong-di-pdf). |
 | Paket gagal diverifikasi | Periksa koneksi lalu jalankan ulang installer. Jangan memakai paket dengan checksum yang salah. |
+
+Desktop sudah terpasang? [Periksa cara membuka menu aplikasi dari browser](../06-masalah-umum/aplikasi-tidak-terbuka.md).

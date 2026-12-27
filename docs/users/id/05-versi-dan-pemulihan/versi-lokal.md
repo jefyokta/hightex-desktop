@@ -1,6 +1,9 @@
-# Versi lokal dokumen
+# Membuat dan menggabungkan versi lokal
+<!-- order: 10 -->
 
 Coba revisi di salinan kerja, bandingkan hasilnya dengan naskah utama, lalu putuskan apakah ingin menggabungkannya. Kamu bisa melakukannya tanpa akun Cloud.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 Misalnya, kamu ingin menulis ulang latar belakang dan mempertahankan pembukaan lama. Buat versi **sebelum** mengubah paragraf. Setiap versi berisi satu naskah lengkap, termasuk bab lain.
 
@@ -38,6 +41,10 @@ Versi kerja menyimpan perubahan naskah secara terpisah. Profil penulis mengikuti
 ## Menggabungkan ke versi utama
 
 **Gabungkan** memakai seluruh isi versi kerja untuk memperbarui naskah utama. Jika kamu hanya ingin mengambil satu paragraf, salin paragraf itu ke naskah utama secara manual dan periksa kembali rujukannya.
+
+Untuk versi kerja agen, [buka perbandingan dari jendela versi kerja](./membandingkan-versi.md) dan konfirmasi penggabungan di sana. HighTex lebih dulu membuat salinan pemulihan naskah utama.
+
+Untuk versi yang kamu buat sendiri, ikuti langkah berikut.
 
 1. [Periksa perbedaan](./membandingkan-versi.md) di semua bagian yang berubah. Jika ingin menyimpan naskah utama sebelum diganti, ekspor dulu ke berkas `.hightex` terpisah.
 2. Buka versi kerja yang ingin dipakai. Tutup jendela **Versi utama**.

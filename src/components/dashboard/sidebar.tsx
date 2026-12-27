@@ -2,6 +2,7 @@ import Hightex from "@/assets/hightex.svg";
 import { useIPC } from "@/hooks/use-ipc";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import {
+  BookOpen,
   CircleHelp,
   Cloud,
   FileStack,
@@ -194,6 +195,24 @@ export const Sidebar = ({
         </section>
       </div>
       <div className="shrink-0 space-y-1 px-1 pt-2">
+        <button
+          type="button"
+          className="workspace-nav-item"
+          onClick={async () => {
+            try {
+              const url = await useIPC("hightex").hightex.serverUrl("/docs");
+              await useIPC("file").file.openExternal(url);
+              onNavigate?.();
+            } catch {
+              toast.error(t("guide.docs_failed"));
+            }
+          }}
+        >
+          <span className="workspace-nav-icon" aria-hidden="true">
+            <BookOpen size={17} />
+          </span>
+          <span>{t("guide.docs")}</span>
+        </button>
         <button
           type="button"
           className="workspace-nav-item disabled:pointer-events-none disabled:opacity-50"

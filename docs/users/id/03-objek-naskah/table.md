@@ -1,6 +1,9 @@
-# Tabel
+# Membuat tabel bernomor atau grid
+<!-- order: 20 -->
 
-Pilih **Tabel** untuk menyajikan data yang perlu dirujuk. Gunakan **Grid** untuk menata isi berdampingan tanpa keterangan atau nomor.
+Pilih Tabel untuk menyajikan data yang perlu kamu rujuk. Gunakan Grid untuk menata isi berdampingan tanpa keterangan atau nomor.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ## Figure Table
 
@@ -20,7 +23,7 @@ Untuk ukuran yang melebihi kisi 8 × 8, gunakan dua kolom angka. Keduanya harus 
 
 ### Shortcut
 
-Gunakan shortcut berikut untuk membuat Figure Table:
+Ketik pola berikut di awal paragraf untuk membuat tabel bernomor.
 
 ```text
 !tab.{col}.{row}.{caption}
@@ -28,7 +31,7 @@ Gunakan shortcut berikut untuk membuat Figure Table:
 
 Urutannya adalah jumlah kolom, jumlah baris, lalu caption. Tanda garis bawah pada caption akan menjadi spasi.
 
-Contoh:
+Coba buat tabel data mahasiswa.
 
 ```text
 !tab.3.4.Data_Mahasiswa
@@ -52,20 +55,11 @@ Ketik `/table` di kalimat yang akan menyebut tabel, lalu pilih nomor dan keteran
 
 ## Standalone Table (Grid)
 
-Gunakan Grid untuk mengatur posisi beberapa bagian isi. Jika kamu ingin tabel muncul di daftar tabel, gunakan **Figure Table**.
-
-Karakteristik:
-
-- Tidak memiliki border.
-- Tidak memiliki header.
-- Tidak memiliki caption.
-- Tidak perlu dirujuk di dalam dokumen.
-
-Gunakan tombol **Grid** di toolbar untuk membuat tabel tata letak. Untuk data yang perlu disebut sebagai "Tabel" di dalam tulisan, gunakan Figure Table.
+Klik **Grid** di toolbar untuk menata isi tanpa garis tepi, judul kolom, keterangan, atau nomor. Pilih **Tabel** jika kamu ingin merujuk data di dalam paragraf atau menampilkannya di daftar tabel.
 
 ## Mengatur tabel
 
-Klik kanan sel atau header untuk membuka menu tabel. Tindakan yang tersedia antara lain:
+Klik kanan sel atau judul kolom untuk membuka menu tabel. Pilih tindakan sesuai bagian yang ingin kamu ubah.
 
 - Menambah baris atau kolom setelah sel aktif.
 - Menghapus baris, kolom, atau seluruh tabel.

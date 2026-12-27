@@ -1,6 +1,9 @@
-# Pengajuan review
+# Mengajukan naskah ke pembimbing
+<!-- order: 30 -->
 
-Kirim versi dokumen lokal yang tertaut ke Cloud kepada pembimbing. Pengajuan membekukan snapshot agar isi yang diperiksa tidak berubah.
+Kirim naskah ke pembimbing lewat Pengajuan review. Pembimbing melihat salinan saat pengiriman meskipun kamu melanjutkan revisi di laptop.
+
+[Buka Pengajuan review di HighTex Desktop](hightex://open/dashboard/submissions)
 
 Draf lokal tetap bisa kamu edit selama pengajuan berjalan.
 
@@ -8,7 +11,7 @@ Untuk melihat langkah dari persiapan naskah hingga menanggapi komentar, baca [Al
 
 ## Sebelum mengajukan
 
-Pastikan:
+Periksa data dan status dokumen sebelum membuka halaman pengajuan.
 
 - Workspace sudah terhubung ke akun HighTex dan online.
 - Dokumen sudah disimpan ke Cloud melalui halaman [Dokumen Cloud](./cloud.md) dengan **Simpan versi**.
@@ -46,19 +49,21 @@ Buka riwayat pengajuan. Jika pembimbing sebelumnya sudah tidak aktif atau tujuan
 
 ## Status pengajuan
 
-Riwayat pengajuan menampilkan status:
+Cek status pada riwayat pengajuan sebelum mengirim revisi.
 
-- **Menunggu review** — sudah terkirim, belum mulai diperiksa.
-- **Sedang direview** — pembimbing sedang memeriksa.
-- **Selesai direview** — pembimbing selesai memeriksa. Revisi yang masih terbuka tetap perlu dikerjakan. Persetujuan akademik dilakukan terpisah.
+| Status | Artinya |
+| --- | --- |
+| **Menunggu review** | Sudah terkirim, belum mulai diperiksa. |
+| **Sedang direview** | Pembimbing sedang memeriksa. |
+| **Selesai direview** | Pembimbing selesai memeriksa. Revisi yang masih terbuka tetap perlu dikerjakan. Persetujuan akademik dilakukan terpisah. |
 
 Setelah review selesai, kamu dapat **membaca snapshot** dalam mode hanya-baca. Snapshot menampilkan dokumen lengkap atau tata letak, data penulis, referensi, dan riwayat hidup. Dari pembaca snapshot kamu dapat mengunduh file `.hightex`, mengekspor PDF, melihat hasil review, dan membandingkan pengajuan.
 
-> Riwayat review dan komentar tetap tersedia meskipun file arsip pengajuan sudah dibersihkan. Server mempertahankan dua arsip selesai terbaru per pembimbing aktif; arsip untuk bimbingan nonaktif dibersihkan otomatis.
+> Riwayat review dan komentar tetap tersedia meskipun file arsip pengajuan sudah dibersihkan. Server mempertahankan dua arsip selesai terbaru per pembimbing aktif. Arsip untuk bimbingan nonaktif dibersihkan otomatis.
 
 ## Jika hasil pengajuan belum pasti
 
-Jika koneksi terputus atau hasil belum terkonfirmasi, **periksa riwayat terlebih dahulu**:
+Jika koneksi terputus atau hasil belum terkonfirmasi, **periksa riwayat terlebih dahulu**.
 
 - Gunakan **Periksa hasil pengajuan** untuk memeriksa status di server.
 - Jika versi sudah tersimpan di Cloud tetapi pengajuan belum terkonfirmasi, gunakan **Ajukan versi tersimpan** tanpa mengubah draft berikutnya.
@@ -76,3 +81,5 @@ Jika koneksi terputus atau hasil belum terkonfirmasi, **periksa riwayat terlebih
 ## Untuk pembimbing
 
 Dosen yang memiliki akses pembimbing akan melihat antrean **Bimbingan** dan riwayat mahasiswa bimbingannya. Pembimbing dapat memulai review, memberi komentar umum, meminta revisi per bagian, serta menyelesaikan review. Detailnya ada di [Bimbingan, revisi, dan perbandingan](./bimbingan.md).
+
+[Periksa pengajuan yang tertunda atau gagal terkirim](../06-masalah-umum/pengajuan-tertunda.md).

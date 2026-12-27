@@ -5,6 +5,17 @@ export const workspaceSectionRoutes = {
 } as const;
 
 export type WorkspaceSection = keyof typeof workspaceSectionRoutes;
+const guideDestinations = [
+  ...Object.values(workspaceSectionRoutes),
+  "/dashboard/projects/local", "/dashboard/citation", "/dashboard/forms",
+  "/dashboard/lecturers", "/dashboard/notifications", "/dashboard/splitter",
+  "/workspaces", "/settings", "/profile",
+] as const;
+
+export function guideDestination(url: URL) {
+  return guideDestinations.find(path => url.href === "hightex://open" + path);
+}
+
 export type ReviewRoute = `/dashboard/submissions/${string}/${string}?panel=revisions`;
 export function isReviewRoute(value: unknown): value is ReviewRoute {
   return typeof value === "string" && /^\/dashboard\/submissions\/[a-zA-Z0-9_-]{1,128}\/[a-zA-Z0-9_-]{1,128}\?panel=revisions$/.test(value);
@@ -24,8 +35,7 @@ export function workspaceRoute(
 export type ApplicationRoute =
   | DocumentRoute
   | ReviewRoute
-  | "/profile"
-  | (typeof workspaceSectionRoutes)[WorkspaceSection];
+  | (typeof guideDestinations)[number];
 
 export function isWorkspaceSection(value: unknown): value is WorkspaceSection {
   return value === "categories" || value === "cloud" || value === "submissions";
@@ -38,8 +48,5 @@ export function isApplicationRoute(value: unknown): value is ApplicationRoute {
     if (value.startsWith(prefix))
       return /^(?:[A-Za-z0-9_.!~*'()-]|%[0-9A-Fa-f]{2})+$/.test(value.slice(prefix.length));
   }
-  return (
-    value === "/profile" || isReviewRoute(value) ||
-    Object.values(workspaceSectionRoutes).some((route) => route === value)
-  );
+  return isReviewRoute(value) || guideDestinations.some(route => route === value);
 }

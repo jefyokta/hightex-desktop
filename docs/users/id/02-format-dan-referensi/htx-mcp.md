@@ -1,8 +1,33 @@
 # Menulis dengan HTX dan agen MCP
+<!-- order: 110 -->
 
-Ubah teks HTX langsung di editor atau hubungkan agen melalui MCP. Periksa usulan perubahan di HighTex sebelum menerapkannya.
+Ubah teks HTX menjadi sitasi atau rumus di editor. Untuk meminta bantuan agen, pilih izin menulis di MCP dan hubungkan chat.
 
-Untuk mencoba penulisan ulang satu bab, kamu bisa [membuat versi lokal](../05-versi-dan-pemulihan/versi-lokal.md) terlebih dahulu. Buka versi tersebut dan periksa nama versi aktif sebelum menghubungkan agen.
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
+
+Untuk [menghubungkan agen](#menghubungkan-agen-lokal) atau [memulai chat](#chat-langsung-dari-hightex), buka **MCP** dan pilih izin sesuai tugas.
+
+- **Baca saja** cocok untuk bertanya atau meminta masukan tanpa mengubah naskah.
+- **Tinjau setiap draf** meminta keputusanmu setiap kali agen selesai mengusulkan perubahan.
+- **Versi kerja agen** menyimpan revisi yang lolos evaluasi ke [versi lokal](../05-versi-dan-pemulihan/versi-lokal.md). Gunakan ini untuk tugas lintas bab.
+
+## Merevisi beberapa bab
+
+1. Dari naskah utama, pilih **MCP → Versi kerja agen**. Periksa nama salinan lalu pilih **Buat dan buka versi kerja**.
+2. Di jendela salinan, buka **MCP**, periksa kembali nama versi dan pilih **Aktifkan untuk dokumen ini**. Kamu juga bisa melanjutkan versi lokal yang sudah ada. Hentikan sesi sebelumnya jika masih aktif.
+3. [Hubungkan agen](#menghubungkan-agen-lokal). Salin panduan di tab **Prompt agen** dan beri tugas yang spesifik, misalnya menyamakan istilah di bab metode dan hasil.
+4. Buka tab **Revisi** di panel MCP atau chat untuk melihat draf tersimpan dan peringatan per bab. Pilih **Tinjau perubahan** untuk menjeda penulisan. Agen juga bisa meminta tinjauan.
+5. [Bandingkan kedua versi](../05-versi-dan-pemulihan/membandingkan-versi.md). Jika sudah sesuai, tutup jendela naskah utama dan konfirmasi penggabungan seluruh versi dari jendela salinan.
+
+### Melanjutkan revisi setelah meninjau
+
+Saat **Penulisan dijeda** terlihat, agen tetap bisa membaca naskah. Menutup perbandingan mempertahankan jeda.
+
+- Untuk meminta koreksi di chat HighTex, ketik pesan lalu pilih **Lanjutkan & kirim** atau tekan **Enter**. Agen bisa menulis lagi di versi kerja.
+- Untuk bertanya sambil mempertahankan jeda, pilih **Tanya saja**.
+- Jika kamu menggunakan chat di luar HighTex, pilih **Lanjutkan revisi** di jendela perbandingan atau tab **Revisi** sebelum mengirim perintah berikutnya.
+
+Jika kamu mengubah naskah utama setelah membuat salinan, HighTex akan menolak penggabungan. Kedua versi tetap tersedia. Menghentikan MCP membuang draf yang masih berjalan dan mempertahankan revisi yang sudah tersimpan.
 
 ## Mengubah teks pilihan menjadi elemen editor
 
@@ -59,7 +84,7 @@ Pasang dan masuk ke klien yang ingin kamu pakai di komputer yang menjalankan Hig
 
 ![Menu server MCP lokal menjelaskan akses klien dan menampilkan tombol Aktifkan untuk dokumen ini](../images/mcp-aktifkan.webp)
 
-1. Buka bab yang bisa diedit. Klik **MCP → Aktifkan untuk dokumen ini**. Titik hijau menandakan server aktif. Satu sesi memberi akses ke satu dokumen.
+1. Buka bab yang bisa diedit. Klik **MCP**, pilih akses, lalu klik **Aktifkan untuk dokumen ini**. Titik hijau menandakan server aktif. Satu sesi memberi akses ke satu dokumen.
 2. Pilih klien di tab **Koneksi**. Klik judul langkah berikon panah untuk memeriksa perintah atau JSON sebelum menyalinnya. Untuk perintah terminal, pilih **Bash / Zsh** atau **PowerShell** sesuai terminalmu. Di Windows gunakan PowerShell, termasuk jika kamu membuka terminal dari VS Code.
 3. Untuk klien CLI, klik **Salin** di baris **Daftarkan sekali** lalu jalankan di terminal satu kali. Jika `hightex` sudah terdaftar dengan URL dan pengaturan token yang sama, langsung lanjut ke langkah berikutnya. Pengguna VS Code dan Cursor bisa mengikuti [panduan JSON](#vs-code-dan-cursor).
 4. Klik **Salin** di baris **Buka sesi** dan jalankan di terminal. Tunggu sampai muncul `HighTex token`. Baru setelah itu klik **Salin token**, tempel di terminal, lalu tekan Enter. Input disembunyikan sehingga layar bisa terlihat kosong saat kamu menempelkan token.
@@ -257,7 +282,11 @@ Jika ingin menghapus pendaftaran, periksa dulu bahwa entri `hightex` memang mili
 
 Draf muncul langsung di halaman editor. Garis hijau di margin menandai bagian yang diubah dan kursor mengikuti teks yang muncul bertahap. HighTex mempercepat tampilan untuk kiriman panjang. Tabel, sitasi, gambar, dan persamaan muncul utuh setelah HTX valid. Selama menunggu potongan HTX berikutnya, halaman mempertahankan pratinjau terakhir yang berhasil ditampilkan.
 
-Klik **Tampilkan semua** untuk melewati animasi hingga draf ini selesai. Pengaturan sistem untuk mengurangi gerakan juga menonaktifkan animasi. Tombol **Terima** aktif setelah hasil evaluasi dan tata letak siap serta seluruh usulan terlihat.
+Klik **Tampilkan semua** untuk melewati animasi. Pengaturan sistem untuk mengurangi gerakan juga menonaktifkan animasi. Di **Versi kerja agen**, HighTex menyimpan draf otomatis setelah evaluasi dan tata letak siap.
+
+### Jika kamu memilih Tinjau setiap draf
+
+Tombol **Terima** aktif setelah hasil evaluasi dan tata letak siap serta seluruh usulan terlihat.
 
 Bab terkunci sejak agen memulai draf. Gulir halaman untuk berhenti mengikuti kursor, lalu klik **Ikuti agen** untuk kembali ke posisi penulisan. Gunakan **Isi sebelumnya** untuk membandingkan dengan naskah asli dan **Lihat usulan** untuk kembali. Buka **HTX** di panel bawah untuk memeriksa teks sumber. Isi naskah tetap sama sampai kamu memilih **Terima**.
 
@@ -268,3 +297,5 @@ Bab terkunci sejak agen memulai draf. Gulir halaman untuk berhenti mengikuti kur
 - Selama meninjau, penyimpanan dan ekspor memakai naskah yang sudah disetujui. Menolak atau membatalkan mengembalikan bab ke keadaan semula. Saat diminta konfirmasi pindah bab, pilih untuk tetap di bab ini jika ingin mempertahankan draf.
 - Untuk pekerjaan lintas bab, agen membuka satu bab pada satu waktu. Setiap draf perlu persetujuan sendiri.
 - Gunakan Undo biasa di bab aktif atau **MCP → Urungkan** selama sesi aktif. Opsi lintas bab membuka bab terkait dan memeriksa apakah isinya masih sama dengan hasil yang disetujui. Riwayat ini menyimpan hingga 30 perubahan dan hilang saat sesi dihentikan. Undo memulihkan isi naskah. Aset yang sudah ditambahkan ke pustaka tetap tersedia.
+
+[Periksa izin jika agen bisa membaca tetapi gagal menulis](../06-masalah-umum/agen-tidak-menulis.md).

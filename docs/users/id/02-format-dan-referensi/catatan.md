@@ -1,6 +1,9 @@
-# Catatan pada teks
+# Menandai teks dengan catatan
+<!-- order: 100 -->
 
 Tandai kata atau kalimat yang perlu diperiksa lagi. Catatan melekat pada teks yang dipilih sehingga kamu bisa membacanya saat merevisi paragraf.
+
+[Buka Dokumen lokal di HighTex Desktop](hightex://open/dashboard/projects/local)
 
 ## Menambahkan pengingat
 

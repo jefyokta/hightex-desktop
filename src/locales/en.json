@@ -2534,6 +2534,8 @@
   },
   "guide": {
     "replay": "Usage guide",
+    "docs": "Online guide",
+    "docs_failed": "Could not open the guide. Try the HighTex website.",
     "welcome_eyebrow": "HighTex · {version}",
     "welcome_title": "Make yourself at home",
     "position": "{current} of {total}",
