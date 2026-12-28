@@ -19,7 +19,13 @@ Kartu **Lanjutkan menulis** menunjukkan naskah utama yang terakhir diperbarui. M
 
 Bila naskah memiliki versi lain, **Lanjutkan naskah utama** membuka induknya. Untuk melanjutkan salinan kerja, klik jumlah versi di samping judul, misalnya **1 versi**, lalu pilih **Buka dokumen** pada baris revisi yang sesuai.
 
+## Buka cepat dari halaman workspace
+
+Pilih **Buka cepat** di bilah atas atau tekan **⌘ K** di Mac dan **Ctrl K** di Windows atau Linux. Cari judul atau kata kunci naskah utama di workspace aktif. Kamu juga bisa mengetik nama halaman atau pengaturan seperti **Referensi**, **Tema**, atau **MCP**. Gunakan tombol panah lalu **Enter** untuk membuka hasil, atau **Esc** untuk kembali.
+
 ## Mencari dan memilih dokumen
+
+Di halaman **Dokumen lokal**, **Referensi**, dan **Data dosen**, tekan **/** untuk langsung mencari dalam daftar. Tekan **Esc** di kolom pencarian untuk menghapus kata kunci. Filter lain tetap aktif.
 
 Cari dengan judul, judul bahasa Inggris, kata kunci, atau nama versi. Kamu dapat membatasi hasil berdasarkan kategori dan mengurutkannya berdasarkan waktu pembaruan atau judul.
 

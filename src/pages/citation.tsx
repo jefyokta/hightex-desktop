@@ -1,9 +1,9 @@
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { useCallback, useMemo, useState } from "react";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Zotero } from "@/assets/icons/zotero";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { ListSearch } from "@/components/dashboard/list-search";
 import { CitationList } from "@/components/citation/citation-list";
 import { BibtexImportDialog } from "@/components/citation/bibtex-import-dialog";
 import { ZoteroImportDialog } from "@/components/citation/zotero-import-dialog";
@@ -88,17 +88,8 @@ export const Citation = () => {
       <section className="workspace-library min-w-0">
         <div className="sticky top-0 z-10 bg-background pb-3">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-auto basis-80">
-              <Search className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" />
-              <Input
-                data-tour="reference-search"
-                type="search"
-                aria-label={t("citation.search_hint")}
-                value={query}
-                onChange={event => setQuery(event.target.value)}
-                placeholder={t("citation.search_hint")}
-                className="h-10 pl-10"
-              />
+            <div className="min-w-0 flex-auto basis-80">
+              <ListSearch tour="reference-search" value={query} change={setQuery} label={t("citation.search_hint")} />
             </div>
             <div role="group" aria-label={t("citation.library_title")} className="flex flex-wrap gap-0.5 rounded-lg bg-muted p-1">
               {filters.map(key => (

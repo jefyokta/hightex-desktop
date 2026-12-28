@@ -1,7 +1,11 @@
 export type DocumentSort = "updated" | "title" | "oldest";
 
+export type DocumentListItem = Pick<HighTexDocument,
+  "id" | "title" | "altTitle" | "category" | "keywords" | "file" | "updatedAt" | "parentId" | "branchName" | "recovery"
+>;
+
 /** Recently updated authored main documents; recovery copies stay in their own flow. */
-export function recentDocuments(documents: HighTexDocument[]) {
+export function recentDocuments<T extends DocumentListItem>(documents: T[]) {
   return filterDocuments(
     documents.filter(
       (doc) =>
@@ -15,19 +19,25 @@ export function recentDocuments(documents: HighTexDocument[]) {
   );
 }
 
-export function matchesVersionName(doc: HighTexDocument, query: string) {
+export function matchesVersionName(doc: DocumentListItem, query: string) {
   const search = query.trim().toLocaleLowerCase();
   return Boolean(search && doc.branchName?.toLocaleLowerCase().includes(search));
 }
 
-export function filterDocuments(
-  documents: HighTexDocument[],
+export function filterDocuments<T extends DocumentListItem>(
+  documents: T[],
   query: string,
   category: string,
   sort: DocumentSort,
 ) {
   const search = query.trim().toLocaleLowerCase();
-  const time = (doc: HighTexDocument) => {
+  const matchingParents = new Set<string>();
+  if (search) {
+    for (const doc of documents) {
+      if (doc.parentId && matchesVersionName(doc, search)) matchingParents.add(doc.parentId);
+    }
+  }
+  const time = (doc: T) => {
     const value = doc.updatedAt ? new Date(doc.updatedAt).getTime() : 0;
     return Number.isFinite(value) ? value : 0;
   };
@@ -43,11 +53,7 @@ export function filterDocuments(
             ...(doc.keywords?.indonesian ?? []),
             ...(doc.keywords?.english ?? []),
           ].some((value) => value?.toLocaleLowerCase().includes(search)) ||
-          documents.some(
-            (branch) =>
-              branch.parentId === doc.id &&
-              matchesVersionName(branch, search),
-          )),
+          matchingParents.has(doc.id)),
     )
     .sort((a, b) => {
       const order =

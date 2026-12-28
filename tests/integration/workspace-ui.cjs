@@ -117,7 +117,7 @@ const titles=['Analisis kebutuhan sistem informasi akademik','Perancangan pengal
 await db.documents.bulkPut(titles.map((title,index)=>({id:'doc'+index,title,altTitle:index===0?'Academic information systems':'',category:index%2?'2':'1',updatedAt:new Date(2026,9,index+1),keywords:{indonesian:index===2?['_aksesibilitas_']:[],english:[]},config:{},profile:{...emptyAuthorProfile(),name:'Penulis',nim:'123',cv:'original cv'}})));
 await db.chapters.put({id:'doc7.1',content:[{type:'heading',attrs:{id:'fixture-head',level:1},content:[{type:'text',text:'Pendahuluan'}]},{type:'paragraph',content:[{type:'text',text:'Contoh'}]}]});
 await db.cite.clear();await db.cite.put({key:'example',bib:'@book{example,title={Research methods},author={Jane Doe},year={2026}}'});
-const update=db.updateDocument.bind(db);window.failSave=false;db.updateDocument=async(...args)=>{if(window.failSave)throw Error('Fixture save failure');return update(...args)};
+const update=db.updateDocumentDraft.bind(db);window.failSave=false;db.updateDocumentDraft=async(...args)=>{if(window.failSave)throw Error('Fixture save failure');return update(...args)};
 function Probe(){window.navigate=useNavigate();return null}
 const root=createRoot(document.getElementById('root'));let mountId=0;let router;
 window.mountWorkspace=()=>{
@@ -180,7 +180,7 @@ const clickText = (text) =>
   );
 const advanceGuide = async (step, next = "Berikutnya") => {
   await until(
-    `!Array.from(document.querySelectorAll('[data-tour-panel] button')).find(button=>button.textContent.trim()===${JSON.stringify(next)})?.disabled`,
+    `Array.from(document.querySelectorAll('[data-tour-panel] button:enabled')).some(button=>button.textContent.trim()===${JSON.stringify(next)})`,
   );
   await clickText(next);
   await until(
@@ -367,6 +367,42 @@ app
     await until(`document.querySelectorAll('[data-document-id]').length===8`);
     await execute("document.fonts.ready");
     await screenshot("workspace-desktop");
+    assert.ok(await execute(`(() => {
+      const row = document.querySelector('[data-document-id]');
+      const box = row.getBoundingClientRect();
+      return !!document.elementFromPoint(box.left + 9, box.top + box.height / 2)?.closest('.workspace-document-title');
+    })()`), "Pressing the document icon opens the same document as its title");
+    const shortcut = () => execute(`window.dispatchEvent(new KeyboardEvent("keydown",{key:"k",metaKey:true,ctrlKey:true,cancelable:true}))`);
+    const quickInput = ".workspace-quick input";
+    const press = key => execute(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:${JSON.stringify(key)},bubbles:true,cancelable:true}))`);
+    await press("/");
+    await until(`document.activeElement.matches('[data-tour=document-search]')`);
+    await setValue("input[type=search]", "arsip");
+    await until(`document.querySelectorAll('[data-document-id]').length===1`);
+    await shortcut();
+    await until(`document.activeElement.matches('${quickInput}')`);
+    assert.equal(await execute(`document.querySelector('.workspace-quick [data-value="/dashboard/projects/cloud"]')`), null);
+    await screenshot("workspace-quick");
+    await setValue(quickInput, "Academic information");
+    await until(`document.querySelector('.workspace-quick [aria-selected=true]')?.dataset.value==='doc-doc0'`);
+    await press("Enter");
+    await closeDialog();
+    await until(`window.opened.at(-1)==="doc0" && document.activeElement.matches('[data-tour=document-search]')`);
+    assert.equal(await execute("document.activeElement.value"), "arsip");
+    await press("Escape");
+    await until(`document.querySelectorAll('[data-document-id]').length===8`);
+    await execute(`document.querySelector('.workspace-quick-trigger').click()`);
+    await until(`document.activeElement.matches('${quickInput}')`);
+    await setValue(quickInput, "tema");
+    await until(`document.querySelector('.workspace-quick [aria-selected=true]')?.dataset.value==='settings-appearance'`);
+    await press("Enter");
+    await closeDialog();
+    await until(`document.querySelector('#settings-theme')`);
+    await screenshot("workspace-appearance");
+    await execute(`document.querySelector('#settings-theme button:nth-child(2)').click()`);
+    await until(`window.config.get().theme==='dark'`);
+    await execute(`window.config.set({theme:"light"});window.navigate('/dashboard')`);
+    await until(`document.querySelectorAll('[data-document-id]').length===8`);
     assert.ok(await execute(`!document.querySelector('button[aria-controls="workspace-rail"]')`));
     assert.equal(await execute(`getComputedStyle(document.querySelector('#workspace-rail nav').parentElement).scrollbarWidth`), "none");
     await until("document.querySelector('#workspace-rail').clientWidth >= 224");
@@ -621,6 +657,15 @@ app
     await execute(`window.navigate('/dashboard/citation')`);
     await until(`document.body.textContent.includes('Research methods')`);
     await screenshot("workspace-references");
+    await setValue("[data-tour=reference-search]", "no match");
+    await execute(`document.querySelector(".workspace-search button").click()`);
+    await until(`document.activeElement.matches('[data-tour=reference-search]') && !document.activeElement.value`);
+    await shortcut();
+    await until(`document.activeElement.matches('${quickInput}')`);
+    await screenshot("workspace-quick-narrow");
+    assert.ok(await execute(`document.querySelector(".workspace-quick").scrollWidth<=document.querySelector(".workspace-quick").clientWidth`));
+    await press("Escape");
+    await closeDialog();
     await execute(`window.navigate('/dashboard/projects/cloud')`);
     await until(`document.body.textContent.includes('Dokumenmu, kapan saja')`);
     await execute(`window.navigate('/dashboard')`);
@@ -749,7 +794,7 @@ app
       false,
     );
 
-    await clickText("Pengaturan");
+    await execute(`document.querySelector('.workspace-toolbar a[aria-label="Pengaturan"]').click()`);
     await until(
       `document.querySelector('#settings-categories a') && document.querySelector('#settings-about [data-license-open]')`,
     );
@@ -994,7 +1039,7 @@ app
       await execute(`document.querySelector('#forms-document').value`),
       "",
     );
-    await chooseFilter("#forms-document", "Perancangan sistem informasi layanan mahasiswa berbasis web");
+    await chooseFilter("#forms-document", "Judul baru tersimpan");
     await until(
       `document.querySelector('[data-tour="forms-workspace"]') && document.querySelector('[data-tour-next]')?.textContent.trim()==='Berikutnya' `,
     );
@@ -1061,6 +1106,7 @@ app
     );
     // No-document fallback remains usable on a narrow window.
     await execute(`window.db.documents.clear()`);
+    await until(`!document.querySelector('#workspace-rail section button[title]')`);
     await clickText("Panduan penggunaan");
     await until(`document.querySelector('[data-guide-announcement] select')`);
     await setValue("[data-guide-announcement] select", "form-generation");

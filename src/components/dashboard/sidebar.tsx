@@ -1,38 +1,38 @@
 import Hightex from "@/assets/hightex.svg";
 import { useIPC } from "@/hooks/use-ipc";
 import { useAppLanguage } from "@/hooks/use-app-language";
-import {
-  BookOpen,
-  CircleHelp,
-  Cloud,
-  FileStack,
-  FileText,
-  Folder,
-  Layers,
-  Quote,
-  SplitSquareVertical,
-  UsersRound,
-} from "lucide-react";
-import type { ReactNode } from "react";
+import { BookOpen, CircleHelp, FileText } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
 import { enUS, id as indonesian } from "date-fns/locale";
 import { toast } from "sonner";
+import type { DocumentListItem } from "@/utils/document-list";
 import { ParsedItalic } from "@/utils/parse-italic";
 import { t } from "@/utils/lang";
 import { WorkspaceMenu } from "./workspace-menu";
-import { isWorkspacePageActive } from "./navigation";
-import { useSubmissionOverview } from "@/context/submission-overview-context";
+import { isWorkspacePageActive, type workspaceLinks } from "./navigation";
 
 type Props = {
   workspaceState: WorkspaceState;
-  recent?: HighTexDocument[];
+  links: ReturnType<typeof workspaceLinks>;
+  recent?: DocumentListItem[];
   onNavigate?: () => void;
   onGuide?: () => void;
 };
 
+export async function openWorkspaceDocument(doc: DocumentListItem) {
+  try {
+    await useIPC("editor").editor.open(doc.id, doc.file);
+  } catch (error) {
+    toast.error(t("open_file.open_failed"), {
+      description: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
 export const Sidebar = ({
   workspaceState,
+  links,
   recent = [],
   onNavigate,
   onGuide,
@@ -40,28 +40,25 @@ export const Sidebar = ({
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const language = useAppLanguage();
-  const advisor = useSubmissionOverview()?.result?.audience === "advisor";
   const activeWorkspace = workspaceState.profiles.find(
     (profile) => profile.id === workspaceState.activeId,
   );
-  const localProfile =
-    !activeWorkspace ||
-    (activeWorkspace.type === "local" && !activeWorkspace.pendingCloudBinding);
   const go = (path: string) => {
     navigate(path);
     onNavigate?.();
   };
-  const item = (path: string, icon: ReactNode, label: string) => (
+  const item = ({ path, Icon, label }: Props["links"][number]) => (
     <button
+      key={path}
       type="button"
       className="workspace-nav-item"
       aria-current={isWorkspacePageActive(pathname, path) ? "page" : undefined}
       onClick={() => go(path)}
     >
       <span className="workspace-nav-icon" aria-hidden="true">
-        {icon}
+        <Icon size={17} />
       </span>
-      <span className="truncate">{label}</span>
+      <span className="truncate">{t(label)}</span>
     </button>
   );
 
@@ -82,60 +79,11 @@ export const Sidebar = ({
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto [scrollbar-width:none] pb-3">
         <nav aria-label={t("workspace.primary")} className="space-y-0.5 px-1">
           <p className="workspace-eyebrow px-3 pb-2">{t("workspace.title")}</p>
-          {advisor &&
-            item(
-              "/dashboard/submissions",
-              <UsersRound size={17} />,
-              t("mentoring.title"),
-            )}
-          {item(
-            "/dashboard/projects/local",
-            <Folder size={17} />,
-            t("workspace.documents"),
-          )}
-          {item(
-            "/dashboard/categories",
-            <Layers size={17} />,
-            t("settings.categories.title"),
-          )}
-          {item(
-            "/dashboard/citation",
-            <Quote size={17} />,
-            t("workspace.citations"),
-          )}
-          {item(
-            "/dashboard/lecturers",
-            <UsersRound size={17} />,
-            t("lecturers.title"),
-          )}
-          {!localProfile && (
-            <>
-              {item(
-                "/dashboard/projects/cloud",
-                <Cloud size={17} />,
-                t("workspace.cloud_documents"),
-              )}
-              {!advisor &&
-                item(
-                  "/dashboard/submissions",
-                  <FileText size={17} />,
-                  t("workspace.submissions"),
-                )}
-            </>
-          )}
+          {links.filter(page => page.group === "primary").map(item)}
         </nav>
         <nav aria-label={t("workspace.tools")} className="space-y-0.5 px-1">
           <p className="workspace-eyebrow px-3 pb-2">{t("workspace.tools")}</p>
-          {item(
-            "/dashboard/splitter",
-            <SplitSquareVertical size={17} />,
-            t("workspace.splitter"),
-          )}
-          {item(
-            "/dashboard/forms",
-            <FileStack size={17} />,
-            t("workspace.forms"),
-          )}
+          {links.filter(page => page.group === "tools").map(item)}
         </nav>
         <section aria-label={t("workspace.recent")} className="px-1">
           <p className="workspace-eyebrow px-3 pb-2">{t("workspace.recent")}</p>
@@ -162,16 +110,7 @@ export const Sidebar = ({
                     key={doc.id}
                     title={doc.title}
                     onClick={() => {
-                      void useIPC("editor")
-                        .editor.open(doc.id, doc.file)
-                        .catch((error: unknown) =>
-                          toast.error(t("open_file.open_failed"), {
-                            description:
-                              error instanceof Error
-                                ? error.message
-                                : String(error),
-                          }),
-                        );
+                      void openWorkspaceDocument(doc);
                       onNavigate?.();
                     }}
                     className="workspace-list-row flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left"

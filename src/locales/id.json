@@ -2717,6 +2717,12 @@
     }
   },
   "workspace": {
+    "no_matches": "Tidak ada hasil. Coba kata lain.",
+    "quick_open": "Buka cepat",
+    "quick_hint": "Cari dokumen, halaman, atau pengaturan",
+    "pages": "Halaman",
+    "clear_search": "Hapus pencarian",
+    "more_results": "Tampilkan semua hasil ({count})",
     "title": "Workspace",
     "tagline": "Ruang untuk gagasanmu",
     "navigation": "Navigasi Workspace",

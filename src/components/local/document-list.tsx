@@ -11,7 +11,6 @@ import {
   FileText,
   Import,
   Loader2,
-  Search,
   SlidersHorizontal,
   Trash2,
   X,
@@ -34,7 +33,7 @@ import { Page } from "@/components/dashboard/page";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { useMultiSelect } from "@/hooks/use-multi-select";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { ListSearch } from "@/components/dashboard/list-search";
 import { t } from "@/utils/lang";
 import {
   filterDocuments,
@@ -103,7 +102,7 @@ export const DocumentList = ({
   const resume = useMemo(() => recentDocuments(documents)[0], [documents]);
   const showNextWork = !selectMode && !query.trim() && category === "all";
   const showResume = showNextWork && !primaryAction && Boolean(resume);
-  const highlightCreate = !showNextWork || !primaryAction;
+  const highlightCreate = !showResume && (!showNextWork || !primaryAction);
   const resumeTitle = resume?.title?.trim() || t("common.untitled_document");
   const resumeMain = resume && documents.some((doc) => doc.parentId === resume.id);
   const resumeCategory = resume
@@ -367,19 +366,9 @@ export const DocumentList = ({
               aria-label={t("dashboard.filters")}
             >
               <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-0 flex-auto basis-64 sm:basis-80">
-                  <Search className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" />
-                  <Input
-                    type="search"
-                    data-tour="document-search"
-                    value={query}
-                    disabled={busy}
-                    onChange={(event) => setQuery(event.target.value)}
-                    aria-label={t("dashboard.search")}
-                    title={t("dashboard.search")}
-                    placeholder={t("dashboard.search_placeholder")}
-                    className="h-10 pr-4 pl-10"
-                  />
+                <div className="min-w-0 flex-auto basis-56">
+                  <ListSearch tour="document-search" value={query} disabled={busy} change={setQuery}
+                    label={t("dashboard.search")} placeholder={t("dashboard.search_placeholder")} />
                 </div>
                 <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
                   <div className="min-w-0 sm:w-48">
@@ -388,7 +377,7 @@ export const DocumentList = ({
                       label={t("dashboard.category")}
                       disabled={busy}
                       value={category}
-                      onChange={setCategory}
+                      onChange={value => { setCategory(value); document.getElementById("workspace-content")?.scrollTo(0, 0); }}
                       className="data-[size=default]:h-10"
                       options={[
                         { value: "all", label: t("dashboard.all_categories") },
@@ -405,7 +394,7 @@ export const DocumentList = ({
                       label={t("dashboard.sort")}
                       disabled={busy}
                       value={sort}
-                      onChange={setSort}
+                      onChange={value => { setSort(value); document.getElementById("workspace-content")?.scrollTo(0, 0); }}
                       className="data-[size=default]:h-10"
                       options={[
                         { value: "updated", label: t("dashboard.sort_updated") },
@@ -417,9 +406,17 @@ export const DocumentList = ({
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p role="status" className="text-xs tabular-nums text-muted-foreground">
-                  {t("dashboard.result_count", { count: visible.length, total: mainDocuments.length })}
-                </p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                  <p role="status" className="tabular-nums text-muted-foreground">
+                    {t("dashboard.result_count", { count: visible.length, total: mainDocuments.length })}
+                  </p>
+                  {!!visible.length && (category !== "all" || query.trim()) && (
+                    <button type="button" disabled={busy} className="workspace-link py-1 font-medium hover:underline"
+                      onClick={() => { setCategory("all"); setQuery(""); }}>
+                      {t("dashboard.clear_filters")}
+                    </button>
+                  )}
+                </div>
                 {!selectMode && (
                   <Button
                     variant="secondary"
@@ -453,7 +450,7 @@ export const DocumentList = ({
           {showResume && resume && (
             <section
               aria-label={t("dashboard.continue_writing")}
-              className="flex flex-col gap-3 rounded-xl bg-(--workspace-soft) p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pr-3"
+              className="workspace-resume flex flex-col gap-3 rounded-xl bg-(--workspace-soft) p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pr-3"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <span

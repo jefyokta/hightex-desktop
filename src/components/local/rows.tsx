@@ -115,11 +115,11 @@ export const Row = ({
       <article
         data-document-id={doc.id}
         data-selected={selectMode && selected}
-        className="workspace-document workspace-list-row group flex min-h-[60px] items-center gap-3 rounded-lg px-3 py-2.5"
+        className="workspace-document workspace-list-row group relative flex min-h-[60px] items-center gap-3 rounded-lg px-3 py-2.5"
       >
         {selectMode ? (
           <Checkbox
-            className="shrink-0"
+            className="relative z-10 shrink-0"
             checked={selected}
             disabled={disabled}
             onCheckedChange={onSelect}
@@ -166,7 +166,7 @@ export const Row = ({
                 aria-label={t("dashboard.versions_count", {
                   count: branches.length,
                 })}
-                className="-my-1 h-6 min-h-0 gap-1 rounded-md px-1.5 text-xs font-normal text-muted-foreground"
+                className="relative -my-1 h-6 min-h-0 gap-1 rounded-md px-1.5 text-xs font-normal text-muted-foreground"
                 onClick={() => setBranchesOpen(true)}
               >
                 <GitBranch className="size-3.5" />
@@ -181,7 +181,7 @@ export const Row = ({
               ) : (
                 <button
                   type="button"
-                  className="text-left font-medium underline underline-offset-2"
+                  className="relative text-left font-medium underline underline-offset-2"
                   disabled={disabled || busy}
                   onClick={() => openBranch(branch)}
                 >
@@ -192,7 +192,7 @@ export const Row = ({
           ))}
         </div>
         {!selectMode && (
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="relative flex shrink-0 items-center gap-0.5">
             <Button
               type="button"
               variant="secondary"

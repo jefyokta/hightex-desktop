@@ -7,7 +7,9 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { Cloud, HardDrive, Menu, Settings, WifiOff } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Sidebar } from "@/components/dashboard/sidebar";
-import { workspacePageLabel } from "@/components/dashboard/navigation";
+import { QuickOpen } from "@/components/dashboard/quick-open";
+import { useInbox } from "@/components/inbox/inbox-provider";
+import { workspaceLinks, workspacePageLabel } from "@/components/dashboard/navigation";
 import { PageHeaderSlotContext } from "@/components/dashboard/page-header-slot";
 import {
   Dialog,
@@ -17,12 +19,12 @@ import {
 } from "@/components/ui/dialog";
 import { isMac } from "@/utils/is-mac";
 import { HighTexDB } from "@/editor/storage/hightex-db";
-import { Manager } from "@/editor/manager";
+import { liveQuery } from "dexie";
 import { useUser } from "@/hooks/use-user";
 import { useOnline } from "@/hooks/use-online";
 import { useWorkspaces } from "@/hooks/use-workspaces";
 import { t } from "@/utils/lang";
-import { recentDocuments } from "@/utils/document-list";
+import { recentDocuments, type DocumentListItem } from "@/utils/document-list";
 import "@/css/workspace.css";
 import {
   SubmissionOverviewProvider,
@@ -65,7 +67,8 @@ const WorkspaceLayout = () => {
     () => ({ current: new Map<string, string>() }),
     [workspaceState?.activeId, accountId],
   );
-  const [recent, setRecent] = useState<HighTexDocument[]>([]);
+  const inbox = useInbox();
+  const [documents, setDocuments] = useState<DocumentListItem[]>([]);
   const [navigationOpen, setNavigationOpen] = useState(false);
 
   const activeWorkspace = workspaceState?.profiles.find(
@@ -75,6 +78,9 @@ const WorkspaceLayout = () => {
   const cloud = activeWorkspace?.type === "cloud" || activeWorkspace?.pendingCloudBinding;
   const WorkspaceIcon = !online ? WifiOff : cloud ? Cloud : HardDrive;
 
+  const links = workspaceLinks(!!cloud, overview?.result?.audience === "advisor", !!inbox && !inbox.unsupported);
+  const recent = useMemo(() => recentDocuments(documents).slice(0, 5), [documents]);
+
   // Routes share a scroll container. Reset its offset unless a hash selects the destination.
   useLayoutEffect(() => {
     if (hash) return;
@@ -82,25 +88,15 @@ const WorkspaceLayout = () => {
   }, [pathname, search, hash]);
 
   useEffect(() => {
-    let alive = true;
-    let revision = 0;
-    const fillRecent = async () => {
-      const request = ++revision;
-      const docs = await HighTexDB.getMainDocuments();
-      if (!alive || request !== revision) return;
-      setRecent(recentDocuments(docs).slice(0, 5));
-    };
-    const refresh = () => {
-      void fillRecent().catch(console.error);
-    };
-    refresh();
-    const offUpdated = Manager.app.on("document:updated", refresh);
-    const offDeleted = Manager.app.on("documents:deleted", refresh);
-    return () => {
-      alive = false;
-      offUpdated();
-      offDeleted();
-    };
+    // Keep navigation current across windows without retaining author profiles and pictures.
+    const subscription = liveQuery(() => HighTexDB.getMainDocuments()).subscribe({
+      next: docs => setDocuments(docs.filter(doc => !doc.recovery).map(
+        ({ id, title, altTitle, category, keywords, file, updatedAt }) =>
+          ({ id, title, altTitle, category, keywords, file, updatedAt }),
+      )),
+      error: error => console.error(error),
+    });
+    return () => subscription.unsubscribe();
   }, []);
 
   if (!workspaceState) {
@@ -122,10 +118,11 @@ const WorkspaceLayout = () => {
       >
         {t("workspace.skip_content")}
       </a>
-      <div className="flex min-h-0 flex-1">
+      <div className="workspace-frame flex min-h-0 flex-1">
         <div id="workspace-rail" className="workspace-rail hidden lg:block">
           <Sidebar
             workspaceState={workspaceState}
+            links={links}
             recent={recent}
             onGuide={() => void guide.replay()}
           />
@@ -151,6 +148,7 @@ const WorkspaceLayout = () => {
               </span>
             </div>
             <div className="ml-auto flex items-center gap-1">
+              <QuickOpen links={links} recent={recent} documents={documents} guideOpen={!!guide.plan} />
               <InboxBell />
               <NavLink
                 to="/settings"
@@ -209,6 +207,7 @@ const WorkspaceLayout = () => {
           </DialogDescription>
           <Sidebar
             workspaceState={workspaceState}
+            links={links}
             recent={recent}
             onGuide={() => void guide.replay()}
             onNavigate={() => setNavigationOpen(false)}

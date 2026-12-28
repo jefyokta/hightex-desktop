@@ -60,39 +60,20 @@ export function AppearanceSettings() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <Label htmlFor="settings-theme">{t("settings.theme")}</Label>
+            <Label id="settings-theme-label">{t("settings.theme")}</Label>
             <p className="text-xs text-muted-foreground">
               {t("settings.theme.description")}
             </p>
           </div>
-          <Select
-            value={config?.theme ?? "system"}
-            onValueChange={(theme: ThemeMode) => saveConfig({ theme })}
-          >
-            <SelectTrigger id="settings-theme" className="w-44 border-0 bg-card px-3.5">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="light">
-                <div className="flex items-center gap-2">
-                  <Sun size={14} />
-                  {t("common.light")}
-                </div>
-              </SelectItem>
-              <SelectItem value="dark">
-                <div className="flex items-center gap-2">
-                  <Moon size={14} />
-                  {t("common.dark")}
-                </div>
-              </SelectItem>
-              <SelectItem value="system">
-                <div className="flex items-center gap-2">
-                  <Monitor size={14} />
-                  {t("common.system")}
-                </div>
-              </SelectItem>
-            </SelectContent>
-          </Select>
+          <div id="settings-theme" role="group" aria-labelledby="settings-theme-label" className="workspace-segments">
+            {([["light", Sun], ["dark", Moon], ["system", Monitor]] as const).map(([theme, Icon]) => (
+              <button type="button" key={theme} aria-pressed={(config?.theme ?? "system") === theme}
+                onClick={() => saveConfig({ theme })}>
+                <Icon size={15} aria-hidden />
+                {t(`common.${theme}`)}
+              </button>
+            ))}
+          </div>
         </div>
       </CardContent>
     </Card>

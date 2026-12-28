@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   loadLecturerDirectory,
@@ -15,7 +15,7 @@ import { LecturerImportButton } from "./lecturer-import";
 import { LecturerCloudButton } from "./lecturer-cloud";
 import { LecturerSourceLabel } from "./lecturer-source";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import { ListSearch } from "@/components/dashboard/list-search";
 import {
   Dialog,
   DialogContent,
@@ -87,19 +87,8 @@ export function LecturerDirectoryManager() {
       <div className="space-y-5">
         <section className="min-w-0 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 bg-background pb-1 sm:sticky sm:top-0 sm:z-20">
-            <div className="relative min-w-52 flex-1">
-              <Search className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" />
-              <Input
-                className="h-10 rounded-full border-0 bg-foreground/4 pl-10"
-                type="search"
-                aria-label={t("lecturers.search")}
-                placeholder={t("lecturers.search")}
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setPage(0);
-                }}
-              />
+            <div className="min-w-0 flex-auto basis-60">
+              <ListSearch value={query} change={text => { setQuery(text); setPage(0); }} label={t("lecturers.search")} />
             </div>
             <div role="group" aria-label={t("lecturers.source_label")} className="workspace-segments">
               {(["all", "manual", "file", "cloud", "unknown"] as const).map(key => {
@@ -109,6 +98,7 @@ export function LecturerDirectoryManager() {
                   <button
                     type="button"
                     key={key}
+                    value={key}
                     aria-pressed={source === key}
                     onClick={() => {
                       setSource(key);
@@ -154,6 +144,15 @@ export function LecturerDirectoryManager() {
               title={t(
                 directory.data.length ? "lecturers.none" : "lecturers.empty_hint",
               )}
+              action={(search || source !== "all") && (
+                <Button variant="secondary" onClick={() => {
+                  setQuery("");
+                  setSource("all");
+                  setPage(0);
+                }}>
+                  {t("dashboard.clear_filters")}
+                </Button>
+              )}
             />
           ) : (
             <ul
@@ -188,11 +187,12 @@ export function LecturerDirectoryManager() {
                   <div className="hidden min-w-0 sm:block">
                     <LecturerSourceLabel source={row.source} />
                   </div>
-                  <div className="flex gap-1 text-muted-foreground sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+                  <div className="flex gap-1 text-muted-foreground">
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon-sm"
+                      title={t("lecturers.edit_person", { name: row.name })}
                       aria-label={t("lecturers.edit_person", { name: row.name })}
                       onClick={() => setEditing(row)}
                     >
@@ -202,6 +202,7 @@ export function LecturerDirectoryManager() {
                       type="button"
                       variant="ghost"
                       size="icon-sm"
+                      title={t("lecturers.delete_person", { name: row.name })}
                       aria-label={t("lecturers.delete_person", {
                         name: row.name,
                       })}

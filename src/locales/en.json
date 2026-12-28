@@ -2717,6 +2717,12 @@
     }
   },
   "workspace": {
+    "no_matches": "No matches. Try another search.",
+    "quick_open": "Quick open",
+    "quick_hint": "Find a document, page, or setting",
+    "pages": "Pages",
+    "clear_search": "Clear search",
+    "more_results": "Show all results ({count})",
     "title": "Workspace",
     "tagline": "A place for your ideas",
     "navigation": "Workspace navigation",
