@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { useIPC } from "@/hooks/use-ipc";
+import { editorReferences } from "@/workspaces/editor/references";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { useWorkspaces } from "@/hooks/use-workspaces";
 import { useDialogViewport } from "@/hooks/use-dialog-viewport";
@@ -43,7 +43,7 @@ export function ExternalReferenceDialog() {
       };
     }
   }, [request]);
-  const api = useIPC("externalReferences").externalReferences;
+  const api = editorReferences.external();
 
   useEffect(() => {
     if (!api) return;

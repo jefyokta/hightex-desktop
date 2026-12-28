@@ -1,4 +1,5 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorCatalog } from "@/workspaces/editor/catalog";
+import { editorWindows } from "@/workspaces/editor/windows";
 import type { HighTexDB } from "./hightex-db";
 import { CategoryFormat } from "@/document-engine/category";
 import { CategoryDesktopUpdateRequired, CategoryPackageUnavailable } from "@/exception/category-package-error";
@@ -32,7 +33,7 @@ export class DocumentCategoryFormat {
     const pin = this.pinnedIdentity(document);
     if (!pin) return undefined;
     try {
-      const result = await useIPC("hightex").hightex.categoryPackage(pin.digest, pin);
+      const result = await editorCatalog.readPackage(pin);
       if ("minDesktopVersion" in result) throw new CategoryDesktopUpdateRequired(pin, result.minDesktopVersion);
       return await CategoryFormat.readArchive(result.bytes, pin, result.legacyLayout);
     } catch (cause) {
@@ -45,9 +46,9 @@ export class DocumentCategoryFormat {
   static readBundled(category: string) {
     let pending = this.bundled.get(category);
     if (!pending) {
-      const api = useIPC("hightex").hightex;
-      if (!api?.baselineCategoryFormat) return Promise.resolve(undefined);
-      pending = api.baselineCategoryFormat(Number(category)).then(async (archive) => {
+      const bundled = editorCatalog.bundled;
+      if (!bundled) return Promise.resolve(undefined);
+      pending = bundled(Number(category)).then(async (archive) => {
         if (!archive) return;
         if (String(archive.identity.categoryId) !== category)
           throw Error("Bundled HXC does not match the requested category");
@@ -107,8 +108,7 @@ export class DocumentCategoryFormat {
     const previous = this.pinnedIdentity(document);
     const categoryId = Number(document.category);
     if (!Number.isSafeInteger(categoryId) || categoryId < 1) return { identity: previous };
-    const api = typeof window !== "undefined" ? useIPC("hightex").hightex : undefined;
-    const result = await api?.latestCategoryFormat?.(categoryId, previous);
+    const result = await editorCatalog.latest?.(categoryId, previous);
     if (result?.status === "blocked")
       throw CategoryPackageUnavailable.fromResolution(result);
     const identity = result?.status === "ready" ? result.identity : previous;
@@ -128,7 +128,7 @@ export class DocumentCategoryFormat {
 
   static async prepareStored(documentId: string, db: HighTexDB, sessionFormat?: CategoryPackageIdentity) {
     const document = await db.documents.get(documentId);
-    if (!document || !useIPC("hightex").hightex?.latestCategoryFormat) return;
+    if (!document || !editorCatalog.latest) return;
     if (sessionFormat && this.pinnedIdentity(document)?.digest === sessionFormat.digest) return;
     const prefix = `${documentId}.`;
     const authoredIds = async () => new Set(
@@ -161,15 +161,15 @@ export class DocumentCategoryFormat {
     formatDigest: string | undefined,
     signal: AbortSignal,
   ) {
-    const api = useIPC("hightex").hightex;
-    if (!api?.latestCategoryFormat) return;
+    const latest = editorCatalog.latest;
+    if (!latest) return;
     const active = this.pinnedIdentity(document);
     if (active?.archiveSchemaVersion === 3 && active.digest === formatDigest) {
       await this.openPinnedArchive(document);
       signal.throwIfAborted();
       return;
     }
-    const result = await api.latestCategoryFormat(Number(document.category), active);
+    const result = await latest(Number(document.category), active);
     signal.throwIfAborted();
     if (result.status === "blocked")
       throw new EditorPDFStateError(CategoryPackageUnavailable.fromResolution(result).description);
@@ -178,9 +178,9 @@ export class DocumentCategoryFormat {
   }
 
   static async prepareForArchiveExport(documentId: string, db: HighTexDB) {
-    const api = useIPC("hightex").hightex;
-    if (!api?.latestCategoryFormat) return;
-    if (!await useIPC("editor").editor?.has?.(documentId)) {
+    const latest = editorCatalog.latest;
+    if (!latest) return;
+    if (!await editorWindows.isOpenIfAvailable(documentId)) {
       await this.prepareStored(documentId, db);
       return;
     }
@@ -191,7 +191,7 @@ export class DocumentCategoryFormat {
       await this.openPinnedArchive(document);
       return;
     }
-    const result = await api.latestCategoryFormat(Number(document.category), previous);
+    const result = await latest(Number(document.category), previous);
     if (result.status === "blocked")
       throw CategoryPackageUnavailable.fromResolution(result);
     if (result.status === "ready" && result.identity && result.identity.digest !== previous?.digest)

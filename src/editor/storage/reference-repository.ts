@@ -1,4 +1,4 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorWindows } from "@/workspaces/editor/windows";
 import { CiteUtils } from "bibtex.js";
 import { HighTexDB } from "./hightex-db";
 import { contentAssets } from "@/utils/content-assets";
@@ -212,15 +212,9 @@ export class ReferenceRepository {
 
   /** Flush current chapter buffers without committing settings or exporting archives. */
   private async flushEditors() {
-    const editor =
-      typeof window === "undefined" ? undefined : useIPC("editor").editor;
-    if (!editor) return;
+    if (!editorWindows.available) return;
     const ids = await this.db.documents.toCollection().primaryKeys();
-    await Promise.all(
-      ids.map(async (id) => {
-        if (await editor.has(id)) await editor.flush(id);
-      }),
-    );
+    await editorWindows.flushOpen(ids);
   }
 
   async usage(key: string): Promise<ReferenceUsage[]> {

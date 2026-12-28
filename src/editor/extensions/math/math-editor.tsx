@@ -1,3 +1,4 @@
+import { editorClipboard } from "@/workspaces/editor/clipboard";
 import type { Editor } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
 import { useEffect, useRef, useState } from "react";
@@ -166,7 +167,10 @@ function FormulaDialog({editor, request, close}: {editor: Editor; request: Pendi
       </section>
       <footer className="flex flex-wrap items-center gap-2">
         {node && block && id && <Button variant="outline" size="sm" onClick={() =>
-          navigator.clipboard.writeText(id).then(() => toast.success(t("editor.inline.equation_copied")))}>
+          editorClipboard.writeText(id).then(
+            () => toast.success(t("editor.inline.equation_copied")),
+            () => toast.error(t("citation.copy_failed")),
+          )}>
           {t("editor.inline.quote")}</Button>}
         {node && <Button variant="destructive" size="sm" onClick={() => apply(true)}>{t("editor.inline.delete")}</Button>}
         <Button variant="ghost" className="ml-auto" size="sm" onClick={close}>{t("writing.mathBack")}</Button>

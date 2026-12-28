@@ -10,6 +10,7 @@ import { useChapterStore } from "../src/hooks/use-chapter";
 import { DocumentIdentities } from "../src/editor/document/identities";
 import { DocumentRecoveries } from "../src/editor/document/files/recoveries";
 import { DocumentFileSource } from "../src/editor/document/files/source";
+import { desktopSource } from "../src/workspaces/editor/archives";
 import { DocumentCategoryChange } from "../src/editor/storage/document-category-change";
 import { CategoryChapterPlan } from "../src/editor/storage/category-chapter-plan";
 import { ActionCanceled } from "../src/exception/action-canceled";
@@ -291,7 +292,7 @@ test("opening with a mandatory category update only changes metadata after check
   const legacy = new Exporter("active", { format: "json", ext: "ht" });
   const { buffer: previousFile } = await legacy.buildExport();
   await db.documents.update("active", { file: "/fixture/format-upgrade.hightex" });
-  const source = new DocumentFileSource();
+  const source = new DocumentFileSource(desktopSource);
   await source.saved("active", buffer, 123, previousFile);
   expect((await source.status("active", buffer)).modified).toBe(true);
   await source.saved("active", buffer, 124);
@@ -420,7 +421,10 @@ test("editing initialization repairs all saved chapter IDs before any chapter is
     editing.identities.reserved("active.1").has(other!.content[0].attrs!.id),
   ).toBe(true);
   expect(
-    await editing.identities.prepare("active", ["active.1", "active.4"]),
+    await editing.identities.prepare("active", ["active.1", "active.4"], new Map([
+      ["active.1", new Set(["paragraph"])],
+      ["active.4", new Set(["paragraph"])],
+    ])),
   ).toBe(0);
   expect(await db.chapters.get("active.4")).toEqual(other);
 });
@@ -442,6 +446,7 @@ test("identity repair rolls back every chapter and reservations if persistence f
       identities.prepare(
         "active",
         input.map(({ id }) => id),
+        new Map(input.map(({ id }) => [id, new Set(["paragraph"])])),
       ),
     ).rejects.toThrow("Failed identity write");
   } finally {

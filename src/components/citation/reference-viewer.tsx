@@ -1,3 +1,4 @@
+import { editorClipboard } from "@/workspaces/editor/clipboard";
 import { useMemo, useRef, useState, type ReactElement } from "react";
 import type { CiteUtils } from "bibtex.js";
 import {
@@ -304,8 +305,7 @@ function ReferenceCopy({
           size="sm"
           className="h-7 gap-1.5 text-xs"
           onClick={() => {
-            void navigator.clipboard
-              .writeText(text)
+            void editorClipboard.writeText(text)
               .then(() => {
                 setCopied(true);
                 toast.success(t("citation.copied"));

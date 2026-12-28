@@ -1,4 +1,3 @@
-import { useIPC } from "@/hooks/use-ipc";
 import { HighTexDB } from "../../storage/hightex-db";
 import { HighTexImporter } from "@/utils/import-v2";
 import { Exporter } from "@/utils/htx/exporter";
@@ -6,6 +5,7 @@ import { fileBaselines } from "./baselines";
 import type {
   ChapterBuffer,
   DocumentFileStatus,
+  DocumentSourceHost,
 } from "./contracts";
 import { Manager } from "../../manager";
 import { toast } from "sonner";
@@ -21,6 +21,8 @@ export class DocumentFileSource {
     { source?: Uint8Array<ArrayBuffer>; imported: boolean }
   >();
   private readonly unavailable = new Set<string>();
+
+  constructor(private readonly host: DocumentSourceHost) {}
 
   /** Read the source before mounting the first editor, never while editing. */
   load(documentId: string): Promise<void> {
@@ -57,28 +59,31 @@ export class DocumentFileSource {
     this.unavailable.delete(documentId);
   }
 
-  /** Explicitly replace the local draft from its linked file, then reload the editor. */
-  async reloadFromSource(documentId: string) {
-    const stored = await HighTexDB.getInstance().documents.get(documentId);
-    const path = await useIPC("editor").editor.sourceFile(
-      documentId,
-      stored?.file,
-    );
-    if (!path) throw Error(t("open_file.source_unavailable"));
-    const bytes = new Uint8Array(
-      await useIPC("hightex").hightex.readFile(path),
-    );
+  private async verifiedImporter(
+    documentId: string,
+    path: string,
+    bytes: Uint8Array<ArrayBuffer>,
+  ) {
     const importer = await HighTexImporter.create(
       new File([bytes], "source.hightex"),
       path,
     );
     if (importer.actualDocumentId !== documentId)
       throw Error(t("open_file.source_identity_changed"));
+    return importer;
+  }
 
+  /** Explicitly replace the local draft from its linked file, then reload the editor. */
+  async reloadFromSource(documentId: string) {
+    const stored = await HighTexDB.getInstance().documents.get(documentId);
+    const path = await this.host.resolvePath(documentId, stored?.file);
+    if (!path) throw Error(t("open_file.source_unavailable"));
+    const bytes = await this.host.readArchive(path);
+    const importer = await this.verifiedImporter(documentId, path, bytes);
     await importer.import();
     const normalized = await new Exporter(documentId).buildExport();
     await this.saved(documentId, normalized.buffer, undefined, bytes);
-    await useIPC("editor").editor.reloadSource();
+    await this.host.reloadEditor();
   }
 
   async status(
@@ -113,18 +118,11 @@ export class DocumentFileSource {
   async locate(documentId: string): Promise<void> {
     try {
       const db = HighTexDB.getInstance();
-      const path = await useIPC("editor").editor.locateSource();
+      const path = await this.host.locateSource();
       if (!path) return;
+      const bytes = await this.host.readArchive(path);
+      await this.verifiedImporter(documentId, path, bytes);
       await this.bind(documentId, path);
-      const bytes = new Uint8Array(
-        await useIPC("hightex").hightex.readFile(path),
-      );
-      const importer = await HighTexImporter.create(
-        new File([bytes], "source.hightex"),
-        path,
-      );
-      if (importer.actualDocumentId !== documentId)
-        throw Error(t("open_file.source_identity_changed"));
       // Keep local content authoritative while comparing against the relocated file.
       await fileBaselines.record(documentId, bytes);
       this.unavailable.delete(documentId);
@@ -149,15 +147,12 @@ export class DocumentFileSource {
   private async readSource(documentId: string) {
     const db = HighTexDB.getInstance();
     const stored = await db.documents.get(documentId);
-    const path = await useIPC("editor").editor.sourceFile(
-      documentId,
-      stored?.file,
-    );
+    const path = await this.host.resolvePath(documentId, stored?.file);
     if (!path) return;
 
     let bytes: Uint8Array<ArrayBuffer>;
     try {
-      bytes = new Uint8Array(await useIPC("hightex").hightex.readFile(path));
+      bytes = await this.host.readArchive(path);
     } catch (error) {
       if (!stored) throw error;
       this.unavailable.add(documentId);
@@ -177,12 +172,7 @@ export class DocumentFileSource {
       // Existing IDs always open from IndexedDB. The linked archive is only the
       // comparison/save baseline; it never replaces the local draft on startup.
       try {
-        const importer = await HighTexImporter.create(
-          new File([bytes], "source.hightex"),
-          path,
-        );
-        if (importer.actualDocumentId !== documentId)
-          throw Error(t("open_file.source_identity_changed"));
+        await this.verifiedImporter(documentId, path, bytes);
         await this.bind(documentId, path);
         await fileBaselines.record(documentId, bytes);
         this.awaitingNormalization.set(documentId, {
@@ -206,12 +196,7 @@ export class DocumentFileSource {
       return;
     }
 
-    const importer = await HighTexImporter.create(
-      new File([bytes], "source.hightex"),
-      path,
-    );
-    if (importer.actualDocumentId !== documentId)
-      throw Error(t("open_file.source_identity_changed"));
+    const importer = await this.verifiedImporter(documentId, path, bytes);
     const document = await importer.import();
     const normalized = await new Exporter(documentId).buildExport();
     await this.saved(documentId, normalized.buffer, undefined, bytes);
@@ -219,5 +204,3 @@ export class DocumentFileSource {
     Manager.app.dispatch("document:updated", { document });
   }
 }
-
-export const documentFiles = new DocumentFileSource();

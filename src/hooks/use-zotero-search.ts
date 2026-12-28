@@ -1,4 +1,4 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorReferences } from "@/workspaces/editor/references";
 import { useEffect, useState } from "react";
 
 interface ZoteroSearchState {
@@ -34,8 +34,7 @@ export function useZoteroSearch(
         loading: true,
         unavailable: false,
       });
-      void useIPC("zotero")
-        .zotero.searchItems(host, port, text)
+      void editorReferences.zotero().searchItems(host, port, text)
         .then((items) => {
           if (current)
             setState({

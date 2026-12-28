@@ -1,4 +1,4 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorWindows } from "@/workspaces/editor/windows";
 import { useLayoutEffect, useRef, useState } from "react";
 import { liveQuery } from "dexie";
 import { toast } from "sonner";
@@ -56,12 +56,12 @@ export function useDocumentRecoveries(
     }
   };
 
-  const open = (id: string) => run(id, () => useIPC("editor").editor.open(id));
+  const open = (id: string) => run(id, () => editorWindows.open(id));
   const remove = (id: string) => run(id, () => Manager.deleteDocuments(id));
   const saveCopy = (id: string) =>
     run(id, async () => {
-      if (await useIPC("editor").editor.has(id))
-        await useIPC("editor").editor.flush(id);
+      if (await editorWindows.isOpen(id))
+        await editorWindows.flush(id);
       const result = await new Exporter(id).export({ showDialog: true });
       if (!result.canceled) toast.success(t("recovery.exported"));
     });

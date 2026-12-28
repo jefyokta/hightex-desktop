@@ -1,12 +1,11 @@
-import { useIPC } from "@/hooks/use-ipc";
 import { Manager } from "../../manager";
 import { documentDrafts } from "../../document-drafts";
 import { observeDocumentSources } from "../../storage/document-source-observer";
-import { documentFiles } from "./source";
+import type { DocumentFileSource } from "./source";
 import type { CapturedDocumentArchive } from "./archive";
 import { toast } from "sonner";
 import { t } from "@/utils/lang";
-import type { DocumentSaveState, EditingChapter } from "./contracts";
+import type { DocumentSaveState, EditingChapter, WriteDocumentArchive } from "./contracts";
 
 /** The renderer session owns save state across chapters and both save entry points. */
 export class DocumentSaving {
@@ -22,6 +21,14 @@ export class DocumentSaving {
   private stopEvents?: () => void;
   private generation = 0;
   private editingChapter?: EditingChapter;
+
+  constructor(
+    private readonly files: Pick<
+      DocumentFileSource,
+      "status" | "bind" | "saved" | "reloadFromSource"
+    >,
+    private readonly writeArchive: WriteDocumentArchive,
+  ) {}
 
   read = () => this.state;
   subscribe = (listener: () => void) => {
@@ -46,7 +53,7 @@ export class DocumentSaving {
   async start(documentId: string, bytes: Uint8Array) {
     this.stop();
     this.documentId = documentId;
-    const status = await documentFiles.status(documentId, bytes);
+    const status = await this.files.status(documentId, bytes);
     this.update({
       ready: true,
       saving: false,
@@ -113,7 +120,7 @@ export class DocumentSaving {
     const generation = this.generation;
     if (!id) return;
     try {
-      const status = await documentFiles.status(
+      const status = await this.files.status(
         id,
         undefined,
         this.editingChapter?.snapshot(),
@@ -157,7 +164,7 @@ export class DocumentSaving {
     this.update({ saving: true, error: undefined });
     let result: DocumentSaveResult | undefined;
     try {
-      result = await useIPC("editor").editor.save(
+      result = await this.writeArchive(
         archive.buffer,
         archive.fileName,
         mode,
@@ -212,8 +219,8 @@ export class DocumentSaving {
     ) {
       await archive.draft.commit();
     }
-    await documentFiles.bind(archive.document.id, result.filePath);
-    await documentFiles.saved(
+    await this.files.bind(archive.document.id, result.filePath);
+    await this.files.saved(
       archive.document.id,
       archive.buffer,
       result.savedAt,
@@ -227,7 +234,7 @@ export class DocumentSaving {
     try {
       await this.editingChapter?.flush();
       await documentDrafts.get(archive.document.id)?.commit();
-      await documentFiles.reloadFromSource(archive.document.id);
+      await this.files.reloadFromSource(archive.document.id);
     } catch (error) {
       document.body.inert = wasInert;
       throw error;
@@ -243,5 +250,3 @@ export class DocumentSaving {
     this.stopEvents = undefined;
   }
 }
-
-export const documentSaving = new DocumentSaving();

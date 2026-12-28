@@ -3,14 +3,13 @@ import type { Editor } from "@tiptap/core";
 import type { Chapter } from "@/editor/chapter";
 import type { DocumentSaveState } from "@/editor/document/files/contracts";
 import { flushDocumentChanges } from "@/editor/document/files/archive";
-import { documentSaving } from "@/editor/document/files/saving";
+import { documentSaving } from "@/workspaces/editor-files";
 import { documentDrafts } from "@/editor/document-drafts";
 import { observeDocumentSources } from "@/editor/storage/document-source-observer";
-import {
-  readDocumentVersions,
-  type DocumentRemoteVersions,
-} from "@/cloud/document-versions";
-import { useIPC } from "@/hooks/use-ipc";
+import type { DocumentRemoteVersions } from "@/cloud/document-versions";
+import { onWorkspaceChange } from "@/workspaces/editor/identity";
+import { editorCloud } from "@/workspaces/editor/cloud";
+import { editorWindows } from "@/workspaces/editor/windows";
 import { useOnline } from "@/hooks/use-online";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { ShouldReport } from "@/exception/should-report";
@@ -71,8 +70,7 @@ export function DocumentVersionSummary({
     }
     setBusy(true);
     try {
-      const hightex = useIPC("hightex").hightex;
-      const result = await readDocumentVersions(documentId, hightex);
+      const result = await editorCloud.versions(documentId);
       if (active.current && generation === request.current) setRemote(result);
     } catch {
       if (active.current && generation === request.current) setFailed(true);
@@ -96,9 +94,7 @@ export function DocumentVersionSummary({
       setBusy(false);
       setFailed(true);
     };
-    const stopSession = useIPC("session").session.onChange?.(invalidate);
-    const stopWorkspace =
-      useIPC("workspaces").workspaces.onChange?.(invalidate);
+    const stopWorkspace = onWorkspaceChange(invalidate);
     const controller = new AbortController();
     const invalidateLocal = () => setLocalChecked(undefined);
     editor?.on("update", invalidateLocal);
@@ -118,8 +114,7 @@ export function DocumentVersionSummary({
     return () => {
       active.current = false;
       request.current++;
-      stopSession?.();
-      stopWorkspace?.();
+      stopWorkspace();
       editor?.off("update", invalidateLocal);
       controller.abort();
     };
@@ -145,7 +140,7 @@ export function DocumentVersionSummary({
   };
   const openSection = async (section: "cloud" | "submissions") => {
     try {
-      await useIPC("editor").editor.openWorkspaceSection(section);
+      await editorWindows.openSection(section);
     } catch (cause) {
       throw new ShouldReport(
         "Unable to open document version workspace section: " + section,

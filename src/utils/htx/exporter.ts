@@ -1,4 +1,5 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { exportDocumentArchive } from "@/workspaces/editor/archives";
+import type { ExportDocumentArchive } from "@/editor/document/files/contracts";
 import { HighTexDB } from "@/editor/storage/hightex-db";
 import { HighTexExportError } from "@/exception/hightex-export";
 import { Schema } from "./schema";
@@ -22,6 +23,7 @@ export class Exporter {
       format: "json",
       ext: "hightex",
     },
+    private readonly saveArchive: ExportDocumentArchive = exportDocumentArchive,
   ) {
     this.scheme = new Schema();
   }
@@ -40,18 +42,9 @@ export class Exporter {
       );
     }
 
-    const configExport = useIPC("config").config.get()?.export;
     const fileName = `${document.title.replace(/[^a-zA-Z0-9-_. ]/g, "-")}.${this.options.ext}`;
 
-    return await useIPC("ipcRenderer").ipcRenderer.invoke(
-      "hightex:export",
-      buffer,
-      fileName,
-      {
-        showDialog: options.showDialog ?? configExport?.saveDialog ?? false,
-        defaultFolder: configExport?.saveFolder,
-      },
-    );
+    return this.saveArchive(buffer, fileName, options.showDialog);
   }
 
   /** Freeze metadata, content and assets in one IndexedDB read transaction. */

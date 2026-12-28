@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { refreshCloudAcademic } from "@/cloud/academic-data";
 import { liveQuery } from "dexie";
 import { Link } from "react-router-dom";
 import { Eye, FilePenLine, FileStack, Loader2 } from "lucide-react";
@@ -100,6 +101,22 @@ export function Forms() {
   }, [retry]);
 
   const document = documents.find((doc) => doc.id === documentId);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    if (!documentId) return;
+    let active = true;
+    const refresh = () => {
+      void refreshCloudAcademic(documentId).then(status => {
+        if (active) setOffline(Boolean(status.error));
+      }).catch(() => { if (active) setOffline(true); });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+    };
+  }, [documentId]);
   const output = useRef<HTMLDivElement>(null);
   const entry = useRef<HTMLFieldSetElement>(null);
 
@@ -134,7 +151,7 @@ export function Forms() {
       const source = documentFormData(document, intern, stage, profile);
       return {
         source,
-        data: resolveFormData(source, formDraftData({ ...draft, stage })),
+        data: resolveFormData(source, formDraftData({ ...draft, stage }), document?.cloudAcademic?.schedule?.[stage] !== undefined),
       };
     };
     return { proposal: resolve("proposal"), defense: resolve("defense") };
@@ -288,6 +305,7 @@ export function Forms() {
                     documents={documents}
                     onChange={setDraft}
                   />
+                  {offline && document?.cloudAcademic && <p role="status">{t("cloud_academic.unavailable")}</p>}
                   <FormInputs
                     onReset={() =>
                       void (async () => {

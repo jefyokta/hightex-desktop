@@ -1,4 +1,4 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorPDF } from "@/workspaces/editor/pdf";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Document } from "@/editor/document";
@@ -51,8 +51,7 @@ export function useDocumentPDF(editor: Editor | Document | string | null) {
     const active = request.current;
     if (!active) return;
     active.controller.abort();
-    void useIPC("editorPDFExperimental")
-      .editorPDFExperimental.cancel(active.id)
+    void editorPDF.cancel(active.id)
       .catch((error) => {
         const report = paginationReport(
           error,
@@ -150,15 +149,11 @@ export function useDocumentPDF(editor: Editor | Document | string | null) {
       active.controller.signal.throwIfAborted();
       if (request.current !== active) return;
       setPhase(action);
-      active.unsubscribe = useIPC(
-        "editorPDFExperimental",
-      ).editorPDFExperimental.onProgress(active.id, (value) => {
+      active.unsubscribe = editorPDF.onProgress(active.id, (value) => {
         if (request.current === active && !active.controller.signal.aborted)
           setProgress(value);
       });
-      const result = await useIPC(
-        "editorPDFExperimental",
-      ).editorPDFExperimental[action](snapshot, active.id);
+      const result = await editorPDF.run(action, snapshot, active.id);
       if (request.current !== active || active.controller.signal.aborted)
         return;
       if (result) {
@@ -168,7 +163,7 @@ export function useDocumentPDF(editor: Editor | Document | string | null) {
           description: result.filename,
           action: {
             label: t("editor.inline.open_file"),
-            onClick: () => useIPC("file").file.openPath(result.path),
+            onClick: () => editorPDF.open(result.path),
           },
         });
       } else if (action === "export") setOutcome("cancelled");
@@ -218,7 +213,7 @@ export function useDocumentPDF(editor: Editor | Document | string | null) {
   const openFile = async () => {
     if (!savedFile) return;
     try {
-      await useIPC("file").file.openPath(savedFile.path);
+      await editorPDF.open(savedFile.path);
     } catch {
       toast.error(t("editor.pagination.pdf_open_failed"));
     }

@@ -110,6 +110,7 @@ declare global {
     externalReferences: import("../../shared/external-reference").ExternalReferencesAPI;
     application: {
       readonly isDev: boolean;
+      onError(callback: (error: unknown) => void): () => void;
       restart(): Promise<void>;
       inspectElement(x: number, y: number): void;
       setProfileDraftBusy(busy: boolean): Promise<void>;

@@ -1,3 +1,4 @@
+import { editorClipboard } from "@/workspaces/editor/clipboard";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import type { ChapterControlProps } from "@/editor/chapter/content-node-view";
 import { Image as ImageIcon, Quote, Trash } from "lucide-react";
@@ -13,9 +14,13 @@ export const ImageFigure: React.FC<ChapterControlProps> = ({
   getPos,
 }) => {
   useAppLanguage();
-  const copy = () => {
-    if (typeof window === "undefined") return;
-    window.navigator.clipboard.writeText(`@imageFigure[${node.attrs.id}]`);
+  const copy = async () => {
+    try {
+      await editorClipboard.writeText(`@imageFigure[${node.attrs.id}]`);
+      toast.success(t("editor.inline.copy_reference"));
+    } catch {
+      toast.error(t("citation.copy_failed"));
+    }
   };
 
   const items = [
@@ -29,10 +34,7 @@ export const ImageFigure: React.FC<ChapterControlProps> = ({
     },
     {
       Icon: Quote,
-      onClick: () => {
-        copy();
-        toast.success(t("editor.inline.copy_reference"));
-      },
+      onClick: copy,
       label: t("editor.inline.copy_reference"),
     },
     {

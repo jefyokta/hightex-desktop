@@ -1,4 +1,5 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorCatalog } from "@/workspaces/editor/catalog";
+import { onAuthorChange } from "@/workspaces/editor/identity";
 import { liveQuery } from "dexie";
 import { ReferenceRepository } from "./reference-repository";
 import { HighTexDB } from "./hightex-db";
@@ -144,21 +145,18 @@ export function observeDocumentSources(
     },
     error: failed,
   });
-  const offProfile = useIPC("profile").profile?.onChange?.(changed);
+  const offAuthor = onAuthorChange(changed);
   const offDraft = Manager.app.on("document:draft-changed", ({ documentId }) => {
     if (ids.includes(documentId)) changed();
   });
-  const offSession = useIPC("session").session?.onChange?.(changed);
-  const offCategories =
-    useIPC("hightex").hightex?.onCategoriesChanged?.(changed);
+  const offCategories = editorCatalog.onChange(changed);
   const stop = () => {
     if (stopped) return;
     stopped = true;
     subscription.unsubscribe();
     images.dispose();
-    offProfile?.();
+    offAuthor();
     offDraft();
-    offSession?.();
     offCategories?.();
     signal.removeEventListener("abort", stop);
     reject(new DOMException("Comparison cancelled", "AbortError"));

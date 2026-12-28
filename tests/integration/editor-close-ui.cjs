@@ -66,7 +66,7 @@ import{Setting}from'/src/components/editor/expandable-items/setting.tsx';
 import{HighTexDB}from'/src/editor/storage/hightex-db.ts';
 import{Document}from'/src/editor/document/index.ts';
 import{getEditorChapter}from'/src/editor/event/index.ts';
-import{documentSaving}from'/src/editor/document/files/saving.ts';
+import{documentSaving}from'/src/workspaces/editor-files.ts';
 import{ConfirmProvider}from'/src/context/confrim-context.tsx';
 import{Toaster}from'sonner';
 import'/src/App.css';
@@ -255,6 +255,7 @@ async function captureScreenshot(name) {
       },
     }));
     load("electron/handlers/editor-handler.ts", {
+      "./writing-handler": { registerWriting: () => {} },
       "@main/windows/editor-window": { EditorWindow },
       "@main/utilities/ipc-main": {
         IPCMain: {
@@ -803,8 +804,8 @@ async function captureScreenshot(name) {
     );
     await until(
       () =>
-        execute("return !document.querySelector('[data-document-recoveries]')"),
-      "recovery dialog closed",
+        execute("return !document.querySelector('[data-document-recoveries]') && window.currentEditor?.isEditable && window.boundChapter?.getDocumentId() === 'save-as'"),
+      "recovery dialog closed and editor ready for the next edit",
     );
     const closeExternal = externalEdit(
       savePath,
@@ -837,7 +838,7 @@ async function captureScreenshot(name) {
     );
     assert.ok(
       await execute(
-        "JSON.stringify((await window.db.chapters.get('save-as.1')).content).includes('External version during close')",
+        "return JSON.stringify((await window.db.chapters.get('save-as.1')).content).includes('External version during close')",
       ),
       "explicit close reload replaces IndexedDB from the file",
     );

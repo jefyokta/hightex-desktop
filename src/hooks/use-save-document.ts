@@ -1,4 +1,3 @@
-import { useIPC } from "@/hooks/use-ipc";
 import {
   useCallback,
   useEffect,
@@ -13,7 +12,8 @@ import {
   captureDocumentArchive,
   flushDocumentChanges,
 } from "@/editor/document/files/archive";
-import { documentSaving } from "@/editor/document/files/saving";
+import { documentFiles, documentSaving } from "@/workspaces/editor-files";
+import { revealDocumentFile } from "@/workspaces/editor/archives";
 import { confirm } from "@/utils/confirm";
 import { t } from "@/utils/lang";
 import {
@@ -21,7 +21,6 @@ import {
   getEditorChapterBuffer,
   isInitialEditorSource,
 } from "@/editor/event";
-import { documentFiles } from "@/editor/document/files/source";
 import { toast } from "sonner";
 
 export function useSaveDocument(
@@ -124,7 +123,7 @@ export function useSaveDocument(
   const reveal = async () => {
     if (!state.path) return;
     try {
-      await useIPC("file").file.showInFolder(state.path);
+      await revealDocumentFile(state.path);
     } catch (error) {
       toast.error(t("editor.save.reveal_failed"), {
         description: error instanceof Error ? error.message : String(error),

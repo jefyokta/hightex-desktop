@@ -1,6 +1,6 @@
 import { useDocumentEditorOpen } from "@/hooks/use-document-editor-open";
 import { useDocumentSettings } from "@/hooks/use-document-settings";
-import { useIPC } from "@/hooks/use-ipc";
+import { editorWindows } from "@/workspaces/editor/windows";
 import { useCallback, useEffect, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { GitBranch, GitCompare, GitMerge, Trash2 } from "lucide-react";
@@ -89,7 +89,7 @@ export function BranchManagerDialog({
     try {
       await flushCurrent();
       onOpenChange(false);
-      await useIPC("editor").editor.open(document.id, document.file);
+      await editorWindows.open(document.id, document.file);
     } catch (error) {
       console.error("Could not switch document branch", error);
       toast.error(t("editor.branches.switch_failed"));
@@ -109,7 +109,7 @@ export function BranchManagerDialog({
       toast.success(t("editor.branches.created", { name: branch.branchName }));
       if (openBranch) {
         try {
-          await useIPC("editor").editor.open(branch.id, branch.file);
+          await editorWindows.open(branch.id, branch.file);
           onOpenChange(false);
         } catch (error) {
           console.error("Branch created but could not open its editor", error);
@@ -169,7 +169,7 @@ export function BranchManagerDialog({
       await Promise.all(
         [mainId, branch.id]
           .filter((id): id is string => !!id && id !== chapter.getDocumentId())
-          .map((id) => useIPC("editor").editor.flush(id)),
+          .map((id) => editorWindows.flush(id)),
       );
       setCompareBranchId(branch.id);
     } catch (error) {

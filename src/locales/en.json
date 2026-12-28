@@ -2574,6 +2574,8 @@
     "check_editor": "Check again"
   },
   "cloud_academic": {
+    "unscheduled": "No schedule yet. The date will appear once an administrator sets the schedule.",
+    "schedule": "Locked dates follow the official schedule set by the administrator.",
     "readonly": "Author, advisors, examiners, program head and dean are filled automatically from the server and cannot be edited on cloud documents.",
     "unavailable": "Cloud author and academic fields remain locked. Server data is unavailable; the last saved values are retained. Check the connection or owning account, then reopen settings.",
     "missing": "The server author record is incomplete. Update it through the academic data administrator; cloud author fields cannot be filled manually."

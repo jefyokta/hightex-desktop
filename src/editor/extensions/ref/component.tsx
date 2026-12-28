@@ -1,3 +1,4 @@
+import { createImageResource } from "@/workspaces/editor/images";
 import { useReviewPresentation } from "@/editor/review-state";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { PreviewCardPanel } from "@/components/animate-ui/components/base/preview-card";
@@ -170,28 +171,22 @@ function useImageSrc(imgSrc: string | undefined) {
     }
 
     let alive = true;
-    let created: string | undefined;
+    let resource: ReturnType<typeof createImageResource> | undefined;
 
     setSrc(undefined);
 
     HighTexDB.getInstance()
-      .getBlobUrl(imgSrc)
-      .then((url) => {
-        if (!url) return;
-
-        if (!alive) {
-          if (url.startsWith("blob:")) URL.revokeObjectURL(url);
-          return;
-        }
-
-        created = url;
-        setSrc(url);
+      .getBlob(imgSrc)
+      .then((blob) => {
+        if (!alive || !blob) return;
+        resource = createImageResource(blob);
+        setSrc(resource.url);
       })
       .catch((err) => console.error(err));
 
     return () => {
       alive = false;
-      if (created?.startsWith("blob:")) URL.revokeObjectURL(created);
+      resource?.release();
     };
   }, [imgSrc]);
 

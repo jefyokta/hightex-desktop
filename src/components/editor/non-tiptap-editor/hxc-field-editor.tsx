@@ -1,3 +1,4 @@
+import { officialDateSource } from "@/utils/academic-schedule";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { FieldPopover } from "../field-popover";
@@ -5,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Calendar } from "@/components/ui/calendar";
 import { KeywordEditor } from "../keyword-editor";
 import { useDocumentSettings } from "@/hooks/use-document-settings";
-import { useIPC } from "@/hooks/use-ipc";
+import { authorProfile } from "@/workspaces/editor/identity";
 import { useWorkspaces } from "@/hooks/use-workspaces";
 import { t } from "@/utils/lang";
 import { useAppLanguage } from "@/hooks/use-app-language";
@@ -69,7 +70,7 @@ function ValueEditor({ field, onClose, onRefresh }: FieldEditorProps) {
   useEffect(() => {
     if (profileSource) {
       let active = true;
-      void useIPC("profile").profile.get().then((profile) => {
+      void authorProfile.read().then((profile) => {
         if (active) setProfileValue(valueAt(profile, field.source));
       }).catch((cause) => {
         if (!active) return;
@@ -80,16 +81,17 @@ function ValueEditor({ field, onClose, onRefresh }: FieldEditorProps) {
     }
   }, [field.source, profileSource]);
 
+  const managed = officialDateSource(settings.document, field.source);
   const save = async () => {
-    if (saving || loading || loadFailed || (profileSource && !writableProfile)) return;
+    if (managed || saving || loading || loadFailed || (profileSource && !writableProfile)) return;
     setSaving(true);
     setError("");
     try {
       if (profileSource) {
-        const current = await useIPC("profile").profile.get();
+        const current = await authorProfile.read();
         const next = structuredClone(current) as unknown as Record<string, unknown>;
         assignPath(next, field.source, value);
-        await useIPC("profile").profile.set(next as Partial<Profile>);
+        await authorProfile.update(next as Partial<Profile>);
       } else {
         const next = field.type === "text-list" && typeof value === "string"
           ? value.split(",").map(item => item.trim()).filter(Boolean)
@@ -114,7 +116,7 @@ function ValueEditor({ field, onClose, onRefresh }: FieldEditorProps) {
   };
 
   const title = fieldLabel(field.source);
-  const readOnly = profileSource && !writableProfile;
+  const readOnly = managed || (profileSource && !writableProfile);
   return (
     <FieldPopover
       anchor={field.anchor}
@@ -128,6 +130,7 @@ function ValueEditor({ field, onClose, onRefresh }: FieldEditorProps) {
     >
       <header className="space-y-1">
         <h2 className="text-sm font-semibold">{title}</h2>
+        {managed && <p className="text-xs">{t("cloud_academic.schedule")}</p>}
         {profileSource && <p className="text-xs text-muted-foreground">{t(readOnly ? "editor.hxc_field.profile_readonly" : "editor.hxc_field.profile_scope")}</p>}
       </header>
       {loading ? <p role="status" className="text-sm text-muted-foreground">{t("common.loading")}</p> : !loadFailed && (

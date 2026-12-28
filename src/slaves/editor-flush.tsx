@@ -1,18 +1,17 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorSession } from "@/workspaces/editor/windows";
 import { useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { useCurrentEditor } from "@/hooks/use-editor";
 import { useChapterStore } from "@/hooks/use-chapter";
 import { getEditorChapter } from "@/editor/event";
 import { Manager } from "@/editor/manager";
-import { documentSaving } from "@/editor/document/files/saving";
+import { documentFiles, documentSaving } from "@/workspaces/editor-files";
 import {
   captureDocumentArchive,
   flushDocumentChanges,
 } from "@/editor/document/files/archive";
 import { Exporter } from "@/utils/htx/exporter";
 import { Storage } from "@/editor/storage";
-import { documentFiles } from "@/editor/document/files/source";
 
 export const EditorFlushSlave = () => {
   const { editor } = useCurrentEditor();
@@ -20,11 +19,12 @@ export const EditorFlushSlave = () => {
   const { id } = useParams();
   const initialized = useRef<string | undefined>();
   useEffect(() => {
+    const session = editorSession();
     if (
       !id ||
       !chapter?.document?.ready ||
       initialized.current === id ||
-      !useIPC("editor").editor?.ready
+      !session?.ready
     )
       return;
     const bound = editor ? getEditorChapter(editor) : undefined;
@@ -44,7 +44,7 @@ export const EditorFlushSlave = () => {
           ? await documentFiles.initialized(id, buffer)
           : documentFiles.fileBaseline(id);
       await documentSaving.start(id, buffer);
-      await useIPC("editor").editor.ready(buffer, source);
+      await session.ready(buffer, source);
     })().catch((error) => {
       initialized.current = undefined;
       console.error("Could not initialize archive tracking", error);
@@ -52,7 +52,7 @@ export const EditorFlushSlave = () => {
   }, [id, chapter, editor]);
   useEffect(() => () => documentSaving.stop(), [id]);
   useEffect(() => {
-    const off = useIPC("editor").editor?.onCloseState?.((locked) => {
+    const off = editorSession()?.onCloseState?.((locked) => {
       document.body.inert = locked;
     });
     return () => {
@@ -61,14 +61,16 @@ export const EditorFlushSlave = () => {
     };
   }, []);
   useEffect(() => {
-    return useIPC("editor").editor?.onFlush?.(
+    const session = editorSession();
+    if (!session) return;
+    return session.onFlush?.(
       (request, documentId, archive) => {
         void (async () => {
           try {
             if (id !== documentId) throw new Error("Editor document changed");
             if (!archive) {
               await flushDocumentChanges(documentId, editor, chapter);
-              useIPC("editor").editor.completeFlush(request);
+              session.completeFlush(request);
               return;
             }
             const captured = await captureDocumentArchive(
@@ -87,9 +89,9 @@ export const EditorFlushSlave = () => {
                 snapshot.filePath = result.filePath;
               if (result.status === "failed") throw Error(result.error.detail);
             }
-            useIPC("editor").editor.completeFlush(request, undefined, snapshot);
+            session.completeFlush(request, undefined, snapshot);
           } catch (error) {
-            useIPC("editor").editor.completeFlush(
+            session.completeFlush(
               request,
               error instanceof Error ? error.message : String(error),
             );

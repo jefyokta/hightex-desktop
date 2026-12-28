@@ -105,6 +105,7 @@ export function Setting() {
         )}
         <ThesisDateFields
           isIntern={settings.isIntern}
+          schedule={document.cloudAcademic?.schedule}
           suggestedDefenseDate={academic.suggestedDefenseDate}
           value={document.config}
           onChange={settings.updateConfig}

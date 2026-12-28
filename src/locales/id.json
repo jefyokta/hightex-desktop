@@ -2574,6 +2574,8 @@
     "check_editor": "Periksa lagi"
   },
   "cloud_academic": {
+    "unscheduled": "Belum dijadwalkan. Tanggal akan terisi setelah admin menetapkan jadwal.",
+    "schedule": "Tanggal yang dikunci mengikuti jadwal resmi admin.",
     "readonly": "Data penulis, pembimbing, penguji, kaprodi dan dekan diisi otomatis dari server dan tidak dapat diedit pada dokumen cloud.",
     "unavailable": "Data penulis dan akademik dokumen cloud tetap dikunci. Data server belum dapat dimuat; nilai terakhir dipertahankan. Periksa koneksi atau akun pemilik, lalu buka kembali pengaturan.",
     "missing": "Data penulis dari server belum lengkap. Lengkapi melalui pengelola data akademik; identitas dokumen cloud tidak dapat diisi manual."

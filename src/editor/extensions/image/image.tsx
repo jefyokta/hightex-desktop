@@ -6,7 +6,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { HighTexDB } from "@/editor/storage/hightex-db";
-import { convertImage, convertToPng } from "@/utils/images-to-webp";
+import { convertImage } from "@/utils/images-to-webp";
+import { editorClipboard } from "@/workspaces/editor/clipboard";
+import { createImageResource } from "@/workspaces/editor/images";
 import { ImageIsInFigure } from "@/exception/image-is-in-figure";
 import type { ChapterControlProps } from "@/editor/chapter/content-node-view";
 import {
@@ -42,7 +44,7 @@ import { unwrapImageFigure } from "../image-figure/unwrap";
 type LoadState =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "ready"; blobUrl: string }
+  | { status: "ready"; resource: ReturnType<typeof createImageResource> }
   | { status: "error"; message: string };
 
 export const ImageComponent: React.FC<ChapterControlProps> = ({
@@ -63,11 +65,10 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
 
   const image = content.querySelector("img")!;
   const resizing = useRef(false);
-  const blobUrlRef = useRef<string | null>(null);
   useLayoutEffect(() => {
     let active = true;
     content.dataset.imageStatus = "loading";
-    image.src = load.status === "ready" ? load.blobUrl : MISSING_IMAGE_SOURCE;
+    image.src = load.status === "ready" ? load.resource.url : MISSING_IMAGE_SOURCE;
     image.alt = load.status === "ready" ? "" : "Gambar tidak tersedia";
     const unavailable = () =>
       setLoad({ status: "error", message: "Gambar tidak tersedia" });
@@ -99,9 +100,11 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
     setLoad({ status: "loading" });
 
     if (asset) {
-      const blobUrl = URL.createObjectURL(new Blob([new Uint8Array(asset.bytes)], { type: asset.mime }));
-      setLoad({ status: "ready", blobUrl });
-      return () => URL.revokeObjectURL(blobUrl);
+      const resource = createImageResource(
+        new Blob([new Uint8Array(asset.bytes)], { type: asset.mime }),
+      );
+      setLoad({ status: "ready", resource });
+      return resource.release;
     }
     const db = HighTexDB.getInstance();
     const documentId = Document.instance!.id;
@@ -114,22 +117,22 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
     };
     // Only this record is observed. Allocate URLs on delivery, so an async read
     // finishing after unsubscribe cannot allocate an unowned URL.
+    let current: ReturnType<typeof createImageResource> | undefined;
     const subscription = dbId.startsWith("data:")
       ? undefined
       : liveQuery(() => db.images.get(dbId)).subscribe({
           next: (record) => {
             if (cancelled) return;
             try {
-              const previous = blobUrlRef.current;
-              const url = record ? URL.createObjectURL(record.blob) : null;
-              blobUrlRef.current = url;
-              if (url) setLoad({ status: "ready", blobUrl: url });
+              const previous = current;
+              current = record ? createImageResource(record.blob) : undefined;
+              if (current) setLoad({ status: "ready", resource: current });
               else
                 setLoad({
                   status: "error",
                   message: `Image not found (id: ${dbId})`,
                 });
-              if (previous) URL.revokeObjectURL(previous);
+              previous?.release();
             } catch (error) {
               failed(error);
             }
@@ -146,10 +149,7 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
     return () => {
       cancelled = true;
       subscription?.unsubscribe();
-      if (blobUrlRef.current !== null) {
-        URL.revokeObjectURL(blobUrlRef.current);
-        blobUrlRef.current = null;
-      }
+      current?.release();
     };
   }, [dbId, editor, updateAttributes, asset]);
 
@@ -161,13 +161,7 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
   const handleCopy = useCallback(async () => {
     if (load.status !== "ready") return;
     try {
-      const res = await fetch(load.blobUrl);
-      const rawBlob = await res.blob();
-      const blob = await convertToPng(rawBlob);
-
-      await navigator.clipboard.write([
-        new ClipboardItem({ [blob.type]: blob }),
-      ]);
+      await editorClipboard.writeImage(load.resource.blob);
       toast.success(t("editor.expandable.citation.copied"));
     } catch (err) {
       console.error("[ImageComponent] copy failed", err);

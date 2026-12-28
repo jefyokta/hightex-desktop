@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 import { sha256Bytes } from "../src/utils/sha256";
-import { loadIPCModule } from "./helpers/load-source";
+import { loadIPCModule, loadSource } from "./helpers/load-source";
 
 function fixture(initialImages: unknown[] = []) {
   const flushed: string[] = [];
@@ -81,6 +81,13 @@ function fixture(initialImages: unknown[] = []) {
     },
   };
   modules["@/hooks/use-ipc"] = loadIPCModule({ window: sandbox.window });
+  for (const name of ["windows", "catalog", "identity"]) {
+    modules[`@/workspaces/editor/${name}`] = loadSource(
+      new URL(`../src/workspaces/editor/${name}.ts`, import.meta.url),
+      modules,
+      { window: sandbox.window },
+    );
+  }
   const imageModule = { ...sandbox, exports: {} };
   vm.runInNewContext(
     ts.transpileModule(

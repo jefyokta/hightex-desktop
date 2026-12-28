@@ -1,4 +1,4 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorCatalog } from "@/workspaces/editor/catalog";
 import { getSchema } from "@tiptap/core";
 import { Table } from "dexie";
 import type { JSONContent } from "@tiptap/core";
@@ -311,14 +311,14 @@ export class Document {
   }
 
   private static async resolveDirectoryCategory(categoryId: string) {
-    const categories = await useIPC("hightex").hightex.categories();
+    const categories = await editorCatalog.list();
     if (categories.length == 0) {
       throw new CategoryEmpty();
     }
 
     const category =
       categories.find((c) => c.id.toString() === categoryId) ??
-      (await useIPC("hightex").hightex.category?.(categoryId));
+      (await editorCatalog.find(categoryId));
     if (!category) {
       throw new CategoryEmpty(categoryId);
     }

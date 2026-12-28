@@ -63,13 +63,17 @@ function OfficialFields({
 }
 
 export function ThesisDateFields({
-  value, onChange, isIntern, suggestedDefenseDate,
-}: ConfigFieldsProps & { isIntern: boolean; suggestedDefenseDate?: string }) {
-  const suggestion = readCalendarDay(suggestedDefenseDate);
+  value, onChange, isIntern, suggestedDefenseDate, schedule,
+}: ConfigFieldsProps & { isIntern: boolean; suggestedDefenseDate?: string; schedule?: AcademicSchedule }) {
+  const suggestion = schedule?.defense === undefined && readCalendarDay(suggestedDefenseDate);
   return (
     <SettingsSection icon={CalendarDays} title={t("editor.expandable.setting.thesis_dates")}>
+      {schedule && [schedule.consent, schedule.defense, schedule.validity, schedule.statement].some(event => event !== undefined) && (
+        <p className="text-xs text-muted-foreground">{t("cloud_academic.schedule")}</p>
+      )}
       <DatePickerInput
         label={t("editor.expandable.setting.consent_date")}
+        disabled={schedule?.consent !== undefined}
         date={value.consentDate}
         setDate={(consentDate) => onChange({ consentDate })}
       />
@@ -77,9 +81,11 @@ export function ThesisDateFields({
         <>
           <DatePickerInput
             label={t("editor.expandable.setting.defense_date")}
+            disabled={schedule?.defense !== undefined}
             date={value.defenseDate ?? undefined}
             setDate={(date) => onChange({ defenseDate: date ?? null })}
           />
+          {schedule?.defense === null && <p className="text-xs text-muted-foreground">{t("cloud_academic.unscheduled")}</p>}
           {suggestion && suggestedDefenseDate !== calendarDay(value.defenseDate) && (
             <Button
               type="button"
@@ -95,11 +101,13 @@ export function ThesisDateFields({
       )}
       <DatePickerInput
         label={t("editor.expandable.setting.validity_date")}
+        disabled={schedule?.validity !== undefined}
         date={value.validityDate}
         setDate={(validityDate) => onChange({ validityDate })}
       />
       <DatePickerInput
         label={t("editor.expandable.setting.statement_date")}
+        disabled={schedule?.statement !== undefined}
         date={value.statementDate}
         setDate={(statementDate) => onChange({ statementDate })}
       />

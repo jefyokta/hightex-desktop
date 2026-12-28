@@ -1,4 +1,5 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorCatalog } from "@/workspaces/editor/catalog";
+import { editorWindows } from "@/workspaces/editor/windows";
 import { HighTexDB } from "./hightex-db";
 import { Manager } from "@/editor/manager";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
@@ -220,7 +221,7 @@ export async function prepareDocumentBranch(
 ) {
   const model = readImportModel(buffer);
   const id = crypto.randomUUID();
-  const categories = await useIPC("hightex").hightex.categories();
+  const categories = await editorCatalog.list();
   const prepared = await prepareDraftImport(
     model,
     id,
@@ -261,8 +262,8 @@ export async function mergeDocumentBranch(branchId: string, review?: BranchRevie
     });
   }
   if (
-    "editor" in useIPC("editor") &&
-    (await useIPC("editor").editor.has(main.id))
+    editorWindows.available &&
+    (await editorWindows.isOpen(main.id))
   ) {
     throw new ShouldNotified({
       message: t("editor.branches.close_main"),
@@ -289,7 +290,7 @@ export async function mergeDocumentBranch(branchId: string, review?: BranchRevie
   await verify();
   const branchArchive = await new Exporter(branch.id).buildExport();
   const model = readImportModel(branchArchive.buffer);
-  const categories = await useIPC("hightex").hightex.categories();
+  const categories = await editorCatalog.list();
   const prepared = await prepareDraftImport(
     model,
     main.id,
@@ -303,7 +304,7 @@ export async function mergeDocumentBranch(branchId: string, review?: BranchRevie
   prepared.state.document.file = main.file;
   prepared.state.document.cloudAcademic = main.cloudAcademic;
   await documentRecoveries.preserve(main, mainArchive.buffer);
-  if (await useIPC("editor").editor?.has(main.id))
+  if (editorWindows.available && await editorWindows.isOpen(main.id))
     throw new ShouldNotified({ message: t("editor.branches.close_main"), description: t("editor.branches.close_main_description") });
   await installDraft(db, prepared, before, async () => {
     const latest = await db.documents.get(branchId);

@@ -25,7 +25,10 @@ exports.run = async ({ execute, until, win, artifacts, errors }) => {
   await execute(`(async()=>{
     const {parseZoteroItems}=await import('/electron/utilities/zotero.ts');
     window.frameCalls=[];window.frameErrorListeners=new Set();window.frameProfileListeners=new Set();window.profileReads=0;
-    window.ipcRenderer={on:(type,callback)=>frameErrorListeners.add(callback),off:(type,callback)=>frameErrorListeners.delete(callback)};
+    window.application={...window.application,onError:callback=>{
+      frameErrorListeners.add(callback);
+      return ()=>{frameErrorListeners.delete(callback)};
+    }};
     window.profile={get:async()=>{profileReads++;return {name:'Parent author',nim:'123',advisorName:'Advisor',advisorNip:'456',cv:''}},picture:async()=>false,onChange:callback=>{frameProfileListeners.add(callback);return()=>frameProfileListeners.delete(callback)}};
     window.editor.has=async id=>{frameCalls.push('has:'+id);return false};
     window.zotero={testConnection:async()=>({connected:true,host:'localhost',port:23119,message:'fixture'}),
@@ -69,7 +72,7 @@ exports.run = async ({ execute, until, win, artifacts, errors }) => {
   assert.equal(await execute("profileReads"), 1);
   assert.equal(await execute("frameProfileListeners.size"), 1);
   await child(
-    `window.removeMainErrors=frameManager.app.onError(()=>{});window.hightex={categories:async()=>[]};window.ipcRenderer={off:()=>{throw Error('Wrong IPC listener owner')}};void 0`,
+    `window.removeMainErrors=frameManager.app.onError(()=>{});window.hightex={categories:async()=>[]};window.application={onError:()=>{throw Error('Wrong listener owner')}};void 0`,
   );
   assert.equal(await execute("frameErrorListeners.size"), 1);
   assert.equal(await child('frameIPC("hightex")===window'), true);

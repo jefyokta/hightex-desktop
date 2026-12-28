@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useCurrentEditor } from "@/hooks/use-editor";
-import { useIPC } from "@/hooks/use-ipc";
+import { editorCloud } from "@/workspaces/editor/cloud";
+import { editorWindows } from "@/workspaces/editor/windows";
 import { useChapterNavigation } from "@/hooks/use-editor-navigation";
 import { useLocalSubmissions } from "@/hooks/use-local-submissions";
 import { getEditorChapterBuffer } from "@/editor/event";
@@ -80,7 +81,7 @@ export default function Guidance() {
     if (!target || item?.snapshotPurgedAt) return toast.info(t("submission_review.archive_purged"));
     const sequence = ++request.current;
     setJump(undefined);
-    const api = useIPC("hightex").hightex.submission;
+    const api = editorCloud.submissions();
     try {
       const result = await api.file(target);
       if (!result.ok) throw Error(result.error.code);
@@ -107,8 +108,7 @@ export default function Guidance() {
     <Button size="sm" variant="ghost" onClick={retry}>{t("mentoring.refresh")}</Button>
     {item && target && <>
       {item.snapshotPurgedAt ? <p>{t("submission_review.archive_purged")}</p> :
-        <Button size="sm" variant="outline" onClick={() => void useIPC("editor").editor
-          .openWorkspaceSection(`/dashboard/submissions/${item.documentId}/${item.id}?panel=revisions`)
+        <Button size="sm" variant="outline" onClick={() => void editorWindows.openSection(`/dashboard/submissions/${item.documentId}/${item.id}?panel=revisions`)
           .catch(() => toast.error(t("dashboard.action_failed")))}>{t("guidance_card.source")}</Button>}
       {item.comments?.map(comment => <p className="rounded-lg bg-muted p-3 whitespace-pre-wrap" key={comment.id}>{comment.text}</p>)}
       <GuidanceRevisions key={item.id} target={target} onSource={reveal} />

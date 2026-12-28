@@ -1,4 +1,5 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorWindows } from "@/workspaces/editor/windows";
+import { editorCatalog } from "@/workspaces/editor/catalog";
 import type { ImportedHighTex } from "@hightex/importer";
 import { HighTexDB } from "@/editor/storage/hightex-db";
 import { HighTexImportError } from "@/exception/hightex-import";
@@ -54,7 +55,7 @@ export class HighTexImporter {
 
   /** Opening an existing document must not replace a running editor's draft. */
   async open(): Promise<void> {
-    await useIPC("editor").editor.open(this.actualDocumentId, this.filePath);
+    await editorWindows.open(this.actualDocumentId, this.filePath);
   }
 
   async import(mode: ImportMode = "overwrite"): Promise<HighTexDocument> {
@@ -64,7 +65,7 @@ export class HighTexImporter {
         mode === "copy" ? crypto.randomUUID() : this.actualDocumentId;
       const before =
         mode === "copy" ? await captureDraft(db, documentId) : this.before;
-      const categories = await useIPC("hightex").hightex.categories();
+      const categories = await editorCatalog.list();
       const prepared = await prepareDraftImport(
         this.model,
         documentId,

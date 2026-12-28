@@ -1,4 +1,4 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorReferences } from "@/workspaces/editor/references";
 import type { Editor } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
 import { ReactRenderer } from "@tiptap/react";
@@ -47,7 +47,7 @@ export function citationSuggestion(editor: Editor, char: "@" | "#") {
         props: SuggestionProps<never, string>,
       ): ReferencePickerProps => ({
         query: props.query,
-        zotero: useIPC("config").config.get()?.zotero,
+        zotero: editorReferences.settings(),
         onDismiss() {
           exitSuggestion(editor.view, key);
           editor.commands.focus();

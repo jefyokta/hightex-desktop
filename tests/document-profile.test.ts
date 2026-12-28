@@ -16,12 +16,10 @@ import { Manager } from "../src/editor/manager";
 import { Exporter } from "../src/utils/htx/exporter";
 import { HighTexImporter } from "../src/utils/import-v2";
 import { DocumentFileSource } from "../src/editor/document/files/source";
+import { desktopSource } from "../src/workspaces/editor/archives";
 import { Document } from "../src/editor/document";
 import { DocumentRecoveries } from "../src/editor/document/files/recoveries";
-import {
-  listDocumentBranches,
-  mergeDocumentBranch,
-} from "../src/editor/storage/document-branches";
+import { listDocumentBranches } from "../src/editor/storage/document-branches";
 import {
   emptyAuthorProfile,
   resolveDocumentProfile,
@@ -316,7 +314,7 @@ describe("file-backed opening", () => {
 
   test("IndexedDB remains authoritative when its draft differs from the file", async () => {
     const id = await storedFile();
-    const files = new DocumentFileSource();
+    const files = new DocumentFileSource(desktopSource);
     await files.saved(id, source);
     await db.documents.update(id, { title: "Unsaved title" });
     await db.chapters.put({
@@ -367,13 +365,13 @@ describe("file-backed opening", () => {
       id,
       (await new Exporter(id).buildExport()).buffer,
     );
-    expect(sourceBaseline).toEqual(source);
+    expect(sourceBaseline).toEqual(new Uint8Array(source));
     expect((await files.status(id)).modified).toBe(true);
   });
 
   test("reopening a file-backed branch keeps its local draft without creating a branch", async () => {
     const id = await storedFile();
-    const files = new DocumentFileSource();
+    const files = new DocumentFileSource(desktopSource);
     await files.saved(id, source);
     await db.chapters.put({
       id: `${id}.1`,
@@ -463,7 +461,7 @@ describe("file-backed opening", () => {
     };
     db.cite.hook("creating", failWrite);
     try {
-      await new DocumentFileSource().load(id);
+      await new DocumentFileSource(desktopSource).load(id);
       expect(await captureDraft(db, id)).toEqual(before);
       expect(await db.documents.count()).toBe(1);
       expect(await db.cite.count()).toBe(1);
@@ -488,7 +486,7 @@ describe("file-backed opening", () => {
       title: "Branch title",
     });
     source = (await new Exporter(id).buildExport()).buffer;
-    const files = new DocumentFileSource();
+    const files = new DocumentFileSource(desktopSource);
     await files.saved(id, source);
     await db.chapters.put({
       id: `${id}.1`,
@@ -510,7 +508,7 @@ describe("file-backed opening", () => {
 
   test("navigation reuses the load and reopening keeps the local database draft", async () => {
     const id = await storedFile();
-    const files = new DocumentFileSource();
+    const files = new DocumentFileSource(desktopSource);
     await Promise.all([files.load(id), files.load(id)]);
     expect(reads).toBe(1);
     await db.chapters.update(`${id}.1`, {
@@ -522,7 +520,7 @@ describe("file-backed opening", () => {
       (await db.chapters.get(`${id}.1`))?.content[0].attrs?.normalized,
     ).toBe(true);
     expect(reads).toBe(1);
-    await new DocumentFileSource().load(id);
+    await new DocumentFileSource(desktopSource).load(id);
     expect(reads).toBe(2);
     expect(await db.documents.count()).toBe(1);
     expect(
@@ -536,7 +534,7 @@ describe("file-backed opening", () => {
   test("reopening after chapter initialization preserves the local draft without recovery copies", async () => {
     const id = await storedFile();
     for (let iteration = 0; iteration < 3; iteration++) {
-      const files = new DocumentFileSource();
+      const files = new DocumentFileSource(desktopSource);
       await files.load(id);
       const document = await new Document(id).warm({
         activate: false,
@@ -561,7 +559,7 @@ describe("file-backed opening", () => {
       expect(await new DocumentRecoveries().list(id)).toEqual([]);
     }
     await db.documents.update(id, { title: "Intentional unsaved title" });
-    await new DocumentFileSource().load(id);
+    await new DocumentFileSource(desktopSource).load(id);
     expect(await new DocumentRecoveries().list(id)).toEqual([]);
     expect((await db.documents.get(id))?.title).toBe("Intentional unsaved title");
   });
@@ -582,7 +580,7 @@ describe("file-backed opening", () => {
     });
     source = (await new Exporter(id).buildExport()).buffer;
     for (let iteration = 0; iteration < 5; iteration++) {
-      const files = new DocumentFileSource();
+      const files = new DocumentFileSource(desktopSource);
       await files.saved(id, source);
       await files.load(id);
       source = (await new Exporter(id).buildExport()).buffer;
@@ -612,7 +610,7 @@ describe("file-backed opening", () => {
       ],
     });
     source = (await new Exporter(id).buildExport()).buffer;
-    const files = new DocumentFileSource();
+    const files = new DocumentFileSource(desktopSource);
     await files.saved(id, source);
     await db.cite.update("disk-reference", { bib: draftBib });
     await files.load(id);
@@ -630,7 +628,7 @@ describe("file-backed opening", () => {
 
   test("old library extras do not dirty files and new archives carry only cited keys across versions", async () => {
     const id = await storedFile();
-    const files = new DocumentFileSource();
+    const files = new DocumentFileSource(desktopSource);
     const bib = (key: string) => `@book{${key},title={${key}},author={Writer},year={2026}}`;
     await db.cite.bulkPut([
       { key: "private", bib: bib("private") },
@@ -666,7 +664,7 @@ describe("file-backed opening", () => {
 
   test("a missing file keeps the draft and cannot mark unsaved content as clean", async () => {
     const id = await storedFile();
-    const files = new DocumentFileSource();
+    const files = new DocumentFileSource(desktopSource);
     await files.saved(id, source);
     await db.documents.update(id, { title: "Keep these edits" });
     unavailable = true;
@@ -674,7 +672,7 @@ describe("file-backed opening", () => {
     await files.initialized(id, (await new Exporter(id).buildExport()).buffer);
     expect((await db.documents.get(id))?.title).toBe("Keep these edits");
     unavailable = false;
-    await new DocumentFileSource().load(id);
+    await new DocumentFileSource(desktopSource).load(id);
     expect(
       (await db.documents.toArray()).map((document) => document.title),
     ).toContain("Keep these edits");
@@ -685,7 +683,7 @@ describe("file-backed opening", () => {
     const valid = source;
     const before = await captureDraft(db, id);
     source = new Uint8Array([1, 2, 3]);
-    const files = new DocumentFileSource();
+    const files = new DocumentFileSource(desktopSource);
     await files.load(id);
     expect(await captureDraft(db, id)).toEqual(before);
     expect((await files.status(id)).missing).toBe(true);
@@ -695,9 +693,23 @@ describe("file-backed opening", () => {
     expect(await db.documents.count()).toBe(1);
   });
 
+  test("a host returning another document cannot rebind the local draft", async () => {
+    const id = await storedFile();
+    await storedFile("different-document");
+    const files = new DocumentFileSource({
+      ...desktopSource,
+      locateSource: async () => "/other.hightex",
+      readArchive: async () => new Uint8Array(source),
+    });
+    await files.locate(id);
+    expect((await db.documents.get(id))?.file).toBe("/source.hightex");
+    expect((await files.status(id)).missing).toBe(true);
+    expect(reads).toBe(0);
+  });
+
   test("reconnecting a moved file preserves edits and the recovery baseline", async () => {
     const id = await storedFile();
-    const files = new DocumentFileSource();
+    const files = new DocumentFileSource(desktopSource);
     await files.saved(id, source);
     await db.documents.update(id, { title: "Edits before reconnecting" });
     window.editor.locateSource = async () => "/moved/source.hightex";
@@ -706,7 +718,7 @@ describe("file-backed opening", () => {
     expect((await db.documents.get(id))?.title).toBe(
       "Edits before reconnecting",
     );
-    await new DocumentFileSource().load(id);
+    await new DocumentFileSource(desktopSource).load(id);
     expect(
       (await db.documents.toArray()).map((document) => document.title),
     ).toContain("Edits before reconnecting");
@@ -714,7 +726,7 @@ describe("file-backed opening", () => {
 
   test("file status includes metadata, references, workspace identity and uncommitted chapter content", async () => {
     const id = await storedFile();
-    const files = new DocumentFileSource();
+    const files = new DocumentFileSource(desktopSource);
     await files.saved(id, source, 123456);
     expect(await files.status(id)).toMatchObject({
       modified: false,
@@ -767,7 +779,7 @@ describe("file-backed opening", () => {
     const id = await storedFile();
     await db.documents.delete(id);
     window.editor.sourceFile = async () => "/source.hightex";
-    await new DocumentFileSource().load(id);
+    await new DocumentFileSource(desktopSource).load(id);
     expect((await db.documents.get(id))?.file).toBe("/source.hightex");
     const cloudAcademic: CloudAcademicSource = {
       accountId: "account",
@@ -787,7 +799,7 @@ describe("file-backed opening", () => {
     };
     await db.documents.update(id, { cloudAcademic });
     const localProfile = (await db.documents.get(id))?.profile;
-    await new DocumentFileSource().load(id);
+    await new DocumentFileSource(desktopSource).load(id);
     expect((await db.documents.get(id))?.cloudAcademic).toEqual(cloudAcademic);
     expect((await db.documents.get(id))?.profile).toEqual(localProfile);
   });

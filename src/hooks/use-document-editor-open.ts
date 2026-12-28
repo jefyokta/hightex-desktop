@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useIPC } from "./use-ipc";
+import { editorWindows } from "@/workspaces/editor/windows";
 
 /** The focus check can go stale. Mutations must check again before writing. */
 export function useDocumentEditorOpen(documentId?: string) {
@@ -7,7 +7,7 @@ export function useDocumentEditorOpen(documentId?: string) {
   const generation = useRef(0);
   const checkEditor = useCallback(async (id: string) => {
     const request = ++generation.current;
-    const open = await useIPC("editor").editor.has(id);
+    const open = await editorWindows.isOpen(id);
     if (request === generation.current) setOpenId(open ? id : undefined);
     return open;
   }, []);

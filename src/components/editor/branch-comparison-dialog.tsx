@@ -4,7 +4,7 @@ import { openDocumentComparison } from "@/editor/storage/comparison-session";
 import { DocumentComparisonDialog } from "./document-comparison-dialog";
 import { t } from "@/utils/lang";
 import { useDocumentEditorOpen } from "@/hooks/use-document-editor-open";
-import { useIPC } from "@/hooks/use-ipc";
+import { editorWindows } from "@/workspaces/editor/windows";
 import { mergeDocumentBranch } from "@/editor/storage/document-branches";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { Button } from "@/components/ui/button";
@@ -74,7 +74,7 @@ export function BranchComparisonDialog({
     setMerging(true);
     setMergeError("");
     try {
-      await useIPC("editor").editor.flush(comparison.branch.id);
+      await editorWindows.flush(comparison.branch.id);
       await mergeDocumentBranch(comparison.branch.id, comparison.review);
       toast.success(t("editor.branches.merged", { name: branchName }));
       onOpenChange(false);

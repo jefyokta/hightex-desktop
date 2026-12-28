@@ -1,4 +1,4 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorReferences } from "@/workspaces/editor/references";
 import { useConfig } from "./use-config";
 import { useMemo, useRef, useState } from "react";
 import { useMultiSelect } from "@/hooks/use-multi-select";
@@ -63,7 +63,7 @@ export function useZoteroImport(
     }
     setLoading(true);
     try {
-      const result = await useIPC("zotero").zotero.testConnection(host, port);
+      const result = await editorReferences.zotero().testConnection(host, port);
       if (!result?.connected) {
         setConnected(false);
         throw new ShouldNotified({
@@ -90,7 +90,7 @@ export function useZoteroImport(
     const { host, port } = zotero;
     setLoading(true);
     try {
-      const references = await useIPC("zotero").zotero.listItems(
+      const references = await editorReferences.zotero().listItems(
         host,
         port,
         100,
@@ -145,7 +145,7 @@ export function useZoteroImport(
     try {
       const payloads = await Promise.all(
         selectedItems.map((item) =>
-          useIPC("zotero").zotero.exportBibtex(host, port, item.key),
+          editorReferences.zotero().exportBibtex(host, port, item.key),
         ),
       );
       const count = await importBibtex(payloads.filter(Boolean).join("\n\n"));

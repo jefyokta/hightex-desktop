@@ -1,4 +1,5 @@
 import { useIPC } from "@/hooks/use-ipc";
+import { desktopSource, onOpenArchive } from "@/workspaces/editor/archives";
 import { HighTexImporter } from "@/utils/import-v2";
 import { useEffect } from "react";
 import { toast } from "sonner";
@@ -7,7 +8,7 @@ import { ShouldNotified } from "@/exception/interfaces/should-notified";
 
 export const OpenFileSlave = () => {
   useEffect(() => {
-    const off = useIPC("hightex").hightex.onOpenFile(async (path) => {
+    const off = onOpenArchive(async (path) => {
       try {
         const workspaces = await useIPC("workspaces").workspaces.state();
         const active = workspaces.profiles.find(
@@ -21,12 +22,10 @@ export const OpenFileSlave = () => {
           toast.error(t("workspace_profiles.cloud_login_required"));
           return;
         }
-        const buffer = await useIPC("hightex").hightex.readFile(path);
-
-        const uint8 = new Uint8Array(buffer);
+        const bytes = await desktopSource.readArchive(path);
 
         const file = new File(
-          [uint8],
+          [bytes],
           path.split(/[\\/]/).pop() || "file.hightex",
           {
             type: "application/octet-stream",

@@ -1,5 +1,5 @@
 import { t } from "@/utils/lang";
-import { useIPC } from "@/hooks/use-ipc";
+import { editorWindows } from "@/workspaces/editor/windows";
 import { CloudError } from "@/exception/cloud-error";
 import { defaulBib } from "@/data/default-bib";
 import Dexie, { Table } from "dexie";
@@ -240,9 +240,9 @@ export class HighTexDB extends Dexie {
   async deleteDocument(documentId: string, confirmedIds?: readonly string[]) {
     const ids = confirmedIds ? [...confirmedIds] : await this.documentDeletionIds(documentId);
 
-    if ("editor" in useIPC("editor")) {
+    if (editorWindows.available) {
       for (const id of ids) {
-        if (await useIPC("editor").editor.has(id)) {
+        if (await editorWindows.isOpen(id)) {
           throw new ShouldNotified({
             message: "Cannot delete document while it is being edited",
             description: t("dashboard.delete_open"),
@@ -297,11 +297,6 @@ export class HighTexDB extends Dexie {
     const record: ImageRecord = { id, blob, documentId, createdAt: Date.now() };
     await this.images.put(record);
     return id;
-  }
-  async getBlobUrl(id: string): Promise<string | null> {
-    const record = await this.images.get(id);
-    if (record === undefined) return null;
-    return URL.createObjectURL(record.blob);
   }
 
   async getBlob(id: string): Promise<Blob | null> {

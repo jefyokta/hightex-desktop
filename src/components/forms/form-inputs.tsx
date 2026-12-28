@@ -70,7 +70,8 @@ export function FormInputs({
         id: `${kind === "proposal" || kind === "defense" ? kind + "." : ""}${field.key}`,
         data,
         stage: fieldStage,
-        locked: external || fromSource,
+        locked: external || fromSource || (selectedDocument?.cloudAcademic?.schedule?.[fieldStage] !== undefined &&
+          ["eventDate", "eventTime", "eventPlace"].includes(field.key)),
         stageLabel:
           kind === "proposal" || kind === "defense"
             ? t(`forms.${kind}`)
@@ -231,6 +232,11 @@ export function FormInputs({
         </section>
         <section className="space-y-3">
           <h2 className="text-base font-semibold">{t("forms.schedule")}</h2>
+          {selectedDocument?.cloudAcademic?.schedule?.[stage] !== undefined && (
+            <p className="text-xs text-muted-foreground">
+              {t(selectedDocument.cloudAcademic.schedule[stage] ? "cloud_academic.schedule" : "cloud_academic.unscheduled")}
+            </p>
+          )}
           <div className="forms-fields">{schedule.map(render)}</div>
         </section>
         {stage === "proposal" && (

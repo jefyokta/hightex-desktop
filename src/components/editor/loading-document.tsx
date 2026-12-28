@@ -1,4 +1,4 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorWindows } from "@/workspaces/editor/windows";
 import { toast } from "sonner";
 import { CircleAlert, Loader2 } from "lucide-react";
 import { useAppLanguage } from "@/hooks/use-app-language";
@@ -38,8 +38,7 @@ export function LoadingDocument({
               ? <CategoryDesktopUpdateButton />
               : <Button size="sm" onClick={onRetry}>{t("dashboard.retry")}</Button>}
             {packageError.reason === "conflict" || packageError.reason === "older" ? (
-              <Button size="sm" variant="outline" onClick={() => void useIPC("editor").editor
-                .openWorkspaceSection("categories").catch(() => toast.error(t("dashboard.action_failed")))}>
+              <Button size="sm" variant="outline" onClick={() => void editorWindows.openSection("categories").catch(() => toast.error(t("dashboard.action_failed")))}>
                 {t("category_page.open")}
               </Button>
             ) : null}

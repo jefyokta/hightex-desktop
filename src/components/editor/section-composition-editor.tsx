@@ -1,4 +1,5 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { onAuthorChange } from "@/workspaces/editor/identity";
+import { editorCatalog } from "@/workspaces/editor/catalog";
 import {
   useEffect,
   useLayoutEffect,
@@ -140,15 +141,14 @@ export function SectionCompositionEditor({
       invalidateWorkspaceAuthorProfile();
       void refresh();
     };
-    const offProfile = useIPC("profile").profile?.onChange?.(identityChanged),
-      offSession = useIPC("session").session?.onChange?.(identityChanged);
+    const offAuthor = onAuthorChange(identityChanged);
     const offDraft = Manager.app.on(
       "document:draft-changed",
       ({ documentId }) => {
         if (documentId === chapter.getDocumentId()) void refresh();
       },
     );
-    const offCategories = useIPC("hightex").hightex.onCategoriesChanged?.(
+    const offCategories = editorCatalog.onChange(
       () => {
         void refresh();
       },
@@ -158,8 +158,7 @@ export function SectionCompositionEditor({
       generation++;
       refreshComposition.current = undefined;
       subscription.unsubscribe();
-      offProfile?.();
-      offSession?.();
+      offAuthor();
       offDraft();
       offCategories?.();
     };

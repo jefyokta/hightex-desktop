@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { useIPC } from "@/hooks/use-ipc";
+import { onWorkspaceChange } from "@/workspaces/editor/identity";
+import { editorCloud } from "@/workspaces/editor/cloud";
 import { useOnline } from "@/hooks/use-online";
-import { readLocalSubmissionHistory } from "@/review/local-submission-history";
 
 export function useLocalSubmissions(documentId: string, enabled: boolean) {
   const online = useOnline();
-  const [history, setHistory] = useState<Awaited<ReturnType<typeof readLocalSubmissionHistory>>>();
+  const [history, setHistory] = useState<Awaited<ReturnType<typeof editorCloud.history>>>();
   const [error, setError] = useState<"unlinked" | "failed">();
   const [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -18,9 +18,8 @@ export function useLocalSubmissions(documentId: string, enabled: boolean) {
       setHistory(undefined);
       setRevision(v => v + 1);
     };
-    const session = useIPC("session").session?.onChange?.(invalidate);
-    const workspace = useIPC("workspaces").workspaces?.onChange?.(invalidate);
-    void readLocalSubmissionHistory(documentId, useIPC("hightex").hightex)
+    const stop = onWorkspaceChange(invalidate);
+    void editorCloud.history(documentId)
       .then(result => { if (active) setHistory(result); })
       .catch(cause => {
         if (active) setError(cause instanceof Error && cause.message === "submission_error:unlinked"
@@ -28,8 +27,7 @@ export function useLocalSubmissions(documentId: string, enabled: boolean) {
       });
     return () => {
       active = false;
-      session?.();
-      workspace?.();
+      stop();
     };
   }, [documentId, enabled, online, revision]);
   return { history: enabled && online ? history : undefined, failed: !!error || !online,

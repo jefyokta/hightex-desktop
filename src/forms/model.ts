@@ -235,7 +235,8 @@ export function documentFormData(
     name: profile?.secondAdvisor?.name ?? "",
     nip: profile?.secondAdvisor?.nip ?? "",
   };
-  const committee = profile?.committee ?? {};
+  const event = document?.cloudAcademic?.schedule?.[stage];
+  const committee = event === null ? {} : event?.committee ?? profile?.committee ?? {};
   for (const role of ["examiner1", "examiner2", "chair"] as const) {
     data.people[role] = {
       name: committee[role]?.name ?? "",
@@ -250,7 +251,14 @@ export function documentFormData(
     stage === "proposal" ? config.consentDate
       : config.defenseDate === undefined ? config.validityDate : config.defenseDate,
   );
-  data.signDate = data.eventDate;
+  if (event !== undefined) {
+    data.eventDate = event?.date ?? "";
+    data.eventTime = event?.time ?? "";
+    data.eventTimeZone = event?.zone ?? "";
+    data.eventPlace = event?.place ?? "";
+  } else {
+    data.signDate = data.eventDate;
+  }
   if (intern) {
     data.internTitle = intern.title;
     const internProfile = defaultProfile
@@ -291,6 +299,7 @@ export function displayDate(value: string, weekday = false): string {
 export function resolveFormData(
   source: FormData,
   draft?: Partial<FormData>,
+  managedSchedule = false,
 ): FormData {
   const data = emptyFormData();
   // Restrict legacy drafts to current fields so they cannot restore assessments or revisions.
@@ -325,6 +334,12 @@ export function resolveFormData(
         ? source.people[key].nip
         : (draft?.people?.[key]?.nip ?? ""),
     };
+  }
+  if (managedSchedule) {
+    data.eventDate = source.eventDate;
+    data.eventTime = source.eventTime;
+    data.eventTimeZone = source.eventTimeZone;
+    data.eventPlace = source.eventPlace;
   }
   data.secondAdvisor = source.secondAdvisor;
   if (!source.secondAdvisor) data.people.advisor2 = { name: "", nip: "" };

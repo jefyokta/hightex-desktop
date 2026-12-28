@@ -16,6 +16,11 @@ function loadSource<T>(
   extra = {},
 ): T {
   const ipc = loadIPCModule(extra);
+  if (file === "../src/slaves/open-file.tsx") {
+    modules["@/workspaces/editor/archives"] = loadSource(
+      "../src/workspaces/editor/archives.ts", {}, extra,
+    );
+  }
   const sandbox = {
     exports: {} as T,
     require: (name: string) =>

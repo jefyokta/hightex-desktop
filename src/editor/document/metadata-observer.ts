@@ -1,5 +1,5 @@
 import { liveQuery, type Subscription } from "dexie";
-import { useIPC } from "@/hooks/use-ipc";
+import { editorCatalog } from "@/workspaces/editor/catalog";
 import {
   getWorkspaceAuthorProfile,
   resolveAuthorProfile,
@@ -36,7 +36,7 @@ export class DocumentMetadataObserver {
         if (!this.stopped) failed(error);
       },
     });
-    this.offCategories = useIPC("hightex").hightex.onCategoriesChanged?.(() => {
+    this.offCategories = editorCatalog.onChange(() => {
       if (this.stored) this.refresh(this.stored);
     });
   }

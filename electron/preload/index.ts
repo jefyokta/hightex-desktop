@@ -116,6 +116,11 @@ ipcRenderer.on("application:navigate", (_event, route: string) => {
 
 contextBridge.exposeInMainWorld("application", {
   isDev: process.argv.includes("--hightex-dev"),
+  onError(callback: (error: unknown) => void) {
+    const listener = (_event: Electron.IpcRendererEvent, error: unknown) => callback(error);
+    ipcRenderer.on("error", listener);
+    return () => ipcRenderer.removeListener("error", listener);
+  },
   restart: () => ipcRenderer.invoke("application:restart"),
   inspectElement: (x: number, y: number) =>
     ipcRenderer.send("editor:inspect-element", x, y),

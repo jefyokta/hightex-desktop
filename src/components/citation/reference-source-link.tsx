@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { toast } from "sonner";
-import { useIPC } from "@/hooks/use-ipc";
+import { editorReferences } from "@/workspaces/editor/references";
 import { cn } from "@/lib/utils";
 import { t } from "@/utils/lang";
 
@@ -10,7 +10,6 @@ export function ReferenceSourceLink({
   children,
   ...props
 }: Omit<ComponentProps<"a">, "href"> & { href: string }) {
-  const { file } = useIPC("file");
   return (
     <a
       {...props}
@@ -25,7 +24,7 @@ export function ReferenceSourceLink({
         event.preventDefault();
         void (async () => {
           try {
-            await file.openExternal(href);
+            await editorReferences.openSource(href);
           } catch {
             toast.error(t("citation.viewer.open_failed"));
           }

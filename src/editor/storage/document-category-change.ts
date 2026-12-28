@@ -1,4 +1,5 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorCatalog } from "@/workspaces/editor/catalog";
+import { editorWindows } from "@/workspaces/editor/windows";
 import { ActionCanceled } from "@/exception/action-canceled";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { confirm } from "@/utils/confirm";
@@ -14,7 +15,7 @@ export class DocumentCategoryChange {
 
   private async structure(document: Pick<HighTexDocument, "category" | "categoryFormat">) {
     const format = await DocumentCategoryFormat.read(document);
-    const category = format?.category ?? await useIPC("hightex").hightex.category(document.category);
+    const category = format?.category ?? await editorCatalog.find(document.category);
     if (!category) throw new ShouldNotified(t("dashboard.unavailable_category"));
     const chapters = category.chapters.map(({ chapter }) => String(chapter));
     const sections = format?.navigation.map(({ id }) => id) ?? [
@@ -32,7 +33,7 @@ export class DocumentCategoryChange {
     if (original.category === category) return;
     const checkWindow = async () => {
       if (metadata && original.file) throw new ShouldNotified(t("category_page.change_file"));
-      if (metadata && await useIPC("editor").editor.has?.(id))
+      if (metadata && await editorWindows.isOpenIfAvailable(id))
         throw new ShouldNotified(t("category_page.change_in_editor"));
     };
     await checkWindow();

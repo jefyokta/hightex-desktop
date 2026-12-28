@@ -598,3 +598,71 @@ test("an old-account working document stays locked without adopting the newly lo
     academic().author.name,
   );
 });
+
+test("official schedule follows a moved event, preserves signatures and clears the previous attempt", async () => {
+  const { documentFormData, resolveFormData } = await import("../src/forms/model");
+  const { calendarDay } = await import("../src/utils/thesis-dates");
+  const { officialDateSource } = await import("../src/utils/academic-schedule");
+  const make = (date: string | null) => {
+    const parsed = parseCloudAcademic({message: {
+      ...me().message,
+      academic_progress: {
+        event_dates: {proposal: "2027-01-15", defense: date},
+        event_schedules: {
+          proposal: {starts_at:"2027-01-15T09:30:00+07:00", location:"Lab 2", timezone:"Asia/Jakarta",
+            committee:{session_chair:{name:"Ketua Sempro",identity_number:"123"}}},
+          defense: date && {starts_at:date+"T00:15:00+07:00", location:"Lab 1", timezone:"Asia/Jakarta",
+            committee:{session_chair:{name:"Ketua Sidang",identity_number:"456"}}},
+        },
+      },
+    }}, university);
+    return {...academic(), schedule: parsed.schedule};
+  };
+  const consentDate = new Date(2027,0,7);
+  await db.documents.update("local-doc", {"config.consentDate":consentDate, "config.statementDate":consentDate});
+  const refresh = async (date: string | null) => {
+    await db.cacheCloudAcademic("local-doc",make(date));
+    return (await db.documents.get("local-doc"))!;
+  };
+  const before = await refresh("2027-04-20");
+  expect(officialDateSource(before,"document.config.defenseDate")).toBe(true);
+  expect(officialDateSource(before,"document.config.consentDate")).toBe(false);
+  const draft = {eventDate:"2001-01-01",eventTime:"15:00",eventPlace:"Lama",signDate:"2027-01-10"};
+  const proposal = documentFormData(before,undefined,"proposal");
+  expect(proposal.people.chair).toEqual({name:"Ketua Sempro",nip:"123"});
+  expect(documentFormData(before,undefined,"defense").people.chair.name).toBe("Ketua Sidang");
+  expect(resolveFormData(proposal,draft,true)).toMatchObject({
+    eventDate:"2027-01-15",eventTime:"09:30",eventTimeZone:"WIB",eventPlace:"Lab 2",signDate:"2027-01-10",
+  });
+  const moved = await refresh("2027-04-21");
+  expect(calendarDay(moved.config.defenseDate)).toBe("2027-04-21");
+  expect(calendarDay(moved.config.consentDate)).toBe("2027-01-07");
+  expect(calendarDay(moved.config.statementDate)).toBe("2027-01-07");
+  expect(calendarDay(before.config.defenseDate)).toBe("2027-04-20");
+  const {document: exported} = await new Exporter("local-doc").exportForPush(make("2027-04-22"));
+  expect(calendarDay(exported.config.defenseDate)).toBe("2027-04-22");
+  const cancelled = await refresh(null);
+  expect(cancelled.config.defenseDate).toBeNull();
+  expect(documentFormData(cancelled,undefined,"defense").people.chair.name).toBe("");
+  expect(resolveFormData(documentFormData(cancelled,undefined,"defense"),draft,true)).toMatchObject({
+    eventDate:"",eventTime:"",eventPlace:"",signDate:"2027-01-10",
+  });
+});
+
+test("a corrected decision clears its official day until approved again", async () => {
+  const { calendarDay } = await import("../src/utils/thesis-dates");
+  const { officialDateSource } = await import("../src/utils/academic-schedule");
+  await db.documents.update("local-doc", { "config.statementDate": new Date(2027, 0, 3) });
+  for (const consent of ["2027-01-11", null, "2027-01-14"]) {
+    const { schedule } = parseCloudAcademic({
+      message: { ...me().message, academic_progress: { event_dates: { consent } } },
+    }, university);
+    await db.cacheCloudAcademic("local-doc", { ...academic(), schedule });
+    const document = (await db.documents.get("local-doc"))!;
+    expect(officialDateSource(document, "document.config.consentDate")).toBe(true);
+    expect(officialDateSource(document, "document.config.statementDate")).toBe(false);
+    expect(calendarDay(document.config.statementDate)).toBe("2027-01-03");
+    if (consent) expect(calendarDay(document.config.consentDate)).toBe(consent);
+    else expect(document.config.consentDate).toBeUndefined();
+  }
+});

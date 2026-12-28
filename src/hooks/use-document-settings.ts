@@ -7,7 +7,8 @@ import { CategoryPackageUnavailable } from "@/exception/category-package-error";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { t } from "@/utils/lang";
 import { useCurrentEditor } from "./use-editor";
-import { useIPC } from "@/hooks/use-ipc";
+import { onAuthorChange } from "@/workspaces/editor/identity";
+import { editorCatalog } from "@/workspaces/editor/catalog";
 import { createContext, createElement, type PropsWithChildren, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { HighTexDB } from "@/editor/storage/hightex-db";
 import { documentDrafts, previewDocumentDraft } from "@/editor/document-drafts";
@@ -144,7 +145,7 @@ function useDocumentSettingsState(documentId?: string, active = true) {
         console.error("Could not refresh document academic settings", error),
       );
 
-    void useIPC("hightex").hightex.categoryFormats()
+    void editorCatalog.formats()
       .then((available) => {
         if (mounted) setCategories(available);
       })
@@ -179,12 +180,10 @@ function useDocumentSettingsState(documentId?: string, active = true) {
         );
     };
 
-    const offProfile = useIPC("profile").profile.onChange?.(refreshProfile);
-    const offSession = useIPC("session").session.onChange?.(refreshProfile);
-    const offCategories = useIPC("hightex").hightex.onCategoriesChanged?.(
+    const offAuthor = onAuthorChange(refreshProfile);
+    const offCategories = editorCatalog.onChange(
       () => {
-        void useIPC("hightex")
-          .hightex.categoryFormats()
+        void editorCatalog.formats()
           .then((categories) => {
             if (mounted) setCategories(categories);
           })
@@ -197,8 +196,7 @@ function useDocumentSettingsState(documentId?: string, active = true) {
     return () => {
       mounted = false;
       subscription?.unsubscribe();
-      offProfile?.();
-      offSession?.();
+      offAuthor();
       offCategories?.();
     };
   }, [active, db, documentId]);

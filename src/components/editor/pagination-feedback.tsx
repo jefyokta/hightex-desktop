@@ -1,4 +1,5 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorClipboard } from "@/workspaces/editor/clipboard";
+import { editorDiagnostics } from "@/workspaces/editor/diagnostics";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
@@ -60,8 +61,7 @@ export function PaginationFeedback({ editor, subtle }: { editor: Editor | null; 
   useEffect(() => {
     if (!open) return;
     let active = true;
-    void useIPC("hightex")
-      .hightex.version()
+    void editorDiagnostics.version()
       .then(
         (version) => {
           if (!active) return;
@@ -91,7 +91,7 @@ export function PaginationFeedback({ editor, subtle }: { editor: Editor | null; 
     setSending(true);
     setNotice(undefined);
     try {
-      await useIPC("hightex").hightex.reportError({
+      await editorDiagnostics.report({
         title: t("editor.pagination.feedback.issue_title"),
         description: report,
       });
@@ -189,7 +189,7 @@ export function PaginationFeedback({ editor, subtle }: { editor: Editor | null; 
             disabled={!ready || sending}
             onClick={async () => {
               try {
-                await navigator.clipboard.writeText(report);
+                await editorClipboard.writeText(report);
                 setNotice("copied");
               } catch {
                 setNotice("copy_failed");

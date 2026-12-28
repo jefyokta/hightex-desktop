@@ -41,6 +41,49 @@ const committeePerson = (value: unknown): AcademicPerson => {
   };
 };
 
+const readCommittee = (team: Record<string, unknown>): AcademicCommittee => ({
+  chair: committeePerson(team.session_chair),
+  examiner1: committeePerson(team.first_examiner),
+  examiner2: committeePerson(team.second_examiner),
+});
+
+function readSchedule(value: unknown): AcademicSchedule | undefined {
+  if (value == null) return;
+  const progress = record(value);
+  if (progress.event_dates == null) return;
+  const dates = record(progress.event_dates);
+  const slots = record(progress.event_schedules ?? {});
+  const result: AcademicSchedule = {};
+  for (const key of ["intern", "proposal", "defense", "consent", "validity", "statement"] as const) {
+    if (!(key in dates)) continue;
+    const date = dates[key];
+    if (date === null) {
+      result[key] = null;
+      continue;
+    }
+    if (typeof date !== "string" || !readCalendarDay(date)) return fail("academic_invalid");
+    const slot = slots[key] == null ? undefined : record(slots[key]);
+    if (!slot) {
+      result[key] = { date };
+      continue;
+    }
+    const start = text(slot.starts_at);
+    if (start.slice(0, 10) !== date || !/T([01]\d|2[0-3]):[0-5]\d/.test(start) || !Number.isFinite(Date.parse(start)))
+      return fail("academic_invalid");
+    const zone = slot.timezone === "Asia/Jakarta" ? "WIB"
+      : slot.timezone === "Asia/Makassar" ? "WITA"
+      : slot.timezone === "Asia/Jayapura" ? "WIT" : undefined;
+    result[key] = {
+      date,
+      time: start.slice(11, 16),
+      place: text(slot.location),
+      zone,
+      ...(slot.committee != null && { committee: readCommittee(record(slot.committee)) }),
+    };
+  }
+  return result;
+}
+
 export const parseCloudAuthor = (value: unknown) => {
   const user = record(value);
   if (!Array.isArray(user.advisors)) return fail("academic_invalid");
@@ -68,9 +111,11 @@ export const parseCloudAuthor = (value: unknown) => {
   )
     return fail("academic_invalid");
   const first = person(primary[0]);
+  const schedule = readSchedule(user.academic_progress);
   const suggestion = thesis.suggested_defense_date;
   return {
     accountId: String(user.id),
+    ...(schedule && { schedule }),
     ...(typeof suggestion === "string" && readCalendarDay(suggestion)
       ? { suggestedDefenseDate: suggestion }
       : {}),
@@ -80,11 +125,7 @@ export const parseCloudAuthor = (value: unknown) => {
       advisorName: first.name,
       advisorNip: first.nip,
       secondAdvisor: secondary.length ? person(secondary[0]) : undefined,
-      committee: {
-        chair: committeePerson(thesis.session_chair),
-        examiner1: committeePerson(thesis.first_examiner),
-        examiner2: committeePerson(thesis.second_examiner),
-      },
+      committee: readCommittee(thesis),
     },
   };
 };
@@ -145,6 +186,7 @@ export class CloudAcademicClient {
       author: parsed.author,
       committee: parsed.committee,
       suggestedDefenseDate: parsed.suggestedDefenseDate,
+      ...(parsed.schedule && { schedule: parsed.schedule }),
     };
   }
 

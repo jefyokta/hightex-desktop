@@ -1,10 +1,11 @@
+import { createImageResource } from "@/workspaces/editor/images";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
 import { toBase64 } from "@/utils/is-base-64";
 import { archiveSha256 } from "@/utils/htx/import-model";
 
 /** One immutable input owns one URL per referenced image; views only borrow them. */
 export class ChapterImageResources {
-  private readonly urls = new Map<string, string>();
+  private readonly resources = new Map<string, ReturnType<typeof createImageResource>>();
   private readonly portable = new Map<string, Promise<string | undefined>>();
   private readonly hashes = new Map<string, Promise<string | undefined>>();
   private disposed = false;
@@ -13,18 +14,18 @@ export class ChapterImageResources {
 
   url(key: string): string | undefined {
     if (this.disposed) throw Error("Chapter image resources are disposed");
-    const cached = this.urls.get(key);
-    if (cached) return cached;
+    const cached = this.resources.get(key);
+    if (cached) return cached.url;
     const asset = this.images[key];
     if (!asset)
       return /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=\s]+$/i.test(key)
         ? key
         : undefined;
-    const url = URL.createObjectURL(
+    const resource = createImageResource(
       new Blob([new Uint8Array(asset.bytes)], { type: asset.mime }),
     );
-    this.urls.set(key, url);
-    return url;
+    this.resources.set(key, resource);
+    return resource.url;
   }
 
   /** Portable resolved bytes can outlive a measuring view, without retaining blob URLs. */
@@ -59,8 +60,8 @@ export class ChapterImageResources {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
-    for (const url of this.urls.values()) URL.revokeObjectURL(url);
-    this.urls.clear();
+    for (const resource of this.resources.values()) resource.release();
+    this.resources.clear();
     this.portable.clear();
     this.hashes.clear();
   }

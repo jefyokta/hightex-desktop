@@ -1,5 +1,7 @@
 import { MathEditor } from "@/editor/extensions/math/math-editor";
-import { useIPC } from "@/hooks/use-ipc";
+import { editorCatalog } from "@/workspaces/editor/catalog";
+import { onAuthorChange } from "@/workspaces/editor/identity";
+import { editorDiagnostics } from "@/workspaces/editor/diagnostics";
 import { useChapterTarget } from "@/hooks/use-chapter-target";
 import React, {
   useCallback,
@@ -56,7 +58,7 @@ import { CategoryDesktopUpdateButton } from "@/components/category/desktop-updat
 import { CategoryDesktopVersion } from "@/document-engine/category/desktop-version";
 import { CategoryPackageUnavailable } from "@/exception/category-package-error";
 import { DocumentProfileNotice } from "@/components/editor/document-profile-notice";
-import { documentFiles } from "@/editor/document/files/source";
+import { documentFiles } from "@/workspaces/editor-files";
 import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
 import { HighTexDB } from "@/editor/storage/hightex-db";
 import { flushDocumentChanges } from "@/editor/document/files/archive";
@@ -189,7 +191,7 @@ const DocumentEditorBody: React.FC = () => {
     return () => {
       unsubscribe();
       session.current = undefined;
-      void useIPC("hightex").hightex.holdCategoryFormat?.();
+      void editorCatalog.hold();
     };
   }, [id]);
 
@@ -200,11 +202,10 @@ const DocumentEditorBody: React.FC = () => {
 
   useEffect(() => {
     if (!observedCategory || version) return;
-    const api = useIPC("hightex").hightex;
     let revision = 0;
     const check = () => {
       const request = ++revision;
-      const pending = api.pendingCategoryFormat?.(observedCategory, observedFormat);
+      const pending = editorCatalog.pending(observedCategory, observedFormat);
       if (!pending) {
         if (request === revision) setFormatCheckFailed(true);
         return;
@@ -217,7 +218,7 @@ const DocumentEditorBody: React.FC = () => {
         if (request === revision) setFormatCheckFailed(true);
       });
     };
-    const unsubscribe = api.onCategoryFormatChanged?.(check) ?? api.onCategoriesChanged?.(check);
+    const unsubscribe = editorCatalog.onFormatChange(check);
     check();
     return () => {
       revision++;
@@ -275,18 +276,13 @@ const DocumentEditorBody: React.FC = () => {
     const refreshIdentity = () => {
       void Document.instance?.refreshWorkspaceIdentity();
     };
-    const offProfile = useIPC("profile").profile.onChange?.(refreshIdentity);
-    const offSession = useIPC("session").session.onChange?.(refreshIdentity);
-    return () => {
-      offProfile?.();
-      offSession?.();
-    };
+    return onAuthorChange(refreshIdentity);
   }, []);
 
   useEffect(() => {
     if (sheet) return;
     let alive = true;
-    const offProgress = useIPC("hightex").hightex.onCategoryPackageProgress?.((progress) => {
+    const offProgress = editorCatalog.onProgress((progress) => {
       if (alive) setPackageProgress(progress);
     });
     const resume = routeLocation.current.state?.chapterResume;
@@ -311,7 +307,7 @@ const DocumentEditorBody: React.FC = () => {
       });
       if (!alive) return;
       const format = doc.categoryFormat?.identity;
-      await useIPC("hightex").hightex.holdCategoryFormat?.(format);
+      await editorCatalog.hold(format);
       if (!alive) return;
       session.current = { id: id!, format };
       const currentChapter = CategoryEditorNavigation.chapters(doc).find(
@@ -610,9 +606,7 @@ const EditorComponent = ({
       setReady(true);
       setEditor(editor);
       const contextMenu = new EditorContextMenu(editor, {
-        inspect: useIPC("application").application.isDev
-          ? (x, y) => useIPC("application").application.inspectElement(x, y)
-          : undefined,
+        inspect: editorDiagnostics.inspect,
       });
       // Only a loaded chapter owns a session. Leave initial StrictMode cleanup
       // to useEditor, which can reuse the instance before onCreate completes.
@@ -634,10 +628,10 @@ const EditorComponent = ({
       contentError.current = true;
       setLoadFailed(true);
       props.editor.setEditable(false);
-      await useIPC("hightex").hightex.saveContentError({
-        content: props.editor.getJSON(),
-        fileName: `${chapter.document.id}-${chapter.getId()}.json`,
-      });
+      await editorDiagnostics.saveInvalidContent(
+        `${chapter.document.id}-${chapter.getId()}.json`,
+        props.editor.getJSON(),
+      );
       throw new EditorContentError(props.editor);
     },
     enableContentCheck: true,

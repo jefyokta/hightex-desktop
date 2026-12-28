@@ -1,12 +1,10 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { onDesktopError } from "@/workspaces/editor/diagnostics";
 import { t } from "@/utils/lang";
-import { MainProcessError } from "@/exception/interfaces/main-process-error";
 import { ApplicationError } from "../../exception/interfaces/application-error";
 import { events } from "../event";
 import { HighTexDB } from "../storage/hightex-db";
 import { confirm } from "@/utils/confirm";
 
-import { ExportTimeout } from "@/exception/export-time-out";
 import { progressiveToast } from "@/utils/progressive-toast";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 
@@ -57,26 +55,6 @@ class App {
         name: typeof err,
       };
     };
-    const onMainError = (_: any, e: any) => {
-      console.log(e);
-      if ("name" in e && e.name === "export-timeout") {
-        callback({
-          error: new ExportTimeout(e.error.desc, e.error.logFile),
-          name: e.name,
-        });
-
-        return;
-      }
-      if ("name" in e && e.name === "ShouldNotified") {
-        callback({
-          error: new ShouldNotified(e.error),
-          name: e.name,
-        });
-
-        return;
-      }
-      callback(normalize(new MainProcessError(e)));
-    };
     const onError = (event: ErrorEvent) => {
       if (event.error instanceof ApplicationError) {
         event.preventDefault();
@@ -92,8 +70,7 @@ class App {
 
       callback(normalize(event.reason));
     };
-    const ipc = useIPC("ipcRenderer").ipcRenderer;
-    ipc?.on("error", onMainError);
+    const offMainError = onDesktopError(callback);
 
     window.addEventListener("error", onError);
 
@@ -101,7 +78,7 @@ class App {
 
     return () => {
       window.removeEventListener("error", onError);
-      ipc?.off("error", onMainError);
+      offMainError?.();
 
       window.removeEventListener("unhandledrejection", onUnhandledRejection);
     };

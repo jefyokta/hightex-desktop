@@ -1,3 +1,4 @@
+import { editorClipboard } from "@/workspaces/editor/clipboard";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { memo, useMemo, useRef } from "react";
 import type { CiteUtils } from "bibtex.js";
@@ -15,7 +16,7 @@ import type { SaveReference } from "@/utils/reference-edit";
 
 const copyCitation = async (text: string) => {
   try {
-    await navigator.clipboard.writeText(text);
+    await editorClipboard.writeText(text);
     toast.success(t("citation.copied"));
   } catch {
     toast.error(t("citation.copy_failed"));

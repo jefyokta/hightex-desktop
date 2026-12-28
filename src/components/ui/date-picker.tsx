@@ -13,8 +13,9 @@ interface Props {
   date?: Date;
   setDate: (date?: Date) => any;
   label: string;
+  disabled?: boolean;
 }
-export function DatePickerInput({ date, setDate, label }: Props) {
+export function DatePickerInput({ date, setDate, label, disabled }: Props) {
   const [open, setOpen] = React.useState(false);
   const id = label.toLowerCase().replace(" ", "-");
 
@@ -28,9 +29,10 @@ export function DatePickerInput({ date, setDate, label }: Props) {
           <Button
             variant="outline"
             id={id}
+            disabled={disabled}
             className="justify-start font-normal w-full"
           >
-            {date ? date.toLocaleDateString("id-ID") : t("editor.expandable.setting.select_date")}
+            {date ? date.toLocaleDateString("id-ID") : disabled ? t("forms.data_not_set") : t("editor.expandable.setting.select_date")}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto overflow-hidden p-0" align="start">

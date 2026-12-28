@@ -5,7 +5,9 @@ import {
   withoutLegacyCommittee,
 } from "./document-committee";
 
-type AcademicData = Pick<CloudAcademicData, "author" | "committee">;
+import { officialDocumentDates } from "./academic-schedule";
+
+type AcademicData = Pick<CloudAcademicData, "author" | "committee" | "schedule">;
 const academicAuthor = (data: AcademicData): CloudAcademicData["author"] => ({
   ...structuredClone(data.author),
   committee: structuredClone(
@@ -19,7 +21,7 @@ const academicOfficials = (
   dekan: structuredClone(data.committee.dekan),
 });
 
-/** Apply only server-owned fields; local CV/photos, dates and content stay editable. */
+/** Apply only server-owned fields; local CV/photos, unmanaged dates and content stay editable. */
 export const applyCloudAcademic = (
   document: HighTexDocument,
   data: AcademicData,
@@ -36,6 +38,7 @@ export const applyCloudAcademic = (
   config: {
     ...withoutLegacyCommittee(document.config),
     ...academicOfficials(data),
+    ...officialDocumentDates(data.schedule),
   },
 });
 
@@ -63,6 +66,7 @@ export const withCloudAcademicSource = (
     ...applyCloudAcademic(document, data),
     cloudAcademic: {
       accountId: data.session.accountId,
+      ...(data.schedule && { schedule: structuredClone(data.schedule) }),
       serverUrl: data.session.serverUrl,
       serverDocumentId: data.serverDocumentId,
       author: academicAuthor(data),

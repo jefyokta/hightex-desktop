@@ -1,7 +1,12 @@
 export {};
 
 declare global {
+  type AcademicSchedule = Partial<Record<
+    "intern" | "proposal" | "defense" | "consent" | "validity" | "statement",
+    { date: string; time?: string; place?: string; zone?: "WIB" | "WITA" | "WIT"; committee?: AcademicCommittee } | null
+  >>;
   interface CloudAcademicData {
+    schedule?: AcademicSchedule;
     suggestedDefenseDate?: string;
     session: CloudSession;
     serverDocumentId: string | null;
@@ -23,6 +28,7 @@ declare global {
     };
   }
   interface CloudAcademicSource {
+    schedule?: AcademicSchedule;
     serverUrl: string;
     accountId: string;
     serverDocumentId: string;

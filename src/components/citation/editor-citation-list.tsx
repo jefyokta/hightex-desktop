@@ -1,3 +1,4 @@
+import { editorClipboard } from "@/workspaces/editor/clipboard";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { CiteUtils } from "bibtex.js";
 import { Check, ChevronDown, Copy, Pencil } from "lucide-react";
@@ -83,7 +84,7 @@ function CitationCard({
   const copy = async (style: CopyStyle) => {
     try {
       const prefix = style === "narrative" ? "a" : "n";
-      await navigator.clipboard.writeText(
+      await editorClipboard.writeText(
         `\\cite.${prefix}.${citation.getId()}`,
       );
       setCopied(true);

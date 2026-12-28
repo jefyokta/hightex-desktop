@@ -40,7 +40,17 @@ test("renderer preload consumers use the shared IPC resolver", () => {
       violations.push(
         `${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`,
       );
+    const editor = file.startsWith("editor/") ||
+      file.startsWith("components/editor/") ||
+      file === "pages/editor.tsx" || file === "slaves/editor-flush.tsx";
     const visit = (node: ts.Node) => {
+      if (editor && ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+        const name = node.moduleSpecifier.text;
+        if (name === "electron" || /(^|\/)use-ipc(\.ts)?$/.test(name)) record(node);
+      }
+      if (editor && ts.isPropertyAccessExpression(node) &&
+        node.name.text === "clipboard" && /(^|\.)navigator$/.test(node.expression.getText()))
+        record(node);
       if (
         (ts.isPropertyAccessExpression(node) ||
           ts.isElementAccessExpression(node)) &&

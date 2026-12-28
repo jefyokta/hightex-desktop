@@ -12,6 +12,11 @@ function loadSource<T>(
   extra = {},
 ): T {
   const ipc = loadIPCModule(extra);
+  if (file === "../src/slaves/editor-flush.tsx") {
+    modules["@/workspaces/editor/windows"] = loadSource(
+      "../src/workspaces/editor/windows.ts", {}, extra,
+    );
+  }
   const sandbox = {
     exports: {} as T,
     require: (name: string) =>

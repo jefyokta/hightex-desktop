@@ -5,6 +5,41 @@ Portable `.hightex` archives are a separate interchange format; they are
 created from a consistent view of the local database and are not the live
 editing database.
 
+## Editor platform adapters
+
+Editor code uses the adapters in `src/workspaces/editor/` for desktop operations.
+Keep preload lookup there. A frame may provide its own API for one namespace
+while borrowing another from its immediate parent. Resolve each operation
+through `useIPC` and release subscriptions through the original unsubscribe
+function. A flush response goes back to the session that requested it.
+
+| Module | Responsibility |
+| --- | --- |
+| `archives.ts` | Read, locate, save, reveal and export document archives. Apply the configured folder and dialog preference during export. |
+| `windows.ts` | Open editor windows, check active documents and coordinate flush and close requests. |
+| `catalog.ts` | Fetch category packages, watch updates and hold the active format. |
+| `identity.ts` | Read the workspace author profile and invalidate cached details on profile or session changes. |
+| `references.ts` and `cloud.ts` | Access citation sources, remote versions and submissions. |
+| `images.ts` and `clipboard.ts` | Allocate image URLs and write text or PNG data to the clipboard. |
+| `pdf.ts` and `diagnostics.ts` | Submit PDF requests, open saved files and receive desktop errors. |
+
+The owner of an image resource releases it when the view or snapshot is
+disposed. Consumers that borrow a snapshot URL must leave its lifetime to
+the snapshot. A paste event still belongs to the extension that understands
+the content. Confirmation prompts use the existing `ConfirmProvider`.
+
+## Desktop file access
+
+`src/workspaces/editor-files.ts` creates one `DocumentFileSource` and one
+`DocumentSaving` per renderer. The editor page, save commands and close handler
+share these instances across chapter changes.
+
+`DocumentSourceHost` handles path lookup, archive reads, file selection and
+reloading the editor. `DocumentFileSource` checks the archive identity before
+linking a file to the local draft. `WriteDocumentArchive` receives the captured
+bytes, suggested name and save mode. Only a successful write lets
+`DocumentSaving` update the linked path and saved baseline.
+
 ## IndexedDB ownership
 
 `HighTexDB` in `src/editor/storage/hightex-db.ts` is the Dexie database adapter.

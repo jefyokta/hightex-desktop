@@ -1,4 +1,4 @@
-import { useIPC } from "@/hooks/use-ipc";
+import { editorCatalog } from "@/workspaces/editor/catalog";
 import { JSONContent } from "@tiptap/core";
 import { HighTexDB } from "../storage/hightex-db";
 import { Chapter } from "./chapter";
@@ -77,7 +77,7 @@ export class ChapterQuery {
     const doc = await this.getDocument();
     if (!doc) return;
     const category = this.chapter.document.category ??
-      (await useIPC("hightex").hightex.categories()).find((item) => String(item.id) === doc.category);
+      (await editorCatalog.list()).find((item) => String(item.id) === doc.category);
 
     if (!category) return;
 
