@@ -1,13 +1,11 @@
 import { editorWindows } from "@/workspaces/editor/windows";
 import { editorCatalog } from "@/workspaces/editor/catalog";
 import type { ImportedHighTex } from "@hightex/importer";
-import { HighTexDB } from "@/editor/storage/hightex-db";
+import { Storage } from "@/editor/storage";
 import { HighTexImportError } from "@/exception/hightex-import";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { Document } from "@/editor/document";
 import {
-  captureDraft,
-  installDraft,
   prepareDraftImport,
   type DraftState,
 } from "./htx/draft-transfer";
@@ -29,20 +27,20 @@ export class HighTexImporter {
     readonly filePath: string,
     private readonly hash: string,
     private readonly before: DraftState,
+    private readonly storage: Storage,
   ) {}
 
   static async create(file: File, filePath: string) {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const model = readImportModel(bytes);
-    const before = await captureDraft(
-      HighTexDB.getInstance(),
-      model.document.id,
-    );
+    const storage = Storage.instance;
+    const before = await storage.documents.capture(model.document.id);
     return new HighTexImporter(
       model,
       filePath,
       await archiveSha256(bytes),
       before,
+      storage,
     );
   }
 
@@ -60,11 +58,10 @@ export class HighTexImporter {
 
   async import(mode: ImportMode = "overwrite"): Promise<HighTexDocument> {
     try {
-      const db = HighTexDB.getInstance();
       const documentId =
         mode === "copy" ? crypto.randomUUID() : this.actualDocumentId;
       const before =
-        mode === "copy" ? await captureDraft(db, documentId) : this.before;
+        mode === "copy" ? await this.storage.documents.capture(documentId) : this.before;
       const categories = await editorCatalog.list();
       const prepared = await prepareDraftImport(
         this.model,
@@ -91,11 +88,11 @@ export class HighTexImporter {
           prepared.state.document,
         );
       }
-      await installDraft(db, prepared, before);
+      await this.storage.documents.install(prepared, before);
       // Editor setup follows the database commit and runs outside its transaction.
-      const doc = new Document(documentId);
+      const doc = new Document(documentId, undefined, this.storage);
       try {
-        await doc.warm();
+        await doc.warm({ activate: false });
       } finally {
         doc.destroy();
       }

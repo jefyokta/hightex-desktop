@@ -13,11 +13,11 @@ exports.runCaptions = async ({ execute, win, artifacts }) => {
     const {ReadOnlyChapter}=await import('/src/editor/chapter/read-only-chapter.ts');
     const {readDocumentSnapshot}=await import('/src/editor/storage/document-snapshot.ts');
     const {documentRenderModel}=await import('/src/editor/document/render-model.ts');
-    const {measureEditor}=await import('/src/editor/pagination/measurement/measure-chapter.ts');
-    const {FlowCache}=await import('/src/editor/pagination/flow/text-flow.ts');
-    const {paginationDecorations}=await import('/src/editor/pagination/presentation/decorations.ts');
+    const {measureEditor}=await import('/src/pagination-engine/measurement/measure-chapter.ts');
+    const {FlowCache}=await import('/src/pagination-engine/flow/text-flow.ts');
+    const {paginationDecorations}=await import('/src/pagination-engine/presentation/decorations.ts');
     const {PageFragments}=await import('/tests/helpers/legacy-pagination/fragments.ts');
-    const {applyPageGeometry,paginationGeometry}=await import('/src/editor/pagination/options.ts');
+    const {applyPageGeometry,paginationGeometry}=await import('/src/pagination-engine/options.ts');
     const {waitForContentFonts}=await import('/src/document-engine/resources/fonts.ts');
     const geometry=paginationGeometry(),base=await documentRenderModel(await readDocumentSnapshot('fixture'));
     const sourceBefore=JSON.stringify(editor.getJSON()),storedBefore=JSON.stringify(await db.chapters.toArray());

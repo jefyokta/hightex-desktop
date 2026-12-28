@@ -39,10 +39,6 @@ declare global {
     documentId: string;
   }
 
-  interface AliaseDeleted {
-    key: string;
-  }
-
   interface WantsNavigateToNext {}
 
   interface ChapterReload {}
@@ -56,7 +52,6 @@ declare global {
     "document:category-switched": DocumentUpdatedEvent;
     "var:updated": VarUpdated;
     "migrating:deprecation": MigratingDeprecation;
-    "alias:deleted": AliaseDeleted;
     "documents:deleted": DocumentsDeleted;
     "document:deleted": DocumentDeleted;
     "chapter:reload": ChapterReload;

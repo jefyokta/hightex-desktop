@@ -1,9 +1,9 @@
 import type { Schema } from "@tiptap/pm/model";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
 import { ReadOnlyChapter } from "@/editor/chapter/read-only-chapter";
-import { FlowCache } from "@/editor/pagination/flow/flow-cache";
-import { measureEditor } from "@/editor/pagination/measurement/measure-chapter";
-import { applyPageGeometry, DEFAULT_PAGINATION } from "@/editor/pagination/options";
+import { FlowCache } from "@/pagination-engine/flow/flow-cache";
+import { measureEditor } from "@/pagination-engine/measurement/measure-chapter";
+import { applyPageGeometry, DEFAULT_PAGINATION } from "@/pagination-engine/options";
 
 /** Move the page edge across the same last line, keeping the source fixed. */
 export async function pageBoundaryCases(schema: Schema, model: DocumentRenderModel) {
@@ -88,7 +88,10 @@ export async function pageBoundaryCases(schema: Schema, model: DocumentRenderMod
         try {
           chapter = new ReadOnlyChapter(page, source, model);
           const root = chapter.view.dom;
-          const last = () => Array.from(root.querySelectorAll("p")).at(-1)!.getBoundingClientRect();
+          const last = () => {
+            const paragraphs = root.querySelectorAll("p");
+            return paragraphs[paragraphs.length - 1].getBoundingClientRect();
+          };
           const origin = page.getBoundingClientRect().top + geometry.margins.top;
           geometry.contentHeight = last().bottom - origin - delta;
           geometry.margins.bottom = geometry.height - geometry.margins.top - geometry.contentHeight;

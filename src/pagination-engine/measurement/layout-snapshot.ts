@@ -13,9 +13,19 @@ import {
 import { PageImageSnapshot } from "./image-snapshot";
 import { freezeReadOnlyBoundary } from "../presentation/read-only-content";
 import { calibratePageMargin } from "./block-margin";
-import type { SectionComposition } from "@/document-engine/composition/section-composition";
-
 import { textPoint, textPointRect } from "../flow/text-lines";
+
+/** Only the mounted content and source positions are needed for measurement. */
+export type MeasurementView = Pick<EditorView, "dom" | "nodeDOM" | "posAtDOM"> & {
+  readonly state: Pick<EditorView["state"], "doc">;
+};
+
+export interface MeasurementComposition {
+  readonly element: HTMLElement;
+  readonly body: HTMLElement;
+  readonly blocks: ReadonlyMap<string, HTMLElement>;
+  readonly definition: { readonly headingAnchor?: string };
+}
 
 interface TextRun {
   from: number;
@@ -40,9 +50,9 @@ export class LayoutSnapshot {
   private authoredImages: ReadonlySet<HTMLImageElement>;
 
   constructor(
-    view: EditorView,
+    view: MeasurementView,
     readonly geometry: PaginationGeometry = DEFAULT_PAGINATION,
-    composition?: SectionComposition,
+    composition?: MeasurementComposition,
   ) {
     this.model = view.state.doc;
     const page = view.dom.closest<HTMLElement>(".page");

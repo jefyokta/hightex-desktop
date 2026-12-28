@@ -8,11 +8,9 @@ import {
   type ReactNode,
 } from "react";
 import type { Editor } from "@tiptap/core";
-import { liveQuery } from "dexie";
 import type { Chapter } from "@/editor/chapter/chapter";
-import { Manager } from "@/editor/manager";
+import { editorNotifications } from "@/editor/notifications";
 import { documentDrafts, previewDocumentDraft } from "@/editor/document-drafts";
-import { Storage } from "@/editor/storage";
 import { Document as DocumentContext } from "@/editor/document";
 import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
 import { SectionComposition } from "@/document-engine/composition/section-composition";
@@ -65,7 +63,7 @@ export function SectionCompositionEditor({
       try {
         const stored =
           input ??
-          (await Storage.instance.getDocument(chapter.getDocumentId()));
+          (await chapter.document.storage.documents.get(chapter.getDocumentId()));
         if (!stored) throw Error("Section source is unavailable");
         const draft = documentDrafts.get(chapter.getDocumentId());
         const data = draft
@@ -127,9 +125,7 @@ export function SectionCompositionEditor({
       }
     };
     refreshComposition.current = () => { void refresh(); };
-    const subscription = liveQuery(() =>
-      Storage.instance.getDocument(chapter.getDocumentId()),
-    ).subscribe({
+    const stop = chapter.document.storage.documents.watch(chapter.getDocumentId(), {
       next: (data) => {
         void refresh(data);
       },
@@ -142,7 +138,7 @@ export function SectionCompositionEditor({
       void refresh();
     };
     const offAuthor = onAuthorChange(identityChanged);
-    const offDraft = Manager.app.on(
+    const offDraft = editorNotifications.on(
       "document:draft-changed",
       ({ documentId }) => {
         if (documentId === chapter.getDocumentId()) void refresh();
@@ -157,7 +153,7 @@ export function SectionCompositionEditor({
       alive = false;
       generation++;
       refreshComposition.current = undefined;
-      subscription.unsubscribe();
+      stop();
       offAuthor();
       offDraft();
       offCategories?.();

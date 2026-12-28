@@ -49,7 +49,7 @@ exports.run = async ({ execute, win, artifacts, editorPDFTest }) => {
     const {chapterPages}=await import('/src/document-engine/renderers/chapter-pages.ts');
     const {captureDocumentContexts}=await import('/src/document-export/snapshot/capture-contexts.ts');
     const {DocumentResources}=await import('/src/document-engine/resources/document-resources.ts');
-    const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
+    const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
     const geometry=paginationGeometry();
     const canvas=document.createElement('canvas');canvas.width=160;canvas.height=75;
     const paint=canvas.getContext('2d');paint.fillStyle='#2a7396';paint.fillRect(0,0,160,75);paint.fillStyle='white';paint.font='18px serif';paint.fillText('Raster pixels',10,40);

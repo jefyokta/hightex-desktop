@@ -10,7 +10,7 @@ const { verifyPDFMarkers } = require("./editor-pdf-equivalence.cjs");
 
 const appContent = (execute) =>
   execute(`
-  const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
+  const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
   const paper=applicationEditor.view.dom.closest('.page'),state=appPaginationKey.getState(applicationEditor.state);
   return (${measureContent.toString()})([{root:applicationEditor.view.dom,paper},...Array.from(paper.querySelectorAll('.editor-pagination-furniture'),root=>({root,paper}))],paginationGeometry(state.options));
 `);
@@ -348,7 +348,7 @@ exports.run = async ({ execute, until, artifacts, win, editorPDFTest }) => {
       1,
     );
     const editorContent = await execute(`
-      const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
+      const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
       const paper=applicationEditor.view.dom.closest('.page'),state=appPaginationKey.getState(applicationEditor.state);
       return (${measureContent.toString()})([{root:paper.querySelector('[data-section-composition]'),paper}],paginationGeometry(state.options,'introduction'));
     `);
@@ -472,7 +472,7 @@ exports.run = async ({ execute, until, artifacts, win, editorPDFTest }) => {
       30000,
     );
     const englishEditor = await execute(`
-      const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
+      const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
       const paper=applicationEditor.view.dom.closest('.page'),state=appPaginationKey.getState(applicationEditor.state);
       const composition=paper.querySelector('[data-section-composition]');
       if(Array.from(composition.querySelectorAll('h1')).filter(heading=>heading.textContent==='ABSTRACT').length!==1)throw Error('English abstract heading duplicated');
@@ -516,7 +516,7 @@ exports.run = async ({ execute, until, artifacts, win, editorPDFTest }) => {
         30000,
       );
       const normalEditor = await execute(`
-        const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
+        const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
         const paper=applicationEditor.view.dom.closest('.page'),state=appPaginationKey.getState(applicationEditor.state);
         const surfaces=[{root:applicationEditor.view.dom,paper},...Array.from(paper.querySelectorAll('.editor-pagination-furniture'),root=>({root,paper}))];
         return (${measureContent.toString()})(surfaces,paginationGeometry(state.options));

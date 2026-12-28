@@ -6,7 +6,7 @@ exports.run = async ({ execute, artifacts }) => {
   const report = await execute(`
     setPages(false);await waitSaved();
     const {chapterPages}=await import('/src/document-engine/renderers/chapter-pages.ts');
-    const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
+    const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
     const {DocumentResources}=await import('/src/document-engine/resources/document-resources.ts');
     const geometry=paginationGeometry(),paper=document.createElement('div'),root=document.createElement('div');
     paper.style.cssText='position:absolute;left:-10000px;top:0;width:'+geometry.width+'px;height:'+(33*geometry.stride)+'px';

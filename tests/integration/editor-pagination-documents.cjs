@@ -75,7 +75,7 @@ exports.prepare = ({ artifacts }) => {
           return {lines,overflow};
         };
         window.localMarginFailures=[];
-        const {LayoutSnapshot}=await import('/src/editor/pagination/measurement/layout-snapshot.ts');
+        const {LayoutSnapshot}=await import('/src/pagination-engine/measurement/layout-snapshot.ts');
         const originalMargin=LayoutSnapshot.prototype.margin;
         LayoutSnapshot.prototype.margin=function(from,height){
           try{return originalMargin.call(this,from,height)}catch(error){

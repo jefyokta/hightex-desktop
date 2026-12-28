@@ -1,5 +1,25 @@
 import type { Editor } from "@tiptap/core";
-import { Manager } from "@/editor/manager";
+
+export { trackChapterScroll } from "./chapter/scroll-position";
+export { chapterReadingPosition } from "./chapter/reading-position";
+
+export const editorViewport = {
+  scrollTo(id: string) {
+    const parent = document.getElementById("main-scroll");
+    const el = document.getElementById(id);
+    if (!el || !parent) {
+      return;
+    }
+
+    const rect = el.getBoundingClientRect();
+    const parentRect = parent.getBoundingClientRect();
+
+    parent.scrollTo({
+      top: rect.top - parentRect.top + parent.scrollTop - 70,
+      behavior: "smooth",
+    });
+  },
+};
 
 export const HEADING_PATH_PREFIX = "outline:heading:";
 
@@ -16,5 +36,5 @@ export function scrollToHeadingPath(editor: Editor, target: string): void {
     node = node.child(index);
   }
   if (node.type.name === "heading" && node.attrs.id)
-    Manager.scrollTo(node.attrs.id);
+    editorViewport.scrollTo(node.attrs.id);
 }

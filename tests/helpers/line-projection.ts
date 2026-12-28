@@ -1,8 +1,8 @@
 import type { EditorView } from "@tiptap/pm/view";
 import { DOMSerializer } from "@tiptap/pm/model";
-import type { PaginationGeometry } from "../../src/editor/pagination/options";
-import { editorNonContentSelector } from "../../src/editor/pagination/presentation/decorations";
-import { freezeReadOnlyPresentation } from "../../src/editor/pagination/presentation/read-only-content";
+import type { PaginationGeometry } from "../../src/pagination-engine/options";
+import { editorNonContentSelector } from "../../src/pagination-engine/presentation/decorations";
+import { freezeReadOnlyPresentation } from "../../src/pagination-engine/presentation/read-only-content";
 
 interface Point {
   node: Text;

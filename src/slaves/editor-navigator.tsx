@@ -1,4 +1,4 @@
-import { Manager } from "@/editor/manager";
+import { editorNotifications } from "@/editor/notifications";
 import { useChapterNavigation } from "@/hooks/use-editor-navigation";
 import { useEffect } from "react";
 
@@ -28,7 +28,7 @@ export const EditorNavigatorSlave = () => {
   }, [chapters, goTo]);
 
   useEffect(() => {
-    return Manager.app.on("navigate:next", cycleNext);
+    return editorNotifications.on("navigate:next", cycleNext);
   }, [cycleNext]);
 
   return null;

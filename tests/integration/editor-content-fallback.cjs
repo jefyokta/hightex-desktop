@@ -90,7 +90,7 @@ exports.run = async ({ execute, until, win, artifacts }) => {
     const {SectionLayoutCache}=await import('/src/document-engine/layout/layout-cache.ts');
     const {captureDocumentContexts}=await import('/src/document-export/snapshot/capture-contexts.ts');
     const {installPDFSnapshot}=await import('/src/document-export/print/install-snapshot.ts');
-    const {MISSING_IMAGE_SOURCE}=await import('/src/editor/extensions/image/fallback.ts');
+    const {MISSING_IMAGE_SOURCE}=await import('/src/document-content/image-fallback.ts');
     const {DocumentSections}=await import('/src/document-engine/adapters/current-category.tsx');
     const source=JSON.stringify(editor.getJSON()),stored=JSON.stringify(await db.chapters.get('fixture.1'));
     const hovered=editor.view.dom.querySelector('img').getBoundingClientRect();

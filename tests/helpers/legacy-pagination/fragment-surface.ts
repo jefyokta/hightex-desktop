@@ -1,14 +1,14 @@
 import type { PaginationSourceRange } from "./types";
 import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
-import type { PaginationGeometry } from "@/editor/pagination/options";
+import type { PaginationGeometry } from "@/pagination-engine/options";
 import { tableFragmentCells } from "./table-fragments";
-import { copyTableColumns } from "@/editor/extensions/table/columns";
+import { copyTableColumns } from "@/document-content/table-columns";
 import type { PaginationListItem } from "./list-items";
 import {
   clearPaginationPresentation,
   editorNonContentSelector,
-} from "@/editor/pagination/presentation/decorations";
+} from "@/pagination-engine/presentation/decorations";
 
 import {
   firstFragmentGlyph,

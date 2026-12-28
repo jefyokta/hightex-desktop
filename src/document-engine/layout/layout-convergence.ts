@@ -1,4 +1,4 @@
-import type { PageLayout } from "@/editor/pagination/flow/page-planner";
+import type { PageLayout } from "@/pagination-engine/flow/page-planner";
 import { PaginationLayoutError } from "@/exception/pagination-layout-error";
 
 const metrics = [

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { loadSource, loadIPCModule } from "./helpers/load-source";
+import { loadSource } from "./helpers/load-source";
 import type { JSONContent } from "@tiptap/core";
 
 function fixture() {
@@ -7,19 +7,11 @@ function fixture() {
   const { ChapterQuery } = loadSource<
     typeof import("../src/editor/chapter/chapter-query")
   >(new URL("../src/editor/chapter/chapter-query.ts", import.meta.url), {
-    "../storage/hightex-db": { HighTexDB: {} },
-    "@/hooks/use-ipc": loadIPCModule(),
+    "@/workspaces/editor/catalog": {},
   });
   const { Chapter } = loadSource<
     typeof import("../src/editor/chapter/chapter")
   >(new URL("../src/editor/chapter/chapter.ts", import.meta.url), {
-    "../storage": {
-      Storage: {
-        instance: {
-          setChapter: async (chapter: HighTexChapter) => saved.push(chapter),
-        },
-      },
-    },
     "./chapter-extensions": { ChapterExtensions: class {} },
     "./chapter-graph": {
       ChapterGraph: class {
@@ -27,15 +19,21 @@ function fixture() {
       },
     },
     "./chapter-query": { ChapterQuery },
-    "../manager": { Manager: { app: { dispatch() {} } } },
+    "@/editor/notifications": { editorNotifications: { dispatch() {} } },
     "../document": {
       Document: class {
+        storage = {
+          setChapter: async (chapter: HighTexChapter) => {
+            saved.push(chapter);
+            return chapter.content;
+          },
+        };
         getCustomCategoryFormat() {
           return undefined;
         }
       },
     },
-    "@/hooks/use-chapter": { useChapterStore: {} },
+    "../active-document": { activeDocument: {} },
     "@/components/editor/decorator/abstract": {},
     react: {},
   });

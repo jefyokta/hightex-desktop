@@ -1,5 +1,5 @@
 import { AlertCircle, FileCheck2, FileWarning, Loader2, Save, TriangleAlert } from "lucide-react";
-import type { DocumentSaveState } from "@/editor/document/files/contracts";
+import type { DocumentSaveState } from "@/editor/files";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { t } from "@/utils/lang";
 

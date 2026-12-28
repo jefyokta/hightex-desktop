@@ -10,8 +10,9 @@ import { TextRenderer } from "@/components/editor/text-renderer";
 import { Katex } from "@/editor/components/katex";
 
 import { Document } from "@/editor/document";
-import { Manager } from "@/editor/manager";
-import { HighTexDB } from "@/editor/storage/hightex-db";
+import { editorViewport } from "@/editor/navigation";
+import { editorNotifications } from "@/editor/notifications";
+import { Storage } from "@/editor/storage";
 
 import { useParams } from "@/hooks/use-params";
 import { cn } from "@/lib/utils";
@@ -35,7 +36,7 @@ import {
   isReferenceKind,
   INVALID_REFERENCE_LABEL,
   type RefKind,
-} from "./label";
+} from "@/document-content/reference-label";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 
 type RefProps = {
@@ -116,11 +117,11 @@ function useDocItem<T>(
     const current = Document.instance;
     if (current?.ready) void resolve(current);
 
-    const offWarmed = Manager.app.on("document:warmed", ({ document }) => {
+    const offWarmed = editorNotifications.on("document:warmed", ({ document }) => {
       void resolve(document);
     });
 
-    const offChapter = Manager.app.on("chapter:update", () => {
+    const offChapter = editorNotifications.on("chapter:update", () => {
       const doc = Document.instance;
       if (doc) void resolve(doc);
     });
@@ -147,7 +148,7 @@ function useOpenRef(reference: string, chapterId: string | undefined) {
     if (!chapterId) return;
 
     if (chapterId === Document.current?.getId()) {
-      Manager.scrollTo(reference);
+      editorViewport.scrollTo(reference);
       return;
     }
 
@@ -175,8 +176,7 @@ function useImageSrc(imgSrc: string | undefined) {
 
     setSrc(undefined);
 
-    HighTexDB.getInstance()
-      .getBlob(imgSrc)
+    Storage.instance.assets.image(imgSrc)
       .then((blob) => {
         if (!alive || !blob) return;
         resource = createImageResource(blob);

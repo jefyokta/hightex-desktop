@@ -1,6 +1,6 @@
 import { PaginationImageError } from "@/exception/pagination-image-error";
 import type { PaginationImageRect } from "@/types/pagination/image-issue";
-import type { PaginationGeometry } from "../../src/editor/pagination/options";
+import type { PaginationGeometry } from "../../src/pagination-engine/options";
 
 const rectData = ({
   left,

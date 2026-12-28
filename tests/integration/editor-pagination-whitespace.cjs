@@ -5,13 +5,13 @@ exports.runWhitespace = async ({ execute }) => {
   const result = await execute(`
     const Schema=editor.schema.constructor;
     const {EditorState,EditorView}=nativeEditor;
-    const {LayoutSnapshot}=await import('/src/editor/pagination/measurement/layout-snapshot.ts');
-    const {measureEditor}=await import('/src/editor/pagination/measurement/measure-chapter.ts');
-    const {FlowCache}=await import('/src/editor/pagination/flow/text-flow.ts');
-    const {paginationDecorations,paginationFurniture}=await import('/src/editor/pagination/presentation/decorations.ts');
+    const {LayoutSnapshot}=await import('/src/pagination-engine/measurement/layout-snapshot.ts');
+    const {measureEditor}=await import('/src/pagination-engine/measurement/measure-chapter.ts');
+    const {FlowCache}=await import('/src/pagination-engine/flow/text-flow.ts');
+    const {paginationDecorations,paginationFurniture}=await import('/src/pagination-engine/presentation/decorations.ts');
     const {PageFragments}=await import('/tests/helpers/legacy-pagination/fragments.ts');
-    const {paginationGeometry,applyPageGeometry}=await import('/src/editor/pagination/options.ts');
-    const {freezeReadOnlyPresentation}=await import('/src/editor/pagination/presentation/read-only-content.ts');
+    const {paginationGeometry,applyPageGeometry}=await import('/src/pagination-engine/options.ts');
+    const {freezeReadOnlyPresentation}=await import('/src/pagination-engine/presentation/read-only-content.ts');
     const schema=new Schema({nodes:{
       doc:{content:'paragraph+'},text:{group:'inline'},
       paragraph:{content:'inline*',attrs:{id:{default:null}},toDOM:node=>['p',{id:node.attrs.id},0]},

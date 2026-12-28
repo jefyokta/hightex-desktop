@@ -9,8 +9,8 @@ import {
 } from "@/utils/images-to-webp";
 import { ImageComponent } from "./image";
 import { Document } from "@/editor/document";
-import { DEFAULT_IMAGE_WIDTH, imageWidth } from "./size";
-import { MISSING_IMAGE_SOURCE } from "./fallback";
+import { DEFAULT_IMAGE_WIDTH, imageWidth } from "@/document-content/image-size";
+import { MISSING_IMAGE_SOURCE } from "@/document-content/image-fallback";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {

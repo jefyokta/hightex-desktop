@@ -6,7 +6,6 @@ import { EditorProvider } from "@/hooks/use-editor";
 import { ExpandableSideBarContextProvider } from "@/hooks/use-expandable-sidebar";
 import { GraphContextProvider } from "@/hooks/use-graph";
 import { ParamsContextProvider } from "@/hooks/use-params";
-import { AliasSlave } from "@/slaves/alias-slave";
 import { EditorNavigatorSlave } from "@/slaves/editor-navigator";
 import { EditorFlushSlave } from "@/slaves/editor-flush";
 
@@ -24,7 +23,6 @@ export const EditorLayout: React.FC = () => {
               <ExpandableSideBarContextProvider>
                 <div className="flex h-full w-full ">
                   <ExpandableSideBar />
-                  <AliasSlave />
                   <Outlet />
                 </div>
                 <EditorGuide />

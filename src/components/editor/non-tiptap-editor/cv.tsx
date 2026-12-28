@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { ProfileCVPage } from "@/components/profile-cv-page";
 import { Button } from "@/components/ui/button";
-import { HighTexDB } from "@/editor/storage/hightex-db";
+import { Storage } from "@/editor/storage";
 import { resolveWorkspaceDocumentProfile } from "@/utils/document-profile";
 import { t } from "@/utils/lang";
 import { openProfileInMainWindow } from "@/utils/open-profile-in-main-window";
@@ -23,7 +23,7 @@ export const Cv = ({ onReady }: { onReady?: (ready: boolean) => void }) => {
 
     const load = async () => {
       const request = ++revision;
-      const document = await HighTexDB.getInstance().documents.get(id);
+      const document = await Storage.instance.documents.get(id);
       if (!document || !mounted) return;
       const resolved = await resolveWorkspaceDocumentProfile(document);
       if (mounted && request === revision) {

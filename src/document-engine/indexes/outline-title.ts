@@ -1,5 +1,5 @@
 import type { SectionOutline } from "@/types/document-engine";
-import { editorNonContentSelector } from "@/editor/pagination/presentation/decorations";
+import { editorNonContentSelector } from "@/pagination-engine/presentation/decorations";
 
 /** Index titles retain italic and resolved math, without authored formatting marks. */
 export function outlineTitle(

@@ -1,10 +1,8 @@
 import { useAppLanguage } from "@/hooks/use-app-language";
-import { AliasStorage } from "@/editor/storage/aliases";
+import { getEditorChapter } from "@/editor/buffer";
 import { useState } from "react";
 import { Input } from "../../ui/input";
 import { Button } from "../../ui/button";
-import { HighTexDB } from "@/editor/storage/hightex-db";
-import { Document } from "@/editor/document";
 import { t } from "@/utils/lang";
 
 export const AliasCreation: React.FC<BubbleMenuProps> = ({
@@ -24,9 +22,10 @@ export const AliasCreation: React.FC<BubbleMenuProps> = ({
       return;
     }
 
-    await HighTexDB.getInstance().setAlias(text, alias, Document.instance!.id);
-
-    AliasStorage.instance.set(text, alias);
+    const chapter = getEditorChapter(editor);
+    if (!chapter) return;
+    await chapter.document.aliases.set(text, alias);
+    if (getEditorChapter(editor) !== chapter) return;
     editor.view.setProps({});
     setValue("");
     onDone?.();

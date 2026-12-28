@@ -3,7 +3,7 @@ import {
   formatReferenceLabel,
   isReferenceKind,
   INVALID_REFERENCE_LABEL,
-} from "@/editor/extensions/ref/label";
+} from "@/document-content/reference-label";
 
 type ReferenceElement = Pick<
   HTMLElement,

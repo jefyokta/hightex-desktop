@@ -1,6 +1,6 @@
 import { Extension } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
-import { mergePaginationOptions, type PaginationOptions } from "./options";
+import { mergePaginationOptions, type PaginationOptions } from "@/pagination-engine/options";
 import { PaginationInput } from "./input";
 import { PaginationView } from "./view";
 import { DocumentNumberingView } from "./document-numbering-view";
@@ -12,11 +12,11 @@ import {
   type PaginationUpdate,
 } from "./state";
 export { paginationKey } from "./state";
-export type { PaginationOptions } from "./options";
+export type { PaginationOptions } from "@/pagination-engine/options";
 export type {
   PageNumberOptions,
   PageNumberPosition,
-} from "./presentation/page-number";
+} from "@/pagination-engine/presentation/page-number";
 export type {
   SectionOptions,
   SectionGroup,

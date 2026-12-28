@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import { paginationKey } from "@/editor/pagination/state";
 import { requireChapter } from "@/editor/htx";
-import { reviewing } from "@/editor/review-state";
+import { reviewing } from "@/editor/buffer";
 import { SectionViewport } from "@/document-engine/projection/section-viewport";
 import { portion } from "./inspection";
 import type { ReadCall } from "../../shared/writing";

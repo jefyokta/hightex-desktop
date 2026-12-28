@@ -48,16 +48,14 @@ function fixture(initialImages: unknown[] = []) {
     "@/utils/sha256": { sha256Bytes },
     "@/utils/content-assets": {},
     "@/utils/is-static-var": {},
-    "@/editor/manager": {
-      Manager: {
-        app: {
-          on: (_event: string, listener: typeof onDraftChange) => {
-            onDraftChange = listener;
-            return () => {
-              onDraftChange = undefined;
-              draftRemoved++;
-            };
-          },
+    "@/editor/notifications": {
+      editorNotifications: {
+        on: (_event: string, listener: typeof onDraftChange) => {
+          onDraftChange = listener;
+          return () => {
+            onDraftChange = undefined;
+            draftRemoved++;
+          };
         },
       },
     },

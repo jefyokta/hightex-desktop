@@ -1,5 +1,5 @@
 import { sha256Text } from "@/utils/sha256";
-import { layoutCheckpoint } from "@/document-engine/layout/checkpoint";
+import { layoutCheckpoint } from "@/utils/layout-checkpoint";
 import type { DocumentResourceContext } from "@/document-engine/resources/contracts";
 import { editorPDFIdentity } from "../../../shared/editor-pdf-contract";
 import { editorPDFPresentation } from "./presentation";

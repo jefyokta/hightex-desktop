@@ -1,15 +1,15 @@
 import { editorCatalog } from "@/workspaces/editor/catalog";
 import { getSchema } from "@tiptap/core";
-import { Table } from "dexie";
 import type { JSONContent } from "@tiptap/core";
-import { HighTexDB } from "../storage/hightex-db";
+import { Storage, type DocumentStorage } from "../storage";
 import { DocumentCategoryFormat } from "../storage/document-category-format";
 import { Chapter } from "../chapter";
+import { activeDocument } from "../active-document";
+import { DocumentAliases } from "../storage/aliases";
 import { ChapterGraph } from "../chapter/chapter-graph";
 import { DocumentNotFound } from "../../exception/document-not-found";
-import { Manager } from "../manager";
+import { editorNotifications } from "@/editor/notifications";
 import { CategoryEmpty } from "@/exception/categories-empty";
-import { Symbols } from "@/utils/symbol";
 import { DocumentIdentities } from "./identities";
 import {
   getWorkspaceAuthorProfile,
@@ -18,11 +18,21 @@ import {
 import type { CategoryFormat } from "@/document-engine/category";
 
 export class Document {
-  static current?: Chapter;
-  static instance?: Document;
+  static get current() {
+    return activeDocument.getState().chapter ?? undefined;
+  }
+
+  static get instance() {
+    return activeDocument.getState().document;
+  }
+
+  static set instance(document: Document | undefined) {
+    activeDocument.select(document);
+  }
+
+  private identityRevision = 0;
 
   readonly id: string;
-  public readonly table: Table<HighTexDocument, string, HighTexDocument>;
   private version?: string;
   public ready = false;
   public category?: Category;
@@ -32,7 +42,8 @@ export class Document {
 
   public scheme?: Category["chapters"];
   public chapters: Chapter[] = [];
-  readonly identities = new DocumentIdentities();
+  readonly identities: DocumentIdentities;
+  readonly aliases: DocumentAliases;
 
   public counters = {
     equations: 0,
@@ -40,12 +51,18 @@ export class Document {
 
   public async setFilePath(file?: string) {
     if (!this.doc) return;
-    this.doc.file = file;
-    return await this.table.update(this.id, { file });
+    const updated = await this.storage.documents.setFile(this.id, file);
+    if (updated) this.doc.file = file;
+    return updated;
   }
 
-  constructor(documentId: string, version?: string) {
-    this.table = HighTexDB.getInstance().documents;
+  constructor(
+    documentId: string,
+    version?: string,
+    readonly storage: DocumentStorage = Storage.instance,
+  ) {
+    this.identities = new DocumentIdentities(storage.chapters);
+    this.aliases = new DocumentAliases(documentId, storage.assets);
     this.id = documentId;
     this.version = version;
   }
@@ -84,26 +101,11 @@ export class Document {
   }
 
   async get(): Promise<HighTexDocument> {
-    const doc = await this.table.get(this.id);
+    const doc = await this.storage.documents.get(this.id);
 
     if (!doc) throw new DocumentNotFound(this);
 
     return doc;
-  }
-  private async createVars() {
-    const db = HighTexDB.getInstance();
-
-    await db.setVar("title", this.doc?.title || "", this.id);
-    await db.setVar("altTitle", this.doc?.altTitle || "", this.id);
-    if (!this.scheme) return;
-    for (const chapter of this.scheme) {
-      await db.setVar(`chapter${chapter.chapter}`, chapter.title, this.id);
-    }
-    await Promise.all(
-      Symbols.map(([name, value]) =>
-        db.documentVariables.put({ name, value, documentId: "global" }),
-      ),
-    );
   }
 
   async warm({
@@ -121,7 +123,7 @@ export class Document {
   } = {}) {
     try {
       if (forEditing && !this.version && !previewCategory)
-        await DocumentCategoryFormat.prepareStored(this.id, HighTexDB.getInstance(), sessionFormat);
+        await this.storage.documents.prepareFormat(this.id, sessionFormat);
       this.doc = await this.get();
       if (workspaceIdentity) {
         this.doc.profile = resolveAuthorProfile(
@@ -161,7 +163,7 @@ export class Document {
         );
         await this.identities.prepare(this.id, chapterIds, identityEnabledTypes);
       } else await this.identities.load(chapterIds);
-      await this.createVars();
+      await this.storage.assets.initializeVariables(this.doc, this.scheme);
       await Promise.all(
         this.chapters.map(async (c) => {
           if (!(await c.query.isCreated())) {
@@ -181,9 +183,11 @@ export class Document {
     }
   }
 
-  activate() {
-    Document.instance = this;
-    Manager.app.dispatch("document:warmed", { document: this });
+  activate(chapter?: Chapter) {
+    activeDocument.select(this, chapter);
+    editorNotifications.dispatch("document:warmed", { document: this });
+    if (chapter && Document.current === chapter)
+      editorNotifications.dispatch("chapter:created", { chapter });
   }
 
   async getGraphs(): Promise<ChapterGraphData[]> {
@@ -289,14 +293,17 @@ export class Document {
   async refreshWorkspaceIdentity() {
     if (!this.doc) return;
     const document = this.doc;
+    const revision = ++this.identityRevision;
+    const wasActive = Document.instance === this;
     const profile = await getWorkspaceAuthorProfile();
-    if (this.doc !== document) return;
+    if (this.doc !== document || revision !== this.identityRevision ||
+        (wasActive && Document.instance !== this)) return;
     this.doc = {
       ...document,
       authorProfileMode: "workspace",
       profile: resolveAuthorProfile(document, profile),
     };
-    Manager.app.dispatch("document:updated", { document: this.doc });
+    editorNotifications.dispatch("document:updated", { document: this.doc });
   }
 
   /** Resolve the format used by the document, including offline installations. */
@@ -380,7 +387,6 @@ export class Document {
   }
 
   static setCurrentChapter(chapter: Chapter) {
-    this.current = chapter;
     Chapter.setInstance(chapter);
   }
 
@@ -438,18 +444,12 @@ export class Document {
   }
 
   destroy() {
-    Document.current = undefined;
-    Document.instance = undefined;
+    this.identityRevision++;
     this.ready = false;
+    activeDocument.release(this);
   }
   async save() {
     if (!this.doc) throw new Error("Document not loaded");
-    const document = this.doc;
-    const db = HighTexDB.getInstance();
-    await db.transaction("rw", this.table, async () => {
-      const stored = await this.table.get(this.id);
-      const categoryFormat = stored && DocumentCategoryFormat.pinnedIdentity(stored, document.category);
-      await this.table.put({ ...document, categoryFormat });
-    });
+    await this.storage.documents.save(this.doc);
   }
 }

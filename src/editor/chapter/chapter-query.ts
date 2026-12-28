@@ -1,6 +1,5 @@
 import { editorCatalog } from "@/workspaces/editor/catalog";
 import { JSONContent } from "@tiptap/core";
-import { HighTexDB } from "../storage/hightex-db";
 import { Chapter } from "./chapter";
 
 export class ChapterQuery {
@@ -18,18 +17,11 @@ export class ChapterQuery {
       ?.navigation.find(({ id }) => id === this.chapter.getChapter());
   }
   async isCreated() {
-    return await HighTexDB.getInstance().chapters.get(this.chapter.getId());
+    return await this.chapter.document.storage.chapters.get(this.chapter.getId());
   }
 
   async create() {
-    const db = HighTexDB.getInstance();
-    const id = this.chapter.getId();
-    return db.transaction("rw", db.chapters, async () => {
-      // Another document load may already have created or saved this chapter.
-      if (!(await db.chapters.get(id)))
-        await db.chapters.add({ id, content: [] });
-      return id;
-    });
+    return this.chapter.document.storage.chapters.ensure(this.chapter.getId());
   }
 
   isStaticChapter() {
@@ -42,7 +34,7 @@ export class ChapterQuery {
   }
 
   async getDocument() {
-    return await HighTexDB.getInstance().documents.get(
+    return await this.chapter.document.storage.documents.get(
       this.chapter.getDocumentId(),
     );
   }
@@ -55,7 +47,7 @@ export class ChapterQuery {
   }
 
   async getContent(): Promise<JSONContent[]> {
-    const exists = await HighTexDB.getInstance().chapters.get(
+    const exists = await this.chapter.document.storage.chapters.get(
       this.chapter.getId(),
     );
     return this.chapter.sourceContent(exists?.content);
@@ -93,30 +85,10 @@ export class ChapterQuery {
   }
 
   async getSiblingChapters() {
-    const db = HighTexDB.getInstance();
-
-    const documentId = this.chapter.getDocumentId();
-
-    const version = this.chapter.getVersion();
-
-    const chapters = await db.chapters
-      .where("id")
-      .startsWith(`${documentId}.`)
-      .toArray();
-
-    return chapters.filter((c) => {
-      const [doc, , ver] = c.id.split(".");
-
-      if (doc !== documentId) {
-        return false;
-      }
-
-      if (version && ver !== version) {
-        return false;
-      }
-
-      return true;
-    });
+    return this.chapter.document.storage.chapters.list(
+      this.chapter.getDocumentId(),
+      this.chapter.getVersion(),
+    );
   }
   url() {
     return `/document/${this.chapter.getId().replace(".", "/")}`;

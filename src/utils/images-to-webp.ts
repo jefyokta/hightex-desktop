@@ -1,4 +1,4 @@
-import { HighTexDB } from "@/editor/storage/hightex-db";
+import { Storage } from "@/editor/storage";
 import { ImageConvertError } from "@/exception/image-convert";
 
 export interface ConvertOptions {
@@ -29,7 +29,7 @@ export async function convertImage(
   opts?: ConvertOptions,
 ): Promise<string> {
   const blob = await toWebPBlob(src, opts);
-  return HighTexDB.getInstance().saveImage(blob, documentId);
+  return Storage.instance.assets.saveImage(blob, documentId);
 }
 
 export async function fromFile(
@@ -37,7 +37,7 @@ export async function fromFile(
   documentId: string,
   opts?: ConvertOptions,
 ): Promise<string> {
-  return HighTexDB.getInstance().saveImage(
+  return Storage.instance.assets.saveImage(
     await blobToWebP(file, opts),
     documentId,
   );
@@ -114,7 +114,7 @@ export async function fromImageElement(
     img.naturalHeight,
     opts?.quality,
   );
-  return HighTexDB.getInstance().saveImage(blob, documentId);
+  return Storage.instance.assets.saveImage(blob, documentId);
 }
 
 export async function fromCanvas(
@@ -128,7 +128,7 @@ export async function fromCanvas(
     canvas.height,
     opts?.quality,
   );
-  return HighTexDB.getInstance().saveImage(blob, documentId);
+  return Storage.instance.assets.saveImage(blob, documentId);
 }
 
 export async function toWebPBlob(

@@ -1,10 +1,9 @@
 import { editorWindows } from "@/workspaces/editor/windows";
 import { useLayoutEffect, useRef, useState } from "react";
-import { liveQuery } from "dexie";
 import { toast } from "sonner";
 import { documentRecoveries } from "@/editor/document/files/recoveries";
-import type { RecoveryDocument } from "@/editor/document/files/contracts";
-import { Manager } from "@/editor/manager";
+import type { RecoveryDocument } from "@/editor/files";
+import { deleteDocuments } from "@/workspaces/delete-documents";
 import { Exporter } from "@/utils/htx/exporter";
 import { t } from "@/utils/lang";
 
@@ -22,9 +21,7 @@ export function useDocumentRecoveries(
     setDocuments(undefined);
     setError("");
     if (!enabled) return;
-    const subscription = liveQuery(() =>
-      documentRecoveries.list(sourceDocumentId),
-    ).subscribe({
+    return documentRecoveries.watch(sourceDocumentId, {
       next: (documents) => {
         setDocuments(documents);
         setError("");
@@ -32,7 +29,6 @@ export function useDocumentRecoveries(
       error: (error) =>
         setError(error instanceof Error ? error.message : String(error)),
     });
-    return () => subscription.unsubscribe();
   }, [sourceDocumentId, enabled, attempt]);
 
   const run = async (
@@ -57,7 +53,7 @@ export function useDocumentRecoveries(
   };
 
   const open = (id: string) => run(id, () => editorWindows.open(id));
-  const remove = (id: string) => run(id, () => Manager.deleteDocuments(id));
+  const remove = (id: string) => run(id, () => deleteDocuments(id));
   const saveCopy = (id: string) =>
     run(id, async () => {
       if (await editorWindows.isOpen(id))

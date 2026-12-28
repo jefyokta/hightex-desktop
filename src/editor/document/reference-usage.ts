@@ -1,6 +1,6 @@
 import { isManualCitation } from "@/utils/citation-keys";
 import type { JSONContent } from "@tiptap/core";
-import { isReferenceKind, type RefKind } from "../extensions/ref/label";
+import { isReferenceKind, type RefKind } from "@/document-content/reference-label";
 import { textOf } from "@/utils/text-of";
 
 export type UsageKind = "citation" | RefKind;

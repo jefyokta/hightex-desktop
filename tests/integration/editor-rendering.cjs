@@ -157,7 +157,7 @@ exports.runRendering = async ({ execute, until }) => {
     const {EditorSectionRenderer}=await import('/src/document-engine/renderers/editor.ts');
     const {DocumentSections}=await import('/src/document-engine/adapters/current-category.tsx');
     const {Document}=await import('/src/editor/document/index.ts');
-    const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
+    const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
     const sourceBefore=JSON.stringify(editor.getJSON()),storedBefore=JSON.stringify(await db.chapters.get('fixture.1'));
     const {DocumentResources}=await import('/src/document-engine/resources/document-resources.ts');
     const renderer=new EditorSectionRenderer(paginationGeometry(),renderModel,new DocumentResources(new AbortController().signal));

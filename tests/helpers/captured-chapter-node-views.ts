@@ -1,8 +1,8 @@
 import { DOMSerializer, type Node as ModelNode } from "@tiptap/pm/model";
 import type { EditorView, NodeViewConstructor } from "@tiptap/pm/view";
 import { chapterContentNodeViews } from "../../src/editor/chapter/content-node-views";
-import { copyTableColumns } from "../../src/editor/extensions/table/columns";
-import { clearPaginationPresentation } from "../../src/editor/pagination/presentation/decorations";
+import { copyTableColumns } from "../../src/document-content/table-columns";
+import { clearPaginationPresentation } from "../../src/pagination-engine/presentation/decorations";
 
 /** Historical projector diagnostic only. Production never captures active NodeView wrappers. */
 export function capturedChapterNodeViews(

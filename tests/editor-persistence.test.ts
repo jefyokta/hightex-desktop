@@ -78,6 +78,12 @@ function editorFixture() {
   };
   const editor = model as unknown as Editor;
   const chapter = {
+    document: {
+      storage: {
+        waitForChapter: async () => {},
+        chapters: { get: async () => ({ id: "doc.4", content: await read.promise }) },
+      },
+    },
     getId: () => "doc.4",
     sourceContent: (content: JSONContent[]) => content,
     setContent: async (content: JSONContent[]) => {
@@ -99,17 +105,6 @@ function editorFixture() {
       },
       "@tiptap/pm/state": {
         EditorState: { create: (next: typeof state) => next },
-      },
-      "../storage": {
-        Storage: {
-          instance: {
-            waitForChapter: async () => {},
-            getChapter: async () => ({
-              id: "doc.4",
-              content: await read.promise,
-            }),
-          },
-        },
       },
       "../chapter/trailing-content": { chapterTrailingContent },
       "@/utils/content-fixer": {
@@ -265,6 +260,16 @@ test("undo queues original source while an earlier edit is still saving", async 
   expect(f.getEditorChapterBuffer(f.editor)?.content).toEqual([]);
 });
 
+test("a late create callback cannot detach an already bound editor", async () => {
+  const f = editorFixture();
+  f.read.resolve(paragraph("Current"));
+  await f.events.create({ editor: f.editor, chapter: f.chapter });
+  expect(await f.events.create({
+    editor: f.editor, chapter: f.chapter, isCurrent: () => false,
+  })).toBe(false);
+  expect(f.getEditorChapter(f.editor)).toBe(f.chapter);
+});
+
 test("a canceled load cannot populate, enable, or bind the old editor", async () => {
   const f = editorFixture();
   let current = true;
@@ -344,7 +349,10 @@ function storageFixture() {
     "../src/editor/storage/index.ts",
     {
       "./hightex-db": { HighTexDB: { getInstance: () => db } },
-      "bibtex.js": {},
+      "./chapter-repository": { ChapterRepository: class {} },
+      "./document-repository": { DocumentRepository: class {} },
+      "./document-assets": { DocumentAssets: class {} },
+      "./reference-repository": { ReferenceRepository: class {} },
     },
   );
   return { storage: Storage.instance, transactions, stored };

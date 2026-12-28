@@ -52,12 +52,12 @@ import {HighTexDB} from '/src/editor/storage/hightex-db.ts';
 import {Storage} from '/src/editor/storage/index.ts';
 import {events,getEditorChapter} from '/src/editor/event/index.ts';
 import {EditorPagination,paginationKey} from '/src/editor/pagination/index.ts';
-import {EDITOR_PAGE} from '/src/editor/pagination/flow/page-planner.ts';
-import {paginationGeometry} from '/src/editor/pagination/options.ts';
+import {EDITOR_PAGE} from '/src/pagination-engine/flow/page-planner.ts';
+import {paginationGeometry} from '/src/pagination-engine/options.ts';
 ${process.env.HIGHTEX_EDITOR_SERIALIZATION || process.env.HIGHTEX_EDITOR_RENDERING ? "import {Parser} from 'tjsn-parser';window.legacyParserClass=Parser;" : ""}
-import {measureEditor} from '/src/editor/pagination/measurement/measure-chapter.ts';
-import {FlowCache} from '/src/editor/pagination/flow/text-flow.ts';
-import {LayoutSnapshot} from '/src/editor/pagination/measurement/layout-snapshot.ts';
+import {measureEditor} from '/src/pagination-engine/measurement/measure-chapter.ts';
+import {FlowCache} from '/src/pagination-engine/flow/text-flow.ts';
+import {LayoutSnapshot} from '/src/pagination-engine/measurement/layout-snapshot.ts';
 ${
   process.env.HIGHTEX_WORKFLOW_LAYOUT_TRACE
     ? `

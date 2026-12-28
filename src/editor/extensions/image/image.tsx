@@ -5,7 +5,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { HighTexDB } from "@/editor/storage/hightex-db";
+import { Storage } from "@/editor/storage";
 import { convertImage } from "@/utils/images-to-webp";
 import { editorClipboard } from "@/workspaces/editor/clipboard";
 import { createImageResource } from "@/workspaces/editor/images";
@@ -35,10 +35,9 @@ import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { ApplicationError } from "@/exception/interfaces/application-error";
 import { toast } from "sonner";
 import { t } from "@/utils/lang";
-import { MISSING_IMAGE_SOURCE } from "./fallback";
-import { imageWidth } from "./size";
+import { MISSING_IMAGE_SOURCE } from "@/document-content/image-fallback";
+import { imageWidth } from "@/document-content/image-size";
 import { paginationReport } from "@/editor/pagination/report-error";
-import { liveQuery } from "dexie";
 import { unwrapImageFigure } from "../image-figure/unwrap";
 
 type LoadState =
@@ -106,7 +105,7 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
       setLoad({ status: "ready", resource });
       return resource.release;
     }
-    const db = HighTexDB.getInstance();
+    const assets = Storage.instance.assets;
     const documentId = Document.instance!.id;
     const failed = (err: unknown) => {
       if (!cancelled) {
@@ -118,14 +117,14 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
     // Only this record is observed. Allocate URLs on delivery, so an async read
     // finishing after unsubscribe cannot allocate an unowned URL.
     let current: ReturnType<typeof createImageResource> | undefined;
-    const subscription = dbId.startsWith("data:")
+    const stop = dbId.startsWith("data:")
       ? undefined
-      : liveQuery(() => db.images.get(dbId)).subscribe({
-          next: (record) => {
+      : assets.watchImage(dbId, {
+          next: (blob) => {
             if (cancelled) return;
             try {
               const previous = current;
-              current = record ? createImageResource(record.blob) : undefined;
+              current = blob ? createImageResource(blob) : undefined;
               if (current) setLoad({ status: "ready", resource: current });
               else
                 setLoad({
@@ -148,13 +147,13 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
 
     return () => {
       cancelled = true;
-      subscription?.unsubscribe();
+      stop?.();
       current?.release();
     };
   }, [dbId, editor, updateAttributes, asset]);
 
   const handleDelete = useCallback(async () => {
-    if (dbId !== null) await HighTexDB.getInstance().deleteImageById(dbId);
+    if (dbId !== null) await Storage.instance.assets.removeImage(dbId);
     deleteNode();
   }, [dbId, deleteNode]);
 

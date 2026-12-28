@@ -2,7 +2,7 @@ import type {
   DocumentSourceHost,
   ExportDocumentArchive,
   WriteDocumentArchive,
-} from "@/editor/document/files/contracts";
+} from "@/editor/files";
 import { useIPC } from "@/hooks/use-ipc";
 
 export const desktopSource: DocumentSourceHost = {

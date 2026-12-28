@@ -3,54 +3,54 @@ import { useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { useCurrentEditor } from "@/hooks/use-editor";
 import { useChapterStore } from "@/hooks/use-chapter";
-import { getEditorChapter } from "@/editor/event";
-import { Manager } from "@/editor/manager";
 import { documentFiles, documentSaving } from "@/workspaces/editor-files";
 import {
   captureDocumentArchive,
+  canInitializeArchive,
+  captureInitialArchive,
   flushDocumentChanges,
-} from "@/editor/document/files/archive";
-import { Exporter } from "@/utils/htx/exporter";
-import { Storage } from "@/editor/storage";
+} from "@/editor/files";
 
 export const EditorFlushSlave = () => {
   const { editor } = useCurrentEditor();
   const { chapter } = useChapterStore();
   const { id } = useParams();
-  const initialized = useRef<string | undefined>();
+  const initialized = useRef<{ id: string }>();
+  useEffect(() => () => {
+    initialized.current = undefined;
+    documentSaving.stop();
+  }, [id]);
   useEffect(() => {
     const session = editorSession();
     if (
       !id ||
       !chapter?.document?.ready ||
-      initialized.current === id ||
+      chapter.getDocumentId() !== id ||
+      initialized.current?.id === id ||
       !session?.ready
     )
       return;
-    const bound = editor ? getEditorChapter(editor) : undefined;
-    if (!chapter.frozen && (bound !== chapter || !editor?.isEditable)) return;
-    initialized.current = id;
+    if (!canInitializeArchive(editor, chapter)) return;
+    // The native file session survives chapter switches, even while starting.
+    const attempt = { id };
+    initialized.current = attempt;
+    const current = () => initialized.current === attempt;
     void (async () => {
-      const initialContent = editor?.state.doc;
-      // Flush real edits before tracking the committed starting archive. An
-      // untouched editor keeps its generated heading/trailing block in memory.
-      if (editor?.isEditable && bound === chapter)
-        await Manager.emit("update", { editor });
-      await Storage.instance.waitForDocument(id);
-      const { buffer } = await new Exporter(id).buildExport();
-      // Never mark user edits made during initialization as the clean file baseline.
-      const source =
-        !editor || editor.state.doc === initialContent
-          ? await documentFiles.initialized(id, buffer)
-          : documentFiles.fileBaseline(id);
+      const archive = await captureInitialArchive(editor, chapter, current);
+      if (!archive || !current()) return;
+      const { buffer, unchanged } = archive;
+      const source = unchanged
+        ? await documentFiles.initialized(id, buffer)
+        : documentFiles.fileBaseline(id);
+      if (!current()) return;
       await documentSaving.start(id, buffer);
-      await session.ready(buffer, source);
+      if (current()) await session.ready(buffer, source);
     })().catch((error) => {
+      if (!current()) return;
       initialized.current = undefined;
       console.error("Could not initialize archive tracking", error);
     });
   }, [id, chapter, editor]);
-  useEffect(() => () => documentSaving.stop(), [id]);
   useEffect(() => {
     const off = editorSession()?.onCloseState?.((locked) => {
       document.body.inert = locked;

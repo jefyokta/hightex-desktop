@@ -2,11 +2,11 @@ import type { Schema } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
 import { EditorView } from "@tiptap/pm/view";
 import { chapterSnapshotSource } from "@/editor/chapter/snapshot-source";
-import { PagePlanner } from "@/editor/pagination/flow/page-planner";
-import { FlowCache } from "@/editor/pagination/flow/flow-cache";
-import { LayoutSnapshot } from "@/editor/pagination/measurement/layout-snapshot";
-import { measureEditor } from "@/editor/pagination/measurement/measure-chapter";
-import { applyPageGeometry, DEFAULT_PAGINATION } from "@/editor/pagination/options";
+import { PagePlanner } from "@/pagination-engine/flow/page-planner";
+import { FlowCache } from "@/pagination-engine/flow/flow-cache";
+import { LayoutSnapshot } from "@/pagination-engine/measurement/layout-snapshot";
+import { measureEditor } from "@/pagination-engine/measurement/measure-chapter";
+import { applyPageGeometry, DEFAULT_PAGINATION } from "@/pagination-engine/options";
 
 /** Count work on one isolated view, comparing every edit to a fresh layout. */
 export async function incrementalPagination(schema: Schema) {

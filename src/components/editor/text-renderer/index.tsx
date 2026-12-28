@@ -1,14 +1,14 @@
 import { useAppLanguage } from "@/hooks/use-app-language";
 import React from "react";
 import { JSONContent } from "@tiptap/core";
-import { HighTexDB } from "../../../editor/storage/hightex-db";
+import { Storage } from "@/editor/storage";
 import { CiteUtils } from "bibtex.js";
 import { t } from "@/utils/lang";
 
 async function resolveCite(key?: string) {
   if (!key) return null;
 
-  return await HighTexDB.getInstance().cite.get(key);
+  return await Storage.instance.getCite(key);
 }
 
 interface Props {
@@ -126,7 +126,7 @@ export async function renderNodeToText(nodes: JSONContent[]): Promise<string> {
         const key = node.attrs?.cite;
         const citeA = node.attrs?.citeA;
 
-        const res = await HighTexDB.getInstance().cite.get(key);
+        const res = await Storage.instance.getCite(key);
         if (!res) return "";
 
         const c = new CiteUtils(res.bib).setId(res.key);

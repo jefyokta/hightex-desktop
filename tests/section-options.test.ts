@@ -3,7 +3,7 @@ import {
   mergePaginationOptions,
   paginationGeometry,
   sectionGeometry,
-} from "../src/editor/pagination/options";
+} from "../src/pagination-engine/options";
 import { mergeSectionOptions } from "../src/utils/section-options";
 import { mmToPx } from "../src/utils/units";
 

@@ -1,9 +1,9 @@
 import type { Schema } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
 import { EditorView } from "@tiptap/pm/view";
-import { FlowCache } from "@/editor/pagination/flow/flow-cache";
-import { measureEditor } from "@/editor/pagination/measurement/measure-chapter";
-import { applyPageGeometry, DEFAULT_PAGINATION } from "@/editor/pagination/options";
+import { FlowCache } from "@/pagination-engine/flow/flow-cache";
+import { measureEditor } from "@/pagination-engine/measurement/measure-chapter";
+import { applyPageGeometry, DEFAULT_PAGINATION } from "@/pagination-engine/options";
 
 /** Put two words just inside the line width, then change one input at a time. */
 export async function lineCachePrecision(schema: Schema) {

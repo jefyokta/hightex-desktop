@@ -1,5 +1,5 @@
 import type { EditorView } from "@tiptap/pm/view";
-import { paginationNode } from "@/editor/pagination/measurement/node-layout";
+import { paginationNode } from "@/pagination-engine/measurement/node-layout";
 
 type FragmentView = Pick<EditorView, "state" | "nodeDOM" | "coordsAtPos">;
 

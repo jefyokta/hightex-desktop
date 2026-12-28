@@ -36,6 +36,7 @@ import {ConfirmProvider} from '/src/context/confrim-context.tsx';
 import {MultiSelectProvider} from '/src/context/multi-select-context.tsx';
 import {ParamsContextProvider} from '/src/hooks/use-params.tsx';
 import {HighTexDB} from '/src/editor/storage/hightex-db.ts';
+import {Storage} from '/src/editor/storage/index.ts';
 import {ReferenceRepository} from '/src/editor/storage/reference-repository.ts';
 import {tabs} from '/src/hooks/use-expandable-sidebar.tsx';
 import {plugins} from '/src/utils/citation-engine.ts';import locale from '/src/assets/locales-id-ID.xml?raw';
@@ -62,7 +63,7 @@ await db.chapters.bulkPut([
 ]);
 window.storedBefore=JSON.stringify(await db.chapters.toArray());
 const editing=window.editing=new Editor({element:document.createElement('div'),extensions:[StarterKit,Cite],content:{type:'doc',content:(await db.chapters.get('a.1')).content}});
-await events.create({editor:editing,chapter:{getId:()=> 'a.1',getDocumentId:()=> 'a',sourceContent:content=>content,document:{}}});
+await events.create({editor:editing,chapter:{getId:()=> 'a.1',getDocumentId:()=> 'a',sourceContent:content=>content,document:{storage:Storage.instance}}});
 window.snapshot={references:Object.fromEntries((await db.cite.toArray()).map(record=>[record.key,record.bib])),chapters:await db.chapters.where('id').startsWith('a.').toArray()};
 window.navigations=[];window.sidebarTabs=Object.keys(tabs);
 const root=createRoot(document.getElementById('root'));let revision=0;

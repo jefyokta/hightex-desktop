@@ -1,11 +1,11 @@
-import { HighTexDB } from "../storage/hightex-db";
+import { Storage } from "../storage";
 import { SectionLayoutCache } from "@/document-engine/layout/layout-cache";
 
-let current: { database: HighTexDB; cache: SectionLayoutCache } | undefined;
+let current: { database: Storage; cache: SectionLayoutCache } | undefined;
 
 /** Workspace-local application owner; the layout engine receives only the cache port. */
 export function documentLayoutCache() {
-  const database = HighTexDB.getInstance();
+  const database = Storage.instance;
   if (current?.database !== database) {
     current?.cache.clear();
     current = { database, cache: new SectionLayoutCache() };

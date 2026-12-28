@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { headerLikeRowIndexes } from "../src/editor/plugins/table-border";
+import { headerLikeRowIndexes } from "../src/document-content/table-headers";
 
 test("header rowspan endpoints group the complete final header row", () => {
   expect(

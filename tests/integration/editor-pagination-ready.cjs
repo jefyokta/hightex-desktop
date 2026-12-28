@@ -17,13 +17,13 @@ exports.run = async (context) => {
     report.error = await execute(`
       const {PaginationView}=await import('/src/editor/pagination/view.ts');
       const {ShouldReport}=await import('/src/exception/should-report.ts');
-      const {Manager}=await import('/src/editor/manager/index.ts');
+      const {editorNotifications}=await import('/src/editor/notifications.ts');
       const originalUpdate=PaginationView.prototype.update;
       PaginationView.prototype.update=function(...args){window.readinessView=this;return originalUpdate.apply(this,args)};
       editor.commands.setEditorPagination(false);editor.commands.setEditorPagination(true);
       PaginationView.prototype.update=originalUpdate;
       window.readinessError={cause:new Error('READINESS-ERROR-CAUSE'),before:JSON.stringify(editor.getJSON()),reportsBefore:feedbackTest.reports.length};
-      const stop=Manager.app.onError(({error})=>{
+      const stop=editorNotifications.onError(({error})=>{
         if(error instanceof ShouldReport&&error.cause===readinessError.cause){
           readinessError.received={instance:true,cause:true,id:error.id,description:error.description,hasAction:!!error.action};
           readinessError.string=String(error);

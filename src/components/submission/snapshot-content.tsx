@@ -1,4 +1,4 @@
-import { citationFallback } from "@/editor/extensions/citation/resolve";
+import { citationFallback } from "@/document-content/citation";
 import { isManualCitation } from "@/utils/citation-keys";
 import { Fragment, type ReactNode } from "react";
 import type { JSONContent } from "@tiptap/core";

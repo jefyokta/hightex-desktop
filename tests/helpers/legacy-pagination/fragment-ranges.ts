@@ -1,8 +1,8 @@
 import type { PaginationSourceRange } from "./types";
 import type { Node as ModelNode } from "@tiptap/pm/model";
-import type { PageLayout } from "@/editor/pagination/flow/page-planner";
+import type { PageLayout } from "@/pagination-engine/flow/page-planner";
 import { tableFragmentCells } from "./table-fragments";
-import { paginationNode } from "@/editor/pagination/measurement/node-layout";
+import { paginationNode } from "@/pagination-engine/measurement/node-layout";
 
 /** Project source blocks and recorded cuts; the adapter reads their already placed page. */
 export function pageFragmentRanges(

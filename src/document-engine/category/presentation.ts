@@ -1,7 +1,7 @@
 import type { CategoryArchive } from "./archive";
 import { CategoryStyles } from "./styles";
 import { mergeSectionOptions } from "@/utils/section-options";
-import { paginationGeometry } from "@/editor/pagination/options";
+import { paginationGeometry } from "@/pagination-engine/options";
 import type { SectionGroup, SectionOptions } from "@/types/pagination/section-options";
 import { CategoryPackageError } from "@/exception/category-package-error";
 

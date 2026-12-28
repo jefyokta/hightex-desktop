@@ -117,7 +117,7 @@ paper dimensions does not establish equivalence with PDF output.
 
 ### Table column sizing
 
-`editor/extensions/table/widths.ts` owns the 1 CSS pixel minimum and column
+`src/document-content/table-columns.ts` owns the 1 CSS pixel minimum and column
 fitting rules. Explicit widths that fit are retained. Automatic columns share
 the remaining container width; oversized columns fit proportionally without
 changing source attributes, fonts or images. Pagination reports that recovery
@@ -253,10 +253,11 @@ at the top cannot give it more room.
 
 ### Measurement and presentation
 
-`src/editor/pagination/` separates the pure paragraph planner, cached line
-measurement, table layout, atomic fitting, snapshot lifecycle, boundary input
-handling and Tiptap extension. The extension is added only by the live
-editor, not by `ChapterExtensions.contentSchema` or the print compiler.
+`src/pagination-engine/` owns the paragraph planner, cached line measurement,
+table layout, atomic fitting and measurement snapshots. The live editor adds
+the Tiptap extension in `src/editor/pagination/` for input handling, scheduling
+and applying the published chapter layout. Schema creation and printing use
+the shared content rules without installing the live editor plugin.
 
 Measurement uses an inert, hidden copy of the rendered editor DOM, with old
 pagination decorations removed. It never creates another editor, warms a

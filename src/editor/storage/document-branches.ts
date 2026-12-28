@@ -1,7 +1,7 @@
 import { editorCatalog } from "@/workspaces/editor/catalog";
 import { editorWindows } from "@/workspaces/editor/windows";
 import { HighTexDB } from "./hightex-db";
-import { Manager } from "@/editor/manager";
+import { editorNotifications } from "@/editor/notifications";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { t } from "@/utils/lang";
 import { SchemaWritter } from "@/utils/htx/schema/schema-writter";
@@ -206,7 +206,7 @@ export async function createDocumentBranch(
   const before = await captureDraft(db, prepared.state.document.id);
   if (options?.agentWorkspace) prepared.state.document.agentWorkspace = true;
   await installDraft(db, prepared, before);
-  Manager.app.dispatch("document:updated", {
+  editorNotifications.dispatch("document:updated", {
     document: prepared.state.document,
   });
   return prepared.state.document;
@@ -316,7 +316,7 @@ export async function mergeDocumentBranch(branchId: string, review?: BranchRevie
   await db.documents.update(branch.id, {
     parentRevision: await documentBranchRevision(mergedArchive.buffer),
   });
-  Manager.app.dispatch("document:updated", {
+  editorNotifications.dispatch("document:updated", {
     document: prepared.state.document,
   });
   return prepared.state.document;

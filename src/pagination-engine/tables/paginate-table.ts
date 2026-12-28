@@ -12,8 +12,8 @@ import { TableRows } from "./table-rows";
 import {
   tableColumnWidths,
   TABLE_CELL_MIN_WIDTH,
-} from "../../extensions/table/widths";
-import { tableWidthBudget } from "../../extensions/table/view";
+  tableWidthBudget,
+} from "@/document-content/table-columns";
 
 /** Read grid -> reserve furniture -> collect flow -> place nested tables and breaks. */
 export async function paginateTable(

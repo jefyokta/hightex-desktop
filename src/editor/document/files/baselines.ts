@@ -1,4 +1,4 @@
-import { HighTexDB } from "../../storage/hightex-db";
+import { Storage } from "../../storage";
 import { readDocumentSnapshot } from "../../storage/document-snapshot";
 import { documentDrafts } from "../../document-drafts";
 import {
@@ -27,24 +27,21 @@ function fileContent(archive: ReturnType<typeof readImportModel>): DocumentRende
 
 /** Own the persisted revision of a file, independently of the open editor session. */
 export class FileBaselines {
-  private get records() {
-    return HighTexDB.getInstance().table<FileBaseline>("file");
-  }
-
   async find(filePath: string, documentId: string) {
-    const record = await this.records.get(filePath);
+    const record = await Storage.instance.baselines.get(filePath);
     return record?.documentId === documentId ? record : undefined;
   }
 
   async record(documentId: string, bytes: Uint8Array, savedAt?: number, sourceBytes = bytes) {
-    const document = await HighTexDB.getInstance().documents.get(documentId);
+    const storage = Storage.instance;
+    const document = await storage.documents.get(documentId);
     if (!document?.file) return;
 
-    const previous = await this.records.get(document.file);
+    const previous = await storage.baselines.get(document.file);
     const archive = readImportModel(bytes);
     const model = fileContent(archive);
     const source = sourceBytes === bytes ? archive : readImportModel(sourceBytes);
-    await this.records.put({
+    await storage.baselines.put({
       filePath: document.file,
       documentId,
       draftRevision: await documentFileRevision(model),

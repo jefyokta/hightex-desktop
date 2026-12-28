@@ -1,4 +1,3 @@
-import { HighTexDB } from "@/editor/storage/hightex-db";
 import { Editor } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
 import { Range } from "@tiptap/react";
@@ -40,7 +39,7 @@ async function searchVariables(
   const [rawName = "", rawCase] = query.split(".", 2);
   const keyword = rawName.toLowerCase();
 
-  const variables = await HighTexDB.getInstance().getVars(Document.instance.id);
+  const variables = await Document.instance.storage.assets.variables(Document.instance.id, true);
 
   return variables
     .map((v) => ({

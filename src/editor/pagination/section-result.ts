@@ -1,6 +1,6 @@
 import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { SectionLayoutResult } from "../../../shared/section-layout";
-import { paginationDecorations } from "./presentation/decorations";
+import { paginationDecorations } from "@/pagination-engine/presentation/decorations";
 
 /** Consume one published result without measuring, dispatching transactions or rebuilding state. */
 export function sectionResultDecorations(

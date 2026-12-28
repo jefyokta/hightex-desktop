@@ -1,5 +1,5 @@
 import { useLayoutEffect, type RefObject } from "react";
-import { trackChapterScroll } from "@/editor/chapter/scroll-position";
+import { trackChapterScroll } from "@/editor/navigation";
 
 export function useChapterScroll(
   chapterId: string | undefined,

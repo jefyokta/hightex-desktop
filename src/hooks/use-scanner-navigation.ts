@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { t } from "@/utils/lang";
 import { useCurrentEditor } from "@/hooks/use-editor";
 import { useParams } from "@/hooks/use-params";
-import { getEditorChapter } from "@/editor/event";
+import { getEditorChapter } from "@/editor/buffer";
 import {
   encodeScannerDiagnostic,
   focusEditorDiagnostic,

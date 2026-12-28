@@ -35,7 +35,7 @@ window.hightex={categories:async()=>[{id:1,name:'Thesis',variant:'thesis',chapte
 const db=HighTexDB.getInstance();await db.open();window.db=db;
 await db.documents.put({id:'main',title:'Main title',altTitle:'',category:'1',keywords:{indonesian:[],english:[]},config:{}});
 await db.chapters.put({id:'main.1',content:[{type:'paragraph',attrs:{id:'original'},content:[{type:'text',text:'Original Main content'}]}]});
-window.chapter={getId:()=> 'main.1',getDocumentId:()=> 'main',sourceContent:content=>content,setContent:content=>Storage.instance.setChapter({id:'main.1',content})};
+window.chapter={document:{storage:Storage.instance},getId:()=> 'main.1',getDocumentId:()=> 'main',sourceContent:content=>content,setContent:content=>Storage.instance.setChapter({id:'main.1',content})};
 window.editorInstance=new Editor({extensions:[StarterKit],content:'<p></p>'});await events.create({editor:window.editorInstance,chapter:window.chapter});
 window.opened=[];window.failOpen=false;window.editor={open:async id=>{if(window.failOpen)throw Error('Fixture opening failed');window.opened.push(id)},flush:id=>Storage.instance.waitForDocument(id),has:async()=>false};
 function Fixture(){

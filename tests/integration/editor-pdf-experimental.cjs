@@ -771,9 +771,9 @@ exports.prepare = ({ root, artifacts }) => {
       });
       const imageProjection = await execute(`
         const {EditorState,EditorView}=nativeEditor;
-        const {PageImageSnapshot}=await import('/src/editor/pagination/measurement/image-snapshot.ts');
+        const {PageImageSnapshot}=await import('/src/pagination-engine/measurement/image-snapshot.ts');
         const {PageFragments}=await import('/tests/helpers/legacy-pagination/fragments.ts');
-        const {applyPageGeometry}=await import('/src/editor/pagination/options.ts');
+        const {applyPageGeometry}=await import('/src/pagination-engine/options.ts');
         const {resolveChapterContent}=await import('/src/editor/chapter/render-content.ts');
         const host=document.createElement('div'),output=document.createElement('main');
         host.className='page';host.dataset.paginationSurface='';host.style.cssText='position:absolute;left:-100000px;top:0';applyPageGeometry(host,planGeometry);document.body.append(host,output);
@@ -801,7 +801,7 @@ exports.prepare = ({ root, artifacts }) => {
       });
       const authoredImageGuard = await execute(`
         const {EditorState,EditorView}=nativeEditor;
-        const {PageImageSnapshot}=await import('/src/editor/pagination/measurement/image-snapshot.ts');
+        const {PageImageSnapshot}=await import('/src/pagination-engine/measurement/image-snapshot.ts');
         const host=document.createElement('div');document.body.append(host);
         const source=editor.schema.nodeFromJSON({type:'doc',content:[{type:'image',attrs:{src:'fixture-image',width:100}}]});
         const view=new EditorView(host,{state:EditorState.create({doc:source}),editable:()=>false});

@@ -1,9 +1,8 @@
 import type { Editor } from "@tiptap/core";
-import { committedState } from "../../editor/review-state";
-import { getEditorChapter } from "../../editor/event";
+import { getEditorChapter, committedState } from "../../editor/buffer";
 import { paginationKey } from "../../editor/pagination/state";
-import { paginationGeometry } from "../../editor/pagination/options";
-import { PageImageSnapshot } from "../../editor/pagination/measurement/image-snapshot";
+import { paginationGeometry } from "../../pagination-engine/options";
+import { PageImageSnapshot } from "../../pagination-engine/measurement/image-snapshot";
 import { readExportDocument } from "./document-snapshot";
 import { DocumentResources } from "../../document-engine/resources/document-resources";
 import { t } from "@/utils/lang";

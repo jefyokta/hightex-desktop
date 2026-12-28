@@ -1,8 +1,8 @@
-import { applyPageGeometry, type PaginationGeometry } from "./options";
+import { applyPageGeometry, type PaginationGeometry } from "@/pagination-engine/options";
 import {
   paginationFurniture,
   paginationPageNumber,
-} from "./presentation/decorations";
+} from "@/pagination-engine/presentation/decorations";
 import { formatPageNumber } from "@/utils/page-number";
 import type { PaginationState } from "./state";
 

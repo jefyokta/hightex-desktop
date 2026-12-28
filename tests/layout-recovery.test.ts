@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Schema } from "@tiptap/pm/model";
-import { FlowCache } from "../src/editor/pagination/flow/flow-cache";
-import type { PageLayout } from "../src/editor/pagination/flow/page-planner";
+import { FlowCache } from "../src/pagination-engine/flow/flow-cache";
+import type { PageLayout } from "../src/pagination-engine/flow/page-planner";
 import * as convergence from "../src/document-engine/layout/layout-convergence";
 import { PaginationLayoutError } from "../src/exception/pagination-layout-error";
 import { loadSource } from "./helpers/load-source";
@@ -30,10 +30,10 @@ function paginate(plans: PageLayout[], cancelAt?: number) {
       signal: AbortSignal,
     ): Promise<PageLayout>;
   }
-  const { ChapterLayoutCompiler } = loadSource<{ ChapterLayoutCompiler: new () => Compiler }>(
+  const { ChapterLayoutCompiler } = loadSource<{ ChapterLayoutCompiler: new (mount: () => never) => Compiler }>(
     new URL("../src/document-engine/layout/chapter-compiler.ts", import.meta.url),
     {
-      "@/editor/pagination/measurement/measure-chapter": {
+      "@/pagination-engine/measurement/measure-chapter": {
         measureEditor(_view: unknown, cache: FlowCache) {
           const plan = plans[caches.length];
           if (!plan) throw Error("Unexpected extra pass");
@@ -44,12 +44,11 @@ function paginate(plans: PageLayout[], cancelAt?: number) {
           return plan;
         },
       },
-      "@/editor/pagination/flow/text-flow": { FlowCache },
+      "@/pagination-engine/flow/text-flow": { FlowCache },
       "./layout-convergence": convergence,
       "./layout-session": { SectionLayoutSession: class {} },
       "@/exception/pagination-layout-error": { PaginationLayoutError },
-      "@/editor/chapter/read-only-chapter": {},
-      "@/editor/pagination/options": {},
+      "@/pagination-engine/options": {},
       "@/compiler/print-resources": {},
       "@/document-engine/resources/fonts": {},
       "@/utils/sha256": {},
@@ -63,7 +62,7 @@ function paginate(plans: PageLayout[], cancelAt?: number) {
       "../category": {},
     },
   );
-  const compiler = new ChapterLayoutCompiler();
+  const compiler = new ChapterLayoutCompiler(() => { throw Error("Unexpected mount"); });
   const result = compiler.paginate(chapter, { sectionId: "doc.1", source }, controller.signal);
   return { result, caches, applied, shared: compiler.flow, signal: controller.signal };
 }

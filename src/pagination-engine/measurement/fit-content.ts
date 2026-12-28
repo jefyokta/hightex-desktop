@@ -2,7 +2,7 @@ import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { PageLayout } from "../flow/page-planner";
 import { LayoutSnapshot } from "./layout-snapshot";
 import { paginationScaleAttributes } from "../presentation/decorations";
-import { imageWidth } from "../../extensions/image/size";
+import { imageWidth } from "@/document-content/image-size";
 import type { TextFlow } from "../flow/text-flow";
 import { captionImageHeight } from "./figure-caption";
 

@@ -5,7 +5,7 @@ import type { DocumentRenderModel } from "@/types/document-snapshot";
 import { ChapterExtensions } from "@/editor/chapter/chapter-extensions";
 import { ReadOnlyChapter } from "@/editor/chapter/read-only-chapter";
 import type { ChapterImageResources } from "@/editor/chapter/image-resources";
-import type { chapterRenderContext } from "@/editor/chapter/render-context";
+import type { ChapterRenderContext } from "@/types/chapter-content";
 import { waitForContentFonts } from "@/document-engine/resources/fonts";
 import { t } from "@/utils/lang";
 import { sha256Text } from "@/utils/sha256";
@@ -15,7 +15,7 @@ import "@/css/editor.css";
 export async function inspectSubmissionChapterResources(
   section: Pick<Chapter, "getId" | "getChapter" | "getHtmlClass">,
   model: DocumentRenderModel,
-  context: ReturnType<typeof chapterRenderContext>,
+  context: ChapterRenderContext,
   images: Pick<ChapterImageResources, "url">,
   signal = new AbortController().signal,
 ): Promise<ScanDiagnostic[]> {

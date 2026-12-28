@@ -1,5 +1,6 @@
 import type { DocumentPresentation } from "../resources/contracts";
 import { getSchema } from "@tiptap/core";
+import { ReadOnlyChapter } from "@/editor/chapter/read-only-chapter";
 import { ChapterExtensions } from "@/editor/chapter/chapter-extensions";
 import { chapterSnapshotSource } from "@/editor/chapter/snapshot-source";
 import { ChapterImageResources } from "@/editor/chapter/image-resources";
@@ -9,7 +10,7 @@ import { abortable } from "@/utils/abortable";
 import {
   sectionGeometry,
   type PaginationGeometry,
-} from "@/editor/pagination/options";
+} from "@/pagination-engine/options";
 import { ChapterLayoutCompiler } from "../layout/chapter-compiler";
 import { editorSectionOutline } from "./editor-outline";
 import { chapterPages } from "./chapter-pages";
@@ -38,7 +39,7 @@ export class EditorSectionRenderer implements SectionRenderer<EditorSection> {
     cache?: SectionLayoutCache,
     private readonly categoryDigest?: string,
   ) {
-    this.compiler = new ChapterLayoutCompiler(cache);
+    this.compiler = new ChapterLayoutCompiler(ReadOnlyChapter.mount, cache);
     this.images = new ChapterImageResources(model.images);
     this.context = chapterRenderContext(model);
     this.sourceTargets = documentSourceTargets(

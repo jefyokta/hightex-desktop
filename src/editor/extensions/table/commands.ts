@@ -1,7 +1,8 @@
 import type { CommandProps } from "@tiptap/core";
 import { CellSelection, TableMap, cellAround } from "@tiptap/pm/tables";
 import { equalTableColumns, setTableColumnWidths } from "./widths";
-import { presentedTableColumns, tableWidthBudget } from "./view";
+import { presentedTableColumns } from "./view";
+import { tableWidthBudget } from "@/document-content/table-columns";
 
 export const applyCellWidthToTable =
   (position?: number, distribute = false) =>

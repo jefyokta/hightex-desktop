@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import { sha256Text } from "@/utils/sha256";
-import { layoutCheckpoint } from "@/document-engine/layout/checkpoint";
+import { layoutCheckpoint } from "@/utils/layout-checkpoint";
 import type { DocumentEngine } from "@/document-engine";
 import { Document } from "../editor/document";
 import type { DocumentEngineOptions } from "@/types/document-engine";

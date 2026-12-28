@@ -14,7 +14,7 @@ exports.runIndexPresentation = async ({
     const {outlineTitle}=await import('/src/document-engine/indexes/outline-title.ts');
     const {editorSectionOutline}=await import('/src/document-engine/renderers/editor-outline.ts');
     const {TemplateSectionRenderer}=await import('/src/document-engine/renderers/template.ts');
-    const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
+    const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
     await import('/src/css/document-template.css');await import('/src/css/toc.css');
     const heading=document.createElement('h1');heading.id='rich-heading';
     heading.innerHTML='Judul <strong>tebal <em>italic</em></strong> <u>garis</u> <s>coret</s> <code>kode</code> <a id="nested-link" href="#other" style="font-weight:bold;font-style:italic;text-decoration:underline">tautan</a><span data-editor-ui>CONTROL</span>';
@@ -144,7 +144,7 @@ exports.run = async ({ execute, artifacts }) => {
   const reports = await execute(`
     setPages(false);await waitSaved();
     const {TemplateSectionRenderer}=await import('/src/document-engine/renderers/template.ts');
-    const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
+    const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
     const {templateFlowInput}=await import('/tests/helpers/template-flow-input.tsx');
     await import('/src/css/document-template.css');await import('/src/css/toc.css');await import('/src/css/bibliography.css');
     const geometry=paginationGeometry(),task=new AbortController(),timer=setTimeout(()=>task.abort(Error('Template fixture deadline')),25000),reports=[];
@@ -189,7 +189,7 @@ exports.runStaticSheets = async ({
     const {DocumentResources}=await import('/src/document-engine/resources/document-resources.ts');
     const {captureDocumentContexts}=await import('/src/document-export/snapshot/capture-contexts.ts');
     const {sha256Text}=await import('/src/utils/sha256.ts');
-    const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
+    const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
     const {templateFlowInput}=await import('/tests/helpers/template-flow-input.tsx');
     await import('/src/css/document-template.css');
     const before={source:JSON.stringify(editor.getJSON()),stored:JSON.stringify(await db.documents.get('fixture')),history:JSON.stringify(historyDepth())};

@@ -4,12 +4,11 @@ import { EditorState } from "@tiptap/pm/state";
 import { tableNodes } from "@tiptap/pm/tables";
 import {
   equalTableColumns,
-  fittedTableColumns,
   fractionalColumnWidth,
   resizedTableColumns,
   setTableColumnWidths,
-  tableColumnWidths,
 } from "../src/editor/extensions/table/widths";
+import { fittedTableColumns, tableColumnWidths } from "../src/document-content/table-columns";
 
 const schema = new Schema({
   nodes: {

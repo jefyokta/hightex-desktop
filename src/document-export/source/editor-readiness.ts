@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import type { Node as ModelNode } from "@tiptap/pm/model";
-import { getEditorChapter } from "../../editor/event";
+import { getEditorChapter } from "../../editor/buffer";
 import { paginationKey } from "../../editor/pagination/state";
 import type { PaginationState } from "../../editor/pagination/state";
 import type { Chapter } from "../../editor/chapter/chapter";

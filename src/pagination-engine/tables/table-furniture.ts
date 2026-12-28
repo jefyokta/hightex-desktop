@@ -1,6 +1,6 @@
 import type { LayoutSnapshot } from "../measurement/layout-snapshot";
 import type { TableSource } from "./table-source";
-import { copyTableColumns } from "../../extensions/table/columns";
+import { copyTableColumns } from "@/document-content/table-columns";
 import {
   clearPaginationPresentation,
   editorNonContentSelector,

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { liveQuery } from "dexie";
 import type { CiteUtils } from "bibtex.js";
-import { ReferenceRepository } from "@/editor/storage/reference-repository";
+import { Storage } from "@/editor/storage";
 import {
   citationSearchFields,
   createCitationSearch,
@@ -9,7 +8,7 @@ import {
 
 /** Keep every reference surface in sync with imports, author edits and deletions. */
 export function useReferenceCatalog() {
-  const repository = useMemo(() => new ReferenceRepository(), []);
+  const repository = Storage.instance.references;
   const [citations, setCitations] = useState<CiteUtils[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
@@ -19,7 +18,7 @@ export function useReferenceCatalog() {
 
   useEffect(() => {
     setStatus("loading");
-    const subscription = liveQuery(() => repository.all()).subscribe({
+    return repository.watchCatalog({
       next(citations) {
         setCitations(citations);
         setStatus("ready");
@@ -28,7 +27,6 @@ export function useReferenceCatalog() {
         setStatus("error");
       },
     });
-    return () => subscription.unsubscribe();
   }, [repository, revision]);
 
   const search = useMemo(

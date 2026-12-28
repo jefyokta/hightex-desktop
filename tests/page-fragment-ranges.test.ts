@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Schema } from "@tiptap/pm/model";
 import { pageFragmentRanges } from "./helpers/legacy-pagination/fragment-ranges";
-import type { PageLayout } from "../src/editor/pagination/flow/page-planner";
+import type { PageLayout } from "../src/pagination-engine/flow/page-planner";
 import {
   tableFragmentCells,
   tableFragmentColumns,

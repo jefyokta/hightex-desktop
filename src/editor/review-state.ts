@@ -3,11 +3,11 @@ import { Plugin, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { useSyncExternalStore } from "react";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
-import type { chapterRenderContext } from "./chapter/render-context";
+import type { ChapterRenderContext } from "@/types/chapter-content";
 
 export type ReviewPresentation = {
   model: DocumentRenderModel;
-  context: ReturnType<typeof chapterRenderContext>;
+  context: ChapterRenderContext;
 };
 const active = new WeakMap<Editor, ReviewState>();
 const projections = new WeakMap<PMNode, ReviewPresentation>();

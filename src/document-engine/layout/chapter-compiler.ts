@@ -1,17 +1,16 @@
 import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
-import type { PaginationGeometry } from "@/editor/pagination/options";
+import type { PaginationGeometry } from "@/pagination-engine/options";
 import type {
   SectionCompositionDefinition,
   SectionLayoutIdentity,
   SectionLayoutResult,
 } from "../../../shared/section-layout";
-import { ReadOnlyChapter } from "@/editor/chapter/read-only-chapter";
-import { ChapterImageResources } from "@/editor/chapter/image-resources";
-import type { chapterRenderContext } from "@/editor/chapter/render-context";
-import { measureEditor } from "@/editor/pagination/measurement/measure-chapter";
-import { FlowCache } from "@/editor/pagination/flow/text-flow";
-import { applyPageGeometry } from "@/editor/pagination/options";
+import type { ChapterRenderContext } from "@/types/chapter-content";
+import type { ChapterSurface, ChapterSurfaceInput, MountChapterSurface } from "./chapter-surface";
+import { measureEditor } from "@/pagination-engine/measurement/measure-chapter";
+import { FlowCache } from "@/pagination-engine/flow/text-flow";
+import { applyPageGeometry } from "@/pagination-engine/options";
 import { waitForPrintImages } from "@/compiler/print-resources";
 import { waitForContentFonts } from "@/document-engine/resources/fonts";
 import { sha256Text } from "@/utils/sha256";
@@ -24,7 +23,7 @@ import { sectionSourceMap } from "../projection/source-map";
 import { sectionLayoutEffects } from "./layout-effects";
 import { sectionLayoutDecisions } from "./layout-decisions";
 import { SectionViewport } from "../projection/section-viewport";
-import type { PageLayout } from "@/editor/pagination/flow/page-planner";
+import type { PageLayout } from "@/pagination-engine/flow/page-planner";
 import type { SectionLayoutCache } from "./layout-cache";
 import { PaginationLayoutError } from "@/exception/pagination-layout-error";
 import { CategoryFormat } from "../category";
@@ -38,10 +37,10 @@ interface ChapterLayoutInput {
   categoryDigest?: string;
   counter?: number;
   composition?: SectionCompositionDefinition;
-  images: Pick<ChapterImageResources, "data">;
+  images: { data(key: string): Promise<string | undefined> };
   resourcesHash: string;
   presentationHash: string;
-  context: ReturnType<typeof chapterRenderContext>;
+  context: ChapterRenderContext;
   sourceTargets: ReadonlyMap<string, string>;
 }
 export interface CompiledChapter {
@@ -60,7 +59,7 @@ const hash = (value: unknown) => sha256Text(JSON.stringify(value));
 interface LayoutSurface {
   key: string;
   paper: HTMLElement;
-  chapter: ReadOnlyChapter;
+  chapter: ChapterSurface;
   composition?: SectionComposition;
 }
 
@@ -76,7 +75,10 @@ export class ChapterLayoutCompiler {
   private surfaceEpoch = 0;
   private disposed = false;
 
-  constructor(private readonly cache?: SectionLayoutCache) {}
+  constructor(
+    private readonly mount: MountChapterSurface,
+    private readonly cache?: SectionLayoutCache,
+  ) {}
 
   private async identity(
     input: ChapterLayoutInput,
@@ -195,25 +197,18 @@ export class ChapterLayoutCompiler {
         ),
         job.signal,
       );
+      const content: ChapterSurfaceInput = {
+        source,
+        model,
+        context: input.context,
+        images: { url: (key) => urls.get(key) },
+        identity: job.identity,
+      };
       if (chapter) {
         composition?.apply({ breaks: [], generated: [] });
-        chapter.update(
-          source,
-          model,
-          input.context,
-          { url: (key) => urls.get(key) },
-          job.identity,
-        );
+        chapter.update(content);
       } else {
-        chapter = new ReadOnlyChapter(
-          paper,
-          source,
-          model,
-          input.context,
-          { url: (key) => urls.get(key) },
-          undefined,
-          job.identity,
-        );
+        chapter = this.mount(paper, content);
         composition =
           input.composition &&
           new SectionComposition(document, input.composition);
@@ -310,7 +305,7 @@ export class ChapterLayoutCompiler {
 
   /** Settle one canonical surface; adapters never carry a second convergence loop. */
   private async paginate(
-    chapter: ReadOnlyChapter,
+    chapter: ChapterSurface,
     input: ChapterLayoutInput,
     signal: AbortSignal,
     composition?: SectionComposition,

@@ -1,25 +1,27 @@
-import type { EditorView } from "@tiptap/pm/view";
 import type { Node as ModelNode } from "@tiptap/pm/model";
 import { TextFlow, type FlowCache } from "../flow/text-flow";
 import { type LayoutUnit, type PageLayout } from "../flow/page-planner";
-import { layoutCheckpoint } from "@/document-engine/layout/checkpoint";
-import { LayoutSnapshot } from "./layout-snapshot";
+import { layoutCheckpoint } from "@/utils/layout-checkpoint";
+import {
+  LayoutSnapshot,
+  type MeasurementView,
+  type MeasurementComposition,
+} from "./layout-snapshot";
 import { paginateTable } from "../tables/paginate-table";
 import { fitAtomicContent } from "./fit-content";
 import { DEFAULT_PAGINATION, type PaginationGeometry } from "../options";
 import { paginationNode } from "./node-layout";
-import type { SectionComposition } from "@/document-engine/composition/section-composition";
 import { FlowLayout } from "../flow/apply-flow";
 import { GeneratedFlow } from "../flow/generated-flow";
 import { PaginationLayoutError } from "@/exception/pagination-layout-error";
 
 /** A bounded, cancellable layout pass over a snapshot of one editor document. */
 export async function measureEditor(
-  view: EditorView,
+  view: MeasurementView,
   cache: FlowCache,
   signal: AbortSignal,
   geometry: PaginationGeometry = DEFAULT_PAGINATION,
-  composition?: SectionComposition,
+  composition?: MeasurementComposition,
 ): Promise<PageLayout | null> {
   if (!view.dom.isConnected || !view.dom.getBoundingClientRect().width)
     return null;

@@ -11,7 +11,7 @@ exports.run = async ({ execute, win, artifacts, editorPDFTest }) => {
   const {captureDocumentContexts}=await import('/src/document-export/snapshot/capture-contexts.ts');
   const {DocumentResources}=await import('/src/document-engine/resources/document-resources.ts');
   const {chapterPages}=await import('/src/document-engine/renderers/chapter-pages.ts');
-  const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
+  const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
   const geometry=paginationGeometry(),paper=document.createElement('div'),root=document.createElement('div');
   paper.style.cssText='position:absolute;left:-10000px;top:0;width:'+geometry.width+'px;height:'+(geometry.stride*3)+'px;background:white;color:black';
   root.className='tiptap';root.style.position='relative';paper.append(root);

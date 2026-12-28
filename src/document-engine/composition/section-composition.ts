@@ -3,8 +3,8 @@ import type {
   SectionLayoutEffects,
 } from "../../../shared/section-layout";
 import { sameSectionComposition } from "../../../shared/section-layout";
-import { clearPaginationPresentation } from "@/editor/pagination/presentation/decorations";
-import { GeneratedFlow } from "@/editor/pagination/flow/generated-flow";
+import { clearPaginationPresentation } from "@/pagination-engine/presentation/decorations";
+import { GeneratedFlow } from "@/pagination-engine/flow/generated-flow";
 import "@/css/section-composition.css";
 
 /** A template shell owns generated content; the body slot owns one unchanged editor. */

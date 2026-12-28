@@ -6,15 +6,13 @@ import type { Editor } from "@tiptap/core";
 import { GitBranch, GitCompare, GitMerge, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Chapter } from "@/editor/chapter";
-import { Manager } from "@/editor/manager";
+import { flushDocumentChanges } from "@/editor/files";
 import { Storage } from "@/editor/storage";
-import { HighTexDB } from "@/editor/storage/hightex-db";
 import {
   createDocumentBranch,
   listDocumentBranches,
   mergeDocumentBranch,
 } from "@/editor/storage/document-branches";
-import { getEditorChapter } from "@/editor/event";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { t } from "@/utils/lang";
 import { useDialogViewport } from "@/hooks/use-dialog-viewport";
@@ -73,14 +71,8 @@ export function BranchManagerDialog({
   }, [open, refresh]);
 
   const flushCurrent = async () => {
-    if (
-      editor.isDestroyed ||
-      !editor.isEditable ||
-      getEditorChapter(editor) !== chapter
-    )
-      throw Error("Editor is not ready");
-    await Manager.emit("update", { editor });
-    await Storage.instance.waitForDocument(chapter.getDocumentId());
+    if (editor.isDestroyed || !editor.isEditable) throw Error("Editor is not ready");
+    await flushDocumentChanges(chapter.getDocumentId(), editor, chapter);
   };
 
   const switchTo = async (document: HighTexDocument) => {
@@ -192,7 +184,7 @@ export function BranchManagerDialog({
       return;
     setAction("remove");
     try {
-      await HighTexDB.getInstance().deleteDocument(branch.id);
+      await Storage.instance.documents.remove(branch.id);
       await refresh();
       toast.success(t("dashboard.version_deleted"));
     } catch (error) {

@@ -1,8 +1,7 @@
 import { useCallback } from "react";
 import { useMatch, useNavigate } from "react-router-dom";
 import type { Chapter } from "@/editor/chapter";
-import { headingNavigationTarget } from "@/editor/chapter/heading-navigation";
-import { Manager } from "@/editor/manager";
+import { editorViewport, headingNavigationTarget } from "@/editor/navigation";
 import { useParams } from "@/hooks/use-params";
 import { useChapterStore } from "@/hooks/use-chapter";
 import { editorChapterPath } from "@/workspaces/editor-navigation";
@@ -38,7 +37,7 @@ export function useChapterNavigation() {
   const goToHeading = useCallback(
     (target: Chapter, heading: HeadingGraph) => {
       if (target.getId() === chapter?.getId()) {
-        Manager.scrollTo(heading.id);
+        editorViewport.scrollTo(heading.id);
       } else {
         setParams([headingNavigationTarget(heading)]);
         goTo(target);

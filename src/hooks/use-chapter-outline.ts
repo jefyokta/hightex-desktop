@@ -3,8 +3,8 @@ import { useEditorState } from "@tiptap/react";
 import type { Chapter } from "@/editor/chapter";
 import { ChapterGraph } from "@/editor/chapter/chapter-graph";
 import { chapterOutline } from "@/editor/chapter/outline";
-import { getEditorChapter } from "@/editor/event";
-import { Manager } from "@/editor/manager";
+import { getEditorChapter } from "@/editor/buffer";
+import { editorNotifications } from "@/editor/notifications";
 import { useCurrentEditor } from "./use-editor";
 
 /** Unsaved headings appear only in the active editor. Other chapters use their stored graph. */
@@ -20,7 +20,7 @@ export function useChapterOutline(chapter: Chapter) {
   const [headings, setHeadings] = useState(chapter.graph.data.headings ?? []);
   useEffect(() => {
     setHeadings(chapter.graph.data.headings ?? []);
-    return Manager.app.on("chapter:update", ({ chapter: updated }) => {
+    return editorNotifications.on("chapter:update", ({ chapter: updated }) => {
       if (updated.getId() === chapter.getId())
         setHeadings([...(updated.graph.data.headings ?? [])]);
     });

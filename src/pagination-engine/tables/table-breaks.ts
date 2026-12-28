@@ -1,3 +1,4 @@
+import type { PaginationTableCell } from "./table-source";
 import { ParagraphBreaks } from "../flow/paragraph-breaks";
 import type { FlowLine } from "../flow/text-flow";
 import {

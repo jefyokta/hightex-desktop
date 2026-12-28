@@ -108,7 +108,7 @@ test("documents without an open editor need no flush handshake", async () => {
   expect(f.ipc.eventNames()).toEqual([]);
 });
 
-function rendererFixture(ready: boolean) {
+function rendererFixture(ready: boolean, replaced = false) {
   let receive!: (request: string, documentId: string) => void;
   const replies: Array<{ request: string; error?: string }> = [];
   let complete!: (reply: { request: string; error?: string }) => void;
@@ -121,18 +121,15 @@ function rendererFixture(ready: boolean) {
   const saved = new Promise<void>((resolve) => {
     resolveSave = resolve;
   });
-  const chapter = { getDocumentId: () => "doc" };
-  const events = { getEditorChapter: () => (ready ? chapter : undefined) };
-  const manager = { Manager: { emit: () => saved } };
-  const storage = {
-    Storage: { instance: { waitForDocument: async () => {} } },
+  const chapter = {
+    getDocumentId: () => "doc",
+    document: { storage: { waitForDocument: async () => {} } },
   };
-  const archive = loadSource<
-    typeof import("../src/editor/document/files/archive")
-  >("../src/editor/document/files/archive.ts", {
-    "../../event": events,
-    "../../manager": manager,
-    "../../storage": storage,
+  const archive = loadSource<typeof import("../src/editor/files")>("../src/editor/files.ts", {
+    "./event": {
+      getEditorChapter: () => ready ? (replaced ? { ...chapter } : chapter) : undefined,
+      events: { update: () => saved },
+    },
     "@/utils/lang": { t: () => en.editor.save.not_ready },
   });
   const { EditorFlushSlave } = loadSource<
@@ -151,10 +148,7 @@ function rendererFixture(ready: boolean) {
         }),
       },
       "@/hooks/use-chapter": { useChapterStore: () => ({ chapter }) },
-      "@/editor/event": events,
-      "@/editor/manager": manager,
-      "@/editor/storage": storage,
-      "@/editor/document/files/archive": archive,
+      "@/editor/files": archive,
     },
     {
       window: {
@@ -176,6 +170,50 @@ function rendererFixture(ready: boolean) {
   return { receive, replies, resolveSave, completed };
 }
 
+test("an unmounted editor cannot register a late archive baseline or native ready callback", async () => {
+  const cleanups: (() => void)[] = [];
+  const calls: string[] = [];
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => { release = resolve; });
+  const chapter = {
+    frozen: true,
+    document: { ready: true, storage: { waitForDocument: () => waiting } },
+    getDocumentId: () => "doc",
+  };
+  const { EditorFlushSlave } = loadSource<typeof import("../src/slaves/editor-flush")>(
+    "../src/slaves/editor-flush.tsx",
+    {
+      react: {
+        useRef: () => ({ current: undefined }),
+        useEffect: (setup: () => void | (() => void)) => {
+          const cleanup = setup();
+          if (cleanup) cleanups.push(cleanup);
+        },
+      },
+      "react-router-dom": { useParams: () => ({ id: "doc" }) },
+      "@/hooks/use-editor": { useCurrentEditor: () => ({ editor: null }) },
+      "@/hooks/use-chapter": { useChapterStore: () => ({ chapter }) },
+      "@/editor/files": loadSource("../src/editor/files.ts", {
+        "@/utils/htx/exporter": {
+          Exporter: class {
+            async buildExport() { calls.push("export"); return { buffer: new Uint8Array() }; }
+          },
+        },
+      }),
+      "@/workspaces/editor-files": {
+        documentFiles: { initialized: () => calls.push("initialized") },
+        documentSaving: { start: () => calls.push("start"), stop: () => calls.push("stop") },
+      },
+    },
+    { document: { body: {} }, window: { editor: { ready: () => calls.push("ready") } } },
+  );
+  EditorFlushSlave();
+  cleanups.forEach((cleanup) => cleanup());
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(calls).toEqual(["stop"]);
+});
+
 test("renderer acknowledges export flush only after its editor save completes", async () => {
   const f = rendererFixture(true);
   f.receive("request", "doc");
@@ -190,6 +228,16 @@ test("a loading editor refuses export flush rather than saving its placeholder",
   f.receive("request", "doc");
   expect(await f.completed).toEqual({
     request: "request",
+    error: en.editor.save.not_ready,
+  });
+});
+
+test("a replacement chapter with the same document ID cannot flush an old editor", async () => {
+  const f = rendererFixture(true, true);
+  f.receive("stale", "doc");
+  f.resolveSave();
+  expect(await f.completed).toEqual({
+    request: "stale",
     error: en.editor.save.not_ready,
   });
 });

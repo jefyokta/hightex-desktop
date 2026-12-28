@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import { captionImageHeight } from "../src/editor/pagination/measurement/figure-caption";
+import { captionImageHeight } from "../src/pagination-engine/measurement/figure-caption";
 import {
   paginateUnits,
   type LayoutUnit,
-} from "../src/editor/pagination/flow/page-planner";
-import { paginationGeometry } from "../src/editor/pagination/options";
+} from "../src/pagination-engine/flow/page-planner";
+import { paginationGeometry } from "../src/pagination-engine/options";
 import { ChapterContentError } from "../src/exception/chapter-content-error";
 import { DocumentEngineError } from "../src/exception/document-engine-error";
 

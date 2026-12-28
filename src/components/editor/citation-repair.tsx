@@ -10,7 +10,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
-import { getEditorChapter } from "@/editor/event";
+import { getEditorChapter } from "@/editor/buffer";
 import {
   chapterCitationLocations, citationRepairTransaction, type CitationLocation,
 } from "@/editor/extensions/citation/repair";

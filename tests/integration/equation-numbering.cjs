@@ -18,7 +18,7 @@ import {EditorContent,useEditor} from '@tiptap/react';
 import {closeHistory} from '@tiptap/pm/history';
 import {Document} from '/src/editor/document/index.ts';
 import {events} from '/src/editor/event/index.ts';
-import {Manager} from '/src/editor/manager/index.ts';
+import {editorNotifications} from '/src/editor/notifications.ts';
 import {HighTexDB} from '/src/editor/storage/hightex-db.ts';
 import {Storage} from '/src/editor/storage/index.ts';
 window.config={get:()=>({language:'id'}),onChange:()=>()=>{}};
@@ -35,7 +35,7 @@ await db.chapters.bulkPut([
 const doc=await new Document('fixture').warm({workspaceIdentity:false});
 const chapter=doc.chapters.find(chapter=>chapter.getChapter()==='2');
 Document.setCurrentChapter(chapter);
-window.doc=doc;window.chapter=chapter;window.Manager=Manager;window.Document=Document;
+window.doc=doc;window.chapter=chapter;window.editorNotifications=editorNotifications;window.Document=Document;
 window.pending=new Set();window.saveDelay=80;
 const persist=Storage.instance.setChapter.bind(Storage.instance);
 Storage.instance.setChapter=async value=>{await new Promise(resolve=>setTimeout(resolve,window.saveDelay));return persist(value)};
@@ -166,7 +166,7 @@ app
       return new Promise(resolve=>graphReads.push({snapshot,resolve}));
     };
     Document.instance=new Document('unrelated');
-    Manager.app.dispatch('chapter:update',{chapterId:chapter.getId(),chapter});
+    editorNotifications.dispatch('chapter:update',{chapterId:chapter.getId(),chapter});
     void 0;`);
     await until("graphReads.length===2");
     await execute(`(async()=>{

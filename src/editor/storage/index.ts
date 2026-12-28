@@ -1,19 +1,65 @@
-import { CiteUtils } from "bibtex.js";
+import type { FileBaseline } from "../document/files/contracts";
 import { HighTexDB } from "./hightex-db";
-import { DocumentCategoryFormat } from "./document-category-format";
+import { ChapterRepository } from "./chapter-repository";
+import { DocumentRepository } from "./document-repository";
+import { DocumentAssets } from "./document-assets";
+import { ReferenceRepository } from "./reference-repository";
 
-export class Storage {
-  private db = HighTexDB.getInstance();
-  private static _instance: Storage | null = null;
-  private chapterWrites = new Map<string, Promise<unknown>>();
+/** A loaded document keeps the same repositories for its entire lifetime. */
+export interface DocumentStorage {
+  readonly chapters: Pick<
+    ChapterRepository,
+    "get" | "ensure" | "list" | "graph" | "saveGraph" | "readExisting" | "repairIdentities"
+  >;
+  readonly documents: Pick<
+    DocumentRepository,
+    "get" | "watch" | "save" | "setFile" | "prepareFormat"
+  >;
+  readonly assets: Pick<
+    DocumentAssets,
+    "initializeVariables" | "getVar" | "variables" | "aliases" | "setAlias" | "removeAlias"
+  >;
+  readonly references: Pick<ReferenceRepository, "watchCitations">;
+  setChapter(
+    chapter: HighTexChapter,
+    prepare?: () => Promise<HighTexChapter["content"]>,
+  ): Promise<HighTexChapter["content"]>;
+  waitForChapter(id: string): Promise<void>;
+  waitForDocument(documentId: string): Promise<void>;
+}
 
-  public static get instance() {
-    if (!Storage._instance) {
-      Storage._instance = new Storage();
-    }
+export class Storage implements DocumentStorage {
+  private static readonly stores = new WeakMap<HighTexDB, Storage>();
+  private readonly chapterWrites = new Map<string, Promise<unknown>>();
+  readonly documents: DocumentRepository;
+  readonly chapters: ChapterRepository;
+  readonly assets: DocumentAssets;
+  readonly references: ReferenceRepository;
 
-    return Storage._instance;
+  private constructor(private readonly db: HighTexDB) {
+    this.documents = new DocumentRepository(db);
+    this.chapters = new ChapterRepository(db);
+    this.assets = new DocumentAssets(db);
+    this.references = new ReferenceRepository(db);
   }
+
+  /** Preview bindings may change while another workspace still has pending writes. */
+  static get instance() {
+    const db = HighTexDB.getInstance();
+    let storage = this.stores.get(db);
+    if (!storage) {
+      storage = new Storage(db);
+      this.stores.set(db, storage);
+    }
+    return storage;
+  }
+
+  readonly baselines = {
+    get: async (path: string) => this.db.table<FileBaseline>("file").get(path),
+    put: async (record: FileBaseline) => {
+      await this.db.table<FileBaseline>("file").put(record);
+    },
+  };
 
   async setChapter(chapter: HighTexChapter, prepare?: () => Promise<HighTexChapter["content"]>) {
     const persist = () =>
@@ -55,22 +101,15 @@ export class Storage {
   }
 
   async getChapter(id: string) {
-    return this.db.chapters.get(id);
+    return this.chapters.get(id);
   }
 
   async setDocument(document: HighTexDocument) {
-    return this.db.transaction("rw", this.db.documents, async () => {
-      const existing = await this.db.documents.get(document.id);
-      return this.db.documents.put({
-        ...existing,
-        ...document,
-        categoryFormat: existing && DocumentCategoryFormat.pinnedIdentity(existing, document.category),
-      });
-    });
+    return this.documents.save(document, true);
   }
 
   async getDocument(id: string) {
-    return this.db.documents.get(id);
+    return this.documents.get(id);
   }
 
   async getCite(key: string) {
@@ -81,8 +120,6 @@ export class Storage {
     return this.db.cite.put(cite);
   }
   async getCites() {
-    return (await this.db.cite.toArray()).map((c) =>
-      new CiteUtils(c.bib).setId(c.key),
-    );
+    return this.db.getCites();
   }
 }

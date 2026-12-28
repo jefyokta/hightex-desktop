@@ -2,10 +2,10 @@ import type { Schema } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
 import { EditorView } from "@tiptap/pm/view";
 import { chapterSnapshotSource } from "@/editor/chapter/snapshot-source";
-import { LayoutSnapshot } from "@/editor/pagination/measurement/layout-snapshot";
-import { measureEditor } from "@/editor/pagination/measurement/measure-chapter";
-import { FlowCache } from "@/editor/pagination/flow/flow-cache";
-import { applyPageGeometry, DEFAULT_PAGINATION } from "@/editor/pagination/options";
+import { LayoutSnapshot } from "@/pagination-engine/measurement/layout-snapshot";
+import { measureEditor } from "@/pagination-engine/measurement/measure-chapter";
+import { FlowCache } from "@/pagination-engine/flow/flow-cache";
+import { applyPageGeometry, DEFAULT_PAGINATION } from "@/pagination-engine/options";
 
 /** Page effects and cancelled measurements must stay inside their own snapshot. */
 export async function snapshotIsolation(schema: Schema) {

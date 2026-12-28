@@ -1,15 +1,16 @@
+import type { PaginationTableCell } from "../src/pagination-engine/tables/table-source";
 import { expect, test } from "bun:test";
 import { Schema } from "@tiptap/pm/model";
-import type { FlowLine } from "../src/editor/pagination/flow/text-flow";
-import { tableBreaks } from "../src/editor/pagination/tables/table-breaks";
-import { TableRows } from "../src/editor/pagination/tables/table-rows";
-import type { LayoutSnapshot } from "../src/editor/pagination/measurement/layout-snapshot";
-import { DEFAULT_PAGINATION } from "../src/editor/pagination/options";
+import type { FlowLine } from "../src/pagination-engine/flow/text-flow";
+import { tableBreaks } from "../src/pagination-engine/tables/table-breaks";
+import { TableRows } from "../src/pagination-engine/tables/table-rows";
+import type { LayoutSnapshot } from "../src/pagination-engine/measurement/layout-snapshot";
+import { DEFAULT_PAGINATION } from "../src/pagination-engine/options";
 import {
   paginateUnits,
   recordPageBreak,
   type PageLayout,
-} from "../src/editor/pagination/flow/page-planner";
+} from "../src/pagination-engine/flow/page-planner";
 
 const schema = new Schema({
   nodes: { doc: { content: "cell+" }, text: {}, cell: {} },

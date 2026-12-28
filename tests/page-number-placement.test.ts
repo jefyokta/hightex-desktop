@@ -2,12 +2,12 @@ import { expect, test } from "bun:test";
 import {
   mergePaginationOptions,
   paginationGeometry,
-} from "../src/editor/pagination/options";
+} from "../src/pagination-engine/options";
 import {
   PAGE_NUMBER_POSITIONS,
   pageNumberStyle,
   pageNumberOptions,
-} from "../src/editor/pagination/presentation/page-number";
+} from "../src/pagination-engine/presentation/page-number";
 
 test("introduction defaults to bottom center; chapters and appendices to bottom right", () => {
   expect(paginationGeometry().pageNumbers).toEqual({

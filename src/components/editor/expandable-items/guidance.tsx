@@ -6,7 +6,7 @@ import { editorCloud } from "@/workspaces/editor/cloud";
 import { editorWindows } from "@/workspaces/editor/windows";
 import { useChapterNavigation } from "@/hooks/use-editor-navigation";
 import { useLocalSubmissions } from "@/hooks/use-local-submissions";
-import { getEditorChapterBuffer } from "@/editor/event";
+import { getEditorChapterBuffer } from "@/editor/buffer";
 import { matchesDraftBlock, resolveRevisionAnchor } from "@/review/revision-anchor";
 import { readSnapshot, type SnapshotReadModel } from "@/review/snapshot-reader";
 import { GuidanceRevisions } from "@/components/submission/guidance-revisions";

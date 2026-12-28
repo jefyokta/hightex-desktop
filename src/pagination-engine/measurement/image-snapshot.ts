@@ -1,10 +1,10 @@
-import type { EditorView } from "@tiptap/pm/view";
+import type { MeasurementView } from "./layout-snapshot";
 
 /** Image identity and decoded dimensions used by a ready page plan. */
 export class PageImageSnapshot {
   private readonly inputs;
 
-  constructor(view: Pick<EditorView, "state" | "nodeDOM">) {
+  constructor(view: Pick<MeasurementView, "state" | "nodeDOM">) {
     const inputs: {
       image: HTMLImageElement | null;
       src: string | null;

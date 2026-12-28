@@ -1,5 +1,5 @@
 import type { DocumentRenderModel } from "@/types/document-snapshot";
-import type { PaginationGeometry } from "@/editor/pagination/options";
+import type { PaginationGeometry } from "@/pagination-engine/options";
 import type {
   SectionGroup,
   SectionOptions,
@@ -19,7 +19,7 @@ import { resolveDocumentProfile } from "@/utils/document-profile";
 import type { CategoryFormat, CategoryTemplates } from "@/document-engine/category";
 import { categoryLegacyCitationRenderer } from "@/utils/citation";
 import { hxcStaticSection } from "@/document-engine/adapters/hxc-front-matter";
-import { layoutCheckpoint } from "@/document-engine/layout/checkpoint";
+import { layoutCheckpoint } from "@/utils/layout-checkpoint";
 import {
   bodyNumberingChapters,
   bodyChapterLabels,

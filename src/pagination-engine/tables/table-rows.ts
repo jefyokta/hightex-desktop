@@ -1,7 +1,7 @@
 import type { LayoutSnapshot } from "../measurement/layout-snapshot";
 import type { PageLayout } from "../flow/page-planner";
 import type { TableBreakChange } from "./table-breaks";
-import type { TableSource } from "./table-source";
+import type { TableSource, PaginationTableRow } from "./table-source";
 
 /** Own frozen heights and their final recorded effects for one table. */
 export class TableRows {

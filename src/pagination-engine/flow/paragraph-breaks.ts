@@ -1,4 +1,4 @@
-import type { PaginationBreakReason } from "../../../../shared/section-layout";
+import type { PaginationBreakReason } from "../../../shared/section-layout";
 import type { LayoutUnit } from "./page-planner";
 
 // Table rows can grow between cuts. Ordinary flow stays in source coordinates.

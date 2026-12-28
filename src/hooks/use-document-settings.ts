@@ -1,7 +1,6 @@
 import { toast } from "sonner";
-import { DocumentCategoryChange } from "@/editor/storage/document-category-change";
-import { Document } from "@/editor/document";
-import { flushDocumentChanges } from "@/editor/document/files/archive";
+import { useChapterStore } from "./use-chapter";
+import { flushDocumentChanges } from "@/editor/files";
 import { ActionCanceled } from "@/exception/action-canceled";
 import { CategoryPackageUnavailable } from "@/exception/category-package-error";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
@@ -10,10 +9,9 @@ import { useCurrentEditor } from "./use-editor";
 import { onAuthorChange } from "@/workspaces/editor/identity";
 import { editorCatalog } from "@/workspaces/editor/catalog";
 import { createContext, createElement, type PropsWithChildren, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { HighTexDB } from "@/editor/storage/hightex-db";
+import { Storage } from "@/editor/storage";
 import { documentDrafts, previewDocumentDraft } from "@/editor/document-drafts";
-import { liveQuery, type Subscription } from "dexie";
-import { Manager } from "@/editor/manager";
+import { editorNotifications } from "@/editor/notifications";
 import { refreshCloudAcademic } from "@/cloud/academic-data";
 import {
   getWorkspaceAuthorProfile,
@@ -71,8 +69,9 @@ interface SettingsDraft {
 
 /** Settings views use this hook for subscriptions and writes to the document record. */
 function useDocumentSettingsState(documentId?: string, active = true) {
-  const { editor } = useCurrentEditor();
-  const db = HighTexDB.getInstance();
+  const editorContext = useCurrentEditor();
+  const chapter = useChapterStore((state) => state.chapter);
+  const documents = Storage.instance.documents;
   const [draft, setDraft] = useState<SettingsDraft>();
   const [categories, setCategories] = useState<CategoryFormatListItem[]>([]);
   const [academic, setAcademic] = useState<
@@ -87,7 +86,6 @@ function useDocumentSettingsState(documentId?: string, active = true) {
     let mounted = true;
     let profileRevision = 0;
     let documentRevision = 0;
-    let subscription: Subscription | undefined;
 
     const commitStoredDocument = (stored: HighTexDocument | undefined) => {
       const revision = ++documentRevision;
@@ -128,7 +126,7 @@ function useDocumentSettingsState(documentId?: string, active = true) {
     };
 
     // Read IndexedDB independently of cloud and category requests so the sidebar opens offline.
-    subscription = liveQuery(() => db.documents.get(documentId)).subscribe({
+    const stop = documents.watch(documentId, {
       next: commitStoredDocument,
       error: (error) =>
         console.error("Could not observe document settings", error),
@@ -139,7 +137,7 @@ function useDocumentSettingsState(documentId?: string, active = true) {
         if (!mounted) return;
         cloudLocked.current = status.locked;
         setAcademic(status);
-        commitStoredDocument(await db.documents.get(documentId));
+        commitStoredDocument(await documents.get(documentId));
       })
       .catch((error) =>
         console.error("Could not refresh document academic settings", error),
@@ -195,11 +193,11 @@ function useDocumentSettingsState(documentId?: string, active = true) {
 
     return () => {
       mounted = false;
-      subscription?.unsubscribe();
+      stop();
       offAuthor();
       offCategories?.();
     };
-  }, [active, db, documentId]);
+  }, [active, documents, documentId]);
 
   const document =
     draft && draft.document.id === documentId ? draft.document : undefined;
@@ -209,7 +207,7 @@ function useDocumentSettingsState(documentId?: string, active = true) {
 
   const persistDraft = useCallback(async () => {
     if (!document) return;
-    const saved = await db.updateDocumentDraft(document, draft?.original, { keywords: true });
+    const saved = await documents.saveSettings(document, draft?.original);
     let profile: Awaited<
       ReturnType<typeof getWorkspaceAuthorProfile>
     > | undefined;
@@ -237,7 +235,7 @@ function useDocumentSettingsState(documentId?: string, active = true) {
         original: resolved,
       };
     });
-  }, [db, document, draft?.original]);
+  }, [documents, document, draft?.original]);
 
   useEffect(() => {
     if (!document || !dirty) return;
@@ -247,14 +245,14 @@ function useDocumentSettingsState(documentId?: string, active = true) {
       commit: persistDraft,
     };
     documentDrafts.set(document.id, pending);
-    Manager.app.dispatch("document:draft-changed", {
+    editorNotifications.dispatch("document:draft-changed", {
       documentId: document.id,
       pending: true,
     });
     return () => {
       if (documentDrafts.get(document.id) !== pending) return;
       documentDrafts.delete(document.id);
-      Manager.app.dispatch("document:draft-changed", {
+      editorNotifications.dispatch("document:draft-changed", {
         documentId: document.id,
         pending: false,
       });
@@ -301,9 +299,7 @@ function useDocumentSettingsState(documentId?: string, active = true) {
     if (!document || !draft?.original) throw Error("Document settings are unavailable");
     const changed = withDocumentSource(draft.original, source, value);
     if (!changed) throw Error("This document field cannot be updated");
-    const saved = await db.updateDocumentDraft(changed, draft.original, {
-      keywords: true,
-    });
+    const saved = await documents.saveSettings(changed, draft.original);
     setDraft((current) => {
       if (!current || current.document.id !== saved.id) return current;
       return {
@@ -321,7 +317,7 @@ function useDocumentSettingsState(documentId?: string, active = true) {
   const selectCategory = async (category: string) => {
     const selection = categories.find((item) => String(item.category.id) === category);
     if (!document || !selection || document.category === category || saving) return;
-    const chapter = Document.current;
+    const { editor } = editorContext;
     if (chapter?.getDocumentId() !== document.id || chapter.getVersion() || editor?.view.composing) return;
     setSaving(true);
     const editable = editor?.isEditable;
@@ -329,7 +325,7 @@ function useDocumentSettingsState(documentId?: string, active = true) {
       const flushed = flushDocumentChanges(document.id, editor, chapter);
       if (editable) editor?.setEditable(false, false);
       await flushed;
-      await new DocumentCategoryChange(db).apply(document, selection);
+      await documents.changeCategory(document, selection);
     } catch (error) {
       if (editable && !editor?.isDestroyed) editor?.setEditable(true, false);
       if (!(error instanceof ActionCanceled))

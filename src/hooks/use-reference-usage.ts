@@ -1,18 +1,16 @@
-import { committedState } from "@/editor/review-state";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { liveQuery } from "dexie";
-import { ReferenceRepository } from "@/editor/storage/reference-repository";
+import { Storage } from "@/editor/storage";
 import {
   citationUsageIndex,
   type UsageChapter,
   type UsageLocation,
 } from "@/editor/document/reference-usage";
-import { getEditorChapter } from "@/editor/event";
+import { getEditorChapter, committedState } from "@/editor/buffer";
 import { useCurrentEditor } from "./use-editor";
 
 export function useReferenceUsage(documentId?: string) {
   const { editor } = useCurrentEditor();
-  const repository = useMemo(() => new ReferenceRepository(), []);
+  const repository = Storage.instance.references;
   const [stored, setStored] = useState<{
     scope?: string;
     chapters: UsageChapter[];
@@ -26,9 +24,7 @@ export function useReferenceUsage(documentId?: string) {
 
   useEffect(() => {
     setStatus("loading");
-    const subscription = liveQuery(() =>
-      repository.usageChapters(documentId),
-    ).subscribe({
+    return repository.watchUsage(documentId, {
       next(chapters) {
         setStored({ scope: documentId, chapters });
         setStatus("ready");
@@ -37,7 +33,6 @@ export function useReferenceUsage(documentId?: string) {
         setStatus("error");
       },
     });
-    return () => subscription.unsubscribe();
   }, [repository, documentId, revision]);
 
   useEffect(() => {

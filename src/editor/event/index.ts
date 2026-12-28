@@ -4,12 +4,11 @@ import type { Node as ModelNode } from "@tiptap/pm/model";
 import { ensureUniqueId } from "../extensions/uuid/normalize-editor";
 import { EditorState } from "@tiptap/pm/state";
 import type { Chapter } from "../chapter/chapter";
-import { Storage } from "../storage";
 import { ContentFixer } from "@/utils/content-fixer";
 import { migrateGridToTable } from "@/utils/migrate-grid-to-table";
 import { chapterTrailingContent } from "../chapter/trailing-content";
 
-interface EditorSession {
+interface ChapterBinding {
   chapter: Chapter;
   ready: boolean;
   original: JSONContent[];
@@ -17,7 +16,7 @@ interface EditorSession {
   restored?: { doc: ModelNode; original: JSONContent[] };
   lastSource?: ModelNode;
 }
-const editorSessions = new WeakMap<Editor, EditorSession>();
+const editorSessions = new WeakMap<Editor, ChapterBinding>();
 const normalizing = new WeakSet<Editor>();
 
 export function getEditorChapter(editor: Editor): Chapter | undefined {
@@ -40,7 +39,7 @@ export function rememberRestoredSource(editor: Editor, doc: ModelNode, original:
   if (session?.ready && !doc.eq(session.initial!)) session.restored = { doc, original };
 }
 
-function storedSource(session: EditorSession, doc: ModelNode) {
+function storedSource(session: ChapterBinding, doc: ModelNode) {
   if (doc.eq(session.initial!)) return session.original;
   if (session.restored?.doc.eq(doc)) return session.restored.original;
 }
@@ -73,9 +72,8 @@ export const events = {
     chapter: Chapter;
     isCurrent?: () => boolean;
   }): Promise<boolean> => {
-    editorSessions.delete(editor);
     if (editor.isDestroyed || !isCurrent()) return false;
-    const session: EditorSession = { chapter, ready: false, original: [] };
+    const session: ChapterBinding = { chapter, ready: false, original: [] };
 
     editorSessions.set(editor, session);
     const active = () =>
@@ -84,9 +82,9 @@ export const events = {
       editorSessions.get(editor) === session;
     editor.setEditable(false, false);
 
-    await Storage.instance.waitForChapter(chapter.getId());
+    await chapter.document.storage.waitForChapter(chapter.getId());
     if (!active()) return false;
-    const stored = await Storage.instance.getChapter(chapter.getId());
+    const stored = await chapter.document.storage.chapters.get(chapter.getId());
     if (!active()) return false;
     session.original = stored?.content ?? [];
     const content = chapter.sourceContent(session.original);

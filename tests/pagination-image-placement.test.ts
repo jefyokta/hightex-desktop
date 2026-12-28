@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { assertPageImagePlacement } from "./helpers/image-placement";
 import { PaginationImageError } from "../src/exception/pagination-image-error";
-import { paginationGeometry } from "../src/editor/pagination/options";
+import { paginationGeometry } from "../src/pagination-engine/options";
 
 const geometry = paginationGeometry();
 const rect = (left: number, top: number, width: number, height: number) => ({

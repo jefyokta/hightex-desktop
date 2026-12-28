@@ -14,14 +14,14 @@ exports.verifyReferenceRecount = async ({ execute, until }) => {
     input.content.push({type:'paragraph',attrs:{id:'recount-image-reference'},content:[{type:'refComponent',attrs:{ref:'imageFigure',link:'equivalence-image',label:'Gambar 999'}}]});
     editor.commands.setContent(input);await waitSaved();await prepareComparison(editor.getJSON());
     const {getEditorChapter}=await import('/src/editor/event/index.ts');
-    const {Manager}=await import('/src/editor/manager/index.ts');
+    const {editorNotifications}=await import('/src/editor/notifications.ts');
     const chapter=getEditorChapter(editor), cached=await db.chapterGraphs.get(chapter.getId());
     for(const kind of ['images','tables','equations'])for(const item of cached.data[kind]){item.numbering='999';item.pos=999}
     await db.chapterGraphs.put(cached);
     chapter.graph.data=cached.data;
     window.recountBefore=JSON.stringify(editor.getJSON());
     await chapter.graph.warm();
-    Manager.app.dispatch('chapter:update',{chapter});
+    editorNotifications.dispatch('chapter:update',{chapter});
     window.recountLabels=()=>Array.from(editor.view.dom.querySelectorAll('[data-type="ref-component"][data-link]'),node=>node.textContent);
     setPages(true);
   `);

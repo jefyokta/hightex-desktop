@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { parseBibtexInput, isCitationValid } from "../src/utils/citation";
-import { citationFallback } from "../src/editor/extensions/citation/resolve";
+import { citationFallback } from "../src/document-content/citation";
 import { CiteUtils } from "bibtex.js";
 import {
   bibliographyWithAuthors,

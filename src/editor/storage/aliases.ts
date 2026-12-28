@@ -1,52 +1,37 @@
-import { Document } from "../document";
-import { HighTexDB } from "./hightex-db";
+import type { DocumentStorage } from ".";
 
-export class AliasStorage {
-  private map: Map<string, string>;
-  private static _instance?: AliasStorage;
-  private constructor() {
-    this.map = new Map();
-  }
-  public get size() {
-    return this.map.size;
-  }
-  public static get instance() {
-    if (!this._instance) {
-      this._instance = new AliasStorage();
-    }
-    return this._instance;
+/** Hints and abbreviation sheets share the aliases of one loaded document. */
+export class DocumentAliases {
+  private readonly entries = new Map<string, string>();
+  private revision = 0;
+
+  constructor(
+    private readonly id: string,
+    private readonly assets: DocumentStorage["assets"],
+  ) {}
+
+  get hints(): ReadonlyMap<string, string> {
+    return this.entries;
   }
 
-  set(key: string, value: string) {
-    this.map.set(key, value);
-  }
-
-  async prefetch() {
-    const documentId = Document.instance?.id;
-    if (!documentId) return;
-
-    const aliases = await HighTexDB.getInstance().getAliases(documentId);
-    for (const { key, value } of aliases) {
-      this.map.set(key, value);
+  async load() {
+    const revision = ++this.revision;
+    const rows = await this.assets.aliases(this.id);
+    if (revision === this.revision) {
+      this.entries.clear();
+      for (const { key, value } of rows) this.entries.set(key, value);
     }
   }
-  isEmpty() {
-    return this.size === 0;
+
+  async set(key: string, value: string) {
+    await this.assets.setAlias(key, value, this.id);
+    this.revision++;
+    this.entries.set(key, value);
   }
 
-  keys() {
-    return this.map.keys();
-  }
-
-  get(key: string) {
-    return this.map.get(key);
-  }
-  entries() {
-    return this.map.entries();
-  }
-  del(key: string) {
-    if (this.map.has(key)) {
-      this.map.delete(key);
-    }
+  async remove(key: string) {
+    await this.assets.removeAlias(this.id, key);
+    this.revision++;
+    this.entries.delete(key);
   }
 }

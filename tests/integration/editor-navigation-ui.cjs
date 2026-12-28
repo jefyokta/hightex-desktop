@@ -18,10 +18,10 @@ exports.run = async ({ execute, until, win, artifacts }) => {
   const original = await execute(
     "return JSON.stringify(applicationEditor.getJSON())",
   );
-  await execute(`const {Manager}=await import('/src/editor/manager/index.ts');
+  await execute(`const {editorNotifications}=await import('/src/editor/notifications.ts');
     window.graphReads=0;const {Document}=await import('/src/editor/document/index.ts');const chapter=Document.current,original=chapter.graph.sync;
     chapter.graph.sync=function(...args){graphReads++;return original.apply(this,args)};
-    Manager.app.dispatch('chapter:update',{chapterId:chapter.getId(),chapter});`);
+    editorNotifications.dispatch('chapter:update',{chapterId:chapter.getId(),chapter});`);
   await win.webContents.sendInputEvent({
     type: "keyDown",
     keyCode: "K",
@@ -57,9 +57,9 @@ exports.run = async ({ execute, until, win, artifacts }) => {
   assert.ok(
     search.length > 0 && search.every((text) => text.includes("Metode")),
   );
-  await execute(`window.headingNavigation=[];const {Manager}=await import('/src/editor/manager/index.ts');
-    const originalScroll=Manager.scrollTo;
-    Manager.scrollTo=function(id){const container=document.getElementById('main-scroll');headingNavigation.push({id,exists:!!document.getElementById(id),height:container.clientHeight,scrollHeight:container.scrollHeight});return originalScroll.call(this,id)};`);
+  await execute(`window.headingNavigation=[];const {editorViewport}=await import('/src/editor/navigation.ts');
+    const originalScroll=editorViewport.scrollTo;
+    editorViewport.scrollTo=function(id){const container=document.getElementById('main-scroll');headingNavigation.push({id,exists:!!document.getElementById(id),height:container.clientHeight,scrollHeight:container.scrollHeight});return originalScroll.call(this,id)};`);
   await win.webContents.sendInputEvent({ type: "keyDown", keyCode: "ENTER" });
   await win.webContents.sendInputEvent({ type: "keyUp", keyCode: "ENTER" });
   await until('!document.querySelector("[data-chapter-picker]")');

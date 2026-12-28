@@ -3,7 +3,7 @@ import type {
   SectionLayoutDecision,
   SectionLayoutIdentity,
 } from "../../../shared/section-layout";
-import type { LayoutDecision } from "@/editor/pagination/flow/page-planner";
+import type { LayoutDecision } from "@/pagination-engine/flow/page-planner";
 import { sectionSourceLocator } from "./source-locator";
 
 /** Attach revision-bound source context; never infer a reason from final DOM geometry. */

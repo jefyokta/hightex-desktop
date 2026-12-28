@@ -1,20 +1,19 @@
 import { exportDocumentArchive } from "@/workspaces/editor/archives";
-import type { ExportDocumentArchive } from "@/editor/document/files/contracts";
-import { HighTexDB } from "@/editor/storage/hightex-db";
+import type { ExportDocumentArchive } from "@/editor/files";
+import { Storage } from "@/editor/storage";
 import { HighTexExportError } from "@/exception/hightex-export";
 import { Schema } from "./schema";
 import { zipSync } from "fflate";
 import { t } from "@/utils/lang";
 import { writeProfileEntries } from "./profile";
 import { contentFingerprint } from "./content-fingerprint";
-import { readDocumentSnapshot } from "@/editor/storage/document-snapshot";
 import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
 
 /**
  * export to ht | htx | hightex file
  */
 export class Exporter {
-  private db = HighTexDB.getInstance();
+  private readonly documents = Storage.instance.documents;
   private scheme: Schema;
 
   constructor(
@@ -32,10 +31,10 @@ export class Exporter {
     options: { showDialog?: boolean } = {},
   ): Promise<{ canceled: boolean; filePath?: string }> {
     if (this.options.ext === "hightex")
-      await DocumentCategoryFormat.prepareForArchiveExport(this.documentId, this.db);
+      await this.documents.prepareExport(this.documentId);
     const { buffer } = await this.buildExport();
 
-    const document = await this.db.documents.get(this.documentId);
+    const document = await this.documents.get(this.documentId);
     if (!document) {
       throw new HighTexExportError(
         t("error.htx.document_not_found_for_export"),
@@ -66,7 +65,7 @@ export class Exporter {
     draft?: HighTexDocument,
     draftOriginal?: HighTexDocument,
   ) {
-    const snapshot = await readDocumentSnapshot(this.documentId, {
+    const snapshot = await this.documents.snapshot(this.documentId, {
       academic,
       draft,
       draftOriginal,

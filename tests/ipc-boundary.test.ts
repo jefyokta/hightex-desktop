@@ -3,7 +3,30 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
-test("renderer preload consumers use the shared IPC resolver", () => {
+test("the Desktop editor route and file session use the public editor entry points", () => {
+  const src = path.resolve(import.meta.dir, "../src");
+  const entryPoints = new Set(["session", "react", "files", "notifications", "buffer", "navigation"]);
+  const violations: string[] = [];
+  for (const file of [
+    "pages/editor.tsx",
+    "slaves/editor-flush.tsx",
+    "hooks/use-save-document.ts",
+    "workspaces/editor-session.ts",
+    "workspaces/editor-files.ts",
+    "workspaces/editor/archives.ts",
+  ]) {
+    const source = readFileSync(path.join(src, file), "utf8");
+    for (const { fileName: id } of ts.preProcessFile(source, true, true).importedFiles) {
+      const target = id.startsWith("@/") ? id.slice(2)
+        : path.posix.join(path.posix.dirname(file), id);
+      if (target.startsWith("editor/") && !entryPoints.has(target.slice("editor/".length)))
+        violations.push(`${file} imports ${id}`);
+    }
+  }
+  expect(violations).toEqual([]);
+});
+
+test("renderer preload access and editor persistence stay behind their adapters", () => {
   const root = path.resolve(import.meta.dir, "..");
   const preload = readFileSync(
     path.join(root, "electron/preload/index.ts"),
@@ -43,7 +66,16 @@ test("renderer preload consumers use the shared IPC resolver", () => {
     const editor = file.startsWith("editor/") ||
       file.startsWith("components/editor/") ||
       file === "pages/editor.tsx" || file === "slaves/editor-flush.tsx";
+    const editorConsumer = (editor && !file.startsWith("editor/storage/")) ||
+      /^hooks\/use-(document-|reference-|graph\.|save-document\.)/.test(file) ||
+      file.startsWith("components/citation/") ||
+      ["utils/import-v2.ts", "utils/htx/exporter.ts", "utils/images-to-webp.ts"].includes(file);
     const visit = (node: ts.Node) => {
+      if (editorConsumer && ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+        const name = node.moduleSpecifier.text;
+        if (name === "dexie" || name === "dexie-react-hooks" || /(^|\/)hightex-db(\.ts)?$/.test(name))
+          record(node);
+      }
       if (editor && ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
         const name = node.moduleSpecifier.text;
         if (name === "electron" || /(^|\/)use-ipc(\.ts)?$/.test(name)) record(node);

@@ -28,9 +28,51 @@ disposed. Consumers that borrow a snapshot URL must leave its lifetime to
 the snapshot. A paste event still belongs to the extension that understands
 the content. Confirmation prompts use the existing `ConfirmProvider`.
 
+## Editor entry points
+
+Desktop uses these internal TypeScript modules. Import the one that owns the
+operation so non-React callers can read content without mounting a view.
+
+| Module | Responsibility |
+| --- | --- |
+| `@/editor/session` | Open and close a document route, observe metadata, select generated sheets and apply format changes. |
+| `@/editor/react` | Bind Tiptap to a chapter, publish the ready view and dispose its context menu and listeners. |
+| `@/editor/buffer` | Read the bound chapter and committed content for navigation, scanning and review. |
+| `@/editor/navigation` | Resolve heading targets, remember chapter positions and scroll the editor viewport. |
+| `@/editor/files` | Create the file services, flush edits, capture archives and expose the buffer to save tracking. |
+| `@/editor/notifications` | Subscribe to typed application events and release each subscription through its returned function. |
+
+The Desktop workspace owns the deletion dialog, progress feedback and deletion
+notifications in `src/workspaces/delete-documents.ts`. The document repository
+resolves branch membership and removes each confirmed target.
+
+## Editor session ownership
+
+The route creates one `EditorSession` per document ID and supplies the
+`EditorSessionHost` from `src/workspaces/editor-session.ts`. Opening a draft
+loads its file and refreshes academic data. Version reads skip both steps.
+`open` returns a chapter, an explicit redirect when fallback is allowed, or
+no result if a newer request or route cleanup superseded the load. The router
+owns URL changes. The session loads with `activate: false` and calls
+`doc.activate(chapter)` once the request is still current and the chapter exists.
+`activeDocument` publishes both objects together before listeners receive
+`document:warmed` and `chapter:created`. React reads this selection through
+`useChapterStore`. The static document and chapter accessors read the same state.
+
+The page calls `session.close()` on replacement or unmount. A generated sheet
+may reuse the loaded document. A second load of the same ID has a different
+owner, so late cleanup of the first load cannot clear the new selection.
+Background imports and previews leave the selection alone. Each loaded document
+keeps its own abbreviation hints and repositories.
+
+An editor binding lasts until that editor is destroyed. File tracking lasts
+across chapter navigation. When the file session ends, cancellation releases
+its subscriptions and prevents delayed reads from changing the next session.
+A write confirmed by the host still records the captured file and baseline.
+
 ## Desktop file access
 
-`src/workspaces/editor-files.ts` creates one `DocumentFileSource` and one
+`src/workspaces/editor-files.ts` uses `createEditorFiles` to create one `DocumentFileSource` and one
 `DocumentSaving` per renderer. The editor page, save commands and close handler
 share these instances across chapter changes.
 
@@ -41,6 +83,25 @@ bytes, suggested name and save mode. Only a successful write lets
 `DocumentSaving` update the linked path and saved baseline.
 
 ## IndexedDB ownership
+
+`Storage.instance` resolves the repositories and chapter write queue for the
+currently bound database. A private preview gets its own storage. Restoring
+the workspace binding restores its original queue, including pending writes.
+Each `Document` retains its `DocumentStorage` for the lifetime of its chapters.
+Use that binding for chapter reads, writes and observations.
+
+- `DocumentRepository` owns metadata, settings, file paths and deletion.
+  Archive capture and installation delegate to the existing transaction helpers.
+- `ChapterRepository` reads chapters, creates missing rows, stores graphs and
+  commits identity repairs before the editor updates its reservations.
+- `DocumentAssets` manages variables, abbreviations and images.
+- `ReferenceRepository` reads citation groups in print order and their
+  bibliography entries in the same read transaction.
+- `RecoveryRepository` checks for unchanged recoveries and installs a new
+  recovery in one write transaction. The editor publishes the update after commit.
+
+Repository observers return a cleanup function. Call it when the owning view
+unmounts or switches documents. Keep Dexie queries in `src/editor/storage/`.
 
 `HighTexDB` in `src/editor/storage/hightex-db.ts` is the Dexie database adapter.
 It owns document metadata and related records such as chapters, references,

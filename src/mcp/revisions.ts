@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import type { WritingCall } from "../../shared/writing";
-import { captureDocumentArchive, flushDocumentChanges } from "@/editor/document/files/archive";
+import { captureDocumentArchive, flushDocumentChanges } from "@/editor/files";
 import { documentRecoveries } from "@/editor/document/files/recoveries";
 import { requireChapter } from "@/editor/htx";
 import { compareDocumentModels, comparisonSource } from "@/editor/storage/document-comparison";

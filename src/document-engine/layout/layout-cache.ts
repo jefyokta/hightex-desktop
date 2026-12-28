@@ -3,7 +3,7 @@ import {
   type SectionLayoutIdentity,
   type SectionLayoutResult,
 } from "../../../shared/section-layout";
-import type { PageLayout } from "@/editor/pagination/flow/page-planner";
+import type { PageLayout } from "@/pagination-engine/flow/page-planner";
 
 interface Entry {
   result: Readonly<SectionLayoutResult>;

@@ -5,7 +5,7 @@ import { useUIGuide } from "@/hooks/use-ui-guide";
 import { useChapterStore } from "@/hooks/use-chapter";
 import { useExpandableSidebar } from "@/hooks/use-expandable-sidebar";
 import { useCurrentEditor } from "@/hooks/use-editor";
-import { getEditorChapter } from "@/editor/event";
+import { getEditorChapter } from "@/editor/buffer";
 import "@/css/workspace.css";
 
 export const EditorGuide = () => {

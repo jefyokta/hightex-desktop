@@ -2,12 +2,12 @@ import type { PaginationPageFragment } from "./types";
 import { abortable } from "@/utils/abortable";
 import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { ReadOnlyChapter } from "@/editor/chapter/read-only-chapter";
-import { paginationFurniture } from "@/editor/pagination/presentation/decorations";
-import { layoutCheckpoint } from "@/document-engine/layout/checkpoint";
+import { paginationFurniture } from "@/pagination-engine/presentation/decorations";
+import { layoutCheckpoint } from "@/utils/layout-checkpoint";
 import {
   applyPageGeometry,
   type PaginationGeometry,
-} from "@/editor/pagination/options";
+} from "@/pagination-engine/options";
 import "./editor-page-fragments.css";
 import { pageFragmentRanges } from "./fragment-ranges";
 import { FragmentSurface } from "./fragment-surface";
@@ -17,12 +17,12 @@ import {
   fragmentTextPosition,
   fragmentAnchor,
 } from "./fragment-content";
-import { PageImageSnapshot } from "@/editor/pagination/measurement/image-snapshot";
+import { PageImageSnapshot } from "@/pagination-engine/measurement/image-snapshot";
 import { waitForPrintImages } from "@/compiler/print-resources";
 import { PaginationImageError } from "@/exception/pagination-image-error";
 import { PaginationAnchorError } from "./anchor-error";
 import { assertPageImagePlacement } from "../image-placement";
-import { freezeReadOnlyPresentation } from "@/editor/pagination/presentation/read-only-content";
+import { freezeReadOnlyPresentation } from "@/pagination-engine/presentation/read-only-content";
 import { paginationListItems, type PaginationListItem } from "./list-items";
 
 /** Materialize source fragments from recorded placement, without choosing page breaks. */

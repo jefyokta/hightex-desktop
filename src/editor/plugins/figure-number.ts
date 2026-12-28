@@ -3,7 +3,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Chapter } from "../chapter";
 import { ChapterGraph } from "../chapter/chapter-graph";
 import type { Node as ModelNode } from "@tiptap/pm/model";
-import { formatReferenceLabel } from "../extensions/ref/label";
+import { formatReferenceLabel } from "@/document-content/reference-label";
 
 /** Consume the same chapter/appendix numbering as references and snapshot rendering. */
 function captionDecorations(doc: ModelNode) {

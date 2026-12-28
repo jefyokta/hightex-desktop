@@ -22,7 +22,7 @@ function FrozenContent({ chapter }: { chapter: Chapter }) {
   return (
     <div ref={contentRef}>
       {chapter?.getChapter() == "abbrevation" ? (
-        <AbbrevationList onReady={setReady} />
+        <AbbrevationList owner={chapter.document} onReady={setReady} />
       ) : (
         <Cv onReady={setReady} />
       )}

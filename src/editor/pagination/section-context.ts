@@ -1,6 +1,6 @@
 import type { Chapter } from "../chapter";
 import { mergeSectionOptions } from "@/utils/section-options";
-import { paginationGeometry, type PaginationOptions } from "./options";
+import { paginationGeometry, type PaginationOptions } from "@/pagination-engine/options";
 import type { SectionGroup } from "@/types/pagination/section-options";
 
 /** The mounted editable chapter root already declares its authoring class. */

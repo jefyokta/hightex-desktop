@@ -9,9 +9,9 @@ exports.run = async ({ execute, artifacts }) => {
     const {chapterCompositionDefinition}=await import('/src/document-engine/adapters/editor-composition.tsx');
     const {SectionComposition}=await import('/src/document-engine/composition/section-composition.ts');
     const {ReadOnlyChapter}=await import('/src/editor/chapter/read-only-chapter.ts');
-    const {measureEditor}=await import('/src/editor/pagination/measurement/measure-chapter.ts');
-    const {FlowCache}=await import('/src/editor/pagination/flow/text-flow.ts');
-    const {paginationGeometry,applyPageGeometry}=await import('/src/editor/pagination/options.ts');
+    const {measureEditor}=await import('/src/pagination-engine/measurement/measure-chapter.ts');
+    const {FlowCache}=await import('/src/pagination-engine/flow/text-flow.ts');
+    const {paginationGeometry,applyPageGeometry}=await import('/src/pagination-engine/options.ts');
     const {readDocumentSnapshot}=await import('/src/editor/storage/document-snapshot.ts');
     const {documentRenderModel}=await import('/src/editor/document/render-model.ts');
     const model=await documentRenderModel(await readDocumentSnapshot('fixture'));

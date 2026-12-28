@@ -158,7 +158,7 @@ exports.run = async (
           await options.beforeCapture({ variant, mode });
         const input = await execute(`
         const {paginationKey}=await import('/src/editor/pagination/state.ts');
-        const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
+        const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
         const {paginationSection}=await import('/src/editor/pagination/section-context.ts');
         const {prepareEditorExport}=await import('/src/document-export/source/prepare-editor.ts');
         const {EditorSectionRenderer}=await import('/src/document-engine/renderers/editor.ts');

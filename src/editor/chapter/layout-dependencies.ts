@@ -2,9 +2,9 @@ import { isManualCitation } from "@/utils/citation-keys";
 import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
 import type { ChapterImageResources } from "./image-resources";
-import type { chapterRenderContext } from "./render-context";
+import type { ChapterRenderContext } from "@/types/chapter-content";
 import { chapterVariables } from "./variables";
-import { isReferenceKind } from "../extensions/ref/label";
+import { isReferenceKind } from "@/document-content/reference-label";
 import { archiveSha256 } from "@/utils/htx/import-model";
 import { CategoryFormat } from "@/document-engine/category";
 
@@ -12,7 +12,7 @@ import { CategoryFormat } from "@/document-engine/category";
 export async function chapterLayoutResources(
   source: ModelNode,
   model: DocumentRenderModel,
-  context: ReturnType<typeof chapterRenderContext>,
+  context: ChapterRenderContext,
   targets: ReadonlyMap<string, string>,
   images: Pick<ChapterImageResources, "fingerprint">,
 ) {

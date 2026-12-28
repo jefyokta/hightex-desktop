@@ -21,7 +21,7 @@ async function prepare({ execute }) {
     ]);
     const {Storage}=await import('/src/editor/storage/index.ts');
     const {paginationKey}=await import('/src/editor/pagination/state.ts');
-    const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
+    const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
     const {paginationSection}=await import('/src/editor/pagination/section-context.ts');
     const {undoDepth,redoDepth}=window.nativeEditor;
     const {captureDocumentPDF}=await import('/src/document-export/capture.ts');

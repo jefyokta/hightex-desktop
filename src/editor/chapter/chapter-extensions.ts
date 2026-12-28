@@ -42,6 +42,7 @@ type ChapterExtensionContext = Pick<
   "frozen" | "title" | "getChapter"
 > & {
   query: Pick<Chapter["query"], "isNormalChapter">;
+  document?: Pick<Chapter["document"], "aliases">;
 };
 
 export class ChapterExtensions {
@@ -69,6 +70,7 @@ export class ChapterExtensions {
   }
   get(enableAliasHint = false) {
     if (this.chapter.frozen) return [];
+    const aliases = enableAliasHint ? this.chapter.document?.aliases?.hints : undefined;
     const isNonChapter = [
       "abstract",
       "abstract-en",
@@ -128,12 +130,12 @@ export class ChapterExtensions {
       Dots,
       Variable,
       SearchReplace,
-      ...(enableAliasHint
+      ...(aliases
         ? [
             Extension.create({
               name: "plugin-stuff",
               addProseMirrorPlugins() {
-                return [createAliasPlugin()];
+                return [createAliasPlugin(aliases)];
               },
             }),
           ]

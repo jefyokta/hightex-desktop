@@ -3,22 +3,22 @@ import { EditorView } from "@tiptap/pm/view";
 import { history, undo, undoDepth, redoDepth } from "@tiptap/pm/history";
 import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { DocumentRenderModel } from "../../src/types/document-snapshot";
-import type { PaginationGeometry } from "../../src/editor/pagination/options";
-import { applyPageGeometry } from "../../src/editor/pagination/options";
+import type { PaginationGeometry } from "../../src/pagination-engine/options";
+import { applyPageGeometry } from "../../src/pagination-engine/options";
 import { chapterContentNodeViews } from "../../src/editor/chapter/content-node-views";
 import { ChapterImageResources } from "../../src/editor/chapter/image-resources";
 import { chapterRenderContext } from "../../src/editor/chapter/render-context";
 import { resolveChapterContent } from "../../src/editor/chapter/render-content";
 import { ReadOnlyChapter } from "../../src/editor/chapter/read-only-chapter";
-import { measureEditor } from "../../src/editor/pagination/measurement/measure-chapter";
-import { FlowCache } from "../../src/editor/pagination/flow/text-flow";
+import { measureEditor } from "../../src/pagination-engine/measurement/measure-chapter";
+import { FlowCache } from "../../src/pagination-engine/flow/text-flow";
 import {
   paginationDecorations,
   paginationFurniture,
-} from "../../src/editor/pagination/presentation/decorations";
+} from "../../src/pagination-engine/presentation/decorations";
 import { waitForPrintImages } from "../../src/compiler/print-resources";
 import { waitForContentFonts } from "../../src/document-engine/resources/fonts";
-import type { PageLayout } from "../../src/editor/pagination/flow/page-planner";
+import type { PageLayout } from "../../src/pagination-engine/flow/page-planner";
 import type { SectionLayoutResult } from "../../shared/section-layout";
 import { sectionResultDecorations } from "../../src/editor/pagination/section-result";
 import { SectionComposition } from "../../src/document-engine/composition/section-composition";

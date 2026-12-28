@@ -1,5 +1,5 @@
 import type { DocumentPage } from "@/types/document-engine";
-import { layoutCheckpoint } from "@/document-engine/layout/checkpoint";
+import { layoutCheckpoint } from "@/utils/layout-checkpoint";
 import { SectionViewport } from "@/document-engine/projection/section-viewport";
 import type { DocumentResourceContext } from "@/document-engine/resources/contracts";
 import { serializePDFSnapshot } from "./serialize-snapshot";

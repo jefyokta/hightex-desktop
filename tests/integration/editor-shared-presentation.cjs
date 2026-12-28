@@ -49,7 +49,7 @@ exports.run = async (context) => {
 const {sha256Text}=await import('/src/utils/sha256.ts');
       const {DocumentResources}=await import('/src/document-engine/resources/document-resources.ts');
       const {ContextProjection}=await import('/tests/helpers/line-projection.ts');
-      const {PageImageSnapshot}=await import('/src/editor/pagination/measurement/image-snapshot.ts');
+      const {PageImageSnapshot}=await import('/src/pagination-engine/measurement/image-snapshot.ts');
       const {sharedPresentationInput}=await import('/tests/helpers/shared-presentation-input.ts');
       await waitSaved();setPages(false);
       const baseline={source:JSON.stringify(editor.getJSON()),stored:JSON.stringify(await db.chapters.get('fixture.1')),history:JSON.stringify(historyDepth()),selection:JSON.stringify(editor.state.selection.toJSON())};

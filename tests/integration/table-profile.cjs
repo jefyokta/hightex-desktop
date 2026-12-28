@@ -14,16 +14,16 @@ exports.plugin = {
   name: "profile-pagination-tables",
   enforce: "pre",
   resolveId(source, importer) {
-    if (importer?.endsWith("/pagination/measurement/measure-chapter.ts") &&
+    if (importer?.endsWith("/pagination-engine/measurement/measure-chapter.ts") &&
         source === "../tables/paginate-table") return prefix + "paginate-table";
-    if (importer?.endsWith("/pagination/tables/paginate-table.ts") &&
+    if (importer?.endsWith("/pagination-engine/tables/paginate-table.ts") &&
         source.startsWith("./") && modules.has(source.slice(2))) return prefix + source.slice(2);
   },
   load(id) {
     if (!id.startsWith(prefix)) return;
     const file = id.slice(prefix.length);
     return `
-      import * as original from "/src/editor/pagination/tables/${file}.ts";
+      import * as original from "/src/pagination-engine/tables/${file}.ts";
       ${modules.get(file).map(name => `
         export function ${name}(...args) {
           const profile = window.benchmark?.profile;

@@ -10,22 +10,22 @@ import {
 } from "../extensions/math/presentation";
 import { createElement } from "react";
 import { ChapterExtensions } from "./chapter-extensions";
-import { isReferenceKind } from "../extensions/ref/label";
-import { headerLikeRowIndexes } from "../plugins/table-border";
+import { isReferenceKind } from "@/document-content/reference-label";
+import { headerLikeRowIndexes } from "@/document-content/table-headers";
 import { VariablePresentation } from "../extensions/variable/presentation";
 import type { VariableCase } from "../extensions/variable";
 import {
   citationFallback,
   resolveCitation,
-} from "../extensions/citation/resolve";
-import { editorNonContentSelector } from "../pagination/presentation/decorations";
+} from "@/document-content/citation";
+import { editorNonContentSelector } from "@/pagination-engine/presentation/decorations";
 import type { ChapterRenderIssue } from "@/types/chapter-content";
 import { ChapterImageResources } from "./image-resources";
 import {
   normalizeDocumentLinks,
   referenceFallback,
 } from "@/document-engine/link-presentation";
-import { missingImage } from "../extensions/image/fallback";
+import { missingImage } from "@/document-content/image-fallback";
 import { presentCitation } from "../extensions/citation/presentation";
 import type { SectionSourceLocator } from "../../../shared/section-layout";
 import { CategoryFormat } from "@/document-engine/category";

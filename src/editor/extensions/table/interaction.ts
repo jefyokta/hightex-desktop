@@ -6,7 +6,7 @@ import {
   addColumn, addRow, cellAround, CellSelection, selectedRect, TableMap,
   type TableRect,
 } from "@tiptap/pm/tables";
-import { tableHeaderRowCount } from "@/editor/plugins/table-border";
+import { tableHeaderRowCount } from "@/document-content/table-headers";
 
 export type TableAxis = "row" | "column";
 export type TableScope = TableAxis | "cell" | "table";

@@ -33,7 +33,7 @@ exports.run = async ({ execute, until, win, artifacts, editorPDFTest }) => {
       await Storage.instance.waitForDocument('fixture');
       window.forewordBefore={chapters:JSON.stringify(await db.chapters.toArray()),source:JSON.stringify(applicationEditor.getJSON()),selection:JSON.stringify(applicationEditor.state.selection.toJSON()),history:JSON.stringify(historyDepth(applicationEditor))};
       const {paginationKey}=await import('/src/editor/pagination/state.ts');
-      const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
+      const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
       const paper=applicationEditor.view.dom.closest('.page'),state=paginationKey.getState(applicationEditor.state);
       window.forewordGeometry=paginationGeometry(state.options,'introduction');
       window.forewordMeasure=${measureContent.toString()};

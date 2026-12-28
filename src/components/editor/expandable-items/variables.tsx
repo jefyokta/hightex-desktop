@@ -3,13 +3,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Braces, Check, LoaderCircle, Pencil, Plus, RotateCw, Trash2, X } from "lucide-react";
 import { TabHeader } from "./components/tab-header";
-import { HighTexDB } from "@/editor/storage/hightex-db";
+import { Storage } from "@/editor/storage";
 import { useChapterStore } from "@/hooks/use-chapter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isStaticVar } from "@/utils/is-static-var";
 import { t } from "@/utils/lang";
-import { Manager } from "@/editor/manager";
+import { editorNotifications } from "@/editor/notifications";
 
 type VariableValidationError = "invalid" | "reserved";
 
@@ -21,7 +21,7 @@ export const VariableTab = () => {
     routeDocumentId && chapter?.document.id === routeDocumentId
       ? routeDocumentId
       : undefined;
-  const db = HighTexDB.getInstance();
+  const assets = Storage.instance.assets;
 
   const [vars, setVars] = useState<Variable[]>([]);
   const [loading, setLoading] = useState(Boolean(routeDocumentId));
@@ -66,8 +66,7 @@ export const VariableTab = () => {
 
     setLoading(true);
     setLoadFailed(false);
-    void db
-      .getVarsOnlyOn(documentId)
+    void assets.variables(documentId)
       .then((data) => {
         if (active) setVars(data);
       })
@@ -83,7 +82,7 @@ export const VariableTab = () => {
     return () => {
       active = false;
     };
-  }, [db, documentId, routeDocumentId, retry]);
+  }, [assets, documentId, routeDocumentId, retry]);
 
   const sortedVars = useMemo(
     () =>
@@ -136,8 +135,8 @@ export const VariableTab = () => {
     }
     setValidationError(undefined);
     const saved = await runOperation(async (targetDocumentId) => {
-      await db.setVar(parsed.name, parsed.value, targetDocumentId);
-      Manager.app.dispatch("var:updated", parsed);
+      await assets.setVar(parsed.name, parsed.value, targetDocumentId);
+      editorNotifications.dispatch("var:updated", parsed);
     });
     if (saved) {
       setNewLine("");
@@ -147,16 +146,16 @@ export const VariableTab = () => {
 
   const saveEdit = async (name: string) => {
     const saved = await runOperation(async (targetDocumentId) => {
-      await db.setVar(name, draft, targetDocumentId);
-      Manager.app.dispatch("var:updated", { name, value: draft });
+      await assets.setVar(name, draft, targetDocumentId);
+      editorNotifications.dispatch("var:updated", { name, value: draft });
     });
     if (saved) setEditing(null);
   };
 
   const remove = async (name: string) => {
     await runOperation(async (targetDocumentId) => {
-      await db.deleteVar(name, targetDocumentId);
-      Manager.app.dispatch("var:updated", { name, value: "" });
+      await assets.deleteVar(name, targetDocumentId);
+      editorNotifications.dispatch("var:updated", { name, value: "" });
     });
   };
 

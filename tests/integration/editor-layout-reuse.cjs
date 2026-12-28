@@ -54,6 +54,7 @@ exports.run = async ({ execute, artifacts }) => {
     "Invalid bounded cycle count",
   );
   const result = await execute(`
+    const {ReadOnlyChapter}=await import('/src/editor/chapter/read-only-chapter.ts');
     const {ChapterLayoutCompiler}=await import('/src/document-engine/layout/chapter-compiler.ts');
     const {readDocumentSnapshot}=await import('/src/editor/storage/document-snapshot.ts');
     const {documentRenderModel}=await import('/src/editor/document/render-model.ts');
@@ -69,7 +70,7 @@ exports.run = async ({ execute, artifacts }) => {
     const baseline=JSON.stringify(editor.getJSON()),stored=JSON.stringify(await db.chapters.toArray());
     const base=await documentRenderModel(await readDocumentSnapshot('fixture'));
     const nodes=sharedPresentationInput([editor.getJSON().content[0],p(sentence.repeat(35))],base);
-    const images=new ChapterImageResources(base.images),compiler=new ChapterLayoutCompiler();
+    const images=new ChapterImageResources(base.images),compiler=new ChapterLayoutCompiler(ReadOnlyChapter.mount);
     const task=new AbortController(),timer=setTimeout(()=>task.abort(Error('Layout reuse fixture deadline')),30000);
     const presentationHash=await new DocumentResources(task.signal).layoutFingerprint();
     const input=async(source,composition,chapter='1')=>{
@@ -96,7 +97,7 @@ exports.run = async ({ execute, artifacts }) => {
       targets:result.targets,links:result.links,crossSectionTargets:result.crossSectionTargets,issues:result.issues});
     const reports=[];let previousPaper;
     const compare=async(name,source,composition,chapter)=>{
-      const args=await input(source,composition,chapter),warm=await compiler.compile(args,task.signal),coldCompiler=new ChapterLayoutCompiler();
+      const args=await input(source,composition,chapter),warm=await compiler.compile(args,task.signal),coldCompiler=new ChapterLayoutCompiler(ReadOnlyChapter.mount);
       let cold;
       try{
         cold=await coldCompiler.compile(args,task.signal);

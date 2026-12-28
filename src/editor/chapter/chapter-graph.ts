@@ -1,5 +1,4 @@
 import { JSONContent } from "@tiptap/core";
-import { HighTexDB } from "../storage/hightex-db";
 import type { Chapter } from "./chapter";
 import { Counter } from "tjsn-parser";
 
@@ -36,39 +35,19 @@ export class ChapterGraph {
   }
 
   async sync() {
-    const content = await this.chapter.getContent();
-
-    const data = this.extract(content);
-
-    await HighTexDB.getInstance().chapterGraphs.put({
-      id: this.chapter.getId(),
-      data,
-    });
-
-    return data;
+    return this.syncSingle(await this.chapter.getContent());
   }
 
   async syncSingle(content: JSONContent | JSONContent[]) {
     const data = this.extract(content);
-
-    await HighTexDB.getInstance().chapterGraphs.put({
-      id: this.chapter.getId(),
-      data,
-    });
-
+    await this.chapter.document.storage.chapters.saveGraph(this.chapter.getId(), data);
     return data;
   }
 
   async warm({ persist = false }: { persist?: boolean } = {}) {
     // Cached graphs may predate reordered/deleted nodes. Recount source without
     // writing authored content or mounting an editor for another chapter.
-    const data = this.extract(await this.chapter.getContent());
-    if (persist)
-      await HighTexDB.getInstance().chapterGraphs.put({
-        id: this.chapter.getId(),
-        data,
-      });
-    return data;
+    return persist ? this.sync() : this.extract(await this.chapter.getContent());
   }
 
   /** Extract a read-only snapshot using the editor's graph rules, without storage. */

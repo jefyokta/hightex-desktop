@@ -1,5 +1,5 @@
 import { createContext, useEffect, useMemo, useState } from "react";
-import { Manager } from "../editor/manager";
+import { editorNotifications } from "@/editor/notifications";
 
 type ErrorItem = {
   id: string;
@@ -20,7 +20,7 @@ export function ErrorProvider({ children }: { children: React.ReactNode }) {
   const [errors, setErrors] = useState<ErrorItem[]>([]);
 
   useEffect(() => {
-    return Manager.app.onError((payload) => {
+    return editorNotifications.onError((payload) => {
       const newError: ErrorItem = {
         id: crypto.randomUUID?.() ?? String(Date.now()),
         error: payload.error,

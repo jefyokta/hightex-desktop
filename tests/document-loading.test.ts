@@ -3,10 +3,13 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import Dexie from "dexie";
 import { indexedDB, IDBKeyRange } from "fake-indexeddb";
 import { HighTexDB } from "../src/editor/storage/hightex-db";
+import { Storage } from "../src/editor/storage";
 import { Document } from "../src/editor/document";
 import { Chapter } from "../src/editor/chapter";
 import { emptyAuthorProfile } from "../src/utils/document-profile";
-import { useChapterStore } from "../src/hooks/use-chapter";
+import { activeDocument } from "../src/editor/active-document";
+import { EditorSession } from "../src/editor/session";
+import { ChapterRepository } from "../src/editor/storage/chapter-repository";
 import { DocumentIdentities } from "../src/editor/document/identities";
 import { DocumentRecoveries } from "../src/editor/document/files/recoveries";
 import { DocumentFileSource } from "../src/editor/document/files/source";
@@ -37,10 +40,7 @@ const categories: Category[] = [
   },
 ];
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
-const originalDocument = Document.instance;
-const originalCurrent = Document.current;
-const originalChapter = Chapter.instance;
-const originalStoreChapter = useChapterStore.getState().chapter;
+const originalSelection = activeDocument.getState();
 Dexie.dependencies.indexedDB = indexedDB;
 Dexie.dependencies.IDBKeyRange = IDBKeyRange;
 const db = HighTexDB.getInstance();
@@ -89,6 +89,62 @@ beforeEach(async () => {
       },
     ],
   });
+});
+
+test("a preview with matching IDs cannot redirect a loaded chapter's reads or saves", async () => {
+  const owner = new Document("active");
+  const chapter = new Chapter({ document: owner, documentId: owner.id, chapter: "1", isolated: true });
+  const preview = new HighTexDB(`preview-${crypto.randomUUID()}`, false);
+  const previewRow = { id: chapter.getId(), content: [{ type: "paragraph", attrs: { id: "preview" } }] };
+  await preview.chapters.put(previewRow);
+  const restore = preview.bindPreview();
+  try {
+    const temporary = Storage.instance;
+    expect(owner.storage).not.toBe(temporary);
+    expect(await temporary.chapters.get(chapter.getId())).toEqual(previewRow);
+    expect(await chapter.query.isCreated()).toEqual(await db.chapters.get(chapter.getId()));
+    const content = [{ type: "paragraph", attrs: { id: "edited" } }];
+    await chapter.restoreContent(content);
+    expect((await db.chapters.get(chapter.getId()))?.content).toEqual(content);
+    expect(await preview.chapters.get(chapter.getId())).toEqual(previewRow);
+  } finally {
+    restore();
+    await preview.delete();
+  }
+  expect(owner.storage).toBe(Storage.instance);
+});
+
+test("citation observation follows print order and reads references from the same commit", async () => {
+  const references = Storage.instance.references;
+  await db.cite.put({ key: "live", bib: "buffer" });
+  await db.chapters.put({ id: "active.4", content: [{ type: "cite", attrs: { cite: "old" } }] });
+  const seen: string[][] = [];
+  let stop!: () => void;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      stop = references.watchCitations(
+        "active",
+        () => ["active.4", "active.1"],
+        (id, content) => [{ keys: [id === "active.1" ? "live" : content[0].attrs!.cite] }],
+        (groups, records) => groups.map(group => records.get(group.keys[0]) ?? "missing"),
+        {
+          next(values) {
+            seen.push(values);
+            if (seen.length === 1) {
+              void db.transaction("rw", db.chapters, db.cite, async () => {
+                await db.chapters.put({ id: "active.4", content: [{ type: "cite", attrs: { cite: "new" } }] });
+                await db.cite.put({ key: "new", bib: "saved" });
+              }).catch(reject);
+            } else resolve();
+          },
+          error: reject,
+        },
+      );
+    });
+    expect(seen).toEqual([["missing", "buffer"], ["saved", "buffer"]]);
+  } finally {
+    stop?.();
+  }
 });
 
 test("preserves a local format pin across reload, settings writes and a local fork without changing archive bytes", async () => {
@@ -168,10 +224,7 @@ test("preserves a local format pin across reload, settings writes and a local fo
 
 afterAll(async () => {
   await db.delete();
-  Document.instance = originalDocument;
-  Document.current = originalCurrent;
-  Chapter.instance = originalChapter;
-  useChapterStore.getState().setChapter(originalStoreChapter);
+  activeDocument.select(originalSelection.document, originalSelection.chapter);
   if (originalWindow)
     Object.defineProperty(globalThis, "window", originalWindow);
   else Reflect.deleteProperty(globalThis, "window");
@@ -302,6 +355,97 @@ test("opening with a mandatory category update only changes metadata after check
   await expect(prepareDraftImport(model, "copy", categories, "copy_")).rejects.toBeInstanceOf(CategoryPackageUnavailable);
 });
 
+test("an editor session discards a late draft load without disturbing a newer chapter", async () => {
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  const signals: AbortSignal[] = [];
+  const session = new EditorSession("active", {
+    async prepareDraft(id, signal) {
+      expect(id).toBe("active");
+      signals.push(signal);
+      if (signals.length === 1) await pending;
+    },
+    holdFormat: () => undefined,
+  });
+  try {
+    const old = session.open({ chapter: "1" });
+    const current = await session.open({ chapter: "4" });
+    expect(signals[0].aborted).toBe(true);
+    release();
+    expect(await old).toBeUndefined();
+    expect(current && "chapter" in current && current.chapter.getId()).toBe("active.4");
+    expect(Document.current?.getId()).toBe("active.4");
+  } finally {
+    release();
+    session.close();
+  }
+  expect(Document.current).toBeUndefined();
+});
+
+test("a version skips draft setup and only a resume request redirects a missing chapter", async () => {
+  const session = new EditorSession("active", {
+    async prepareDraft() { throw Error("Version must not prepare the current draft"); },
+    holdFormat: () => undefined,
+  });
+  const previous = activeDocument.getState();
+  try {
+    const missing = { chapter: "removed", version: "v1" };
+    await expect(session.open(missing)).rejects.toThrow("Invalid chapter removed");
+    expect(await session.open({ ...missing, allowFallback: true })).toEqual({ redirect: "1" });
+    expect(activeDocument.getState()).toBe(previous);
+    await session.open({ version: "v1" });
+    expect(Document.current?.getId()).toBe("active.1.v1");
+  } finally {
+    session.close();
+  }
+});
+
+test("alias hints stay with their owning document across changes and reloads", async () => {
+  const a = new Document("active");
+  const b = new Document("background");
+  await a.aliases.set("API", "First");
+  await b.aliases.set("API", "Second");
+  await Promise.all([a.aliases.load(), b.aliases.load()]);
+  expect(a.aliases.hints.get("API")).toBe("First");
+  expect(b.aliases.hints.get("API")).toBe("Second");
+  await a.aliases.remove("API");
+  await a.aliases.load();
+  expect(a.aliases.hints.has("API")).toBe(false);
+  expect(b.aliases.hints.get("API")).toBe("Second");
+});
+
+test("activation publishes a coherent selection and only its owner can release it", async () => {
+  const first = await new Document("active").warm({ activate: false });
+  const second = await new Document("active").warm({ activate: false });
+  first.activate(first.chapters[0]);
+  const chapter = second.chapters[0];
+  const observed: unknown[] = [];
+  const capture = () => observed.push([
+    Document.instance, Document.current, Chapter.instance, activeDocument.getState().chapter,
+  ]);
+  window.addEventListener("document:warmed", capture);
+  window.addEventListener("chapter:created", capture);
+  const unsubscribe = activeDocument.subscribe(capture);
+  try {
+    second.activate(chapter);
+    first.destroy();
+    expect(observed).toHaveLength(3);
+    for (const selection of observed)
+      expect(selection).toEqual([second, chapter, chapter, chapter]);
+    expect(second.ready).toBe(true);
+    expect(() => second.activate(first.chapters[0])).toThrow("another document");
+    expect(Document.current).toBe(chapter);
+    second.destroy();
+    second.destroy();
+    expect(observed).toHaveLength(4);
+    expect(observed[3]).toEqual([undefined, undefined, undefined, null]);
+  } finally {
+    unsubscribe();
+    window.removeEventListener("document:warmed", capture);
+    window.removeEventListener("chapter:created", capture);
+  }
+});
+
 test("loading a document without activating it preserves the active editor and binds every chapter to its owner", async () => {
   const active = await new Document("active").warm();
   const chapter = active.chapters.find((item) => item.getChapter() === "1")!;
@@ -322,10 +466,12 @@ test("loading a document without activating it preserves the active editor and b
     expect(Document.instance).toBe(active);
     expect(Document.current).toBe(chapter);
     expect(Chapter.instance).toBe(chapter);
-    expect(useChapterStore.getState().chapter).toBe(chapter);
+    expect(activeDocument.getState().chapter).toBe(chapter);
     expect(activated).toBe(0);
     background.activate();
     expect(Document.instance).toBe(background);
+    expect(Document.current).toBeUndefined();
+    expect(Chapter.instance).toBeUndefined();
     expect(activated).toBe(1);
   } finally {
     window.removeEventListener("document:warmed", onWarmed);
@@ -360,7 +506,7 @@ test("a slower obsolete load cannot replace the selected document or chapter", a
   expect(Document.instance).toBe(active);
   expect(Document.current).toBe(chapter);
   expect(Chapter.instance).toBe(chapter);
-  expect(useChapterStore.getState().chapter).toBe(chapter);
+  expect(activeDocument.getState().chapter).toBe(chapter);
   expect(
     JSON.stringify((await db.chapters.get("active.1"))?.content),
   ).toContain("Original chapter one");
@@ -435,7 +581,7 @@ test("identity repair rolls back every chapter and reservations if persistence f
     content: [{ type: "paragraph", attrs: { id: "123:legacy" } }],
   }));
   await db.chapters.bulkPut(input);
-  const identities = new DocumentIdentities(db);
+  const identities = new DocumentIdentities(new ChapterRepository(db));
   await identities.load(input.map(({ id }) => id));
   const fail = () => {
     throw Error("Failed identity write");

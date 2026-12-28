@@ -2,11 +2,11 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 import { useEditorState } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
 import { paginationKey } from "@/editor/pagination";
-import { Manager } from "@/editor/manager";
 import {
+  editorViewport,
   HEADING_PATH_PREFIX,
   scrollToHeadingPath,
-} from "@/editor/chapter/heading-navigation";
+} from "@/editor/navigation";
 import {
   SCANNER_DIAGNOSTIC_PREFIX,
   SCANNER_PARAGRAPH_PREFIX,
@@ -110,7 +110,7 @@ export function useChapterTarget(
       } else if (target.startsWith(HEADING_PATH_PREFIX)) {
         scrollToHeadingPath(editor, target);
       } else {
-        Manager.scrollTo(target);
+        editorViewport.scrollTo(target);
       }
     };
     const schedule = () => {

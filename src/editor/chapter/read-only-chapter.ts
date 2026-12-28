@@ -6,13 +6,14 @@ import { resolveChapterContent } from "./render-content";
 import {
   paginationDecorations,
   paginationFurniture,
-} from "../pagination/presentation/decorations";
-import type { PageLayout } from "../pagination/flow/page-planner";
-import { chapterRenderContext } from "./render-context";
+} from "@/pagination-engine/presentation/decorations";
+import type { PageLayout } from "@/pagination-engine/flow/page-planner";
+import type { ChapterRenderContext } from "@/types/chapter-content";
+import type { ChapterSurface, ChapterSurfaceInput } from "@/document-engine/layout/chapter-surface";
 import { chapterContentNodeViews } from "./content-node-views";
 import type { ChapterImageResources } from "./image-resources";
 import { waitForPrintImages } from "@/compiler/print-resources";
-import { missingImage } from "../extensions/image/fallback";
+import { missingImage } from "@/document-content/image-fallback";
 import type { SectionLayoutIdentity } from "../../../shared/section-layout";
 import { sectionDOMLocator } from "@/document-engine/layout/source-locator";
 import { chapterCodePresentationPlugins } from "../extensions/code-block";
@@ -22,7 +23,12 @@ import { chapterTablePresentation } from "../extensions/table/presentation";
  * An isolated schema view for rendering captured page plans. Presentation
  * plugins are shared; editing plugins, storage and scheduling stay outside it.
  */
-export class ReadOnlyChapter {
+export class ReadOnlyChapter implements ChapterSurface {
+  static mount(host: HTMLElement, input: ChapterSurfaceInput) {
+    const { source, model, context, images, identity } = input;
+    return new ReadOnlyChapter(host, source, model, context, images, undefined, identity);
+  }
+
   readonly view: EditorView;
   private rendered?: ReturnType<typeof resolveChapterContent>;
   private furniture = document.createElement("div");
@@ -77,7 +83,7 @@ export class ReadOnlyChapter {
     host: HTMLElement,
     source: ModelNode,
     model: DocumentRenderModel,
-    context?: ReturnType<typeof chapterRenderContext>,
+    context?: ChapterRenderContext,
     images?: Pick<ChapterImageResources, "url">,
     nodeViews = chapterContentNodeViews(source.type.schema, host.ownerDocument),
     identity?: Pick<SectionLayoutIdentity, "sectionId" | "sourceHash">,
@@ -115,13 +121,7 @@ export class ReadOnlyChapter {
   }
 
   /** Replace an immutable revision while preserving unchanged schema DOM. */
-  update(
-    source: ModelNode,
-    model: DocumentRenderModel,
-    context: ReturnType<typeof chapterRenderContext>,
-    images: Pick<ChapterImageResources, "url">,
-    identity: Pick<SectionLayoutIdentity, "sectionId" | "sourceHash">,
-  ) {
+  update({ source, model, context, images, identity }: ChapterSurfaceInput) {
     this.revision++;
     this.appliedLayout = undefined;
     this.furniture.replaceChildren();
@@ -137,7 +137,7 @@ export class ReadOnlyChapter {
 
   private resolve(
     model: DocumentRenderModel,
-    context?: ReturnType<typeof chapterRenderContext>,
+    context?: ChapterRenderContext,
     images?: Pick<ChapterImageResources, "url">,
     identity?: Pick<SectionLayoutIdentity, "sectionId" | "sourceHash">,
   ) {

@@ -24,7 +24,7 @@ import { useAgentChat } from "./agent-chat";
 import { ActionDialog, mcpError, OwnerDialog, PeerDetails, VerifyDialog } from "./access";
 import { DraftPanel, MetadataPanel } from "./draft-panel";
 import { requireChapter } from "@/editor/htx";
-import { getEditorChapter } from "@/editor/event";
+import { getEditorChapter } from "@/editor/buffer";
 import { WritingSession } from "./session";
 import "@/css/writing.css";
 import "@/css/mcp-popup.css";

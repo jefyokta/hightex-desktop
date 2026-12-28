@@ -1,8 +1,7 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { Translator } from "@hightex/htx/translator";
 import { portableNodes, requireChapter, writingSnapshot } from "@/editor/htx";
-import { getEditorChapterBuffer } from "@/editor/event";
-import { committedState, reviewing } from "@/editor/review-state";
+import { getEditorChapterBuffer, committedState, reviewing } from "@/editor/buffer";
 import { contentAssets } from "@/utils/content-assets";
 import { sha256Text } from "@/utils/sha256";
 import { t } from "@/utils/lang";

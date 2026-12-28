@@ -158,7 +158,7 @@ import { HighTexDB } from "/src/editor/storage/hightex-db.ts";
 import { Storage } from "/src/editor/storage/index.ts";
 import { events, getEditorChapterBuffer } from "/src/editor/event/index.ts";
 import { prepareEditorExport } from "/src/document-export/source/prepare-editor.ts";
-import { captureDocumentArchive } from "/src/editor/document/files/archive.ts";
+import { captureDocumentArchive } from "/src/editor/files.ts";
 import { MathEditor } from "/src/editor/extensions/math/math-editor.tsx";
 import { pastedFormula } from "/src/editor/extensions/math/clipboard.ts";
 import { editFormula } from "/src/editor/extensions/math/request.ts";

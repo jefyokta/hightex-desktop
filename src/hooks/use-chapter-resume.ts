@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import type { Chapter } from "@/editor/chapter";
-import { chapterReadingPosition } from "@/editor/chapter/reading-position";
+import { chapterReadingPosition } from "@/editor/navigation";
 
 /** Only a successfully displayed chapter may replace the document's resume target. */
 export function useChapterResume(chapter: Chapter | null, ready: boolean) {

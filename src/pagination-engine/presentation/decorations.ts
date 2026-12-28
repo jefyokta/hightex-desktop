@@ -1,9 +1,9 @@
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import type { SectionLayoutEffects } from "../../../../shared/section-layout";
+import type { SectionLayoutEffects } from "../../../shared/section-layout";
 import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { PaginationGeometry } from "../options";
 import { pageNumberStyle, type PageNumberPosition } from "./page-number";
-import { imageWidth } from "../../extensions/image/size";
+import { imageWidth } from "@/document-content/image-size";
 
 export function paginationPageNumber(
   label: string,

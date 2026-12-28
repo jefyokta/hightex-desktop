@@ -7,7 +7,7 @@ import {
   type SectionLayoutIdentity,
   type SectionLayoutResult,
 } from "../shared/section-layout";
-import type { PageLayout } from "../src/editor/pagination/flow/page-planner";
+import type { PageLayout } from "../src/pagination-engine/flow/page-planner";
 
 const identity: SectionLayoutIdentity = {
   documentId: "doc",

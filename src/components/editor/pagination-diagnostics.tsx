@@ -2,7 +2,7 @@ import { useRef } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
 import type { PaginationDiagnostic } from "@/types/pagination/diagnostic";
-import { getEditorChapter } from "@/editor/event";
+import { getEditorChapter } from "@/editor/buffer";
 import { useScannerNavigation } from "@/hooks/use-scanner-navigation";
 import { t } from "@/utils/lang";
 import { Button } from "@/components/ui/button";

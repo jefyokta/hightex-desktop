@@ -35,7 +35,7 @@ test("a warmed/frozen PDF context resolves its category from the captured docume
       import.meta.url,
     ),
     {
-      "../../editor/pagination/options": { paginationGeometry: () => ({}) },
+      "../../pagination-engine/options": { paginationGeometry: () => ({}) },
       "./document-snapshot": { readExportDocument: async () => snapshot },
       "../../document-engine/resources/document-resources": {
         DocumentResources: class {},

@@ -1,21 +1,18 @@
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { AliasStorage } from "../storage/aliases";
 
-type AliasPluginState = {
-  decorations: DecorationSet;
-};
-
-const aliasHintPluginKey = new PluginKey<AliasPluginState>("alias");
+const aliasHintPluginKey = new PluginKey("alias");
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function createDecorations(doc: ProseMirrorNode): DecorationSet {
-  const aliases = AliasStorage.instance;
-  if (aliases.isEmpty()) {
+function createDecorations(
+  doc: ProseMirrorNode,
+  aliases: ReadonlyMap<string, string>,
+): DecorationSet {
+  if (!aliases.size) {
     return DecorationSet.empty;
   }
 
@@ -54,31 +51,12 @@ function createDecorations(doc: ProseMirrorNode): DecorationSet {
 
   return DecorationSet.create(doc, decorations);
 }
-export function createAliasPlugin() {
-  return new Plugin<AliasPluginState>({
+export function createAliasPlugin(aliases: ReadonlyMap<string, string>) {
+  return new Plugin({
     key: aliasHintPluginKey,
-
-    state: {
-      init(_, state) {
-        return {
-          decorations: createDecorations(state.doc),
-        };
-      },
-
-      apply(transaction, state) {
-        if (!transaction.docChanged) {
-          return state;
-        }
-
-        return {
-          decorations: createDecorations(transaction.doc),
-        };
-      },
-    },
-
     props: {
       decorations(state) {
-        return createDecorations(state.doc);
+        return createDecorations(state.doc, aliases);
       },
     },
   });

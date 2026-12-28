@@ -11,7 +11,7 @@ import {
 import { VariablePresentation } from "../src/editor/extensions/variable/presentation";
 import { focusEditorDiagnostic } from "../src/scanner/navigation";
 import { archiveSha256 } from "../src/utils/htx/import-model";
-import { tableHeaderRowCount } from "../src/editor/plugins/table-border";
+import { tableHeaderRowCount } from "../src/document-content/table-headers";
 
 test("shared presentation preserves math fallback, equation numbers and variable formatting", () => {
   const invalid = mathPresentation("\\unknownCommand", true);

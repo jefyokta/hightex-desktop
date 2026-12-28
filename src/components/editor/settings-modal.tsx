@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { EditorSettingsFields } from "@/components/settings/editor-settings-fields";
-import { Manager } from "@/editor/manager";
+import { editorNotifications } from "@/editor/notifications";
 import { useCurrentEditor } from "@/hooks/use-editor";
 import { PaginationFeedback } from "./pagination-feedback";
 
@@ -36,7 +36,7 @@ export const SettingModal: React.FC<SettingModalProps> = ({
   ): Promise<void> => {
     await saveConfig({ editor: patch });
     if (patch.aliasHint !== undefined)
-      Manager.app.dispatch("chapter:reload", {});
+      editorNotifications.dispatch("chapter:reload", {});
   };
 
   return (

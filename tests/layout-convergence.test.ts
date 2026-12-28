@@ -3,7 +3,7 @@ import {
   LayoutConvergence,
   LayoutConvergenceError,
 } from "../src/document-engine/layout/layout-convergence";
-import type { PageLayout } from "../src/editor/pagination/flow/page-planner";
+import type { PageLayout } from "../src/pagination-engine/flow/page-planner";
 import { PaginationLayoutError } from "../src/exception/pagination-layout-error";
 
 const rowPlan = (height: number): PageLayout => ({

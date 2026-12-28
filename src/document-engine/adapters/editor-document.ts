@@ -7,8 +7,8 @@ import type { DocumentEngineOptions } from "@/types/document-engine";
 import {
   sectionGeometry,
   type PaginationGeometry,
-} from "@/editor/pagination/options";
-import { paginationPageNumber } from "@/editor/pagination/presentation/decorations";
+} from "@/pagination-engine/options";
+import { paginationPageNumber } from "@/pagination-engine/presentation/decorations";
 import { DocumentEngine } from "..";
 import { EditorSectionRenderer } from "../renderers/editor";
 import { TemplateSectionRenderer } from "../renderers/template";

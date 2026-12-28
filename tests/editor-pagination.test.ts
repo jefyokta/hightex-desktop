@@ -1,18 +1,18 @@
 import { expect, test } from "bun:test";
 import { Schema } from "@tiptap/pm/model";
-import { paginationNode } from "../src/editor/pagination/measurement/node-layout";
+import { paginationNode } from "../src/pagination-engine/measurement/node-layout";
 import {
   DEFAULT_PAGINATION,
   mergePaginationOptions,
   paginationGeometry,
-} from "../src/editor/pagination/options";
+} from "../src/pagination-engine/options";
 import {
   EDITOR_PAGE,
   PagePlanner,
   paginateUnits,
   recordPageBreak,
   type LayoutUnit,
-} from "../src/editor/pagination/flow/page-planner";
+} from "../src/pagination-engine/flow/page-planner";
 
 const contentHeight = EDITOR_PAGE.height - 2 * EDITOR_PAGE.margin;
 
@@ -20,7 +20,7 @@ test("parent and table placement replay a single final block margin", () => {
   const layout = {
     pages: 2,
     breaks: [],
-  } as import("../src/editor/pagination/flow/page-planner").PageLayout;
+  } as import("../src/pagination-engine/flow/page-planner").PageLayout;
   recordPageBreak(layout, {
     from: 10,
     to: 100,

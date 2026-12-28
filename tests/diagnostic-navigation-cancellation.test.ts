@@ -62,7 +62,7 @@ function fixture() {
     {
       "@hightex/scanner": scanner,
       "@/utils/htx/import-model": { archiveSha256: () => hash },
-      "@/editor/event": {
+      "@/editor/buffer": {
         getEditorChapterBuffer: () => ({ id: "doc.1", content }),
       },
     },

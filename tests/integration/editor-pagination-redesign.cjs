@@ -60,7 +60,7 @@ async function captureContext(
       path.join(artifacts, name + "-live-images.json"),
       JSON.stringify(
         await execute(`
-      const {paginationGeometry}=await import('/src/editor/pagination/options.ts');
+      const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
       const state=archivePaginationKey.getState(applicationEditor.state);
       return redesignAuditView(applicationEditor.state.doc,applicationEditor.view,state.layout,paginationGeometry(state.options));
     `),

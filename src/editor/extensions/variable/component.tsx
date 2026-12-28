@@ -1,5 +1,4 @@
 import { Document } from "@/editor/document";
-import { HighTexDB } from "@/editor/storage/hightex-db";
 import { NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { useEffect, useState } from "react";
 
@@ -9,7 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Manager } from "@/editor/manager";
+import { editorNotifications } from "@/editor/notifications";
 import { VariablePresentation } from "./presentation";
 import { getEditorChapter } from "@/editor/event";
 
@@ -26,7 +25,7 @@ export function VariableComponent({ node, editor }: NodeViewProps) {
       const request = ++revision;
       setStatus("loading");
       try {
-        const next = await HighTexDB.getInstance().getVar(
+        const next = await document.storage.assets.getVar(
           node.attrs.name,
           document.id,
         );
@@ -43,10 +42,10 @@ export function VariableComponent({ node, editor }: NodeViewProps) {
     };
     setValue("");
     void read();
-    const offDocument = Manager.app.on("document:updated", (event) => {
+    const offDocument = editorNotifications.on("document:updated", (event) => {
       if (event.document.id === document.id) void read();
     });
-    const offVariable = Manager.app.on("var:updated", (variable) => {
+    const offVariable = editorNotifications.on("var:updated", (variable) => {
       if (variable.name === node.attrs.name) void read();
     });
     return () => {

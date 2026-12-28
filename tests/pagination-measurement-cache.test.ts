@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Schema } from "@tiptap/pm/model";
-import { FlowCache } from "../src/editor/pagination/flow/text-flow";
+import { FlowCache } from "../src/pagination-engine/flow/text-flow";
 
 const schema = new Schema({
   nodes: {

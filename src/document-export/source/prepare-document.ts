@@ -1,5 +1,5 @@
 import type { DocumentExportInput } from "../document-render";
-import { paginationGeometry } from "../../editor/pagination/options";
+import { paginationGeometry } from "../../pagination-engine/options";
 import { readExportDocument } from "./document-snapshot";
 import { DocumentResources } from "../../document-engine/resources/document-resources";
 import { Document } from "../../editor/document";

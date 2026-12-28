@@ -5,7 +5,7 @@ import type {
   PaginationBreakReason,
   SectionContentIssue,
   SectionLayoutEffects,
-} from "../../../../shared/section-layout";
+} from "../../../shared/section-layout";
 // Default geometry retained for callers displaying the standard A4 layout.
 export const EDITOR_PAGE = {
   width: DEFAULT_PAGINATION.width,

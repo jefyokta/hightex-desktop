@@ -2,9 +2,30 @@ import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { LayoutUnit, PageLayout } from "../flow/page-planner";
 import type { LayoutSnapshot } from "../measurement/layout-snapshot";
 import { paginationNode } from "../measurement/node-layout";
-import { TextFlow } from "../flow/text-flow";
+import { TextFlow, type FlowLine } from "../flow/text-flow";
 import { fitAtomicContent } from "../measurement/fit-content";
-import { tableHeaderRowCount } from "../../plugins/table-border";
+import { tableHeaderRowCount } from "@/document-content/table-headers";
+
+export interface PaginationTableRow {
+  from: number;
+  node: ModelNode;
+  element: HTMLElement;
+  height: number;
+}
+
+export interface PaginationTableCell {
+  row: number;
+  end: number;
+  from: number;
+  node: ModelNode;
+  lines: FlowLine[];
+  nested: {
+    node: ModelNode;
+    pos: number;
+    container: number;
+    done: boolean;
+  }[];
+}
 
 export interface TableSource {
   node: ModelNode;

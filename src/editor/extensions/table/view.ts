@@ -4,7 +4,8 @@ import {
   TABLE_CELL_MIN_WIDTH,
   fittedTableColumns,
   tableColumnWidths,
-} from "./widths";
+  tableWidthBudget,
+} from "@/document-content/table-columns";
 
 /** Read the resolved widths owned by the presenter, including fractional columns. */
 export function presentedTableColumns(table: HTMLTableElement) {
@@ -12,19 +13,6 @@ export function presentedTableColumns(table: HTMLTableElement) {
     table.querySelectorAll<HTMLElement>(":scope > colgroup > col"),
     (column) => Number(column.dataset.columnWidth),
   );
-}
-
-export function tableWidthBudget(table: HTMLTableElement) {
-  const wrapper = table.parentElement!;
-  const style = getComputedStyle(wrapper);
-  const insets =
-    style.boxSizing === "border-box"
-      ? parseFloat(style.paddingLeft) +
-        parseFloat(style.paddingRight) +
-        parseFloat(style.borderLeftWidth) +
-        parseFloat(style.borderRightWidth)
-      : 0;
-  return parseFloat(style.width) - insets;
 }
 
 /** Responsive column presentation shared by initial render, updates and drag preview. */

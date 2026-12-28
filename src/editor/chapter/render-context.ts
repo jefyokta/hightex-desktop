@@ -1,8 +1,9 @@
+import type { ChapterRenderContext } from "@/types/chapter-content";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
 import { ChapterGraph } from "./chapter-graph";
 import { Chapter } from "./chapter";
 import { Counter } from "tjsn-parser";
-import { formatReferenceLabel, type RefKind } from "../extensions/ref/label";
+import { formatReferenceLabel, type RefKind } from "@/document-content/reference-label";
 import { contentAssets } from "@/utils/content-assets";
 
 /** Recount source nodes in document order, then format labels shared by every section. */
@@ -12,7 +13,7 @@ export function chapterRenderContext(
     DocumentRenderModel["chapters"][number],
     { documentId: string; graph: ChapterGraphData }
   >,
-) {
+): ChapterRenderContext {
   // The host owns chapter order. Consume the supplied snapshot order, using
   // the same extraction and document-wide equation numbering as the editor.
   const graphs = model.chapters

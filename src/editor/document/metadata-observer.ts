@@ -1,11 +1,10 @@
-import { liveQuery, type Subscription } from "dexie";
 import { editorCatalog } from "@/workspaces/editor/catalog";
 import {
   getWorkspaceAuthorProfile,
   resolveAuthorProfile,
 } from "@/utils/document-profile";
 import { Document } from ".";
-import { Manager } from "../manager";
+import { editorNotifications } from "@/editor/notifications";
 
 /** One mounted document owns its metadata/category subscription across windows. */
 export class DocumentMetadataObserver {
@@ -13,7 +12,7 @@ export class DocumentMetadataObserver {
   private revision = 0;
   private signature?: string;
   private stored?: HighTexDocument;
-  private readonly subscription: Subscription;
+  private readonly stopWatching: () => void;
   private readonly offCategories?: () => void;
 
   constructor(
@@ -21,11 +20,9 @@ export class DocumentMetadataObserver {
     private readonly changed: () => void,
     private readonly failed: (error: unknown) => void,
   ) {
-    this.subscription = liveQuery(() =>
-      document.table.get(document.id),
-    ).subscribe({
+    this.stopWatching = document.storage.documents.watch(document.id, {
       next: (data) => {
-        if (!data) return;
+        if (this.stopped || !data) return;
         this.stored = data;
         const signature = JSON.stringify({ ...data, updatedAt: undefined });
         if (signature === this.signature) return;
@@ -37,7 +34,7 @@ export class DocumentMetadataObserver {
       },
     });
     this.offCategories = editorCatalog.onChange(() => {
-      if (this.stored) this.refresh(this.stored);
+      if (!this.stopped && this.stored) this.refresh(this.stored);
     });
   }
 
@@ -57,8 +54,9 @@ export class DocumentMetadataObserver {
       };
       if (!(await this.document.refreshMetadata(resolved, category, current)))
         return;
+      if (!current()) return;
       this.changed();
-      Manager.app.dispatch("document:updated", { document: resolved });
+      editorNotifications.dispatch("document:updated", { document: resolved });
     })().catch((error) => {
       if (current()) {
         this.signature = undefined;
@@ -68,9 +66,10 @@ export class DocumentMetadataObserver {
   }
 
   stop() {
+    if (this.stopped) return;
     this.stopped = true;
     this.revision++;
-    this.subscription.unsubscribe();
+    this.stopWatching();
     this.offCategories?.();
   }
 }

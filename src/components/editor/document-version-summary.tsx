@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Chapter } from "@/editor/chapter";
-import type { DocumentSaveState } from "@/editor/document/files/contracts";
-import { flushDocumentChanges } from "@/editor/document/files/archive";
+import { flushDocumentChanges, type DocumentSaveState } from "@/editor/files";
 import { documentSaving } from "@/workspaces/editor-files";
 import { documentDrafts } from "@/editor/document-drafts";
 import { observeDocumentSources } from "@/editor/storage/document-source-observer";

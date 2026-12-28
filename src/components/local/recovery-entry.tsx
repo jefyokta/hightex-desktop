@@ -1,5 +1,5 @@
 import { ArrowUpRight, Download, Loader2, Trash2 } from "lucide-react";
-import type { RecoveryDocument } from "@/editor/document/files/contracts";
+import type { RecoveryDocument } from "@/editor/files";
 import { t } from "@/utils/lang";
 import { Button } from "../ui/button";
 

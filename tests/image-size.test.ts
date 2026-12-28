@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import {
   DEFAULT_IMAGE_WIDTH,
   imageWidth,
-} from "../src/editor/extensions/image/size";
+} from "../src/document-content/image-size";
 
 test("invalid image widths use the schema default while valid widths survive", () => {
   for (const value of [

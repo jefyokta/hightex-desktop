@@ -1,4 +1,4 @@
-import { paginationGeometry, type PaginationOptions } from "./options";
+import { paginationGeometry, type PaginationOptions } from "@/pagination-engine/options";
 import { pxToMm } from "@/utils/units";
 
 export const PAGINATION_FEEDBACK_LIMIT = 4000;

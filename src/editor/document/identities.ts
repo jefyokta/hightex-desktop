@@ -1,4 +1,4 @@
-import { HighTexDB } from "../storage/hightex-db";
+import type { ChapterRepository } from "../storage/chapter-repository";
 import {
   identityNodes,
   type IdentityEnabledNodeTypes,
@@ -11,7 +11,9 @@ export class DocumentIdentities {
   private readonly counts = new Map<string, number>();
   private identityEnabledTypes?: IdentityEnabledNodeTypes;
 
-  constructor(private readonly db = HighTexDB.getInstance()) {}
+  constructor(
+    private readonly repository: Pick<ChapterRepository, "readExisting" | "repairIdentities">,
+  ) {}
 
   remember(chapterId: string, ids: Iterable<string>) {
     const previous = this.chapters.get(chapterId) ?? new Set<string>();
@@ -37,16 +39,12 @@ export class DocumentIdentities {
   }
 
   async load(chapterIds: string[]) {
-    this.adopt(
-      (await this.db.chapters.bulkGet(chapterIds)).filter(
-        (chapter) => chapter !== undefined,
-      ),
-    );
+    this.adopt(await this.repository.readExisting(chapterIds));
   }
 
   /** Reserve newly available chapters without discarding reservations from live buffers. */
   async include(chapterIds: string[]) {
-    const stored = await this.db.chapters.bulkGet(chapterIds);
+    const stored = await this.repository.readExisting(chapterIds);
     for (const chapter of stored) {
       if (!chapter || this.chapters.has(chapter.id)) continue;
       this.remember(
@@ -67,30 +65,10 @@ export class DocumentIdentities {
     chapterIds: string[],
     identityEnabledTypes: IdentityEnabledNodeTypes,
   ) {
-    const result = await this.db.transaction(
-      "rw",
-      this.db.documents,
-      this.db.chapters,
-      async () => {
-        const stored = (await this.db.chapters.bulkGet(chapterIds)).filter(
-          (chapter) => chapter !== undefined,
-        );
-        const chapters = normalizeDocumentIdentities(
-          stored,
-          undefined,
-          identityEnabledTypes,
-        );
-        const changed = chapters.filter(
-          (chapter, index) =>
-            JSON.stringify(chapter.content) !==
-            JSON.stringify(stored[index].content),
-        );
-        if (changed.length) {
-          await this.db.chapters.bulkPut(changed);
-          await this.db.documents.update(documentId, { updatedAt: new Date() });
-        }
-        return { chapters, repaired: changed.length };
-      },
+    const result = await this.repository.repairIdentities(
+      documentId,
+      chapterIds,
+      (stored) => normalizeDocumentIdentities(stored, undefined, identityEnabledTypes),
     );
     this.identityEnabledTypes = identityEnabledTypes;
     this.adopt(result.chapters, identityEnabledTypes);

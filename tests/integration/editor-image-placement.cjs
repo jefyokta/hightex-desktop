@@ -24,7 +24,7 @@ exports.run = async ({
   if (process.env.HIGHTEX_IMAGE_WORKSPACE) {
     await execute(`
       const {ChapterLayoutCompiler}=await import('/src/document-engine/layout/chapter-compiler.ts');
-      const {PageImageSnapshot}=await import('/src/editor/pagination/measurement/image-snapshot.ts');
+      const {PageImageSnapshot}=await import('/src/pagination-engine/measurement/image-snapshot.ts');
       const {sectionSourceMap}=await import('/src/document-engine/projection/source-map.ts');
       window.workspaceLayoutTrace=[];
       const paginate=ChapterLayoutCompiler.prototype.paginate;
@@ -153,7 +153,7 @@ exports.run = async ({
   }
   const value = await execute(`
     const {ChapterLayoutCompiler}=await import('/src/document-engine/layout/chapter-compiler.ts');
-    const {PageImageSnapshot}=await import('/src/editor/pagination/measurement/image-snapshot.ts');
+    const {PageImageSnapshot}=await import('/src/pagination-engine/measurement/image-snapshot.ts');
     const original=ChapterLayoutCompiler.prototype.paginate;window.imagePlacementTrace=[];
     ChapterLayoutCompiler.prototype.paginate=async function(chapter,input,...rest){
       const plan=await original.call(this,chapter,input,...rest),paper=chapter.view.dom.closest('.page').getBoundingClientRect();

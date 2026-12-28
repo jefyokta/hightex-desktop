@@ -1,7 +1,5 @@
 import { Paper } from "@/components/paper";
-import { Document } from "@/editor/document";
-import { Manager } from "@/editor/manager";
-import { HighTexDB } from "@/editor/storage/hightex-db";
+import type { Document } from "@/editor/document";
 import { sortAliases } from "@/utils/sort-aliases";
 import { useEffect, useState } from "react";
 import { AbbreviationRow, abbreviationColumns } from "./abbreviation-row";
@@ -10,11 +8,11 @@ type Abbrevation = Omit<Alias, "documentId">;
 
 export const AbbrevationList = ({
   onReady,
-  documentId = Document.instance?.id,
+  owner,
   embedded = false,
 }: {
   onReady?: (ready: boolean) => void;
-  documentId?: string;
+  owner: Document;
   embedded?: boolean;
 }) => {
   const [abbrevations, setAbbrevations] = useState<Abbrevation[]>([]);
@@ -24,19 +22,9 @@ export const AbbrevationList = ({
   useEffect(() => {
     let alive = true;
     const loadAbbrevations = async () => {
-      if (!documentId) {
-        return;
-      }
-
-      const aliases = await HighTexDB.getInstance().getAliases(documentId);
+      await owner.aliases.load();
       if (!alive) return;
-
-      setAbbrevations(
-        aliases.map(({ key, value }) => ({
-          key,
-          value,
-        })),
-      );
+      setAbbrevations(Array.from(owner.aliases.hints, ([key, value]) => ({ key, value })));
       onReady?.(true);
     };
 
@@ -44,25 +32,21 @@ export const AbbrevationList = ({
     return () => {
       alive = false;
     };
-  }, [documentId, onReady]);
+  }, [owner, onReady]);
 
   const addAbbrevation = async () => {
     const normalizedKey = key.trim();
     const normalizedValue = value.trim();
 
-    if (!normalizedKey || !normalizedValue || !documentId) {
+    if (!normalizedKey || !normalizedValue) {
       return;
     }
 
-    await HighTexDB.getInstance().aliases.put({
-      documentId,
-      key: `${documentId}.${normalizedKey}`,
-      value: normalizedValue,
-    });
+    await owner.aliases.set(normalizedKey, normalizedValue);
 
     setAbbrevations((current) =>
       sortAliases([
-        ...current,
+        ...current.filter((item) => item.key !== normalizedKey),
         {
           key: normalizedKey,
           value: normalizedValue,
@@ -75,12 +59,7 @@ export const AbbrevationList = ({
   };
 
   const removeAbbrevation = async (item: Abbrevation) => {
-    if (!documentId) {
-      return;
-    }
-
-    await HighTexDB.getInstance().aliases.delete(`${documentId}.${item.key}`);
-    Manager.app.dispatch("alias:deleted", { key: item.key });
+    await owner.aliases.remove(item.key);
 
     setAbbrevations((current) =>
       current.filter((abbrevation) => abbrevation.key !== item.key),

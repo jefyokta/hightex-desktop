@@ -5,22 +5,13 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { reviewing } from "@/editor/review-state";
 import type { Editor } from "@tiptap/core";
-import type { Chapter } from "@/editor/chapter";
-import {
-  captureDocumentArchive,
-  flushDocumentChanges,
-} from "@/editor/document/files/archive";
+import type { Chapter } from "@/editor/session";
+import { captureDocumentArchive, editingChapter } from "@/editor/files";
 import { documentFiles, documentSaving } from "@/workspaces/editor-files";
 import { revealDocumentFile } from "@/workspaces/editor/archives";
 import { confirm } from "@/utils/confirm";
 import { t } from "@/utils/lang";
-import {
-  getEditorChapter,
-  getEditorChapterBuffer,
-  isInitialEditorSource,
-} from "@/editor/event";
 import { toast } from "sonner";
 
 export function useSaveDocument(
@@ -34,28 +25,7 @@ export function useSaveDocument(
   const capturing = useRef(false);
   const [preparing, setPreparing] = useState(false);
   useEffect(
-    () =>
-      documentSaving.watchChapter({
-        snapshot() {
-          const bound =
-            editor && !editor.isDestroyed
-              ? getEditorChapter(editor)
-              : undefined;
-          if (!editor || (!editor.isEditable && !reviewing(editor)) || !bound || bound !== chapter) return;
-          return getEditorChapterBuffer(editor);
-        },
-        isInitial() {
-          return Boolean(
-            editor && (editor.isEditable || reviewing(editor)) &&
-            getEditorChapter(editor) === chapter &&
-            isInitialEditorSource(editor),
-          );
-        },
-        async flush() {
-          if (chapter)
-            await flushDocumentChanges(chapter.document.id, editor, chapter);
-        },
-      }),
+    () => documentSaving.watchChapter(editingChapter(editor, chapter)),
     [editor, chapter],
   );
   useEffect(() => {

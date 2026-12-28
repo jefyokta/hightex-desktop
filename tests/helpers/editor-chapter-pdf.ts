@@ -11,7 +11,7 @@ import { getEditorChapter } from "../../src/editor/event";
 import {
   paginationGeometry,
   applyPageGeometry,
-} from "../../src/editor/pagination/options";
+} from "../../src/pagination-engine/options";
 import { waitForPrintImages } from "../../src/compiler/print-resources";
 
 function pageOutput() {

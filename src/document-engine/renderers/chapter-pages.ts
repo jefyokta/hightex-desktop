@@ -1,5 +1,5 @@
 import type { DocumentPage } from "@/types/document-engine";
-import type { PaginationGeometry } from "@/editor/pagination/options";
+import type { PaginationGeometry } from "@/pagination-engine/options";
 import type { SectionSourceLocator } from "../../../shared/section-layout";
 
 /** Completed layout input; page descriptors do not need a compiler or live editor. */

@@ -1,4 +1,4 @@
-import type { PageLayout } from "@/editor/pagination/flow/page-planner";
+import type { PageLayout } from "@/pagination-engine/flow/page-planner";
 import type { SectionLayoutEffects } from "../../../shared/section-layout";
 
 /** Publish the existing planner's calibrated effects, without carrying its mutable builder. */

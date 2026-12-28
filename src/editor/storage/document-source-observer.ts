@@ -6,7 +6,7 @@ import { HighTexDB } from "./hightex-db";
 import { contentAssets } from "@/utils/content-assets";
 import { isStaticVar } from "@/utils/is-static-var";
 import { DocumentImageObserver } from "./document-image-observer";
-import { Manager } from "@/editor/manager";
+import { editorNotifications } from "@/editor/notifications";
 
 const fingerprint = (value: unknown): string =>
   JSON.stringify(value, (_, item) => {
@@ -146,7 +146,7 @@ export function observeDocumentSources(
     error: failed,
   });
   const offAuthor = onAuthorChange(changed);
-  const offDraft = Manager.app.on("document:draft-changed", ({ documentId }) => {
+  const offDraft = editorNotifications.on("document:draft-changed", ({ documentId }) => {
     if (ids.includes(documentId)) changed();
   });
   const offCategories = editorCatalog.onChange(changed);

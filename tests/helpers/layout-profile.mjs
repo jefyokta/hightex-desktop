@@ -2,12 +2,12 @@ import { ChapterLayoutCompiler } from "/src/document-engine/layout/chapter-compi
 import { LayoutConvergence } from "/src/document-engine/layout/layout-convergence.ts";
 import { EditorLayoutSource } from "/src/editor/chapter/layout-source.ts";
 import { ReadOnlyChapter } from "/src/editor/chapter/read-only-chapter.ts";
-import { FlowLayout } from "/src/editor/pagination/flow/apply-flow.ts";
-import { FlowCache } from "/src/editor/pagination/flow/flow-cache.ts";
-import { GeneratedFlow } from "/src/editor/pagination/flow/generated-flow.ts";
-import { PagePlanner } from "/src/editor/pagination/flow/page-planner.ts";
-import { LayoutSnapshot } from "/src/editor/pagination/measurement/layout-snapshot.ts";
-import { TableRows } from "/src/editor/pagination/tables/table-rows.ts";
+import { FlowLayout } from "/src/pagination-engine/flow/apply-flow.ts";
+import { FlowCache } from "/src/pagination-engine/flow/flow-cache.ts";
+import { GeneratedFlow } from "/src/pagination-engine/flow/generated-flow.ts";
+import { PagePlanner } from "/src/pagination-engine/flow/page-planner.ts";
+import { LayoutSnapshot } from "/src/pagination-engine/measurement/layout-snapshot.ts";
+import { TableRows } from "/src/pagination-engine/tables/table-rows.ts";
 import { PaginationView } from "/src/editor/pagination/view.ts";
 
 // Renderer-only observations. Keep the original promise and return value intact.

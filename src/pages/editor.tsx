@@ -1,4 +1,13 @@
-import { MathEditor } from "@/editor/extensions/math/math-editor";
+import { EditorContent, MathEditor, TableMenu, useEditingChapter } from "@/editor/react";
+import {
+  EditorSession,
+  chapterLabel,
+  paginationReport,
+  type Chapter,
+} from "@/editor/session";
+import { chapterReadingPosition } from "@/editor/navigation";
+import { editorNotifications } from "@/editor/notifications";
+import { desktopEditorHost } from "@/workspaces/editor-session";
 import { editorCatalog } from "@/workspaces/editor/catalog";
 import { onAuthorChange } from "@/workspaces/editor/identity";
 import { editorDiagnostics } from "@/workspaces/editor/diagnostics";
@@ -13,8 +22,6 @@ import React, {
 } from "react";
 import { useWriting } from "@/mcp/writing-control";
 import { NavBar } from "../components/editor/navbar";
-import { EditorContent } from "@tiptap/react";
-import { useChapterEditor } from "@/editor/chapter/use-chapter-editor";
 
 import "./../css/editor.css";
 import "katex/dist/katex.css";
@@ -28,23 +35,14 @@ import {
 import { useParams as param } from "@/hooks/use-params";
 
 import { EditorParams } from "../types/params/editor";
-import { Manager } from "../editor/manager";
 
 import { useZoom } from "../hooks/use-zoom";
-import { Chapter } from "../editor/chapter/chapter";
 import { useCurrentEditor } from "../hooks/use-editor";
 import { useChapterScroll } from "@/hooks/use-chapter-scroll";
-import { EditorContentError } from "../exception/editor-content-error";
-import { Document } from "@/editor/document";
-import { Storage } from "@/editor/storage";
-import { ChapterNotFound } from "@/exception/chapter-not-found";
 import { ContextMenuPopup } from "@/components/context-menu";
 import { FindReplaceBar } from "@/components/editor/find-replace-bar";
-import { EditorContextMenu } from "@/editor/context-menu";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { TableMenu } from "@/editor/components/table-menu";
-import { refreshTableColumns } from "@/editor/extensions/table/presentation";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { t } from "@/utils/lang";
 import { toast } from "sonner";
@@ -58,22 +56,11 @@ import { CategoryDesktopUpdateButton } from "@/components/category/desktop-updat
 import { CategoryDesktopVersion } from "@/document-engine/category/desktop-version";
 import { CategoryPackageUnavailable } from "@/exception/category-package-error";
 import { DocumentProfileNotice } from "@/components/editor/document-profile-notice";
-import { documentFiles } from "@/workspaces/editor-files";
-import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
-import { HighTexDB } from "@/editor/storage/hightex-db";
-import { flushDocumentChanges } from "@/editor/document/files/archive";
-import { refreshCloudAcademic } from "@/cloud/academic-data";
-import { EditorPagination } from "@/editor/pagination";
 import { SectionCompositionEditor } from "@/components/editor/section-composition-editor";
 import { hasChapterComposition } from "@/document-engine/adapters/editor-composition";
-import { DocumentMetadataObserver } from "@/editor/document/metadata-observer";
-import { paginationReport } from "@/editor/pagination/report-error";
-import { chapterReadingPosition } from "@/editor/chapter/reading-position";
 import { useChapterResume } from "@/hooks/use-chapter-resume";
 import { editorChapterPath } from "@/workspaces/editor-navigation";
 import { decodeScannerDiagnostic } from "@/scanner/navigation";
-import { CategoryEditorNavigation } from "@/editor/document/category-navigation";
-import { chapterLabel } from "@/editor/chapter/outline";
 
 export const Editor: React.FC = () => {
   const { id, chapter, version } = useParams<EditorParams>();
@@ -106,13 +93,13 @@ const DocumentEditorBody: React.FC = () => {
   const location = useLocation();
   const routeLocation = useRef(location);
   routeLocation.current = location;
+  const session = useMemo(() => new EditorSession(id!, desktopEditorHost), [id]);
   const [loadedChapter, setLoadedChapter] = useState<Chapter | null>(null);
   const [loadError, setLoadError] = useState("");
   const [formatUnavailable, setFormatUnavailable] = useState<CategoryPackageUnavailable>();
   const [packageProgress, setPackageProgress] = useState<CategoryPackageProgress>();
   const [formatCheckFailed, setFormatCheckFailed] = useState(false);
   const [formatCheckRetry, setFormatCheckRetry] = useState(0);
-  const session = useRef<{ id: string; format?: CategoryPackageIdentity }>();
   const [deferred, setDeferred] = useState<string>();
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [pendingFormat, setPendingFormat] = useState<CategoryCatalogRevision>();
@@ -125,15 +112,7 @@ const DocumentEditorBody: React.FC = () => {
   });
   const [, refreshMetadata] = useState(0);
   const chapterId = `${id}.${chapter ?? "1"}${version ? `.${version}` : ""}`;
-  // Opening an HXC sheet can reuse the document already open in this window.
-  const sheet = loadedChapter &&
-    loadedChapter.getDocumentId() === id &&
-    (loadedChapter.getVersion() ?? undefined) === version &&
-    loadedChapter.document.categoryFormat
-      ? CategoryEditorNavigation.chapters(loadedChapter.document).find(
-          (item) => item.getId() === chapterId && CategoryEditorNavigation.sheetId(item),
-        )
-      : undefined;
+  const sheet = loadedChapter ? session.sheet(chapterId) : undefined;
   const currentChapter =
     sheet ?? (loadedChapter?.getId() === chapterId ? loadedChapter : null);
   const observedDocument = currentChapter?.document;
@@ -150,19 +129,17 @@ const DocumentEditorBody: React.FC = () => {
 
   const [editorKey, setEditorKey] = useState(uniqId());
 
+  useLayoutEffect(() => () => session.close(), [session]);
+
   useLayoutEffect(() => {
-    if (!sheet) return;
-    if (Document.current?.getId() !== sheet.getId()) Document.setCurrentChapter(sheet);
-    if (sheet !== loadedChapter) setLoadedChapter(sheet);
-  }, [loadedChapter, sheet]);
+    if (sheet && session.selectSheet(sheet) && sheet !== loadedChapter)
+      setLoadedChapter(sheet);
+  }, [session, loadedChapter, sheet]);
 
   useEffect(() => {
     if (!observedDocument) return;
-    const observer = new DocumentMetadataObserver(
-      observedDocument,
+    return session.observe(
       () => {
-        const current = Document.current;
-        if (current?.document === observedDocument) Chapter.setInstance(current);
         refreshMetadata((revision) => revision + 1);
         setLoadError("");
       },
@@ -178,22 +155,16 @@ const DocumentEditorBody: React.FC = () => {
         });
       },
     );
-    return () => observer.stop();
-  }, [observedDocument]);
+  }, [session, observedDocument]);
 
   useEffect(() => {
-    const unsubscribe = Manager.app.on("document:category-switched", ({ document }) => {
+    return editorNotifications.on("document:category-switched", ({ document }) => {
       if (document.id !== id) return;
-      session.current = { id: document.id, format: document.categoryFormat };
+      session.categoryChanged(document.categoryFormat);
       setLoadedChapter(null);
       setLoadAttempt((attempt) => attempt + 1);
     });
-    return () => {
-      unsubscribe();
-      session.current = undefined;
-      void editorCatalog.hold();
-    };
-  }, [id]);
+  }, [id, session]);
 
   useEffect(() => {
     setPendingFormat(undefined);
@@ -227,20 +198,14 @@ const DocumentEditorBody: React.FC = () => {
   }, [observedCategory, observedFormat, version, formatCheckRetry]);
 
   const applyFormat = async () => {
-    if (!id || applyingFormat || editor?.view.composing) return;
+    if (!currentChapter || applyingFormat) return;
     setApplyingFormat(true);
-    const editable = Boolean(editor?.isEditable);
     try {
-      const pending = flushDocumentChanges(id, editor, currentChapter);
-      if (editable) editor?.setEditable(false, false);
-      await pending;
-      const applied = await DocumentCategoryFormat.prepareStored(id, HighTexDB.getInstance());
-      session.current = { id, format: applied };
+      if (!await session.applyFormat(editor, currentChapter)) return;
       setPendingFormat(undefined);
       setLoadedChapter(null);
       setLoadAttempt((attempt) => attempt + 1);
     } catch (error) {
-      if (editable && !editor?.isDestroyed) editor?.setEditable(true, false);
       toast.error(error instanceof CategoryPackageUnavailable ? error.description : t("category_page.flush_failed"));
     } finally {
       setApplyingFormat(false);
@@ -248,7 +213,7 @@ const DocumentEditorBody: React.FC = () => {
   };
 
   useEffect(() => {
-    const off = Manager.app.on(
+    const off = editorNotifications.on(
       "migrating:deprecation",
       ({ fixed, node, id }) => {
         toast.info(t("editor.inline.auto_migrating"), {
@@ -267,24 +232,25 @@ const DocumentEditorBody: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    return Manager.app.on("chapter:reload", () => {
+    return editorNotifications.on("chapter:reload", () => {
       setEditorKey(uniqId());
     });
   }, []);
 
-  useEffect(() => {
-    const refreshIdentity = () => {
-      void Document.instance?.refreshWorkspaceIdentity();
-    };
-    return onAuthorChange(refreshIdentity);
-  }, []);
+  useEffect(() => onAuthorChange(() => {
+    void session.refreshIdentity();
+  }), [session]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (sheet) return;
     let alive = true;
-    const offProgress = editorCatalog.onProgress((progress) => {
+    let offProgress = editorCatalog.onProgress((progress) => {
       if (alive) setPackageProgress(progress);
     });
+    const stopProgress = () => {
+      offProgress?.();
+      offProgress = undefined;
+    };
     const resume = routeLocation.current.state?.chapterResume;
     const automaticResume =
       !version && resume?.documentId === id && resume?.chapter === chapter;
@@ -294,57 +260,31 @@ const DocumentEditorBody: React.FC = () => {
       setLoadError("");
       setFormatUnavailable(undefined);
       setPackageProgress(undefined);
-      if (id && !version) await documentFiles.load(id);
-      if (!alive) return;
-      if (id && !version) await refreshCloudAcademic(id);
-      if (!alive) return;
-      await Storage.instance.waitForDocument(id!);
-      if (!alive) return;
-      const doc = await new Document(id!, version).warm({
-        activate: false,
-        forEditing: !version,
-        sessionFormat: session.current?.id === id ? session.current?.format : undefined,
+      const result = await session.open({
+        chapter,
+        version,
+        allowFallback: automaticResume || (!version && loadAttempt > 0),
       });
-      if (!alive) return;
-      const format = doc.categoryFormat?.identity;
-      await editorCatalog.hold(format);
-      if (!alive) return;
-      session.current = { id: id!, format };
-      const currentChapter = CategoryEditorNavigation.chapters(doc).find(
-        (c) => c.getChapter() == (chapter ?? 1),
-      );
-      if (!currentChapter && (automaticResume || (!version && loadAttempt > 0))) {
-        const fallback =
-          doc.chapters.find((item) => item.getChapter() === "1") ??
-          doc.chapters.find((item) => !item.frozen) ??
-          doc.chapters[0];
-        if (fallback) {
-          const target = fallback.getChapter();
-          const route = routeLocation.current;
-          navigate(
-            {
-              pathname: editorChapterPath(id!, target),
-              search: route.search,
-              hash: route.hash,
+      if (!alive || !result) return;
+      if ("redirect" in result) {
+        const route = routeLocation.current;
+        navigate(
+          {
+            pathname: editorChapterPath(session.id, result.redirect),
+            search: route.search,
+            hash: route.hash,
+          },
+          {
+            replace: true,
+            state: {
+              ...route.state,
+              chapterResume: { documentId: session.id, chapter: result.redirect },
             },
-            {
-              replace: true,
-              state: {
-                ...route.state,
-                chapterResume: { documentId: id, chapter: target },
-              },
-            },
-          );
-          return;
-        }
+          },
+        );
+        return;
       }
-      if (!currentChapter) {
-        console.log("chapter not found", chapter);
-        throw new ChapterNotFound(chapter);
-      }
-      doc.activate();
-      Document.setCurrentChapter(currentChapter);
-      setLoadedChapter(currentChapter);
+      setLoadedChapter(result.chapter);
     };
 
     init().catch((e) => {
@@ -362,14 +302,14 @@ const DocumentEditorBody: React.FC = () => {
       );
     }).finally(() => {
       if (alive) setPackageProgress(undefined);
-      offProgress?.();
+      stopProgress();
     });
 
     return () => {
       alive = false;
-      offProgress?.();
+      stopProgress();
     };
-  }, [id, version, chapter, loadAttempt, navigate, sheet]);
+  }, [id, version, chapter, loadAttempt, navigate, sheet, session]);
 
   const [showFind, setShowFind] = useState(false);
   const [showReplace, setShowReplace] = useState(false);
@@ -557,86 +497,28 @@ const EditorComponent = ({
     ? format.print.front.some((section) => section.content === key) ||
       (presentation !== undefined && format.print.appendix.content === key)
     : hasChapterComposition(key);
-  const [ready, setReady] = useState(false);
-  const [loadFailed, setLoadFailed] = useState(false);
-  useChapterResume(chapter, ready && !loadFailed);
-  const [hasNavigationTarget, setHasNavigationTarget] = useState(false);
+  const [navigationTarget, setNavigationTarget] = useState<string>();
   const pageRef = useRef<HTMLDivElement>(null);
+  const { editor, ready, loadFailed } = useEditingChapter(chapter, {
+    aliasHint: config?.editor.aliasHint,
+    diagnostics: editorDiagnostics,
+    onReady(editor) {
+      const targets = navigationTargets.current;
+      const target = targets[targets.length - 1];
+      if (target) setParams([]);
+      setNavigationTarget(target);
+      setEditor(editor);
+      return () => setEditor((current) => current === editor ? null : current);
+    },
+  });
+
+  useChapterResume(chapter, ready && !loadFailed);
   useChapterScroll(
     chapter.getId(),
     ready && !loadFailed,
     pageRef,
-    !hasNavigationTarget && !requestedFinding,
+    !navigationTarget && !requestedFinding,
   );
-  const alive = useRef(true);
-  const contentError = useRef(false);
-  const [navigationTarget, setNavigationTarget] = useState<string>();
-  const disposeSession = useRef<() => void>();
-  const extensions = useMemo(
-    () => [
-      ...chapter.extensions.get(config?.editor.aliasHint),
-      EditorPagination,
-    ],
-    [chapter, config?.editor.aliasHint],
-  );
-  const editor = useChapterEditor(chapter, {
-    extensions,
-
-    onCreate: async ({ editor }) => {
-      let initialized: boolean;
-      try {
-        initialized = await Manager.emit("create", {
-          editor,
-          chapter,
-          isCurrent: () => alive.current && !contentError.current,
-        });
-      } catch (error) {
-        if (!alive.current || editor.isDestroyed) return;
-        console.error("Unable to load chapter", error);
-        setLoadFailed(true);
-        return;
-      }
-      if (!initialized || !alive.current || editor.isDestroyed) return;
-
-      const target =
-        navigationTargets.current[navigationTargets.current.length - 1];
-      if (target) setParams([]);
-      setHasNavigationTarget(!!target);
-      setNavigationTarget(target);
-      setReady(true);
-      setEditor(editor);
-      const contextMenu = new EditorContextMenu(editor, {
-        inspect: editorDiagnostics.inspect,
-      });
-      // Only a loaded chapter owns a session. Leave initial StrictMode cleanup
-      // to useEditor, which can reuse the instance before onCreate completes.
-      disposeSession.current = () => {
-        contextMenu.destroy();
-        // This keyed chapter won't reuse the view. Release it before
-        // EditorContent resets node views and redraws the outgoing document.
-        editor.destroy();
-      };
-    },
-
-    onUpdate: async ({ editor }) => {
-      await Manager.emit("update", {
-        editor,
-      });
-    },
-
-    onContentError: async (props) => {
-      contentError.current = true;
-      setLoadFailed(true);
-      props.editor.setEditable(false);
-      await editorDiagnostics.saveInvalidContent(
-        `${chapter.document.id}-${chapter.getId()}.json`,
-        props.editor.getJSON(),
-      );
-      throw new EditorContentError(props.editor);
-    },
-    enableContentCheck: true,
-  });
-
   useChapterTarget(
     editor,
     chapter.getId(),
@@ -645,28 +527,6 @@ const EditorComponent = ({
     pageRef,
     requestedFinding?.key,
   );
-
-  useLayoutEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-      disposeSession.current?.();
-      disposeSession.current = undefined;
-      if (editor) Manager.emit("destroy", { editor });
-      setEditor((current) => (current === editor ? null : current));
-    };
-  }, [editor, setEditor]);
-
-  // The chapter was populated while hidden, when tables had no width budget.
-  // Fit them on reveal before the first paint and pagination measurement.
-  useLayoutEffect(() => {
-    if (ready && editor && !editor.isDestroyed) refreshTableColumns(editor.view);
-  }, [editor, ready]);
-
-  useEffect(() => {
-    if (ready && editor && !editor.isDestroyed)
-      editor.commands.setEditorPagination(true);
-  }, [editor, ready]);
 
   return (
     <>
@@ -677,7 +537,7 @@ const EditorComponent = ({
             <AlertDescription>
               <p>{t("editor.error.load_failed.description")}</p>
               <Button
-                onClick={() => Manager.app.dispatch("chapter:reload", {})}
+                onClick={() => editorNotifications.dispatch("chapter:reload", {})}
               >
                 {t("editor.error.load_failed.retry")}
               </Button>

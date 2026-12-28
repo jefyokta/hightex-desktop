@@ -1,5 +1,4 @@
 import { useReviewPresentation } from "@/editor/review-state";
-import { liveQuery } from "dexie";
 import { useConfig } from "@/hooks/use-config";
 import { ReferencePicker } from "@/components/citation/reference-picker";
 import { useAppLanguage } from "@/hooks/use-app-language";
@@ -16,8 +15,8 @@ import {
 } from "@/components/ui/popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import { ReferenceRepository } from "@/editor/storage/reference-repository";
-import { citationFallback, resolveCitation } from "./resolve";
+import { Storage } from "@/editor/storage";
+import { citationFallback, resolveCitation } from "@/document-content/citation";
 import { replaceCitationKeys } from "./repair";
 import { CiteUtils } from "bibtex.js";
 import { t } from "@/utils/lang";
@@ -87,7 +86,7 @@ export const Citation: React.FC<NodeViewProps> = ({
 }) => {
   useAppLanguage();
   const { config } = useConfig();
-  const repository = useMemo(() => new ReferenceRepository(), []);
+  const repository = Storage.instance.references;
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"view" | "add">("view");
   const [replacing, setReplacing] = useState<string>();
@@ -140,11 +139,10 @@ export const Citation: React.FC<NodeViewProps> = ({
     }
     // CSL already observes the document. Only its open details need raw records.
     if (source && !open) return;
-    const subscription = liveQuery(() => repository.get(citeIds)).subscribe({
+    return repository.watch(citeIds, {
       next: (records) => setLoaded({ ids: citeIds, records }),
       error: () => setLoaded({ ids: citeIds, records: [], error: true }),
     });
-    return () => subscription.unsubscribe();
   }, [citeIds, manual, repository, source, open, preview]);
 
   const citation: { status: CitationStatus; text: string } = (() => {

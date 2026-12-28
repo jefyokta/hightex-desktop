@@ -3,7 +3,7 @@ import type { Node } from "@tiptap/pm/model";
 import { resolveDiagnosticTarget, type ScanDiagnostic } from "@hightex/scanner";
 import type { SectionSourceLocator } from "../../shared/section-layout";
 import { archiveSha256 } from "@/utils/htx/import-model";
-import { getEditorChapterBuffer } from "@/editor/event";
+import { getEditorChapterBuffer } from "@/editor/buffer";
 
 export type EditorDiagnostic = ScanDiagnostic & {
   source?: SectionSourceLocator;

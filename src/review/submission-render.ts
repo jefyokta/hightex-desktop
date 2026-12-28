@@ -2,7 +2,7 @@ import { useIPC } from "@/hooks/use-ipc";
 import { Document } from "@/editor/document";
 import { documentRenderFingerprint, documentRenderModel } from "@/editor/document/render-model";
 import { documentSnapshotModel } from "@/editor/document/snapshot-model";
-import { paginationGeometry } from "@/editor/pagination/options";
+import { paginationGeometry } from "@/pagination-engine/options";
 import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
 import { DocumentResources } from "@/document-engine/resources/document-resources";
 import { capturePreparedDocument } from "@/document-export/capture";

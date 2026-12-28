@@ -10,13 +10,12 @@ import {
 import {
   presentTableColumns,
   presentedTableColumns,
-  tableWidthBudget,
 } from "./view";
 import {
   resizedTableColumns,
   setTableColumnWidths,
-  TABLE_CELL_MIN_WIDTH,
 } from "./widths";
+import { TABLE_CELL_MIN_WIDTH, tableWidthBudget } from "@/document-content/table-columns";
 import { TableResizeFeedback } from "./resize-feedback";
 
 interface ColumnDrag {

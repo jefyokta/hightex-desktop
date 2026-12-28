@@ -3,7 +3,7 @@ import { editorWindows } from "@/workspaces/editor/windows";
 import { CloudError } from "@/exception/cloud-error";
 import { defaulBib } from "@/data/default-bib";
 import Dexie, { Table } from "dexie";
-import { Manager } from "../manager";
+import { editorNotifications } from "@/editor/notifications";
 import { CiteUtils } from "bibtex.js";
 import { Symbols } from "@/utils/symbol";
 import { ActionCanceled } from "@/exception/action-canceled";
@@ -171,7 +171,7 @@ export class HighTexDB extends Dexie {
   }
 
   private dispatchDocumentUpdate(document: HighTexDocument) {
-    Manager.app.dispatch("document:updated", { document });
+    editorNotifications.dispatch("document:updated", { document });
     return document;
   }
 
@@ -217,7 +217,7 @@ export class HighTexDB extends Dexie {
       await this.documents.put(next);
       return next;
     });
-    Manager.app.dispatch("document:updated", { document: updated });
+    editorNotifications.dispatch("document:updated", { document: updated });
     return updated;
   }
 

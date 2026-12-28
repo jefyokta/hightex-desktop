@@ -1,24 +1,36 @@
 # Document engine
 
-Code follows the ownership boundary rather than the feature's experimental label:
+The editor and export pipeline use the same layout compiler. The modules below
+live in the desktop repository and share its TypeScript configuration.
 
 | Directory                             | Responsibility                                                                                |
 | ------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `src/editor/pagination/`             | Tiptap plugin, keyboard input, caret, scheduling and diagnostics                                |
+| `src/document-content/`              | Table columns and headers, image defaults, reference labels and citation rules                |
 | `src/document-engine/layout/`         | Canonical compiler, revision session, immutable publication, result cache and source locators |
 | `src/document-engine/composition/`    | Generated shell around an editable body                                                       |
 | `src/document-engine/indexes/`        | Document indexes and resolved rich outline titles                                             |
 | `src/document-engine/projection/`     | Canonical context viewports and source maps                                                   |
 | `src/document-engine/resources/`      | Shared content fonts and portable CSS/image resources                                         |
 | `src/document-engine/renderers/`      | Editor/template adapters                                                                      |
-| `src/editor/pagination/measurement/`  | ProseMirror measuring copies, atomic fitting and image placement                              |
-| `src/editor/pagination/flow/`         | Text flow, line measurement and page planning                                                 |
-| `src/editor/pagination/tables/`       | Table grid, continuation and row planning                                                     |
-| `src/editor/pagination/presentation/` | Applying recorded decorations, furniture and page numbers                                     |
+| `src/pagination-engine/measurement/`  | ProseMirror measuring copies, atomic fitting and image placement                              |
+| `src/pagination-engine/flow/`         | Text flow, line measurement and page planning                                                 |
+| `src/pagination-engine/tables/`       | Table grid, continuation and row planning                                                     |
+| `src/pagination-engine/presentation/` | Applying recorded decorations, furniture and page numbers                                     |
 | `src/document-export/`                | Preparing an export, snapshot transport, print installation and development inspection        |
 
-The pagination root contains the editor plugin, state, scheduling, input and
-diagnostics. Files are moved with their consumers; old paths have no forwarding
-modules. Export transport stays behind the shared IPC contract.
+The pagination engine reads a mounted ProseMirror view through `MeasurementView`.
+Generated sections supply their body, template blocks and heading anchor through
+`MeasurementComposition`. Keep editor state, desktop adapters and document
+composition outside this engine. Table editing transactions stay with the
+extension. The extension and the planner share the same column and header rules.
+
+`PaginationView` and `EditorSectionRenderer` both pass `ReadOnlyChapter.mount`
+to the compiler. The compiler owns the resulting `ChapterSurface`, including
+its reuse, cancellation and disposal. Creation and update consume the same
+`ChapterSurfaceInput` with resolved image URLs, model, source and identity.
+The renderer adapter owns the schema and node views. Export transport stays
+behind the shared IPC contract.
 
 `DocumentEngine` assembles an immutable document through two explicit adapters:
 
@@ -69,7 +81,7 @@ has no parallel ready-result store or lookup API. Outline extraction consumes
 `CompiledChapter` labels, rather than declaring unused label getters on the
 read-only measuring view. Types used only inside their module remain private.
 
-The editor extension wires commands, input and views. `pagination/state.ts` owns
+The editor extension wires commands, input and views. `src/editor/pagination/state.ts` owns
 enable/reset, source invalidation, compiled publication and document-numbering
 transitions. Its decoration consumer checks source compatibility and source-node
 ranges; it does not compare a result identity with itself. The scheduler aborts
@@ -151,7 +163,7 @@ The end-to-end entry points and renderer call sites are documented in
 document rendering and native printing have separate owners. The shared IPC
 contract is outside the renderer tree.
 
-Table planning has one entry point, `pagination/tables/paginate-table.ts`. It coordinates
+Table planning has one entry point, `src/pagination-engine/tables/paginate-table.ts`. It coordinates
 grid/flow collection (`tables/table-source.ts`), measured continuation furniture
 (`tables/table-furniture.ts`), break selection/replay (`tables/table-breaks.ts`) and frozen row
 state (`TableRows` in `tables/table-rows.ts`). Nested tables return through the same

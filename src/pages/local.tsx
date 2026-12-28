@@ -10,7 +10,8 @@ import {
 } from "react";
 import { FileWarning, RefreshCw } from "lucide-react";
 import { HighTexDB } from "@/editor/storage/hightex-db";
-import { Manager } from "@/editor/manager";
+import { deleteDocuments } from "@/workspaces/delete-documents";
+import { editorNotifications } from "@/editor/notifications";
 import { HighTexImporter } from "@/utils/import-v2";
 import { toast } from "sonner";
 import { Exporter } from "@/utils/htx/exporter";
@@ -128,7 +129,7 @@ export const Dashboard = () => {
       ...(categoryFormat && { categoryFormat }),
     };
     await db.documents.put(doc);
-    Manager.app.dispatch("document:updated", { document: doc });
+    editorNotifications.dispatch("document:updated", { document: doc });
     toast.success(t("dashboard.created"));
     try {
       await useIPC("editor").editor.open(doc.id);
@@ -271,9 +272,9 @@ export const Dashboard = () => {
         formats={formats}
         onSave={saveDocument}
         onDelete={async (id) => {
-          await Manager.deleteDocuments(id);
+          await deleteDocuments(id);
         }}
-        onDeleteMany={(ids) => Manager.deleteDocuments(...ids)}
+        onDeleteMany={(ids) => deleteDocuments(...ids)}
         onCreate={createDocument}
         onImport={importFromFile}
         onExport={exportDocument}

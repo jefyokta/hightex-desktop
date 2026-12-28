@@ -3,7 +3,7 @@ import { useAppLanguage } from "@/hooks/use-app-language";
 import { editFormula } from "./request";
 import { NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { useEffect, useState } from "react";
-import { Manager } from "@/editor/manager";
+import { editorNotifications } from "@/editor/notifications";
 import { Document } from "@/editor/document";
 import { getEditorChapter } from "@/editor/event";
 import { t } from "@/utils/lang";
@@ -50,7 +50,7 @@ export const MathBlockComponent = ({
       }
     };
 
-    const offChapter = Manager.app.on("chapter:update", ({ chapter }) => {
+    const offChapter = editorNotifications.on("chapter:update", ({ chapter }) => {
       if (chapter.document === document) void updateNumber();
     });
     void updateNumber();

@@ -1,13 +1,11 @@
 import { JSONContent } from "@tiptap/core";
 
-import { Storage } from "../storage";
-
 import { ChapterExtensions } from "./chapter-extensions";
 import { ChapterGraph } from "./chapter-graph";
 import { ChapterQuery } from "./chapter-query";
-import { Manager } from "../manager";
+import { editorNotifications } from "@/editor/notifications";
 import { Document } from "../document";
-import { useChapterStore } from "@/hooks/use-chapter";
+import { activeDocument } from "../active-document";
 import {
   AbstractDecoratorEN,
   AbstractDecoratorID,
@@ -15,7 +13,14 @@ import {
 import { createElement } from "react";
 
 export class Chapter {
-  static instance?: Chapter;
+  static get instance() {
+    return activeDocument.getState().chapter ?? undefined;
+  }
+
+  static set instance(chapter: Chapter | undefined) {
+    activeDocument.select(chapter ? chapter.document : Document.instance, chapter);
+  }
+
   /**
    * if true, chapter wont use editor
    */
@@ -177,14 +182,14 @@ export class Chapter {
   }
 
   private async persistContent(cleanContent: JSONContent[], prepare?: () => Promise<JSONContent[]>) {
-    const saved = await Storage.instance.setChapter({
+    const saved = await this.document.storage.setChapter({
       id: this.chapterId,
       content: cleanContent,
     }, prepare);
 
     this.graph.extract(saved);
 
-    Manager.app.dispatch("chapter:update", {
+    editorNotifications.dispatch("chapter:update", {
       chapterId: this.chapterId,
       chapter: this,
     });
@@ -227,12 +232,8 @@ export class Chapter {
     return this;
   }
   static setInstance(chapter: Chapter) {
-    Chapter.instance = chapter;
-
-    Manager.app.dispatch("chapter:created", {
-      chapter: chapter,
-    });
-    useChapterStore.getState().setChapter(chapter);
+    activeDocument.select(chapter.document, chapter);
+    editorNotifications.dispatch("chapter:created", { chapter });
   }
 
   createHeading() {

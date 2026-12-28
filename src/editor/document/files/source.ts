@@ -1,4 +1,4 @@
-import { HighTexDB } from "../../storage/hightex-db";
+import { Storage } from "../../storage";
 import { HighTexImporter } from "@/utils/import-v2";
 import { Exporter } from "@/utils/htx/exporter";
 import { fileBaselines } from "./baselines";
@@ -7,7 +7,7 @@ import type {
   DocumentFileStatus,
   DocumentSourceHost,
 } from "./contracts";
-import { Manager } from "../../manager";
+import { editorNotifications } from "@/editor/notifications";
 import { toast } from "sonner";
 import { t } from "@/utils/lang";
 import { Document } from "..";
@@ -75,7 +75,7 @@ export class DocumentFileSource {
 
   /** Explicitly replace the local draft from its linked file, then reload the editor. */
   async reloadFromSource(documentId: string) {
-    const stored = await HighTexDB.getInstance().documents.get(documentId);
+    const stored = await Storage.instance.documents.get(documentId);
     const path = await this.host.resolvePath(documentId, stored?.file);
     if (!path) throw Error(t("open_file.source_unavailable"));
     const bytes = await this.host.readArchive(path);
@@ -91,7 +91,7 @@ export class DocumentFileSource {
     bytes?: Uint8Array,
     buffer?: ChapterBuffer,
   ): Promise<DocumentFileStatus> {
-    const document = await HighTexDB.getInstance().documents.get(documentId);
+    const document = await Storage.instance.documents.get(documentId);
     const path = document?.file;
     const baseline = path
       ? await fileBaselines.find(path, documentId)
@@ -110,14 +110,12 @@ export class DocumentFileSource {
     const active = Document.instance;
     if (active?.id === documentId) await active.setFilePath(path);
     else
-      await HighTexDB.getInstance().documents.update(documentId, {
-        file: path,
-      });
+      await Storage.instance.documents.setFile(documentId, path);
   }
 
   async locate(documentId: string): Promise<void> {
     try {
-      const db = HighTexDB.getInstance();
+      const documents = Storage.instance.documents;
       const path = await this.host.locateSource();
       if (!path) return;
       const bytes = await this.host.readArchive(path);
@@ -126,8 +124,8 @@ export class DocumentFileSource {
       // Keep local content authoritative while comparing against the relocated file.
       await fileBaselines.record(documentId, bytes);
       this.unavailable.delete(documentId);
-      const document = await db.documents.get(documentId);
-      if (document) Manager.app.dispatch("document:updated", { document });
+      const document = await documents.get(documentId);
+      if (document) editorNotifications.dispatch("document:updated", { document });
       toast.success(t("open_file.source_reconnected"), {
         description: t("open_file.source_reconnected_description"),
       });
@@ -145,8 +143,8 @@ export class DocumentFileSource {
   }
 
   private async readSource(documentId: string) {
-    const db = HighTexDB.getInstance();
-    const stored = await db.documents.get(documentId);
+    const documents = Storage.instance.documents;
+    const stored = await documents.get(documentId);
     const path = await this.host.resolvePath(documentId, stored?.file);
     if (!path) return;
 
@@ -201,6 +199,6 @@ export class DocumentFileSource {
     const normalized = await new Exporter(documentId).buildExport();
     await this.saved(documentId, normalized.buffer, undefined, bytes);
     this.awaitingNormalization.set(documentId, { source: bytes, imported: true });
-    Manager.app.dispatch("document:updated", { document });
+    editorNotifications.dispatch("document:updated", { document });
   }
 }

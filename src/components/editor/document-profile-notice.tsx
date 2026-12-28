@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Info } from "lucide-react";
-import { HighTexDB } from "@/editor/storage/hightex-db";
-import { Manager } from "@/editor/manager";
+import { Storage } from "@/editor/storage";
+import { editorNotifications } from "@/editor/notifications";
 import { t } from "@/utils/lang";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
@@ -20,7 +20,7 @@ export const DocumentProfileNotice = ({
     let mounted = true;
     const update = async (document?: HighTexDocument) => {
       const current =
-        document ?? (await HighTexDB.getInstance().documents.get(documentId));
+        document ?? (await Storage.instance.documents.get(documentId));
       if (!current || !mounted) return;
       const profile = await resolveWorkspaceDocumentProfile(current);
       if (!mounted) return;
@@ -28,7 +28,7 @@ export const DocumentProfileNotice = ({
       setMissing(!profile.name.trim() || !profile.nim.trim());
     };
     void update();
-    const off = Manager.app.on("document:updated", ({ document }) => {
+    const off = editorNotifications.on("document:updated", ({ document }) => {
       if (document.id === documentId) update(document);
     });
     return () => {

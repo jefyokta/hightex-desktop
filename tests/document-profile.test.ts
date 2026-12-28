@@ -12,7 +12,7 @@ import Dexie from "dexie";
 import { indexedDB, IDBKeyRange } from "fake-indexeddb";
 import { zipSync, unzipSync, strFromU8 } from "fflate";
 import { HighTexDB } from "../src/editor/storage/hightex-db";
-import { Manager } from "../src/editor/manager";
+import { editorNotifications } from "../src/editor/notifications";
 import { Exporter } from "../src/utils/htx/exporter";
 import { HighTexImporter } from "../src/utils/import-v2";
 import { DocumentFileSource } from "../src/editor/document/files/source";
@@ -281,7 +281,7 @@ describe("file-backed opening", () => {
     await db.documents.put(original);
 
     let observed!: Promise<HighTexDocument | undefined>;
-    const unsubscribe = Manager.app.on("document:updated", ({ document }) => {
+    const unsubscribe = editorNotifications.on("document:updated", ({ document }) => {
       if (document.id !== original.id) return;
       observed = db.transaction(
         "r",

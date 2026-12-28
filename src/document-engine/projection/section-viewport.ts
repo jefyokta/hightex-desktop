@@ -1,4 +1,4 @@
-import { freezeReadOnlyPresentation } from "@/editor/pagination/presentation/read-only-content";
+import { freezeReadOnlyPresentation } from "@/pagination-engine/presentation/read-only-content";
 
 export interface SectionViewportGeometry {
   readonly width: number;

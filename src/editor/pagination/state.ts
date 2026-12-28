@@ -1,8 +1,8 @@
 import { PluginKey, type Transaction } from "@tiptap/pm/state";
 import { DecorationSet } from "@tiptap/pm/view";
-import type { PageLayout } from "./flow/page-planner";
-import type { PaginationOptions } from "./options";
-import { paginationDecorations } from "./presentation/decorations";
+import type { PageLayout } from "@/pagination-engine/flow/page-planner";
+import type { PaginationOptions } from "@/pagination-engine/options";
+import { paginationDecorations } from "@/pagination-engine/presentation/decorations";
 import { sectionResultDecorations } from "./section-result";
 import type { CompiledChapter } from "@/document-engine/layout/chapter-compiler";
 import type { SectionLayoutResult } from "../../../shared/section-layout";

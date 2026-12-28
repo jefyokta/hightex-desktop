@@ -11,13 +11,13 @@ import{Citation}from'/src/pages/citation.tsx';
 import{HighTexDB}from'/src/editor/storage/hightex-db.ts';
 import{ReferenceRepository}from'/src/editor/storage/reference-repository.ts';
 import{getWorkspaceAuthorProfile}from'/src/utils/document-profile.ts';
-import{Manager}from'/src/editor/manager/index.ts';
+import{editorNotifications}from'/src/editor/notifications.ts';
 import'/src/App.css';
 const root=createRoot(document.getElementById('root'));
 root.render(React.createElement(ConfigContextProvider,null,React.createElement(MemoryRouter,null,
  React.createElement(ConfirmProvider,null,React.createElement(MultiSelectProvider,null,React.createElement(Citation))))));
 window.frameIPC=useIPC;window.frameDB=HighTexDB.getInstance();window.frameRepository=new ReferenceRepository();
-window.frameProfile=getWorkspaceAuthorProfile;window.frameManager=Manager;window.frameUnmount=()=>root.unmount();window.frameReady=true;
+window.frameProfile=getWorkspaceAuthorProfile;window.editorNotifications=editorNotifications;window.frameUnmount=()=>root.unmount();window.frameReady=true;
 </script></body></html>`;
 exports.run = async ({ execute, until, win, artifacts, errors }) => {
   console.log("IPC frame artifacts:", artifacts);
@@ -72,7 +72,7 @@ exports.run = async ({ execute, until, win, artifacts, errors }) => {
   assert.equal(await execute("profileReads"), 1);
   assert.equal(await execute("frameProfileListeners.size"), 1);
   await child(
-    `window.removeMainErrors=frameManager.app.onError(()=>{});window.hightex={categories:async()=>[]};window.application={onError:()=>{throw Error('Wrong listener owner')}};void 0`,
+    `window.removeMainErrors=editorNotifications.onError(()=>{});window.hightex={categories:async()=>[]};window.application={onError:()=>{throw Error('Wrong listener owner')}};void 0`,
   );
   assert.equal(await execute("frameErrorListeners.size"), 1);
   assert.equal(await child('frameIPC("hightex")===window'), true);

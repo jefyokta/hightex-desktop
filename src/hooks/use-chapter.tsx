@@ -1,12 +1,9 @@
-import { create } from "zustand";
-import { Chapter } from "@/editor/chapter";
+import { useStore } from "zustand";
+import { activeDocument, type ActiveDocument } from "@/editor/active-document";
 
-interface ChapterStore {
-  chapter: Chapter | null;
-  setChapter: (c: Chapter | null) => void;
+export function useChapterStore(): ActiveDocument;
+export function useChapterStore<T>(selector: (state: ActiveDocument) => T): T;
+export function useChapterStore<T>(selector?: (state: ActiveDocument) => T) {
+  const select = (state: ActiveDocument) => selector ? selector(state) : state;
+  return useStore(activeDocument, select);
 }
-
-export const useChapterStore = create<ChapterStore>((set) => ({
-  chapter: null,
-  setChapter: (chapter) => set({ chapter }),
-}));

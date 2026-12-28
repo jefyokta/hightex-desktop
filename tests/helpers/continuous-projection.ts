@@ -1,6 +1,6 @@
 import type { EditorView } from "@tiptap/pm/view";
-import type { PaginationGeometry } from "../../src/editor/pagination/options";
-import { freezeReadOnlyPresentation } from "../../src/editor/pagination/presentation/read-only-content";
+import type { PaginationGeometry } from "../../src/pagination-engine/options";
+import { freezeReadOnlyPresentation } from "../../src/pagination-engine/presentation/read-only-content";
 import { DocumentResources } from "../../src/document-engine/resources/document-resources";
 import { waitForPrintImages } from "../../src/compiler/print-resources";
 import { waitForContentFonts } from "../../src/document-engine/resources/fonts";

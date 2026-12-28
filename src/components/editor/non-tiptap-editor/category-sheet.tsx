@@ -140,7 +140,7 @@ export function CategorySheet({ chapter, section }: { chapter: Chapter; section:
             </DialogTrigger>
             <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
               <DialogTitle>{t("editor.category_sheet.manage_abbreviations")}</DialogTitle>
-              <AbbrevationList documentId={owner.id} embedded />
+              <AbbrevationList owner={owner} embedded />
             </DialogContent>
           </Dialog>
         </div>

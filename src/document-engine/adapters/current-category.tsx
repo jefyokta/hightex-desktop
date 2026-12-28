@@ -1,4 +1,4 @@
-import { citationFallback } from "@/editor/extensions/citation/resolve";
+import { citationFallback } from "@/document-content/citation";
 import type { DocumentSection, EditorSection } from "@/types/document-engine";
 import type { DocumentRenderModel } from "@/types/document-snapshot";
 import { renderToStaticMarkup } from "react-dom/server";

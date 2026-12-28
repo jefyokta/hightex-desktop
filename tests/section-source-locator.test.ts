@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import { Schema } from "@tiptap/pm/model";
 import { sectionSourceLocator } from "../src/document-engine/layout/source-locator";
 import { sectionLayoutDecisions } from "../src/document-engine/layout/layout-decisions";
-import { paginateUnits } from "../src/editor/pagination/flow/page-planner";
-import { DEFAULT_PAGINATION } from "../src/editor/pagination/options";
+import { paginateUnits } from "../src/pagination-engine/flow/page-planner";
+import { DEFAULT_PAGINATION } from "../src/pagination-engine/options";
 import type { SectionLayoutIdentity } from "../shared/section-layout";
 
 const identity: SectionLayoutIdentity = {

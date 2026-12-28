@@ -5,7 +5,7 @@ import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { confirm } from "@/utils/confirm";
 import { t } from "@/utils/lang";
 import { previewDocumentDraft } from "../document-drafts";
-import { Manager } from "../manager";
+import { editorNotifications } from "@/editor/notifications";
 import { CategoryChapterPlan } from "./category-chapter-plan";
 import { DocumentCategoryFormat } from "./document-category-format";
 import type { HighTexDB } from "./hightex-db";
@@ -87,7 +87,7 @@ export class DocumentCategoryChange {
       await db.documents.put(next);
       return next;
     });
-    Manager.app.dispatch("document:updated", { document });
-    Manager.app.dispatch("document:category-switched", { document });
+    editorNotifications.dispatch("document:updated", { document });
+    editorNotifications.dispatch("document:category-switched", { document });
   }
 }

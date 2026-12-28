@@ -4,10 +4,10 @@ import { waitForContentFonts } from "@/document-engine/resources/fonts";
 import {
   sectionGeometry,
   type PaginationGeometry,
-} from "@/editor/pagination/options";
+} from "@/pagination-engine/options";
 import { abortable } from "@/utils/abortable";
 import { normalizeDocumentLinks } from "../link-presentation";
-import { missingImage } from "@/editor/extensions/image/fallback";
+import { missingImage } from "@/document-content/image-fallback";
 import { fillIndexLeaders } from "../indexes/index-leaders";
 import { outlineTitle } from "../indexes/outline-title";
 import { sectionGroup } from "@/utils/section-options";

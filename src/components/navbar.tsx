@@ -3,7 +3,7 @@ import { isMac } from "../utils/is-mac";
 import Hightex from "./../assets/hightex.svg";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Manager } from "@/editor/manager";
+import { editorNotifications } from "@/editor/notifications";
 import { ParsedItalic } from "@/utils/parse-italic";
 
 export const Navbar = () => {
@@ -37,13 +37,13 @@ export const Navbar = () => {
 export const MacosEditorHead = () => {
   const [doc, setDoc] = useState<HighTexDocument | undefined>();
   useEffect(() => {
-    const updateListener = Manager.app.on(
+    const updateListener = editorNotifications.on(
       "document:updated",
       ({ document }) => {
         setDoc((current) => (document.id === current?.id ? document : current));
       },
     );
-    const warmListener = Manager.app.on("document:warmed", ({ document }) => {
+    const warmListener = editorNotifications.on("document:warmed", ({ document }) => {
       const createdDoc = document.getDocument();
       setDoc(createdDoc);
     });

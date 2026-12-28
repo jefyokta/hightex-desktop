@@ -159,7 +159,7 @@ exports.runPagePlan = async ({
   const captured = await execute(`
     const {ReadOnlyChapter}=await import('/src/editor/chapter/read-only-chapter.ts');
     const {Document}=await import('/src/editor/document/index.ts');const {Chapter}=await import('/src/editor/chapter/chapter.ts');
-    const {applyPageGeometry}=await import('/src/editor/pagination/options.ts');
+    const {applyPageGeometry}=await import('/src/pagination-engine/options.ts');
     const {waitForPrintImages}=await import('/src/compiler/print-resources.ts');
     window.planDoc=editor.state.doc;window.recordedPlan=structuredClone(layout());window.planGeometry=window.paginationGeometry();
     window.planBaseline={source:JSON.stringify(editor.getJSON()),stored:JSON.stringify(await db.chapters.get('fixture.1')),updates,layout:JSON.stringify(layout())};

@@ -1,3 +1,5 @@
+import { observe, type Observer } from "./observe";
+import { getWorkspaceAuthorProfile, resolveDocumentProfile } from "@/utils/document-profile";
 import { editorWindows } from "@/workspaces/editor/windows";
 import { CiteUtils } from "bibtex.js";
 import { HighTexDB } from "./hightex-db";
@@ -92,6 +94,41 @@ export class ReferenceRepository {
 
   all() {
     return this.db.getCites();
+  }
+
+  watchCatalog(observer: Observer<CiteUtils[]>) {
+    return observe(() => this.all(), observer);
+  }
+
+  watchUsage(documentId: string | undefined, observer: Observer<UsageChapter[]>) {
+    return observe(() => this.usageChapters(documentId), observer);
+  }
+
+  watch(keys: readonly string[], observer: Observer<CiteRecord[]>) {
+    return observe(() => this.get(keys), observer);
+  }
+
+  /** Resolve chapter order and cited records from a single committed revision. */
+  watchCitations<T>(
+    documentId: string,
+    order: (document: HighTexDocument, profile: DocumentProfile) => string[],
+    collect: (id: string, content: HighTexChapter["content"]) => CategoryCitationGroup[],
+    resolve: (groups: CategoryCitationGroup[], references: Map<string, string>) => T,
+    observer: Observer<T>,
+  ) {
+    const db = this.db;
+    return observe(async () => {
+      const workspace = await getWorkspaceAuthorProfile();
+      return db.transaction("r", [db.documents, db.chapters, db.cite], async () => {
+        const document = await db.documents.get(documentId);
+        if (!document) throw Error("Document not found");
+        const ids = order(document, resolveDocumentProfile(document, workspace));
+        const chapters = await db.chapters.bulkGet(ids);
+        const groups = ids.flatMap((id, i) => collect(id, chapters[i]?.content ?? []));
+        const records = await this.get([...new Set(groups.flatMap(group => group.keys))]);
+        return resolve(groups, new Map(records.map(record => [record.key, record.bib])));
+      });
+    }, observer);
   }
 
   async get(keys: readonly string[]): Promise<CiteRecord[]> {
