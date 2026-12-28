@@ -24,6 +24,17 @@ import { migrateDocumentCommittee } from "@/utils/document-committee";
 import { DocumentCategoryFormat } from "./document-category-format";
 import { previewDocumentDraft } from "../document-drafts";
 
+export function abortPendingWrite(signal: AbortSignal) {
+  signal.throwIfAborted();
+  const transaction = Dexie.currentTransaction;
+  if (!transaction) throw Error("Missing write transaction");
+  const abort = () => transaction.abort();
+  const release = () => signal.removeEventListener("abort", abort);
+  signal.addEventListener("abort", abort, { once: true });
+  transaction.on("complete", release);
+  transaction.on("abort", release);
+}
+
 export class HighTexDB extends Dexie {
   documents!: Table<HighTexDocument, string>;
   chapters!: Table<HighTexChapter, string>;
@@ -174,11 +185,15 @@ export class HighTexDB extends Dexie {
   async updateDocumentDraft(
     draft: HighTexDocument,
     original?: HighTexDocument,
-    options: { keywords?: boolean } = {},
+    options: {
+      keywords?: boolean;
+      checkCurrent?: (current: HighTexDocument) => Promise<void>;
+    } = {},
   ) {
     const updated = await this.transaction("rw", this.documents, async () => {
       const current = await this.documents.get(draft.id);
       if (!current) throw new Error("Document unavailable");
+      await options.checkCurrent?.(current);
       const merged = previewDocumentDraft(current, draft, original, options);
       return this.writeDocument(merged);
     });

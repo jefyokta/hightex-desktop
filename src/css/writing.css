@@ -41,6 +41,8 @@
   position: fixed;
   z-index: 46;
   inset: 4rem .75rem .75rem auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   width: min(23rem, calc(100vw - 1.5rem));
   display: flex;
   flex-direction: column;
@@ -52,6 +54,12 @@
   overflow: auto;
   user-select: text;
   overflow-wrap: anywhere;
+}
+.agent-chat > header { flex: none; }
+.agent-chat details[open] > summary svg { transform: rotate(180deg); }
+.agent-chat :is(button,summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 .agent-chat form textarea, .agent-composer {
   width: 100%;
@@ -68,11 +76,16 @@
 }
 .agent-composer:focus-within {
   border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 16%, transparent);
 }
 .agent-composer textarea {
   display: block;
   width: 100%;
   padding: .75rem .75rem .25rem;
+  field-sizing: content;
+  min-height: 3.75rem;
+  max-height: min(9rem, 24dvh);
+  overflow-y: auto;
   resize: none;
   outline: none;
 }
@@ -88,8 +101,23 @@
   font-weight: 500;
 }
 .agent-log { flex: 1; min-height: 5rem; overflow: auto; overscroll-behavior: contain; }
-.agent-log > div { margin-block: .8rem; white-space: pre-wrap; }
-.agent-log [data-author=you] { background: var(--muted); border-radius: .7rem; padding: .65rem; }
+.agent-log { scrollbar-width: thin; }
+.agent-log > div { margin-block: 1rem; white-space: pre-wrap; line-height: 1.55; }
+.agent-log > div:first-child { margin-top: .25rem; }
+.agent-log [data-author=you] {
+  background: var(--muted);
+  width: fit-content;
+  max-width: 90%;
+  margin-left: auto;
+  border-radius: .875rem .875rem .25rem .875rem;
+  padding: .5rem .75rem;
+}
+@media (max-height: 540px) {
+  .agent-chat { padding: .625rem; gap: .5rem; inset-block: 3.5rem .5rem; }
+  .agent-chat > header { padding-bottom: .375rem; }
+  .agent-log > div { margin-block: .5rem; }
+  .agent-composer textarea { min-height: 2.5rem; }
+}
 .agent-log :is([data-author=tool],[data-author=review]) { font-size: .8rem; color: var(--muted-foreground); }
 .agent-log [data-author=tool] { display: flex; align-items: center; gap: .4rem; }
 .agent-log [data-author=tool] svg { flex-shrink: 0; }

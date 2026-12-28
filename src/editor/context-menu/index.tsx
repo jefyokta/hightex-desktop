@@ -1,3 +1,5 @@
+import { askSelection, attachSelection } from "./selection-action";
+import { t } from "@/utils/lang";
 import type { Editor } from "@tiptap/core";
 import {
   closeContextMenu,
@@ -41,6 +43,13 @@ export class EditorContextMenu {
       target.select(this.editor);
       const actions = this.actions.collect({ editor: this.editor, target });
       items.push(...menuItems(actions));
+    }
+
+    const attach = attachSelection.get(this.editor);
+    if (attach && !this.editor.state.selection.empty) {
+      items.unshift({ label: t("mcp.attach"), onClick: attach });
+      const ask = askSelection.get(this.editor);
+      if (ask) items.unshift({ label: t("mcp.askSelection"), onClick: ask });
     }
 
     if (this.options.inspect) {

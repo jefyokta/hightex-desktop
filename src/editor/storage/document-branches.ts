@@ -82,7 +82,7 @@ const matchesLegacyRevision = async (
 
 /** Old parent digests included unused global and document-owned references.
  * Rebuild that exact input for conflict checks only, never for file output. */
-async function matchesParent(
+export async function matchesParent(
   archive: Awaited<ReturnType<Exporter["buildExport"]>>,
   branch: HighTexDocument,
   db: HighTexDB,

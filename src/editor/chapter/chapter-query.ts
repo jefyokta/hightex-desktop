@@ -7,8 +7,8 @@ export class ChapterQuery {
   constructor(private chapter: Chapter) {}
 
   private staticChapterMap: Record<string, string> = {
-    "abstract-en": "ABSTRAK",
-    abstract: "ABSTRACT",
+    "abstract-en": "ABSTRACT",
+    abstract: "ABSTRAK",
     foreword: "KATA PENGANTAR",
     presentation: "LEMBAR PERSEMBAHAN",
   };

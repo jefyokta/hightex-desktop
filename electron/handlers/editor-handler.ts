@@ -8,7 +8,7 @@ import { isWorkspaceSection, isReviewRoute } from "../../shared/application-navi
 
 export class EditorHandler {
   static register(application: Application) {
-    registerWriting();
+    registerWriting(application);
     IPCMain.handle("editor:reload-source", async (event) => {
       const window = BrowserWindow.fromWebContents(event.sender);
       const state = window && EditorWindow.getFromWindow(window);

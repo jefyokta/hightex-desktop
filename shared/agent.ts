@@ -16,7 +16,7 @@ export type AgentResult = "ok" | "denied" | "unsupported" | "login" | "failed" |
 declare global {
   interface Window {
     agent: {
-      connect(session: string, config: AgentConfig): Promise<AgentResult>;
+      connect(session: string, config: AgentConfig, proof: import("./mcp").Proof): Promise<AgentResult>;
       send(session: string, text: string): Promise<AgentResult>;
       cancel(session: string): Promise<AgentResult>;
       newSession(session: string): Promise<AgentResult>;

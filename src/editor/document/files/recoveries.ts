@@ -1,4 +1,4 @@
-import { HighTexDB } from "../../storage/hightex-db";
+import { HighTexDB, abortPendingWrite } from "../../storage/hightex-db";
 import Dexie from "dexie";
 import { Exporter } from "@/utils/htx/exporter";
 import {
@@ -38,6 +38,7 @@ export class DocumentRecoveries {
   async preserve(
     source: HighTexDocument,
     bytes: Uint8Array,
+    signal?: AbortSignal,
   ): Promise<RecoveryDocument> {
     const db = HighTexDB.getInstance();
     const revision = await documentFileRevision(bytes);
@@ -60,6 +61,7 @@ export class DocumentRecoveries {
     // The check and installation share a write transaction across editor windows.
     // Reuse only untouched copies; an edited recovery must never replace the draft.
     const copy = await db.transaction("rw", draftTables(db), async () => {
+      if (signal) abortPendingWrite(signal);
       const candidates = await this.list(source.id);
       for (const candidate of candidates) {
         if (

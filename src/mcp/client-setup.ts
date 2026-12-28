@@ -1,3 +1,5 @@
+import { privateIPv4 } from "../../shared/mcp";
+
 export const clients = {
   codex: "Codex CLI",
   claude: "Claude Code",
@@ -25,10 +27,35 @@ function launch(command: string, shell: Shell) {
   return `(printf 'HighTex token: ' && IFS= read -rs ${variable} && printf '\\n' && [ -n "$${variable}" ] && export ${variable} && ${command})`;
 }
 
-/** Setup accepts only the loopback endpoint and never receives the session token. */
-export function clientSetup(id: ClientId, url: string, shell: Shell) {
-  if (!/^http:\/\/127\.0\.0\.1:\d{1,5}\/mcp$/.test(url))
+export function supportsOAuth(url: string) {
+  return url.startsWith("https://") || url.startsWith("http://127.0.0.1:");
+}
+
+export function clientSetup(id: ClientId, url: string, shell: Shell, manual = false) {
+  const match = /^(https?):\/\/([\d.]+|localhost):(\d{1,5})\/mcp$/.exec(url);
+  if (!match || +match[3] > 65535 || +match[3] === 0 ||
+      !(match[1] === "http" && match[2] === "127.0.0.1" ||
+        match[1] === "https" && match[2] === "localhost" || privateIPv4(match[2])))
     throw Error("Invalid HighTex MCP endpoint");
+
+  if (!manual && supportsOAuth(url)) {
+    switch (id) {
+      case "vscode":
+        return { config: JSON.stringify({ mcpServers: { hightex: { type: "http", url, tools: ["*"] } } }, null, 2),
+          configHint: "writing.vscode" } as const;
+      case "vscodeLocal":
+        return { config: JSON.stringify({ servers: { hightex: { type: "http", url } } }, null, 2),
+          configHint: "writing.vscodeLocal" } as const;
+      case "cursor":
+        return { config: JSON.stringify({ mcpServers: { hightex: { url } } }, null, 2),
+          configHint: "writing.cursor" } as const;
+      case "codex": return { register: `codex mcp add hightex --url ${url}` };
+      case "claude": return { register: `claude mcp add --transport http --scope local hightex ${url}` };
+      case "gemini": return { register: `gemini mcp add --scope user --transport http hightex ${url}` };
+      case "copilot": return { register: `copilot mcp add --transport http hightex ${url}` };
+      case "opencode": return { register: `opencode mcp add hightex --global --url ${url}` };
+    }
+  }
 
   switch (id) {
     case "vscode":

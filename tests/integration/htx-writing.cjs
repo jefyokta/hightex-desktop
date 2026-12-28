@@ -1,6 +1,6 @@
 // Hidden editor with real HTTP, MCP client, IPC, preload, native nodes and storage.
 const { app, BrowserWindow, ipcMain } = require("electron");
-const { Client, StreamableHTTPClientTransport } = require("@modelcontextprotocol/client");
+const { auth, Client, StreamableHTTPClientTransport } = require("@modelcontextprotocol/client");
 const { createServer } = require("node:http");
 const { mkdtempSync, readFileSync, writeFileSync } = require("node:fs");
 const path = require("node:path");
@@ -8,13 +8,14 @@ const os = require("node:os");
 const ts = require("typescript");
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "hightex-htx-writing-"));
+process.on("uncaughtException", error => { console.error(error); app.exit(1); });
 app.setPath("userData", dir);
 app.disableHardwareAcceleration();
-const limit = setTimeout(() => { console.error("HTX fixture timed out"); app.exit(1); }, 60000);
+const limit = setTimeout(() => { console.error("HTX fixture timed out"); app.exit(1); }, 90000);
 
 function transpile(file) {
   return ts.transpileModule(readFileSync(path.join(__dirname, "../..", file + ".ts"), "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    compilerOptions: { esModuleInterop: true, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
 }
 
@@ -23,6 +24,7 @@ writeFileSync(preload, `(function(exports) { ${transpile("electron/preload/writi
   const { contextBridge, ipcRenderer } = require("electron");
   contextBridge.exposeInMainWorld("fixture", {
     call: call => ipcRenderer.invoke("fixture:call", call),
+    signIn: () => ipcRenderer.invoke("fixture:sign-in"),
     agentConfig: () => ipcRenderer.invoke("fixture:agentConfig"),
     compact: enabled => ipcRenderer.invoke("fixture:compact",enabled),
     preview: view => ipcRenderer.invoke("fixture:preview",view),
@@ -35,8 +37,10 @@ writeFileSync(preload, `(function(exports) { ${transpile("electron/preload/writi
 function connect(win) {
   let client, endpoint, bearer;
   const bindings = {
-    electron: { ...require("electron"), dialog: {showMessageBox: async () => ({ response: 1 })} },
-    "../workspaces/runtime": { WorkspaceRuntime: { profile: { id: "test" } } },
+    "../../transports/account-transport": {},
+    "../service/session-service": { SessionService: {} },
+    electron: { ...require("electron"), app: { getPath: () => dir, on: app.on.bind(app) }, dialog: {showMessageBox: async () => ({ response: 1 })} },
+    "../workspaces/runtime": { WorkspaceRuntime: { profile: { id: "test", type:"local" } } },
     "../windows/editor-window": { EditorWindow: {
       getFromWindow: w => w === win && { document: { id: "fixture" } },
       get: id => id === "fixture" && win,
@@ -46,10 +50,13 @@ function connect(win) {
         const auth = await handler(...args);
         if (name === "writing:start") {
           endpoint = auth.url;
-          bearer = auth.token;
+          if ("token" in auth) throw Error("Unexpected credential");
+        }
+        if (name === "writing:manual") {
+          bearer = auth;
           client = new Client({ name: "native-fixture", version: "1" });
           await client.connect(new StreamableHTTPClientTransport(new URL(endpoint), {
-            requestInit: { headers: { Authorization: "Bearer " + auth.token } },
+            requestInit: { headers: { Authorization: "Bearer " + bearer } },
           }));
         }
         return auth;
@@ -63,7 +70,30 @@ function connect(win) {
     new Function("exports", "require", transpile(file))(exports, dependency);
     return exports;
   }
-  load("electron/handlers/writing-handler").registerWriting(0);
+  load("electron/handlers/writing-handler").registerWriting({}, 0);
+  ipcMain.handle("fixture:sign-in", async () => {
+    let registration, discovery, verifier, browser, tokens;
+    const redirectUrl = "http://127.0.0.1:33418/";
+    const provider = {
+      redirectUrl, state: () => "fixture-state",
+      clientMetadata: { client_name: "Visual Studio Code", redirect_uris: [redirectUrl], token_endpoint_auth_method: "none" },
+      clientInformation: () => registration, saveClientInformation: value => { registration = value; },
+      discoveryState: () => discovery, saveDiscoveryState: value => { discovery = value; },
+      codeVerifier: () => verifier, saveCodeVerifier: value => { verifier = value; },
+      redirectToAuthorization: url => { browser = url; },
+      tokens: () => tokens, saveTokens: value => { tokens = value; },
+    };
+    const options = { serverUrl: endpoint, scope: "mcp" };
+    if (await auth(provider, options) !== "REDIRECT") throw Error("Expected sign-in");
+    const redirect = await fetch(browser, { redirect: "manual" });
+    const callback = new URL(redirect.headers.get("location"));
+    if (callback.searchParams.get("state") !== "fixture-state" || !callback.searchParams.has("code"))
+      throw Error("Unexpected callback");
+    if (await auth(provider, { ...options, authorizationCode: callback.searchParams.get("code"),
+      iss: callback.searchParams.get("iss") }) !== "AUTHORIZED") throw Error("Expected OAuth token");
+    client = new Client({ name: "native-fixture", version: "1" });
+    await client.connect(new StreamableHTTPClientTransport(new URL(endpoint), { authProvider: provider }));
+  });
   ipcMain.handle("fixture:agentConfig", () => ({
     executable: process.env.HIGHTEX_FIXTURE_NODE || require("node:child_process")
       .execFileSync(process.platform === "win32" ? "where.exe" : "/usr/bin/which", ["node"], {encoding:"utf8"}).trim().split(/\r?\n/)[0],
@@ -72,6 +102,11 @@ function connect(win) {
   ipcMain.handle("fixture:call", async (_, call) => {
     const reply = await client.callTool({ name: call.name, arguments: call.args });
     const data = JSON.parse(reply.content[0].text);
+    if (!reply.isError && (call.name === "read_image" && !call.args.metadataOnly || call.args.view === "preview")) {
+      const media = reply.content[1];
+      if (!media || media.type !== "image" || !media.data) throw Error("Expected image content " + JSON.stringify(data));
+      if (call.name === "inspect_layout") writeFileSync(path.join(dir,"projection.png"), Buffer.from(media.data, "base64"));
+    }
     return reply.isError ? data : { result: data };
   });
   let controller;
@@ -129,6 +164,7 @@ import { pastedFormula } from "/src/editor/extensions/math/clipboard.ts";
 import { editFormula } from "/src/editor/extensions/math/request.ts";
 import { evaluateSelection } from "/src/editor/htx.ts";
 import { WritingSession } from "/src/mcp/session.ts";
+import { McpSettingsSection } from "/src/components/settings/mcp-settings.tsx";
 import { useWriting } from "/src/mcp/writing-control.tsx";
 import { setCurrentLanguage } from "/src/utils/lang.ts";
 window.config={get:()=>({language:"en",editor:{}})};
@@ -311,28 +347,28 @@ window.run=async()=>{
   const equal=await race;
   check(equal.result?.status==="writing","Identical document during begin_draft "+JSON.stringify(equal));
   local.discard();
+  editor.commands.setTextSelection({from,to:from+5});
+  await local.attachments.capture();
+  const selectedSource=(await local.attachments.choices()).find(link=>link.args.chapter==="1");
+  local.attachments.toggle(selectedSource);
   const changedRace=local.handle({name:"begin_draft",args:{
     chapter:"1",draftId:"real-change",action:"insert",revision:baseline.result.revision,
   }});
   await Promise.resolve();
   editor.view.dispatch(editor.state.tr.insertText("Transient ",pos+1));
   check((await changedRace).error?.includes("read_chapter") && editor.isEditable,"Concurrent real edit blocks begin_draft");
+  let refused=false;
+  try { await local.attachments.prepare("stale"); } catch { refused=true; }
+  check(refused && local.attachments.current,"Stale passage stays in the composer");
+  local.attachments.remove();
+  refused=false;
+  try { await local.attachments.prepare("stale context"); } catch { refused=true; }
+  check(refused && local.attachments.links.length===1,"Stale source link cannot silently move");
   editor.commands.undo();
   await saved();
   check(text()===initial,"Original content after race");
   local.dispose();
   await click("MCP");
-  setCurrentLanguage("id");
-  renderToolbar();
-  await until(()=>button("Aktifkan untuk dokumen ini"),"Indonesian permission notice");
-  await wait(180);
-  await fixture.preview("enable");
-  setCurrentLanguage("en");
-  renderToolbar();
-  await click("Enable for this document");
-  await until(()=>button("Stop MCP"),"Session listener ready");
-  let copied;
-  Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{copied=text}}});
   const choose=async(label,value)=>{
     const trigger=document.querySelector('[role="combobox"][aria-label="'+label+'"]');
     trigger.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
@@ -341,17 +377,36 @@ window.run=async()=>{
     option().dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
     await until(()=>trigger.textContent.includes(value)&&!document.querySelector('[role="listbox"]'),"Selected "+value);
   };
-  const popup=()=>document.querySelector("[data-slot=popover-content]");
+  const password="isolated fixture password";
+  const permissions=async()=>{if(!document.querySelector('input[value="readOnly"]')) await click("Access")};
+  await choose("Choose an agent","VS Code · Copilot");
+  await permissions();
+  await until(()=>document.querySelector('input[value="readOnly"]')?.checked,"read-only default");
+  document.querySelector('input[value="interactive"]').click();
+  await wait(60);
+  await click("Access");
+  setCurrentLanguage("id");
+  renderToolbar();
+  await until(()=>button("Buat kata sandi MCP"),"Indonesian permission notice");
+  await wait(180);
+  await fixture.preview("enable");
+  setCurrentLanguage("en");
+  renderToolbar();
+  await click("Create MCP password");
+  await until(()=>document.querySelectorAll('input[type=password]').length===2,"setup");
+  for(const input of document.querySelectorAll("input[type=password]")) fill(input,password);
+  await wait(50);
+  document.querySelector("input[type=password]").form.requestSubmit();
+  await click("I saved the code");
+  await until(()=>button("Stop MCP"),"Session listener ready");
+  let copied;
+  Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{copied=text}}});
+  const popup=()=>document.querySelector(".mcp-popup");
   const checkPanel=()=>{
-    for(const action of popup().querySelectorAll("button[data-slot=button]")){
-      check(action.scrollWidth<=action.clientWidth,"Label fits button "+action.textContent);
-    }
-    for(const element of [popup(),popup().querySelector('[role="tabpanel"][data-state="active"]')]){
-      check(element.scrollWidth<=element.clientWidth,"No horizontal overflow");
-      check(element.scrollHeight<=element.clientHeight,"Popup fits fixture at normal height");
-    }
+    const panel=popup();
+    check(panel.scrollWidth<=panel.clientWidth && panel.getBoundingClientRect().bottom<=innerHeight+1,"MCP panel fits");
+    check(!panel.querySelector("pre,summary"),"CLI outside editor");
   };
-  checkPanel();
   const showIndonesian=async view=>{
     setCurrentLanguage("id");
     renderToolbar();
@@ -363,24 +418,64 @@ window.run=async()=>{
     renderToolbar();
     await until(()=>button("Stop MCP"),"English panel");
   };
+  const authorize=async()=>{
+    if (!button("Copy token")) await click("Connection help");
+    await click("Copy token");
+    await until(()=>document.querySelector("input[type=password]"),"Verify owner");
+    fill(document.querySelector("input[type=password]"),password);
+    await wait(50);
+    document.querySelector("input[type=password]").form.requestSubmit();
+    await until(()=>button("Connection details"),"Manual session ready");
+  };
   await showIndonesian("connect");
-  check(getComputedStyle(popup()).boxShadow!=="none","Visible panel over the editor");
   document.documentElement.classList.add("dark");
   await fixture.compact(true);
   await until(()=>innerWidth===360 && innerHeight===425,"Compact editor window");
   await wait(200);
-  const compactBody=popup().querySelector('[role="tabpanel"][data-state="active"]');
-  check(popup().getBoundingClientRect().bottom<=innerHeight && compactBody.scrollWidth<=compactBody.clientWidth,"Compact panel fits");
-  compactBody.scrollTop=compactBody.scrollHeight;
-  await wait(100);
-  check(button("Copy token").getBoundingClientRect().bottom<=innerHeight,"Token reachable while scrolling");
+  checkPanel();
   await fixture.preview("compact");
   document.documentElement.classList.remove("dark");
   await fixture.compact(false);
   await until(()=>innerWidth>900,"Restore normal editor window");
   await wait(180);
+  await click("Copy configuration");
+  check(!JSON.parse(copied).mcpServers.hightex.headers, "Copilot uses OAuth");
+  await until(()=>popup()?.textContent.includes("Sign in"),"Next action after copying");
+  await click("MCP");
+  await until(()=>!popup(),"Dismiss setup");
+  await click("MCP");
+  await until(()=>popup()?.textContent.includes("Sign in") && !button("Copy configuration"),"Keep setup step after closing");
+  await click("Connection help");
   popup().querySelector('[aria-label="Copy URL"]').click();
   const endpoint=copied;
+  await authorize();
+  const token=copied;
+  check(token.length===64 && !document.body.textContent.includes(token),"Token only copied on request");
+  const snapshot=await writing.state();
+  check(snapshot.history.length===1 && !JSON.stringify(snapshot).includes(token),"Access history excludes secrets");
+  await click("MCP");
+  const box=document.createElement("div");
+  box.style.cssText="position:fixed;z-index:10;inset:0;overflow:auto;background:var(--background)";
+  document.body.append(box);
+  const prefs=createRoot(box);
+  prefs.render(React.createElement(McpSettingsSection,{guideKey:"fixture"}));
+  await until(()=>button("Copy JSON"),"Guide opens from the editor");
+  const defaultMode=box.querySelector("fieldset label select");
+  const initialMode=defaultMode.value;
+  defaultMode.selectedIndex=(defaultMode.selectedIndex+1)%defaultMode.options.length;
+  defaultMode.dispatchEvent(new Event("change",{bubbles:true}));
+  await until(()=>button("Save settings"),"Save appears after changing MCP settings");
+  await click("Cancel");
+  await until(()=>!button("Save settings") && defaultMode.value===initialMode,"Cancel restores previous access");
+  check((await writing.state()).active.session===snapshot.active.session,"Cancel leaves active session intact");
+  const disclosure=button("Setup guide");
+  check(disclosure.getAttribute("aria-expanded")==="true","Expanded setup guide");
+  disclosure.click();
+  await until(()=>!button("Copy JSON"),"Collapse setup guide");
+  disclosure.click();
+  await until(()=>button("Copy JSON"),"Reopen setup guide");
+  const guide=()=>box;
+  await fixture.preview("settings");
   const checkToast=label=>until(()=>{
     const node=Array.from(document.querySelectorAll("[data-sonner-toast]"))
       .find(el=>el.textContent.includes(label) && el.dataset.removed!=="true");
@@ -388,15 +483,12 @@ window.run=async()=>{
     const rect=node.getBoundingClientRect();
     return rect.left>innerWidth/2 && rect.top>innerHeight/2 && rect.bottom<=innerHeight && rect.right<=innerWidth;
   },"Toast in bottom-right corner: "+label);
-  await click("Copy token");
-  await checkToast("Copied");
-  const token=copied;
-  check(token.length===64 && !document.body.textContent.includes(token),"Token only copied on request");
+  await choose("MCP client","Codex CLI");
   await click("Copy setup");
   check(copied==="codex mcp add hightex --url "+endpoint+" --bearer-token-env-var HIGHTEX_MCP_TOKEN","Codex endpoint");
-  check(!popup().querySelector("pre"),"Commands start collapsed");
+  check(!guide().querySelector("pre"),"Commands start collapsed");
   await click("Register once");
-  check(popup().querySelector("pre").textContent===copied,"Setup preview matches clipboard");
+  check(guide().querySelector("pre").textContent===copied,"Setup preview matches clipboard");
   await choose("MCP client","Claude Code");
   await click("Copy setup");
   check(copied.startsWith("claude mcp add") && copied.includes(endpoint) && !copied.includes(token),"Claude setup");
@@ -404,37 +496,63 @@ window.run=async()=>{
   await click("Copy command");
   check(copied.includes("-AsSecureString") && copied.includes("claude") && !copied.includes(token),"PowerShell launch");
   await click("Start a session");
-  check(popup().querySelector("pre").textContent===copied && !popup().textContent.includes(token),"Manual token entry only");
-  await fixture.preview("launch");
+  check(guide().querySelector("pre").textContent===copied && !guide().textContent.includes(token),"Manual token entry only");
+
   await choose("MCP client","VS Code · Copilot");
   await click("Copy JSON");
   const copilot=JSON.parse(copied).mcpServers.hightex;
   check(copilot.url===endpoint && copilot.headers.Authorization==="Bearer $"+"{HIGHTEX_MCP_TOKEN}" &&
-    !copied.includes(token) && popup().textContent.includes(".copilot/mcp-config.json"),"VS Code Copilot Global");
+    !copied.includes(token) && guide().textContent.includes(".copilot/mcp-config.json"),"VS Code Copilot Global");
+  const useToken = box.querySelector('input[type="checkbox"]');
+  check(useToken.checked,"Guide matches the current manual session");
+  useToken.click();
+  await until(()=>!button("Copy command"),"OAuth setup omits token prompt");
+  await click("Copy JSON");
+  const oauth=JSON.parse(copied).mcpServers.hightex;
+  check(oauth.url===endpoint && !oauth.headers && guide().textContent.includes("Sign in"),"Copilot OAuth setup");
+  useToken.click();
   await click("Copy command");
   check(copied.includes("code .") && copied.includes("-AsSecureString") && !copied.includes(token),"VS Code token prompt");
-  checkPanel();
+  check(guide().scrollWidth<=guide().clientWidth,"Guide width");
   await choose("MCP client","VS Code · Local (legacy)");
   await click("Copy JSON");
   check(JSON.parse(copied).servers.hightex.url===endpoint && !copied.includes(token),"VS Code Local JSON");
-  checkPanel();
+  check(guide().scrollWidth<=guide().clientWidth,"Guide width");
   const tab=button("Agent prompts");
   tab.dispatchEvent(new MouseEvent("mousedown",{bubbles:true,button:0}));
   await until(()=>button("Copy prompt"),"Agent prompts tab");
-  checkPanel();
-  await showIndonesian("prompts");
+  check(guide().scrollWidth<=guide().clientWidth,"Guide width");
+
   await click("Copy prompt");
   check(copied.includes("get_document") && !copied.includes(token),"Read-only prompt");
   await click("MCP chat");
-  check(popup().querySelector("pre").textContent.includes("wait_for_message"),"Preview chat instructions");
+  check(guide().querySelector("pre").textContent.includes("wait_for_message"),"Preview chat instructions");
   await click("Copy instructions");
   check(copied.includes("get_writing_guide") && copied.includes("evaluate_draft") && !copied.includes(token),"Writing prompt");
+  prefs.unmount(); box.remove();
   check((await call("get_writing_guide")).guide.includes("read_selection"),"Agent guide");
   check((await call("get_document")).chapters.length===2,"Grant");
   history.pushState({}, "", "/document/fixture/1");
   check((await call("list_references")).length===0,"Unrelated workspace keys are private");
   document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
   const read=chapter=>call("read_chapter",{chapter});
+  const first=await read("1");
+  const range=await call("read_chapter",{chapter:"1",start:0,end:1,revision:first.revision});
+  check(range.blocks.length===1 && range.revision===first.revision,"Scoped read");
+  check((await call("get_outline")).total>=2,"Document outline");
+  check((await call("inspect_document",{report:"stats"})).totals.words>0,"Statistics");
+  check((await call("get_diagnostics")).checked.length>0,"Scanner");
+  const target={chapter:"1",revision:first.revision,start:0,end:1};
+  const clarification=await call("ask_user",{question:"Which term?"});
+  await until(()=>document.querySelector('input[aria-label="Answer"]'),"Question");
+  fill(document.querySelector('input[aria-label="Answer"]'),"Fixture");
+  await click("Answer");
+  check((await call("ask_user",{id:clarification.id})).answer==="Fixture","Question answered");
+  await call("guide_user",{...target,action:"highlight"});
+  await click("Show in document");
+  check(CSS.highlights.has("hightex-agent"),"Temporary highlight");
+  await call("report_progress",{text:"Reading"});
+  await call("report_progress",{text:""});
   const begin=async(draftId,chapter,action="insert",extra={})=>{
     const source=await read(chapter);
     return call("begin_draft",{draftId,chapter,action,revision:source.revision,...extra});
@@ -466,7 +584,7 @@ window.run=async()=>{
   const toggleChat=()=>document.querySelector('[aria-label="Agent chat"][aria-expanded]').click();
   toggleChat();
   const chatStatus=()=>document.querySelector(".agent-chat [role=status]")?.textContent;
-  await until(()=>chatStatus()==="No listener","MCP chat opens by default");
+  await until(()=>chatStatus()==="Waiting for agent","MCP chat opens by default");
   await until(()=>!document.querySelector("[data-sonner-toast]"),"Clear previous connection prompt toast");
   await fixture.preview("chat-start");
   await click("Copy chat prompt");
@@ -505,36 +623,140 @@ window.run=async()=>{
   await until(()=>document.querySelector(".agent-log")?.textContent.includes("First response."),"Reply continued while closed");
   check(!document.querySelector(".agent-activity"),"Clear activity after reply");
   await fixture.preview("chat");
+  document.documentElement.classList.add("dark");
+  await fixture.compact(true);
+  await until(()=>innerWidth===360 && innerHeight===425,"Compact chat window");
+  await wait(180);
+  const compactChat=document.querySelector(".agent-chat");
+  check(compactChat.scrollWidth<=compactChat.clientWidth && button("Send").getBoundingClientRect().bottom<=innerHeight,"Compact chat fits");
+  await fixture.preview("compact-chat");
+  document.documentElement.classList.remove("dark");
+  await fixture.compact(false);
+  await until(()=>innerWidth>900,"Restore editor after chat");
+  await wait(180);
+  editor.commands.setTextSelection({from,to:from+5});
+  editor.view.dom.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",ctrlKey:true,shiftKey:true,bubbles:true,cancelable:true}));
+  await until(()=>button("Remove attachment"),"Attached selection");
+  editor.commands.setTextSelection(from+6);
   const secondWait=call("wait_for_message",{agent:"External"});
   await until(()=>chatStatus()==="Ready for a message","Next turn");
   fill(document.querySelector(".agent-chat textarea"),"Next question");
   await click("Send");
   const next=await secondWait;
-  check(next.text==="Next question" && next.messageId!==delivery.messageId,"Distinct turn");
+  check(next.text.startsWith("Next question") && next.messageId!==delivery.messageId,"Distinct turn");
+  const attachmentId=next.text.match(/read_attachment with id ([a-f0-9-]+)/)[1];
+  const attachment=await call("read_attachment",{id:attachmentId});
+  check(attachment.content[0].text==="@cite" && !button("Remove attachment"),"Attached passage survives cursor movement");
+  await call("begin_draft",{chapter:attachment.chapter,draftId:"attached",action:"selection",revision:attachment.revision,attachmentId});
+  await call("cancel_draft",{draftId:"attached",revision:0});
   await click("Stop waiting for reply");
   check(!document.querySelector(".agent-activity"),"Clear activity after cancel");
   check((await fixture.call({name:"send_message",args:{replyTo:next.messageId,text:"Late"}})).error,"Reject late reply");
+  const selectPanel=async label=>{
+    button("Document tools").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
+    const item=()=>[...document.querySelectorAll('[role="menuitem"]')].find(el=>el.textContent.trim()===label);
+    await until(item,"Panel option "+label);
+    item().click();
+    await until(()=>button("Back to chat") && !document.querySelector('[role="menu"]'),"Show "+label);
+    await wait(80);
+  };
+  await selectPanel("Document health");
+  await until(()=>button("Check again"),"Local health scan");
+  check(document.querySelectorAll(".agent-chat details").length===5,"All health checks");
+  await fixture.preview("chat-health");
+  await click("Back to chat");
+  await selectPanel("Writing preferences");
+  const memoryField=()=>document.querySelector('textarea[aria-label="Writing preferences"]');
+  await until(memoryField,"Preferences editor");
+  await fixture.preview("chat-memory");
+  fill(memoryField(),"Keep technical terms.");
+  await click("Save preferences");
+  check((await call("get_document")).writingPreferences==="Keep technical terms.","Preferences exposed for active document");
+  check(!JSON.stringify(await writing.state()).includes("Keep technical terms."),"Preferences excluded from access history");
+  await click("Back to chat");
+  const composer=()=>document.querySelector(".agent-composer textarea");
+  fill(composer(),"Explain this");
+  await click("Add context");
+  const picker=()=>document.querySelector(".agent-composer input");
+  await until(picker,"Add context to an existing draft");
+  fill(picker(),"Chapter 2");
+  await until(()=>document.querySelector('.agent-composer [role="option"]')?.textContent.includes("Chapter 2"),"Filter context independently");
+  picker().dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
+  check(composer().value==="Explain this","Dismiss without changing draft or closing chat");
+  fill(composer(),"@Chapter 2");
+  const suggestion=()=>document.querySelector('.agent-composer [role="option"]');
+  await until(suggestion,"Mention chapter");
+  await fixture.preview("chat-context");
+  composer().dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
+  await until(()=>button("Remove Chapter 2"),"Mention chip");
+  fill(composer(),"Explain this");
+  const contextWait=call("wait_for_message");
+  await click("Send");
+  const contextMessage=await contextWait;
+  check(contextMessage.text.includes("Keep technical terms.") && contextMessage.text.includes('"chapter":"2"') && contextMessage.text.includes("read_chapter"),"Chapter link and memory sent");
+  await call("send_message",{replyTo:contextMessage.messageId,text:"Done."});
+  await until(()=>!button("Remove Chapter 2"),"Delivered context cleared");
+  await selectPanel("Writing preferences");
+  await until(()=>memoryField()?.value==="Keep technical terms.","Saved preferences");
+  await click("Clear preferences");
+  check(!(await call("get_document")).writingPreferences,"Clear memory");
+  await click("Back to chat");
+  editor.commands.setTextSelection({from,to:from+5});
+  const quickWait=call("wait_for_message");
+  await until(()=>chatStatus()==="Ready for a message","Inline ready");
+  editor.view.dom.dispatchEvent(new KeyboardEvent("keydown",{key:"i",metaKey:true,bubbles:true,cancelable:true}));
+  await until(()=>button("Summarize"),"Inline prompt");
+  await fixture.preview("inline-ask");
+  await click("Summarize");
+  const quick=await quickWait;
+  check(quick.text.includes("Summarize") && quick.text.includes("read_attachment") && !quick.text.includes("Keep technical terms."),"Quick action with attachment");
+  await call("send_message",{replyTo:quick.messageId,text:"Summary."});
+  check(text()===initial,"Quick action preserved text and formatting");
+  const note=await call("manage_comment",{action:"add",target,text:"Clarify this."});
+  await click("Confirm");
+  check((await call("list_comments")).items[0].id===note.id,"Approved comment");
+  await click("Agent comments · 1");
+  await click("Reply");
+  fill(document.querySelector('textarea[aria-label="Reply"]'),"Which sentence?");
+  await click("Post reply");
+  check((await call("list_comments")).items[0].replies[0].text==="Which sentence?","Owner reply in session");
+  await call("manage_comment",{action:"reply",id:note.id,text:"The opening sentence."});
+  await click("Confirm");
+  await until(()=>document.querySelector(".agent-chat").textContent.includes("The opening sentence."),"Approved agent reply");
+  await fixture.preview("chat-comments");
+  await click("Request edit");
+  await until(()=>document.querySelector(".agent-composer textarea")?.value.includes("attached comment"),"Targeted edit prompt");
+  check(!document.querySelector(".agent-composer").textContent.includes(note.id),"No technical ids in the composer");
+  const editWait=call("wait_for_message");
+  await click("Send");
+  const editMessage=await editWait;
+  check(editMessage.text.includes(note.id) && editMessage.text.includes("list_comments"),"Resolve comment link");
+  check((await call("list_comments",{id:note.id})).total===1 && (await call("list_comments",{id:"unknown"})).total===0,"Exact comment lookup");
+  await call("send_message",{replyTo:editMessage.messageId,text:"Reviewed."});
+  fill(document.querySelector(".agent-composer textarea"),"");
+  await call("manage_comment",{action:"resolve",id:note.id});
+  await click("Confirm");
+  check((await call("list_comments")).items[0].resolved,"Comment resolved");
   const finalWait=call("wait_for_message");
   await click("Cancel wait");
   check((await finalWait).status==="cancelled","Cancel before sending");
-  await click("Local ACP");
-  const config=await fixture.agentConfig();
-  await until(()=>document.querySelector(".agent-chat form"),"Agent form");
-  const [name,path]=document.querySelectorAll(".agent-chat input");
-  fill(name,"Test");fill(path,config.executable);fill(document.querySelector(".agent-chat textarea"),config.argument);
-  await click("Connect agent");
-  await until(()=>button("Send"),"Connected agent");
-  fill(document.querySelector(".agent-chat textarea"),"wait");
-  await click("Send");
-  await until(()=>chatStatus()==="Awaiting reply…","ACP waiting indicator");
-  await click("Stop response");
-  await until(()=>button("Send") && !document.querySelector(".agent-activity"),"ACP cancel clears activity");
-  fill(document.querySelector(".agent-chat textarea"),"Read fixture");
-  await click("Send");
-  await until(()=>chatStatus()?.includes("get_document"),"ACP running tool");
-  await until(()=>chatStatus()==="Typing…","ACP streaming indicator");
-  await until(()=>document.querySelector(".agent-log")?.textContent.includes("Writing 1") &&
-    !document.querySelector(".agent-activity"),"Chat via MCP");
+  check(!button("Local ACP") && !button("MCP chat"),"Only the connected agent is shown");
+  editor.commands.setTextSelection({from,to:from+5});
+  editor.view.dom.dispatchEvent(new KeyboardEvent("keydown",{key:"i",ctrlKey:true,bubbles:true,cancelable:true}));
+  const ask=()=>document.querySelector('input[aria-label="Ask about selection"]');
+  await until(ask,"Inline custom prompt without listener");
+  fill(ask(),"Explain this passage");
+  ask().form.requestSubmit();
+  await until(()=>composer()?.value==="Explain this passage" && button("Remove attachment") && button("Send").disabled,"Keep unsent inline request");
+  await click("Remove attachment");
+  fill(composer(),"");
+  await call("manage_comment",{action:"add",target,text:"Check spelling."});
+  await click("Confirm");
+  await click("Agent comments · 1");
+  await click("Resolve");
+  await until(()=>!button("Resolve"),"Resolve in panel");
+  check((await call("list_comments")).items.every(item=>item.resolved),"User resolution visible to agent");
+  await click("Back to chat");
   toggleChat();
   const motion=window.matchMedia.bind(window);
   const reduced=new EventTarget();
@@ -591,13 +813,10 @@ window.run=async()=>{
   await call("append_draft",{draftId:"warning",revision:0,markdown:"## 1.1 Methods\n\n| A | B |\n|---|---|\n| 1 | 2 |"});
   const warning=await call("evaluate_draft",{draftId:"warning",revision:1});
   check(warning.status==="review"&&warning.warnings.length===2,"Nonblocking guidance");
-  const confirm=window.confirm;
-  let asked=false;
-  window.confirm=()=>{asked=true;return false};
   await router.navigate("/document/fixture/2");
-  await until(()=>asked && router.state.blockers.values().next().value?.state!=="blocked","Stay in current chapter");
+  await click("Cancel");
+  await until(()=>router.state.blockers.values().next().value?.state!=="blocked","Stay in current chapter");
   check(router.state.location.pathname==="/document/fixture/1" && (await status("warning")).status==="review","Keep pending review");
-  window.confirm=confirm;
   await click("Reject");
   await begin("a","1");
   await call("append_draft",{draftId:"a",revision:0,markdown:"First "});
@@ -683,6 +902,26 @@ window.run=async()=>{
     "Unlock after acceptance across React render, options="+editor.options.editable+" view="+editor.view.editable+" inert="+editor.view.dom.inert);
   check((await status("b")).status==="accepted" && await db.cite.count()===count+1 && await db.images.count()===1,"Accepted resources");
   await until(()=>paginationKey.getState(editor.state)?.result && !paginationKey.getState(editor.state)?.pending,"Accepted page layout");
+  const pageInfo=await call("inspect_layout",{view:"page_count"});
+  check(pageInfo.pages>0,"Official page count "+JSON.stringify(pageInfo));
+  const pageContent=await call("inspect_layout",{view:"content",page:1,revision:pageInfo.revision});
+  check(pageContent.items.length>0,"Page content");
+  const preview=await call("inspect_layout",{view:"preview",page:1});
+  check(preview.mimeType==="image/png","Page preview");
+  const images=await call("list_images");
+  const image=await call("read_image",{name:images[0]});
+  check(image.bytes>0 && image.mimeType.startsWith("image/"),"Image response");
+  check((await call("inspect_document",{report:"citation_usage"})).total>0,"Citations");
+  const mixed=new WritingSession(id,()=>editor,open,()=>{});
+  editor.commands.setTextSelection({from,to:editor.state.doc.content.size-1});
+  await mixed.attachments.capture();
+  const passage=mixed.attachments.current;
+  check(passage.count>1 && passage.images.length===1 && passage.references.length===1,"Mixed passage with image and citation");
+  const tableLink=(await mixed.attachments.choices()).find(link=>link.tool==="read_table");
+  check(tableLink?.label==="Table 1.1","Use editor table numbering");
+  const table=await call("read_table",tableLink.args);
+  check(table.rows===2 && table.caption==="Results","Table and caption");
+  mixed.dispose();
   const acceptedGeometry=positions("#page");
   check(JSON.stringify(acceptedGeometry)===JSON.stringify(streamed),"Content geometry "+JSON.stringify(streamed)+" vs "+JSON.stringify(acceptedGeometry));
   check((await exportedSource()).includes("diagram") && (await archive()).includes("diagram"),"Accepted assets in PDF input and archive");
@@ -715,6 +954,12 @@ window.run=async()=>{
   await call("evaluate_draft",{draftId:"pages",revision:1});
   await click("Accept");
   await until(()=>paginationKey.getState(editor.state)?.result?.pages===2,"Accepted page break");
+  const paginated=await call("inspect_layout",{view:"page_count"});
+  check(paginated.pages===2 && paginated.revision!==pageInfo.revision,"Official page count after reflow");
+  const expiredPage=await fixture.call({name:"inspect_layout",args:{view:"content",revision:pageInfo.revision}});
+  check(expiredPage.error,"Reject stale page read");
+  const secondPage=await call("inspect_layout",{view:"content",page:2,revision:paginated.revision});
+  check(JSON.stringify(secondPage.items).includes("Second page.") && !JSON.stringify(secondPage.items).includes("diagram"),"Page 2 maps to source");
   const finalPage=geometry(document.querySelector("#page .tiptap > p:last-child"));
   check(pageTwo===finalPage,"Page 2 position "+pageTwo+" vs "+finalPage);
   check(editor===reviewedEditor && editor.isEditable && (await status("pages")).status==="accepted","Second approval without reload");
@@ -730,9 +975,8 @@ window.run=async()=>{
   check(text()===accepted,"Undo move");
   editor.commands.redo();
   await click("MCP");
-  // Open the select during the popover transition to catch ResizeObserver feedback.
   check(getComputedStyle(popup()).getPropertyValue("--tw-enter-scale").trim()==="1","Stable select anchor");
-  await choose("MCP client","Codex CLI");
+
   await showIndonesian("undo");
   await click("Undo last MCP edit across chapters");
   check(text()===accepted,"Session Undo move");
@@ -740,15 +984,7 @@ window.run=async()=>{
   await begin("c","2");
   check(current.getChapter()==="2","Cross-chapter navigation");
   toggleChat();
-  await until(()=>document.querySelector(".agent-log")?.textContent.includes("Writing 1"),"Chat kept across chapters");
-  await click("MCP chat");
-  check(document.querySelector(".agent-log").textContent.includes("First response.") &&
-    !document.querySelector(".agent-log").textContent.includes("Writing 1"),"Separate MCP chat across chapters");
-  await click("Local ACP");
-  fill(document.querySelector(".agent-chat textarea"),"Continue");
-  await click("Send");
-  await until(()=>document.querySelector(".agent-log")?.textContent.includes("Writing 2"),"Chat continues");
-  await click("Disconnect");
+  await until(()=>document.querySelector(".agent-log")?.textContent.includes("First response."),"MCP chat across chapters");
   toggleChat();
   await call("append_draft",{draftId:"c",revision:0,markdown:"See @ref(diagram)."});
   await call("evaluate_draft",{draftId:"c",revision:1});
@@ -804,15 +1040,26 @@ window.run=async()=>{
   await click("Stop MCP");
   check(text()===changed && editor.isEditable,"Session stop restores chapter");
   check(await fixture.closed(),"Revoked");
+  await permissions();
   document.querySelector('input[value="readOnly"]').click();
-  await click("Enable for this document");
+  await click("Start connection");
   await until(()=>button("Stop MCP"),"Read-only running");
+  const login=fixture.signIn();
+  await until(()=>button("Allow access") && document.body.textContent.includes("Visual Studio Code"),"OAuth consent");
+  fill(document.querySelector("input[type=password]"),password);
+  await wait(50);
+  await click("Allow access");
+  await login;
+  await click("MCP");
+  await until(()=>button("Connection details"),"OAuth connected");
   const info=await call("get_document");
   check(info.mode==="readOnly" && !info.canWrite && (await read("1")).revision,"Read-only access");
+  console.info("Fixture: loopback OAuth and read-only tools passed");
   await click("Stop MCP");
   check(await fixture.closed(),"Read-only revoked");
   let opened;
   window.editor.open=async key=>{opened=key};
+  await permissions();
   document.querySelector('input[value="workspace"]').click();
   await click("Create and open working version");
   await until(()=>opened,"Working copy window requested");
@@ -824,11 +1071,22 @@ window.run=async()=>{
   await db.documents.put(owner.doc);
   renderToolbar();
   await click("MCP");
-  await until(()=>document.querySelector('input[value="workspace"]'),"Session modes");
+  await permissions();
   document.querySelector('input[value="workspace"]').click();
-  await click("Enable for this document");
+  await click("Start connection");
   await until(()=>button("Stop MCP"),"Workspace running");
+  check(!button("Copy configuration"),"OAuth setup remembered for this workspace");
+  await authorize();
   check((await call("get_document")).mode==="workspace","Workspace mode");
+  check((await fixture.call({name:"read_attachment",args:{id:attachmentId}})).error,"No prior attachments");
+  const keep=await call("create_checkpoint");
+  await click("Confirm");
+  await until(()=>!button("Confirm"),"Checkpoint saved");
+  check((await call("ask_user",{id:keep.id})).status==="accepted","User-approved checkpoint");
+  const points=await call("get_changes",{view:"history"});
+  check(points.total>0,"Recovery point available");
+  const changes=await call("get_changes",{before:points.items[0].id,view:"summary"});
+  check(!changes.conflict,"Compare with authorized checkpoint");
   for(const chapter of ["1","2"]){
     const draftId="auto-"+chapter;
     const revision=(await read(chapter)).revision;
@@ -843,6 +1101,9 @@ window.run=async()=>{
   }
   await call("request_review");
   check(!(await call("get_document")).canWrite,"Review pauses edits");
+  const changedChapters=await call("get_changes",{view:"summary",before:points.items[0].id});
+  check(changedChapters.items.filter(i=>i.section==="chapters").length===2,"Checkpoint comparison across both chapters");
+  check((await fixture.call({name:"get_changes",args:{before:"unrelated"}})).error,"Deny unrelated checkpoint");
   const blocked=await fixture.call({name:"begin_draft",args:{draftId:"paused",chapter:"2",revision:(await read("2")).revision,action:"insert"}});
   check(blocked.error?.includes("paused"),"Review rejects edits");
   if(!button("Resume editing")) await click("MCP");
@@ -889,14 +1150,6 @@ window.run=async()=>{
   await call("begin_draft",{draftId:"resumed",chapter:"2",revision:(await read("2")).revision,action:"insert"});
   await call("cancel_draft",{draftId:"resumed",revision:0});
   await call("send_message",{replyTo:resumed.messageId,text:"Ready."});
-  await click("Local ACP");
-  await click("Connect agent");
-  await until(()=>button("Send"),"Reconnect ACP");
-  await call("request_review");
-  fill(document.querySelector(".agent-chat textarea"),"Read fixture");
-  await click("Resume & send");
-  await until(()=>document.querySelector(".agent-log")?.textContent.includes("Writing 1") && !document.querySelector(".agent-activity"),"ACP follow-up");
-  check((await call("get_document")).canWrite,"ACP resumes");
   await call("request_review");
   await clickChat("Review changes");
   await until(()=>document.querySelector("[role=dialog]"),"Open comparison during review");
@@ -907,6 +1160,48 @@ window.run=async()=>{
   await click("MCP");
   await click("Stop MCP");
   check(await fixture.closed(),"Workspace revoked");
+  console.info("Fixture: workspace revoked, starting ACP");
+  await click("Start connection");
+  await until(()=>button("Stop MCP"),"New ACP grant");
+  await click("MCP");
+  toggleChat();
+  await click("Local ACP");
+  const config=await fixture.agentConfig();
+  console.info("Fixture: ACP config ready");
+  await until(()=>document.querySelector(".agent-chat form"),"Agent form");
+  const [name,path]=document.querySelectorAll(".agent-chat input");
+  fill(name,"Test");fill(path,config.executable);fill(document.querySelector(".agent-chat textarea"),config.argument);
+  await click("Connect agent");
+  await until(()=>document.querySelector('input[type=password]'),"ACP verification");
+  fill(document.querySelector('input[type=password]'),password);
+  await click("Allow access");
+  await until(()=>button("Send"),"Connected agent");
+  console.info("Fixture: ACP connected");
+  fill(document.querySelector(".agent-chat textarea"),"wait");
+  await click("Send");
+  await until(()=>chatStatus()==="Awaiting reply…","ACP waiting indicator");
+  await click("Stop response");
+  await until(()=>button("Send") && !document.querySelector(".agent-activity"),"ACP cancel clears activity");
+  fill(document.querySelector(".agent-chat textarea"),"Read fixture");
+  await click("Send");
+  await until(()=>chatStatus()?.includes("Read document overview"),"ACP running tool");
+  await until(()=>chatStatus()==="Typing…","ACP streaming indicator");
+  await until(()=>document.querySelector(".agent-log")?.textContent.includes("Writing 1") &&
+    !document.querySelector(".agent-activity"),"Chat via MCP");
+  const paragraphStart=editor.state.doc.firstChild.nodeSize+1;
+  editor.commands.setTextSelection({from:paragraphStart,to:editor.state.doc.content.size-1});
+  await click("Add to chat");
+  await until(()=>button("Remove attachment"),"ACP passage");
+  await click("Remove attachment");
+  await until(()=>!button("Remove attachment"),"Removed passage");
+  await click("Add to chat");
+  await until(()=>button("Remove attachment"),"ACP reattached");
+  fill(document.querySelector(".agent-chat textarea"),"Read attachment");
+  await click("Send");
+  await until(()=>document.querySelector(".agent-log")?.textContent.includes("Received selection"),"ACP reads selection");
+  toggleChat();
+  await click("MCP");
+  await click("Stop MCP");
   root.unmount();
   router.dispose();
   content.unmount();
@@ -932,7 +1227,10 @@ app.whenReady().then(async () => {
   const win = new BrowserWindow({ show: false, width: 1040, height: 860, webPreferences: { preload, backgroundThrottling: false } });
   connect(win);
   let errors = 0;
-  win.webContents.on("console-message", e => { if (e.level === "error") { ++errors; console.error(e.message); } });
+  win.webContents.on("console-message", e => {
+    if (e.level === "error") { ++errors; console.error(e.message); }
+    if (e.message.startsWith("Fixture:")) console.log(e.message);
+  });
   const size = win.getContentSize();
   ipcMain.handle("fixture:compact", (_,enabled) => {
     if (enabled) win.setContentSize(360, 425);

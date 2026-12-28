@@ -1,11 +1,17 @@
+import { ContextInput } from "./context-input";
+import { AttachmentView } from "./attachment-view";
+import type { Attachments } from "./attachments";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { Check, CircleX, Send, Wrench } from "lucide-react";
+import { toast } from "sonner";
+import { ArrowUp, Check, CircleX, Paperclip, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { t } from "@/utils/lang";
 
 export type ChatMessage = {
   role: "you" | "agent" | "tool" | "review";
   text: string;
+  contexts?: string[];
+  attachment?: { chapter: string; count: number };
   agent?: string;
   id?: string;
   toolStatus?: string;
@@ -37,6 +43,7 @@ function ToolIcon({ status }: { status?: string }) {
 }
 
 type Props = {
+  attachments?: Attachments;
   messages: ChatMessage[];
   name: string;
   input: string;
@@ -51,7 +58,7 @@ type Props = {
   stop?: ReactNode;
 };
 
-export function ChatThread({ messages, name, input, setInput, send, reviewing = false, disabled, seeDraft, empty, children, stop, activity }: Props) {
+export function ChatThread({ attachments, messages, name, input, setInput, send, reviewing = false, disabled, seeDraft, empty, children, stop, activity }: Props) {
   const log = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   useLayoutEffect(() => {
@@ -64,8 +71,12 @@ export function ChatThread({ messages, name, input, setInput, send, reviewing = 
     }}>
       {!messages.length && (empty ?? <p className="text-muted-foreground">{t("writing.emptyChat")}</p>)}
       {messages.map((m, i) => <div key={i} data-author={m.role}>
-        {m.role === "you" || m.role === "agent" ? <strong>{m.role === "you" ? t("writing.you") : m.agent ?? name}</strong> : null}
+        {m.role === "you" || m.role === "agent" ? <strong className={m.role === "you" ? "sr-only" : "mb-1 block text-xs text-muted-foreground"}>{m.role === "you" ? t("writing.you") : m.agent ?? name}</strong> : null}
         {m.role === "tool" && <ToolIcon status={m.toolStatus} />}
+        {m.attachment && <small className="flex items-center gap-1">
+          <Paperclip size={12}/>{t(m.attachment.count === 1 ? "mcp.singleBlock" : "mcp.passage", m.attachment)}
+        </small>}
+        {!!m.contexts?.length && <small className="block text-muted-foreground">{m.contexts.map(label => "@" + label).join(" · ")}</small>}
         <p>{m.text}</p>
       </div>)}
     </div>
@@ -73,24 +84,26 @@ export function ChatThread({ messages, name, input, setInput, send, reviewing = 
     {seeDraft && <Button size="sm" variant="outline" onClick={seeDraft}>{t("writing.seeDraft")}</Button>}
     {children}
     <div className="agent-composer">
-      <textarea placeholder={t("writing.message")} aria-label={t("writing.message")} rows={2}
-        maxLength={96000} value={input} onChange={e => setInput(e.target.value)}
-        onKeyDown={e => {
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            if (!disabled && !stop) send(reviewing);
-          }
-        }}/>
-      <div className="flex flex-wrap items-center justify-end gap-1 p-1.5">
+      {attachments && <AttachmentView attachments={attachments}/>}
+      <ContextInput attachments={attachments} value={input} change={setInput}
+        submit={() => { if (!disabled && !stop) send(reviewing); }}>
+        {attachments && !attachments.current && !stop && <Button className="text-muted-foreground" size="icon-sm" variant="ghost"
+          title={t("mcp.attach")} aria-label={t("mcp.attach")}
+          onClick={() => void attachments.capture().catch(error => toast.error(error.message))}>
+          <Paperclip/>
+        </Button>}
+        <span className="flex-1"/>
         {stop ?? <>
           {reviewing && <Button size="sm" variant="ghost" disabled={disabled || !input.trim()} onClick={() => send(false)}>
             {t("writing.askOnly")}
           </Button>}
-          <Button size="sm" disabled={disabled || !input.trim()} onClick={() => send(reviewing)}>
-            <Send/>{t(reviewing ? "writing.resumeSend" : "writing.send")}
+          <Button size={reviewing ? "sm" : "icon"} disabled={disabled || !input.trim()} onClick={() => send(reviewing)}
+            title={t(reviewing ? "writing.resumeSend" : "writing.send")} aria-label={t(reviewing ? "writing.resumeSend" : "writing.send")}
+            className="agent-send disabled:bg-muted disabled:text-muted-foreground">
+            <ArrowUp/>{reviewing && t("writing.resumeSend")}
           </Button>
         </>}
-      </div>
+      </ContextInput>
     </div>
   </>;
 }

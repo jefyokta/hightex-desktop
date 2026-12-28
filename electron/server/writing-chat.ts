@@ -110,7 +110,7 @@ export class WritingChat {
     if ("ticket" in this.current) this.cancel(this.current.ticket);
   }
 
-  register(server: McpServer, request: Request) {
+  register(server: McpServer, request: Request, transport?: AbortSignal) {
     server.registerTool("wait_for_message", {
       description: "Only when the user asks to chat from HighTex, wait for one user message over this MCP request. Reply with send_message using messageId. On timeout or cancellation stop waiting.",
       inputSchema: z.strictObject({
@@ -118,7 +118,7 @@ export class WritingChat {
         timeoutSeconds: z.number().int().min(1).max(50).optional(),
       }),
     }, async ({ agent = "MCP", timeoutSeconds = 45 }, ctx) => {
-      const signal = AbortSignal.any([request.signal, ctx.mcpReq.signal]);
+      const signal = AbortSignal.any([request.signal, ctx.mcpReq.signal, transport ?? request.signal]);
       return result(await this.wait(agent, timeoutSeconds, signal));
     });
     server.registerTool("send_message", {

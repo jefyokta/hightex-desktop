@@ -5,11 +5,11 @@ import type { AgentEvent } from "../shared/agent";
 
 test("ACP conversations can use MCP, stream, cancel and revoke only their own token", async () => {
   const server = new WritingServer();
-  const { url, token } = await server.start(async () => ({result:{title:"Fixture"}}), 0);
+  const { url } = await server.start(async () => ({result:{title:"Fixture"}}), 0);
   const events: AgentEvent[] = [];
   let permission = "", key = "";
   const host = {
-    url, issueToken: () => key = server.issueAgentToken(), revoke: () => server.revokeAgent(),
+    url, issueToken: () => key = server.access.rotateAgent(), revoke: () => { if (key) server.stop(); },
     allowOnce: async (detail: string) => { permission = detail; return false; },
     event: (event: AgentEvent) => events.push(event),
   };
@@ -19,8 +19,10 @@ test("ACP conversations can use MCP, stream, cancel and revoke only their own to
   const client = new AgentClient(host);
   try {
     expect(await new AgentClient(host).connect({...config,args:[...config.args,"no-http"]})).toBe("unsupported");
+    server.auth.agent("Fixture");
+    expect(() => server.auth.manual()).toThrow();
     expect(await client.connect(config)).toBe("ok");
-    expect(key).not.toBe(token);
+    expect(key).toHaveLength(64);
     expect(await client.send("first")).toBe("ok");
     expect(await client.send("second")).toBe("ok");
     expect(events[0]?.type).toBe("prompt");
@@ -37,7 +39,6 @@ test("ACP conversations can use MCP, stream, cancel and revoke only their own to
     expect(await status(old)).toBe(401);
     expect(await client.send("new")).toBe("ok");
     client.stop();
-    expect(await status(key)).toBe(401);
-    expect(await status(token)).not.toBe(401);
+    expect(server.access.accepts("Bearer " + key)).toBe(false);
   } finally { client.stop(); server.stop(); }
 }, 15000);

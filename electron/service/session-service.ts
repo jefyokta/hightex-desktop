@@ -11,6 +11,19 @@ import { WorkspaceRegistry } from "../workspaces/registry";
 export class SessionService {
   private static cachedToken: string | null = null;
   private static expiryTimer?: ReturnType<typeof setTimeout>;
+  static onCredentialsLost?: () => void;
+  private static rejectedToken?: string;
+
+  static rejected(token: string) {
+    if (!token || this.cachedToken !== token) return;
+    this.rejectedToken = token;
+    this.onCredentialsLost?.();
+  }
+
+  static authorizedToken() {
+    const token = this.getToken();
+    return token !== this.rejectedToken ? token : undefined;
+  }
   static onExpired?: () => void;
   private static armExpiry(value: string) {
     clearTimeout(this.expiryTimer);
@@ -77,10 +90,14 @@ export class SessionService {
     fs.writeFileSync(this.tokenPath, safeStorage.encryptString(token), {
       mode: 0o600,
     });
+    this.onCredentialsLost?.();
+    this.rejectedToken = undefined;
     this.cachedToken = token;
   }
 
   static deleteToken(): void {
+    this.onCredentialsLost?.();
+    this.rejectedToken = undefined;
     this.cachedToken = null;
     fs.rmSync(this.tokenPath, { force: true });
   }
@@ -164,6 +181,7 @@ export class SessionService {
   }
 
   static clearUser(): void {
+    this.onCredentialsLost?.();
     this.store.delete("session.user");
   }
 
@@ -175,7 +193,7 @@ export class SessionService {
     this.store.delete("session.serverUrl");
   }
 
-  private static canEncrypt(): boolean {
+  static canEncrypt(): boolean {
     if (!safeStorage.isEncryptionAvailable()) return false;
     if (
       process.platform === "linux" &&

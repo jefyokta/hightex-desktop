@@ -130,6 +130,7 @@ class CloudInbox {
     });
     this.assertActive(session);
     if (result.status === 401 || result.status === 403) {
+      if (result.status === 401) SessionService.rejected(session.token);
       this.stop();
       this.purge(session);
       throw new Error("Cloud session unavailable");

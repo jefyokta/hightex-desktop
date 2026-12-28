@@ -1,3 +1,4 @@
+import { McpSettingsSection } from "@/components/settings/mcp-settings";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useConfig } from "@/hooks/use-config";
@@ -14,25 +15,21 @@ import { ZoteroSettings } from "@/components/settings/zotero-settings";
 import { ListFilter } from "@/components/dashboard/list-filter";
 import { t } from "@/utils/lang";
 import { cn } from "@/lib/utils";
-import {
-  Database,
-  Download,
-  Info,
-  Layers,
-  Palette,
-  PenLine,
-  Quote,
-} from "lucide-react";
+import { settingsSections } from "@/components/settings/sections";
 
-const sections = [
-  { id: "appearance", title: "settings.appearance", Icon: Palette, Component: AppearanceSettings },
-  { id: "editor", title: "settings.editor.title", Icon: PenLine, Component: EditorPreferences },
-  { id: "export", title: "settings.export.export", Icon: Download, Component: ExportPreferences },
-  { id: "zotero", title: "settings.zotero.zotero", Icon: Quote, Component: ZoteroSettings },
-  { id: "categories", title: "settings.categories.title", Icon: Layers, Component: CategorySection },
-  { id: "data", title: "settings.data.title", Icon: Database, Component: DataSettings },
-  { id: "about", title: "settings.about.title", Icon: Info, Component: AppInfoSection },
-] as const;
+const sections = settingsSections.map(section => ({
+  ...section,
+  Component: {
+    appearance: AppearanceSettings,
+    editor: EditorPreferences,
+    export: ExportPreferences,
+    mcp: McpSettingsSection,
+    zotero: ZoteroSettings,
+    categories: CategorySection,
+    data: DataSettings,
+    about: AppInfoSection,
+  }[section.id],
+}));
 
 export function Settings() {
   const { config } = useConfig();
@@ -137,7 +134,9 @@ export function Settings() {
               aria-label={t(title)}
               className="scroll-mt-20 lg:scroll-mt-5"
             >
-              <Component />
+              {id === "mcp"
+                ? <McpSettingsSection guideKey={hash === "#settings-mcp-guide" ? key : undefined}/>
+                : <Component />}
             </section>
           ))}
         </div>

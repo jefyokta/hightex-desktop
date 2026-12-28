@@ -15,15 +15,15 @@ test("external MCP chat streams user input on a single wait, alongside document 
   const events: ChatEvent[] = [];
   const server = new WritingServer(event => events.push(event));
   const client = new Client({ name: "example", version: "1" });
-  const acp = new Client({ name: "independent", version: "1" });
+
   try {
-    const { url, token } = await server.start(async () => ({ result: { title: "Book" } }), 0);
+    const { url } = await server.start(async () => ({ result: { title: "Book" } }), 0);
+    const token = server.auth.manual();
     const transport = (key: string) => new StreamableHTTPClientTransport(new URL(url), {
       requestInit: { headers: { Authorization: "Bearer " + key } },
     });
     await client.connect(transport(token));
-    await acp.connect(transport(server.issueAgentToken()));
-    expect((await acp.listTools()).tools.some(t => t.name === "wait_for_message")).toBe(false);
+    expect(() => server.auth.agent("Other")).toThrow();
     const call = async (name: string, args = {}) => {
       const reply = await client.callTool({ name, arguments: args });
       const item = reply.content[0];
@@ -45,7 +45,7 @@ test("external MCP chat streams user input on a single wait, alongside document 
     const message = await waiting;
     expect(message).toMatchObject({ status: "message", role: "user", text: "Continue" });
     const replyTo = message.messageId;
-    await acp.callTool({ name: "get_document", arguments: {} });
+
     expect(chat.state).not.toHaveProperty("lastTool");
     await call("get_document");
     expect(chat.state).toMatchObject({ status: "replying", lastTool: "get_document" });
@@ -66,7 +66,7 @@ test("external MCP chat streams user input on a single wait, alongside document 
     expect(chat.state.status).toBe("expired");
   } finally {
     await client.close();
-    await acp.close();
+
     server.stop();
   }
 }, 12000);
@@ -75,7 +75,8 @@ test.each(["2025-11-25", "2026-07-28"])("SSE delivery and shutdown over authenti
   const modern = version === "2026-07-28";
   const server = new WritingServer();
   try {
-    const { url, token } = await server.start(async () => ({ result: {} }), 0);
+    const { url } = await server.start(async () => ({ result: {} }), 0);
+    const token = server.auth.manual();
     const chat = server.chat!;
     const wait = () => fetch(url, {
       method: "POST", headers: {

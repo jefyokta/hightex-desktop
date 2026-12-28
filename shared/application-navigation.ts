@@ -33,6 +33,8 @@ export function workspaceRoute(
 }
 
 export type ApplicationRoute =
+  | "/settings#settings-mcp"
+  | "/settings#settings-mcp-guide"
   | DocumentRoute
   | ReviewRoute
   | (typeof guideDestinations)[number];
@@ -48,5 +50,6 @@ export function isApplicationRoute(value: unknown): value is ApplicationRoute {
     if (value.startsWith(prefix))
       return /^(?:[A-Za-z0-9_.!~*'()-]|%[0-9A-Fa-f]{2})+$/.test(value.slice(prefix.length));
   }
-  return isReviewRoute(value) || guideDestinations.some(route => route === value);
+  return value === "/settings#settings-mcp" || value === "/settings#settings-mcp-guide" ||
+    isReviewRoute(value) || guideDestinations.some(route => route === value);
 }

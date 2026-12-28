@@ -8,11 +8,12 @@ function revisionStatus({ reviewing, activity, draft }: WritingSession) {
   if (reviewing) return t("writing.paused");
   if (activity) return t(`writing.tools.${activity}`);
   if (!draft) return t("writing.workspaceIdle");
+  if (!("review" in draft)) return t("writing.tools.update_metadata");
   return t(draft.status === "review" ? "writing.evaluating" : `writing.${draft.status}`) + " · " + draft.begin.chapter;
 }
 
 export function WorkspaceActivity({ owner, compare }: { owner: WritingSession; compare(): void }) {
-  const chapters = new Map<string, { count: number; warnings: Set<string>; images: number; references: number }>();
+  const chapters = new Map<string | null, { count: number; warnings: Set<string>; images: number; references: number }>();
   for (const save of owner.saved) {
     const chapter = chapters.get(save.chapter) ?? { count: 0, warnings: new Set<string>(), images: 0, references: 0 };
     chapter.count++;
@@ -35,9 +36,9 @@ export function WorkspaceActivity({ owner, compare }: { owner: WritingSession; c
     </div>
     {chapters.size ? <ul className="has-scrollbar min-h-0 divide-y overflow-auto border-y">
       {Array.from(chapters, ([chapter, { count, warnings, images, references }]) =>
-        <li key={chapter} className="space-y-1 py-3 text-xs">
+        <li key={chapter ?? "metadata"} className="space-y-1 py-3 text-xs">
           <div className="flex items-baseline justify-between gap-3">
-            <strong className="text-sm font-medium">{t("writing.savedChapter", { chapter })}</strong>
+            <strong className="text-sm font-medium">{chapter === null ? t("writing.metadata") : t("writing.savedChapter", { chapter })}</strong>
             <span className="text-muted-foreground">{t("writing.draftCount", { count })}</span>
           </div>
           {!!(images || references) && <p className="text-muted-foreground">

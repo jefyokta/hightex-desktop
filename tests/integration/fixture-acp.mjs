@@ -22,6 +22,14 @@ for await (const line of createInterface({ input: process.stdin })) {
     pending = id;
     const text = params.prompt[0].text;
     if (text === "wait") continue;
+    if (text.startsWith("Read attachment")) {
+      const attachment = text.match(/read_attachment with id ([a-f0-9-]+)/)?.[1];
+      const reply = await client.callTool({ name: "read_attachment", arguments: { id: attachment } });
+      if (!JSON.parse(reply.content[0].text).content.length) throw Error("Empty attachment");
+      update({sessionUpdate:"agent_message_chunk",content:{type:"text",text:"Received selection"}});
+      send({ id, result: { stopReason: "end_turn" } });
+      continue;
+    }
     if (text === "permission") {
       send({ id: "check", method: "session/request_permission", params: { sessionId,
         toolCall: { toolCallId: "fixture", title: "Fixture action" },

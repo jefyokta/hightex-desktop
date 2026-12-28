@@ -349,6 +349,10 @@ export class Application {
     await this.win.loadURL(this.server.url + initialRoute);
   }
 
+  public async openMcpSettings(guide = false) {
+    await this.openMainRoute(guide ? "/settings#settings-mcp-guide" : "/settings#settings-mcp");
+  }
+
   public async openProfile() {
     await this.openMainRoute("/profile");
   }

@@ -1,13 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { ChevronDown, KeyRound, LockKeyhole, MessageSquareText, PenLine, Plug, Radio } from "lucide-react";
-import type { WritingConnection, WritingMode } from "../../shared/writing";
-import { Button } from "@/components/ui/button";
+import { useState, type ReactNode } from "react";
+import { ChevronDown, LockKeyhole, MessageSquareText, PenLine, Plug, Radio } from "lucide-react";
+import type { WritingMode } from "../../shared/writing";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { t } from "@/utils/lang";
-import { clients, clientSetup, type ClientId, type Shell } from "./client-setup";
-import { copy, CopyAction } from "./copy-action";
+import { clients, clientSetup, supportsOAuth, type ClientId, type Shell } from "./client-setup";
+import { CopyAction } from "./copy-action";
 import "@/css/mcp-popup.css";
 
 type GuideItemProps = {
@@ -49,19 +48,24 @@ function AgentPrompts({ mode }: { mode: WritingMode }) {
 
 type ConnectionProps = {
   mode?: WritingMode;
-  connection: WritingConnection;
+  connection: { url: string; manual?: boolean };
   client: ClientId;
   onClientChange(id: ClientId): void;
-  revisions?: ReactNode;
-  reviewing?: boolean;
 };
 
 function ConnectionSteps({ connection, client, onClientChange, shell, setShell }: ConnectionProps & {
   shell: Shell;
   setShell(shell: Shell): void;
 }) {
-  const setup = clientSetup(client, connection.url, shell);
+  const [useToken, setUseToken] = useState(!!connection.manual);
+  const interactive = supportsOAuth(connection.url);
+  const manual = useToken || !interactive;
+  const setup = clientSetup(client, connection.url, shell, manual);
   return <>
+    {interactive && <label className="flex items-center gap-2 pt-3 text-xs">
+      <input type="checkbox" className="accent-foreground" checked={useToken} onChange={e => setUseToken(e.target.checked)}/>
+      {t("mcp.useToken")}
+    </label>}
     <div className="mcp-options">
       <div>
         <span>{t("writing.client")}</span>
@@ -83,7 +87,7 @@ function ConnectionSteps({ connection, client, onClientChange, shell, setShell }
         </Select>
       </div>}
     </div>
-    <ol key={client} className="mcp-steps">
+    <ol key={client + manual} className="mcp-steps">
       {setup.register && <GuideItem marker={1} label={t("writing.register")} action={t("writing.copySetup")}
         value={setup.register} hint={t(client === "claude" ? "writing.localScope" : "writing.userScope")} />}
       {setup.config && <GuideItem marker={1} label={t("writing.configure")} action={t("writing.copyJson")}
@@ -92,37 +96,27 @@ function ConnectionSteps({ connection, client, onClientChange, shell, setShell }
         value={setup.launch} hint={t(setup.launchHint ?? "writing.launchHint")} />}
       <li className="mcp-step">
         <span className="mcp-marker">{setup.launch ? 3 : 2}</span>
-        <strong className="font-medium">{t("writing.enterToken")}</strong>
-        <Button type="button" size="xs" onClick={() => void copy(connection.token)}>
-          <KeyRound />{t("writing.token")}
-        </Button>
-        <p>{t(setup.launch ? "writing.tokenPrompt" : "writing.vscodePrompt")}</p>
+        <strong className="font-medium">{t(manual ? "writing.enterToken" : "mcp.signIn")}</strong>
+        <p>{t(manual ? setup.launch ? "writing.tokenPrompt" : "writing.vscodePrompt" :
+          client === "vscode" ? "mcp.copilotLogin" : "mcp.oauthLogin")}</p>
       </li>
     </ol>
-    <p className="mcp-note"><LockKeyhole />{t("writing.session")}</p>
+    <p className="mcp-note"><LockKeyhole />{t(manual ? "writing.session" : "mcp.oauthNote")}</p>
   </>;
 }
 
 export function ConnectionGuide(props: ConnectionProps) {
   const [shell, setShell] = useState<Shell>(() => /^Win/i.test(navigator.platform) ? "powershell" : "unix");
-  const [tab, setTab] = useState(props.reviewing ? "revisions" : "connect");
-  useEffect(() => {
-    if (props.reviewing) setTab("revisions");
-  }, [props.reviewing]);
-  return <Tabs value={tab} onValueChange={setTab} className="min-h-0 gap-0">
+  return <Tabs defaultValue="connect" className="mcp-guide min-h-0 gap-0">
     <TabsList variant="line" className="mcp-tabs" aria-label={t("writing.title")}>
       <TabsTrigger value="connect"><Plug />{t("writing.connect")}</TabsTrigger>
       <TabsTrigger value="prompts"><MessageSquareText />{t("writing.prompts")}</TabsTrigger>
-      {props.revisions && <TabsTrigger value="revisions">{t("writing.revisions")}</TabsTrigger>}
     </TabsList>
     <TabsContent value="connect" className="mcp-tab-panel has-scrollbar">
       <ConnectionSteps {...props} shell={shell} setShell={setShell} />
     </TabsContent>
     <TabsContent value="prompts" className="mcp-tab-panel has-scrollbar">
-      <AgentPrompts mode={props.mode ?? "interactive"} />
+      <AgentPrompts mode={props.mode ?? "readOnly"} />
     </TabsContent>
-    {props.revisions && <TabsContent value="revisions" className="mcp-tab-panel has-scrollbar">
-      {props.revisions}
-    </TabsContent>}
   </Tabs>;
 }

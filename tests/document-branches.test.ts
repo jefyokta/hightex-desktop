@@ -1,11 +1,18 @@
 import "fake-indexeddb/auto";
-import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, expect, spyOn, test } from "bun:test";
 import Dexie from "dexie";
 import { strToU8, zipSync } from "fflate";
 import { indexedDB, IDBKeyRange } from "fake-indexeddb";
-import { HighTexDB } from "../src/editor/storage/hightex-db";
+import { HighTexDB, abortPendingWrite } from "../src/editor/storage/hightex-db";
 import { Exporter } from "../src/utils/htx/exporter";
 import { compareDocumentBranch } from "../src/editor/storage/document-comparison";
+import type { Editor } from "@tiptap/core";
+import { Document } from "../src/editor/document";
+import { Chapter } from "../src/editor/chapter/chapter";
+import * as editorEvents from "../src/editor/event";
+import { WritingSession } from "../src/mcp/session";
+import { metadataOf, patchedMetadata, saveMetadata } from "../src/mcp/metadata";
+import { documentDrafts } from "../src/editor/document-drafts";
 import { checkWorkspace } from "../src/mcp/workspace";
 import { archiveSha256 } from "../src/utils/htx/import-model";
 import {
@@ -299,4 +306,89 @@ test("pasted manual=false citations travel with their bibliography and true manu
   const nodes = (await db.chapters.get(revision.id + ".1"))!.content[0].content!;
   expect(nodes[0].attrs?.cite).toBe("source");
   expect(nodes[1].attrs).toEqual(manual);
+});
+
+test("metadata updates stay on the authorized version, reject conflicts and survive review and merge", async () => {
+  const branch = await createDocumentBranch("main", "Metadata", { agentWorkspace: true });
+  const before = metadataOf(branch);
+  const after = patchedMetadata(before, {
+    title: "Judul baru", altTitle: "New title", keywords: { indonesian: ["antrean"], english: ["queue"] },
+  });
+  const save = (id: string) => saveMetadata(id, before, after, true, () => {});
+  await expect(save("main")).rejects.toThrow();
+  documentDrafts.set(branch.id, { document: branch, commit: async () => {} });
+  try {
+    await expect(save(branch.id)).rejects.toThrow();
+  } finally {
+    documentDrafts.delete(branch.id);
+  }
+  await expect(saveMetadata(branch.id, before, after, true, () => { throw Error("closed"); })).rejects.toThrow("closed");
+  await save(branch.id);
+  expect(metadataOf((await db.documents.get("main"))!)).toEqual(before);
+  expect(metadataOf((await db.documents.get(branch.id))!)).toEqual(after);
+  await expect(save(branch.id)).rejects.toThrow();
+  await saveMetadata(branch.id, after, before, true, () => {});
+  expect(metadataOf((await db.documents.get(branch.id))!)).toEqual(before);
+  await save(branch.id);
+  const {review} = await compareDocumentBranch(branch.id);
+  await mergeDocumentBranch(branch.id, review);
+  expect(metadataOf((await db.documents.get("main"))!)).toEqual(after);
+});
+
+test("writing session stages metadata until approval and enforces receipts, reject, stale reads and undo", async () => {
+  const doc = new Document("main");
+  const chapter = new Chapter({document:doc, documentId:"main", chapter:"abstract", isolated:true});
+  const english = new Chapter({document:doc, documentId:"main", chapter:"abstract-en", isolated:true});
+  doc.chapters = [chapter,english];
+  chapter.title = (await chapter.query.getChapterTitle())!;
+  english.title = (await english.query.getChapterTitle())!;
+  expect([chapter.title,english.title]).toEqual(["ABSTRAK","ABSTRACT"]);
+  const initial = (await db.documents.get("main"))!;
+  const cache = spyOn(doc,"getDocument").mockReturnValue(initial);
+  const hook = spyOn(editorEvents,"getEditorChapter").mockReturnValue(chapter);
+  const editor = {isEditable:true,view:{composing:false}} as Editor;
+  const session = new WritingSession("main",()=>editor,()=>{},()=>{});
+  try {
+    const read = await session.handle({name:"get_document",args:{}});
+    if ("error" in read) throw Error(read.error);
+    const { metadataRevision } = read.result as {metadataRevision:string};
+    const propose = (draftId:string) => session.handle({name:"update_metadata",
+      args:{draftId,metadataRevision,patch:{title:"Revisi",keywords:{english:["queue"]}}}});
+    expect(await propose("reject")).toMatchObject({result:{status:"review"}});
+    expect(session.discard(true)?.status).toBe("rejected");
+    expect(await propose("reject")).toMatchObject({result:{status:"rejected"}});
+    expect(await propose("approve")).toMatchObject({result:{status:"review"}});
+    expect(await propose("busy")).toHaveProperty("error");
+    expect((await db.documents.get("main"))?.title).toBe("Main title");
+    const draft = session.draft;
+    if (!draft || !("before" in draft)) throw Error("Expected a metadata proposal");
+    const undo = await session.acceptMetadata(draft);
+    expect(session.last?.status).toBe("accepted");
+    expect(await session.handle({name:"get_document",args:{}})).toMatchObject({
+      result:{title:"Revisi",keywords:{indonesian:[],english:["queue"]}},
+    });
+    expect(await propose("stale")).toHaveProperty("error");
+    await undo!();
+    expect(metadataOf((await db.documents.get("main"))!)).toEqual(metadataOf(initial));
+    expect(session.canUndo).toBe(false);
+  } finally {
+    session.dispose();
+    hook.mockRestore();
+    cache.mockRestore();
+  }
+});
+
+test("revoking an in-flight agent transaction rolls back writes and leaves the next edit usable", async () => {
+  const cancellation = new AbortController();
+  const pending = db.transaction("rw", db.chapters, db.documents, async () => {
+    abortPendingWrite(cancellation.signal);
+    await db.chapters.put({ id: "main.1", content: content("Uncommitted") });
+    cancellation.abort();
+    await db.documents.update("main", { title: "Uncommitted" });
+  });
+  await expect(Promise.resolve(pending)).rejects.toThrow();
+  expect((await db.chapters.get("main.1"))?.content).toEqual(content("Original content"));
+  expect((await db.documents.get("main"))?.title).toBe("Main title");
+  await db.chapters.put({ id: "main.1", content: content("Manual") });
+  expect((await db.chapters.get("main.1"))?.content).toEqual(content("Manual"));
 });

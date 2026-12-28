@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { t } from "@/utils/lang";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
-import type { WritingSession, Draft, Preview } from "./session";
+import type { WritingSession, Draft, MetadataDraft, Preview } from "./session";
 import { paginationKey } from "@/editor/pagination/state";
 import { DraftMarker } from "./draft-marker";
 import { paginationReport } from "@/editor/pagination/report-error";
@@ -140,13 +140,7 @@ export function DraftPanel({ owner, draft }: { owner: WritingSession; draft: Dra
         </Button>
         {!automatic && reviewing && preview && <Button size="sm" disabled={!ready || original || !!renderError || stale}
           onClick={async () => {
-            const undo = await owner.accept(preview);
-            if (undo) toast.success(t("writing.applied"), {
-              id: "mcp-accepted",
-              action: { label: t("writing.undoChange"), onClick: () => {
-                void undo().catch(error => toast.error(error.message));
-              } },
-            });
+            showUndo(await owner.accept(preview));
           }}>
           <Check />{t("writing.accept")}
         </Button>}
@@ -162,6 +156,56 @@ export function DraftPanel({ owner, draft }: { owner: WritingSession; draft: Dra
       {(stale || draft.error || renderError) && <p className="text-destructive whitespace-pre-wrap" role="alert">
         {stale ? t("writing.conflict") : renderError || draft.error}
       </p>}
+    </div>
+  </aside>;
+}
+
+function showUndo(undo?: () => Promise<void>) {
+  if (undo) toast.success(t("writing.applied"), {
+    id: "mcp-accepted",
+    action: { label: t("writing.undoChange"), onClick: () => {
+      void undo().catch(error => toast.error(error.message));
+    } },
+  });
+}
+
+export function MetadataPanel({ owner, draft }: { owner: WritingSession; draft: MetadataDraft }) {
+  const { before, after, status } = draft;
+  const automatic = owner.mode === "workspace";
+  useLayoutEffect(() => {
+    if (!automatic || status !== "review" || owner.activity) return;
+    const timer = setTimeout(() => void owner.acceptMetadata(draft), 0);
+    return () => clearTimeout(timer);
+  }, [owner, owner.activity, automatic, draft, status]);
+  const fields = [
+    [t("dashboard.document_title"), before.title, after.title],
+    [t("dashboard.alt_title"), before.altTitle, after.altTitle],
+    [t("dashboard.keywords_id"), before.keywords.indonesian.join(", "), after.keywords.indonesian.join(", ")],
+    [t("dashboard.keywords_en"), before.keywords.english.join(", "), after.keywords.english.join(", ")],
+  ];
+  return <aside className="mcp-draft bg-popover text-popover-foreground shadow-xl" data-editor-ui="">
+    <header className="flex flex-wrap items-center gap-2 text-sm">
+      <Bot size={17} /><strong>{t("writing.metadata")}</strong>
+      <span role="status">{t(`writing.${status}`)}</span>
+      <div className="ml-auto flex gap-2">
+        <Button size="sm" variant="outline" disabled={status === "applying"}
+          onClick={() => owner.discard(status === "review")}>
+          {t(status === "review" ? "writing.reject" : "writing.cancel")}
+        </Button>
+        {!automatic && status === "review" && <Button size="sm" disabled={!!owner.activity}
+          onClick={async () => showUndo(await owner.acceptMetadata(draft))}>
+          <Check />{t("writing.accept")}
+        </Button>}
+      </div>
+    </header>
+    <div className="mcp-scroll">
+      {fields.map(([label, oldValue, newValue]) => oldValue !== newValue &&
+        <div key={label} className="break-words py-1">
+          <strong>{label}</strong>
+          <p><del>{oldValue || "—"}</del></p>
+          <p><ins>{newValue || "—"}</ins></p>
+        </div>)}
+      {draft.error && <p role="alert" className="text-destructive">{draft.error}</p>}
     </div>
   </aside>;
 }

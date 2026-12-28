@@ -34,6 +34,7 @@ export class ServerService {
         ...options,
         headers,
       });
+      if (token && response.status === 401) SessionService.rejected(token);
       if (!response.ok) {
         const errText = await response.text().catch(() => "Request failed");
 
@@ -121,6 +122,7 @@ export class ServerService {
         }
       }
 
+      if (token && response.status === 401) SessionService.rejected(token);
       if (!response.ok) {
         this.log(
           new Error(

@@ -1,3 +1,4 @@
+import { askSelection } from "@/editor/context-menu/selection-action";
 import { editFormula } from "@/editor/extensions/math/request";
 import { CellSelection } from "@tiptap/pm/tables";
 import { t } from "@/utils/lang";
@@ -9,6 +10,7 @@ import {
   type PropsWithChildren,
 } from "react";
 import {
+  MessageSquareText,
   Bold,
   CodeXml,
   BookType,
@@ -213,6 +215,12 @@ export const BubbleMenu: React.FC<BubbleProps> = ({ editor }) => {
             <BubbleDivider />
 
             <BubbleGroup>
+              {askSelection.has(editor) && <ToolbarButton
+                onMouseDown={event => event.preventDefault()}
+                title={t("mcp.askSelection")}
+                icon={MessageSquareText}
+                onClick={() => askSelection.get(editor)?.()}
+              />}
               <ToolbarButton
                 onMouseDown={event => event.preventDefault()}
                 title={t("writing.evaluate")}
