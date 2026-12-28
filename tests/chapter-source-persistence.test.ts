@@ -75,3 +75,23 @@ test("saving editor source preserves its first heading anchor and demotes later 
   expect(JSON.stringify(nodes)).toBe(before);
   expect(chapter.sourceContent(saved[0].content)).toEqual(saved[0].content);
 });
+
+test("the format projects a locked title without mutating the saved title or anchor", () => {
+  const { Chapter } = fixture();
+  const chapter = new Chapter({ documentId: "doc", chapter: "2", isolated: true }).setTitle("Methods");
+  const old = { type: "heading", attrs: { level: 1, id: "heading-id" }, content: [{type:"text", text:"Old"}] };
+  const nodes = chapter.sourceContent([old]);
+  expect(nodes[0].attrs).toEqual(old.attrs);
+  expect(nodes[0].content?.[0].text).toBe("Methods");
+  expect(old.content[0].text).toBe("Old");
+  chapter.setTitle("Research methods");
+  expect(chapter.sourceContent(nodes)[0].content?.[0].text).toBe("Research methods");
+});
+
+test("an appendix gets no synthetic heading even when it begins with a paragraph", () => {
+  const { Chapter } = fixture();
+  const chapter = new Chapter({ documentId: "doc", chapter: "attachment", isolated: true }).setTitle("Appendix");
+  expect(chapter.sourceContent()).toEqual([]);
+  const nodes = [{ type: "paragraph" }, { type: "heading", attrs: { level: 1, id: "appendix-a" } }];
+  expect(chapter.sourceContent(nodes)).toEqual(nodes);
+});

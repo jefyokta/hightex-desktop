@@ -38,6 +38,12 @@ export function EditorSettingsFields({
         value={value?.aliasHint ?? false}
         onChange={(aliasHint) => onChange({ aliasHint })}
       />
+      <SettingSwitch
+        label={t("writing.tabs")}
+        description={t("writing.tabsDescription")}
+        value={value?.chapterTabs ?? false}
+        onChange={(chapterTabs) => onChange({ chapterTabs })}
+      />
       {paginationFeedback && (
         <div data-tour="editor-pagination-setting" className="border-t pt-2">
           {paginationFeedback}

@@ -7,7 +7,9 @@ export class HeadingAction extends NodeAction {
   protected readonly nodeType = "heading";
 
   public items({ editor }: ContextMenuContext): NodeActionItem[] {
-    if (editor.isActive("heading", { level: 4 })) return [];
+    if (editor.isActive("heading", { level: 4 }) ||
+        (editor.extensionManager.extensions.some(item => item.name === "forceHeading") &&
+          editor.isActive("heading", { level: 1 }))) return [];
     return [
       {
         label: t("editor.context_menu.paragraph"),

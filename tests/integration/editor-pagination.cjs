@@ -39,7 +39,7 @@ const documentTests = process.env.HIGHTEX_PAGINATION_DOCUMENTS
                 : undefined,
     })
   : undefined;
-const twoChapters = process.env.HIGHTEX_CHAPTER_RESUME || process.env.HIGHTEX_PAGINATION_RESPONSIVENESS || process.env.HIGHTEX_TABLE_REVEAL;
+const twoChapters = process.env.HIGHTEX_CHAPTER_TABS || process.env.HIGHTEX_CHAPTER_RESUME || process.env.HIGHTEX_PAGINATION_RESPONSIVENESS || process.env.HIGHTEX_TABLE_REVEAL;
 const html = `<!doctype html><body style="margin:0;background:#f1f3f5"><div id="root"></div><script type="module">
 import React from 'react';import {createRoot} from 'react-dom/client';
 import {useEditor,EditorContent} from '@tiptap/react';
@@ -258,6 +258,7 @@ window.mountApplication=(initial='/document/fixture/1',strict=false)=>{
        React.createElement(Routes,null,React.createElement(Route,{path:'/document/:id/:chapter?/:version?',element:React.createElement(${process.env.HIGHTEX_EDITOR_SIDEBAR ? "SidebarEditorFixture" : "ApplicationEditor"})}))))))));
  reactRoot.render(strict ? React.createElement(React.StrictMode,null,application) : application);
 };
+${process.env.HIGHTEX_CHAPTER_TABS ? "window.renderTestSection=(element)=>{const root=createRoot(element);return (component,props,child)=>root.render(React.createElement(component,props,React.createElement(child)))};" : ""}
 window.applicationLayout=()=>paginationKey.getState(applicationEditor.state).layout;
 window.applicationChapter=()=>getEditorChapter(applicationEditor)?.getId();
 </script>`;
@@ -634,6 +635,10 @@ app
         execute,
         artifacts,
       });
+      return;
+    }
+    if (process.env.HIGHTEX_CHAPTER_TABS) {
+      await require("./chapter-tabs.cjs").run({ execute, until, win, artifacts });
       return;
     }
     if (process.env.HIGHTEX_NAVIGATION_UI) {

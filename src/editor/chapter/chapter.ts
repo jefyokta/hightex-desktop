@@ -253,9 +253,12 @@ export class Chapter {
 
   /** The same heading fallback for stored drafts and immutable render inputs. */
   sourceContent(content: JSONContent[] = []): JSONContent[] {
-    return content[0]?.type === "heading" && content[0].attrs?.level === 1
-      ? content
-      : [this.createHeading(), ...content];
+    if (this.query.isAttachmentChapter()) return content;
+    const first = content[0];
+    if (first?.type !== "heading" || first.attrs?.level !== 1)
+      return [this.createHeading(), ...content];
+    if (!this.query.isNormalChapter() || !this.title) return content;
+    return [{ ...first, content: this.createHeading().content }, ...content.slice(1)];
   }
 
   getDecorator() {

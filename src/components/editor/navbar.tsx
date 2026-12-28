@@ -36,6 +36,9 @@ import { SettingModal } from "./settings-modal";
 import { DocumentSaveActions } from "./document-save-actions";
 import { FormattingStrip } from "./formatting-strip";
 import "@/css/editor-chrome.css";
+import { ChapterTabs } from "./chapter-tabs";
+import { useConfig } from "@/hooks/use-config";
+import { useParams } from "react-router-dom";
 import { ChapterNavigation } from "./chapter-navigation";
 import { BranchManagerDialog } from "./branch-manager-dialog";
 import type { useWriting } from "@/mcp/writing-control";
@@ -54,6 +57,9 @@ export const NavBar: React.FC<{ writing?: ReturnType<typeof useWriting>; findRep
     }
   ).navigation;
   const { chapter } = useChapterStore();
+  const { config } = useConfig();
+  const { id, version } = useParams();
+  const tabs = config?.editor.chapterTabs && <ChapterTabs key={JSON.stringify([id, version])} />;
   const activeDocument = chapter?.document.ready
     ? chapter.document.getDocument()
     : undefined;
@@ -139,6 +145,7 @@ export const NavBar: React.FC<{ writing?: ReturnType<typeof useWriting>; findRep
             {navigationTools}
             {fileActions}
           </div>
+          {tabs}
         </div>
         {settings}
       </>
@@ -291,6 +298,7 @@ export const NavBar: React.FC<{ writing?: ReturnType<typeof useWriting>; findRep
           </ButtonGroup>
           {fileActions}
         </div>
+        {tabs}
         {findReplace}
       </div>
       {settings}

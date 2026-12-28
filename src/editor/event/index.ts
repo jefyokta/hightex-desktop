@@ -2,7 +2,7 @@ import { committedState, reviewing } from "@/editor/review-state";
 import type { Editor, JSONContent } from "@tiptap/core";
 import type { Node as ModelNode } from "@tiptap/pm/model";
 import { ensureUniqueId } from "../extensions/uuid/normalize-editor";
-import { EditorState } from "@tiptap/pm/state";
+import { EditorState, Selection } from "@tiptap/pm/state";
 import type { Chapter } from "../chapter/chapter";
 import { ContentFixer } from "@/utils/content-fixer";
 import { migrateGridToTable } from "@/utils/migrate-grid-to-table";
@@ -44,13 +44,25 @@ function storedSource(session: ChapterBinding, doc: ModelNode) {
   if (session.restored?.doc.eq(doc)) return session.restored.original;
 }
 
+// Keep an authored title in the archive even when the format projects a different title.
+function authoredContent(session: ChapterBinding, doc: ModelNode): JSONContent[] {
+  const nodes: JSONContent[] = doc.toJSON().content ?? [];
+  const first = session.original[0];
+  if (first?.type === "heading" && first.attrs?.level === 1 &&
+      nodes[0]?.type === "heading" && nodes[0].attrs?.level === 1 &&
+      session.chapter.query.isNormalChapter()) {
+    nodes[0] = { ...nodes[0], content: first.content };
+  }
+  return nodes;
+}
+
 /** An untouched or fully undone editor still represents its original stored source. */
 export function getEditorChapterBuffer(editor: Editor) {
   const session = editorSessions.get(editor);
   if (editor.isDestroyed || !session?.ready) return;
   return {
     id: session.chapter.getId(),
-    content: storedSource(session, committedState(editor).doc) ?? committedState(editor).doc.toJSON().content ?? [],
+    content: storedSource(session, committedState(editor).doc) ?? authoredContent(session, committedState(editor).doc),
   };
 }
 
@@ -110,6 +122,9 @@ export const events = {
     editor.view.updateState(
       EditorState.create({
         doc: editor.state.doc,
+        selection: chapter.query.isNormalChapter() && editor.state.doc.firstChild?.type.name === "heading"
+          ? Selection.near(editor.state.doc.resolve(editor.state.doc.firstChild.nodeSize))
+          : undefined,
         plugins: editor.state.plugins,
         schema: editor.state.schema,
       }),
@@ -145,7 +160,7 @@ export const events = {
       const original = storedSource(session, source);
       if (original)
         await chapter.restoreContent(original);
-      else await chapter.setContent(editor.getJSON().content ?? []);
+      else await chapter.setContent(authoredContent(session, source));
     } catch (error) {
       if (session.lastSource === source) session.lastSource = previous;
       throw error;

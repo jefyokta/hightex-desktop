@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 import { chapterTrailingContent } from "../src/editor/chapter/trailing-content";
+import { Selection } from "@tiptap/pm/state";
 import { Schema } from "@tiptap/pm/model";
 
 function loadSource<T>(file: string, modules: Record<string, unknown>): T {
@@ -84,6 +85,7 @@ function editorFixture() {
         chapters: { get: async () => ({ id: "doc.4", content: await read.promise }) },
       },
     },
+    query: { isNormalChapter: () => true },
     getId: () => "doc.4",
     sourceContent: (content: JSONContent[]) => content,
     setContent: async (content: JSONContent[]) => {
@@ -104,6 +106,7 @@ function editorFixture() {
         ensureUniqueId: () => normalizeUpdate?.(),
       },
       "@tiptap/pm/state": {
+        Selection,
         EditorState: { create: (next: typeof state) => next },
       },
       "../chapter/trailing-content": { chapterTrailingContent },
@@ -408,4 +411,29 @@ test("a failed save is reported without blocking the next chapter save", async (
   await retry;
   await f.storage.waitForChapter("doc.1");
   expect(f.stored.get("doc.1")?.content).toEqual(paragraph("Retry"));
+});
+
+test("editing the body keeps the authored H1 in both the saved and buffered source", async () => {
+  const f = editorFixture();
+  f.model.state.schema = new Schema({
+    nodes: {
+      doc: { content: "block+" },
+      paragraph: { group: "block", content: "text*" },
+      heading: { group: "block", attrs: { level: {}, id: {} }, content: "text*" },
+      text: {},
+    },
+  });
+  const stored = {
+    type: "heading", attrs: { level: 1, id: "chapter-one" },
+    content: [{ type: "text", text: "Author title" }],
+  };
+  const visible = { ...stored, content: [{ type: "text", text: "Format title" }] };
+  f.chapter.sourceContent = () => [visible];
+  f.read.resolve([stored]);
+  await f.events.create({ editor: f.editor, chapter: f.chapter });
+  expect(f.model.state.doc.firstChild?.textContent).toBe("Format title");
+  f.model.commands.setContent({ type: "doc", content: [visible, ...paragraph("Body")] });
+  await f.events.update({ editor: f.editor });
+  expect(f.writes).toEqual([[stored, ...paragraph("Body")]]);
+  expect(f.getEditorChapterBuffer(f.editor)?.content).toEqual(f.writes[0]);
 });

@@ -56,6 +56,7 @@ declare global {
       preferCloudProfile?: boolean;
       scrollBar?: boolean;
       aliasHint?: boolean;
+      chapterTabs?: boolean;
       tableResizeGuides?: boolean;
       /** Retained for saved-config compatibility; the editor always paginates. */
       pagination?: boolean;

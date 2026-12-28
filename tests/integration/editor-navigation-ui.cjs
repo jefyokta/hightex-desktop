@@ -5,6 +5,9 @@ const path = require("node:path");
 exports.run = async ({ execute, until, win, artifacts }) => {
   await execute(
     `await waitSaved();
+    await db.chapters.put({id:"fixture.attachment",content:[
+      { type:"heading",attrs:{level:1,id:"appendix-a"},content:[{type:"text",text:"Survey"}] },p("Results")
+    ]});
     window.application={isDev:false};
     window.editor.sourceFile=async()=>undefined;
     document.getElementById("root").style.cssText="height:100vh;display:flex;flex-direction:column";

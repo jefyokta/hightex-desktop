@@ -29,7 +29,7 @@ import { CustomCodeBlock } from "../extensions/code-block";
 import { Dots } from "../extensions/dots";
 import { Variable } from "../extensions/variable";
 import { TableBorder } from "../extensions/table/border";
-import { Placeholder } from "@tiptap/extensions";
+import { chapterPlaceholder } from "./placeholder";
 import { createAliasPlugin } from "../plugins/alias-hint-plugin";
 import { Extension, generateHTML, type JSONContent } from "@tiptap/core";
 import { Note } from "../extensions/note";
@@ -41,18 +41,12 @@ type ChapterExtensionContext = Pick<
   Chapter,
   "frozen" | "title" | "getChapter"
 > & {
-  query: Pick<Chapter["query"], "isNormalChapter">;
+  query: Pick<Chapter["query"], "isNormalChapter"> & Partial<Pick<Chapter["query"], "isAttachmentChapter">>;
   document?: Pick<Chapter["document"], "aliases">;
 };
 
 export class ChapterExtensions {
   constructor(private chapter: ChapterExtensionContext) {}
-  public placeHolder: Record<string, string> = {
-    "abstract-en": "200 words maximum",
-    abstract: "Maksimal 200 kata",
-    presentation: "Maksimal 1 halam",
-    foreword: "Maksimal 2 halaman",
-  };
   static contentSchema(chapterName: string) {
     return new ChapterExtensions({
       frozen: false,
@@ -71,6 +65,10 @@ export class ChapterExtensions {
   get(enableAliasHint = false) {
     if (this.chapter.frozen) return [];
     const aliases = enableAliasHint ? this.chapter.document?.aliases?.hints : undefined;
+    const id = this.chapter.getChapter();
+    const normal = this.chapter.query.isNormalChapter();
+    const attachment = this.chapter.query.isAttachmentChapter?.() ?? id === "attachment";
+    const hint = chapterPlaceholder(id, normal, attachment);
     const isNonChapter = [
       "abstract",
       "abstract-en",
@@ -79,7 +77,7 @@ export class ChapterExtensions {
     ].includes(this.chapter.getChapter());
 
     if (isNonChapter) {
-      return this.getNonChapter();
+      return this.getNonChapter(hint);
     }
 
     return [
@@ -95,17 +93,9 @@ export class ChapterExtensions {
       Subscript,
       Superscript,
 
-      Heading.configure({
-        levels: [1, 2, 3, 4],
-      }),
-      ...(this.chapter.query.isNormalChapter()
-        ? [
-            ForceHeading.configure({
-              title: this.chapter.title,
-              marks: [],
-            }),
-          ]
-        : []),
+      Heading.configure({ levels: [1, 2, 3, 4], managedTitle: normal }),
+      hint,
+      ...(normal ? [ForceHeading] : []),
       ListItem,
       ChapterOrderedList,
       Paragraph,
@@ -147,8 +137,7 @@ export class ChapterExtensions {
     ];
   }
 
-  private getNonChapter() {
-    const hasPlaceholder = this.placeHolder[this.chapter.getChapter()];
+  private getNonChapter(hint: ReturnType<typeof chapterPlaceholder>) {
     return [
       StarterKit.configure({ blockquote: false, bulletList: false, orderedList: false, heading: false }),
       ChapterOrderedList,
@@ -161,9 +150,7 @@ export class ChapterExtensions {
       NodeIdentity,
       ReviewLock,
       ChapterClipboard,
-      ...(hasPlaceholder
-        ? [Placeholder.configure({ placeholder: hasPlaceholder })]
-        : []),
+      hint,
     ];
   }
 }

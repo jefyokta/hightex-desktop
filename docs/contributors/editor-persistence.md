@@ -121,6 +121,20 @@ the new data and the legacy records that must be preserved.
 
 ## Editing and autosave
 
+### Chapter tabs and titles
+
+The optional `editor.chapterTabs` preference defaults to off. Only navigation
+keys and labels survive chapter switches within one document and version.
+Closing a tab navigates to the most recently visited remaining chapter. The
+existing route owns the active editor, its pending writes and pagination.
+
+For regular chapters, `Chapter.sourceContent` projects the format title onto
+the first heading for editing and export. The editor keeps the title read-only.
+When saving body changes it preserves a previously authored heading's content
+and uses the current identity. An appendix starts without a synthetic heading.
+Typing `#` and a space creates the first appendix. Empty-body hints live in
+ProseMirror decorations and never enter the chapter JSON.
+
 ### Reading position and recovery branches
 
 `ChapterReadingPosition` stores the last successfully displayed chapter in local
