@@ -192,3 +192,10 @@ test("network failures and /me permission errors preserve the cached session wit
     expect(requests).toBe(1);
   }
 });
+
+test("a failed refresh marks saved progress as stale without persisting a transient error", async () => {
+  const fixture = harness(async () => { throw new Error("offline"); });
+  fixture.actor.academic_progress = { status: "completed", active_phases: [] };
+  expect(await fixture.handler.user()).toEqual({ ...fixture.actor, academicProgressStale: true });
+  expect(fixture.state.user?.academicProgressStale).toBeUndefined();
+});

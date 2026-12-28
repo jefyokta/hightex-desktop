@@ -2,6 +2,7 @@ import { CloudError } from "../exception/cloud-error";
 import type { CloudErrorCode } from "../../sharable-types/cloud-error";
 import { strFromU8, unzipSync } from "fflate";
 import { readAuthorProfile } from "@hightex/importer";
+import { academicTimeZone } from "../../src/utils/academic-schedule";
 import { readCalendarDay } from "../../src/utils/thesis-dates";
 
 interface AcademicTransport {
@@ -70,9 +71,7 @@ function readSchedule(value: unknown): AcademicSchedule | undefined {
     const start = text(slot.starts_at);
     if (start.slice(0, 10) !== date || !/T([01]\d|2[0-3]):[0-5]\d/.test(start) || !Number.isFinite(Date.parse(start)))
       return fail("academic_invalid");
-    const zone = slot.timezone === "Asia/Jakarta" ? "WIB"
-      : slot.timezone === "Asia/Makassar" ? "WITA"
-      : slot.timezone === "Asia/Jayapura" ? "WIT" : undefined;
+    const zone = academicTimeZone(slot.timezone);
     result[key] = {
       date,
       time: start.slice(11, 16),

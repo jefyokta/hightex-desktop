@@ -1,3 +1,4 @@
+import { AcademicProgressNotice } from "@/components/cloud/academic-progress-notice";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { useIPC } from "@/hooks/use-ipc";
 import { useAppLanguage } from "@/hooks/use-app-language";
@@ -237,8 +238,9 @@ export const Dashboard = () => {
   return (
     <>
       <DocumentList
-        notice={
-          categoryError ? (
+        notice={<>
+          {overview?.cloudStudent && <AcademicProgressNotice />}
+          {categoryError && (
             <PageNotice
               action={
                 <Button variant="secondary" onClick={() => void load()}>
@@ -248,8 +250,8 @@ export const Dashboard = () => {
             >
               {t("dashboard.categories_failed")}
             </PageNotice>
-          ) : undefined
-        }
+          )}
+        </>}
         onCompareSubmission={
           overview?.result?.audience === "student"
             ? (document) => setCompareDocument(document.id)

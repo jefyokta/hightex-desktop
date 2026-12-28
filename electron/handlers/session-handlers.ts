@@ -67,7 +67,10 @@ export class SessionHandler {
       const status = (err as { response?: { status?: number } } | null)
         ?.response?.status;
       // Network failures and permission denials can occur with a valid token.
-      if (status !== 401) return SessionService.getUser() ?? false;
+      if (status !== 401) {
+        const cached = SessionService.getUser();
+        return cached?.academic_progress ? { ...cached, academicProgressStale: true } : cached ?? false;
+      }
       desktopAuth.cancel();
       SessionService.clear();
       if (previousUser) await this.broadcastSession();

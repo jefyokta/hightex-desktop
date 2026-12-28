@@ -14,6 +14,7 @@ import { useOnline } from "@/hooks/use-online";
 import { useWorkspaces } from "@/hooks/use-workspaces";
 
 interface SubmissionOverview {
+  cloudStudent: boolean;
   result?: SubmissionList;
   loading: boolean;
   error?: SubmissionErrorCode;
@@ -95,6 +96,8 @@ export function SubmissionOverviewProvider({
   return (
     <Context.Provider
       value={{
+        cloudStudent: !!user && user.roles.some(role => role.name === "student") && workspace?.type === "cloud" &&
+          workspace.accountId === String(user.id),
         result,
         loading,
         refresh,

@@ -1,5 +1,11 @@
 import { readCalendarDay } from "./thesis-dates";
 
+export function academicTimeZone(zone: unknown) {
+  if (zone === "Asia/Jakarta") return "WIB";
+  if (zone === "Asia/Makassar") return "WITA";
+  if (zone === "Asia/Jayapura") return "WIT";
+}
+
 const configKeys = {
   consent: "consentDate",
   defense: "defenseDate",

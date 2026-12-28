@@ -28,7 +28,29 @@ declare global {
       ? { advisors?: User<"advisor">[] }
       : {};
 
+  interface AcademicAppointment {
+    starts_at: string;
+    timezone: string;
+    location: string | null;
+  }
+
+  interface AcademicProgress {
+    status: "completed" | "in_progress";
+    active_phases: {
+      phase_id: number;
+      name: string;
+      status: string;
+      attempt: {
+        number: number | null;
+        status: string | null;
+        schedule: AcademicAppointment | null;
+      } | null;
+    }[];
+  }
+
   interface RawUser {
+    academic_progress?: AcademicProgress | null;
+    academicProgressStale?: boolean;
     id: string;
     name: string;
     email: string;
