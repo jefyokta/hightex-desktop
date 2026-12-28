@@ -4,7 +4,7 @@ const { app, BrowserWindow } = require("electron");
 const { createServer } = require("node:http");
 const { mkdtempSync, readFileSync, writeFileSync } = require("node:fs");
 const { createHash } = require("node:crypto");
-const { strFromU8, strToU8, zipSync } = require("fflate");
+const { strFromU8, strToU8, unzipSync, zipSync } = require("fflate");
 const path = require("node:path");
 const os = require("node:os");
 const assert = require("node:assert/strict");
@@ -41,6 +41,7 @@ import {createMemoryRouter,RouterProvider,MemoryRouter,Routes,Route,useNavigate}
 import {AppLayout} from '/src/layouts/app-layout.tsx';
 import {Dashboard} from '/src/pages/local.tsx';
 import {Citation} from '/src/pages/citation.tsx';
+import {Splitter} from '/src/pages/splitter.tsx';
 import {Forms} from '/src/pages/forms.tsx';
 import {Settings} from '/src/pages/settings.tsx';
 import {Categories} from '/src/pages/categories.tsx';
@@ -128,6 +129,7 @@ window.mountWorkspace=()=>{
       {path:'/dashboard',Component:Dashboard},
       {path:'/dashboard/projects/local',Component:Dashboard},
       {path:'/dashboard/citation',Component:Citation},
+      {path:'/dashboard/splitter',Component:Splitter},
       {path:'/dashboard/forms',Component:Forms},
       {path:'/profile',Component:Profile},
       {path:'/dashboard/lecturers',Component:Lecturers},
@@ -210,6 +212,98 @@ const rows = () =>
     `Array.from(document.querySelectorAll('[data-document-id]')).map(item=>item.dataset.documentId)`,
   );
 const closeDialog = () => until(`!document.querySelector('[role=dialog]')`);
+async function checkSplitter() {
+  const { PDFDocument } = require("pdf-lib");
+  const pdf = await PDFDocument.create();
+  for (let i = 0; i < 6; i++) pdf.addPage([400 + i, 600]);
+  const invalid = Array.from(await pdf.save());
+  const payload = {
+    kind: "editor-document-experimental", pages: 6,
+    sections: ["cover", "1", "2", "3", "4", "5"].map((id, i) => ({ id, firstPage: i + 1, pages: 1 })),
+  };
+  pdf.setSubject(JSON.stringify(payload));
+  const bytes = Array.from(await pdf.save());
+  await execute(`(async () => {
+    const {HighTexDB} = await import('/src/editor/storage/hightex-db.ts');
+    const load = HighTexDB.getMainDocuments;
+    HighTexDB.getMainDocuments = async () => {
+      HighTexDB.getMainDocuments = load;
+      throw Error("Fixture local list unavailable");
+    };
+    await window.navigate('/dashboard/splitter');
+  })()`);
+  await until("document.querySelectorAll('.split-workflow input[type=file]').length===4");
+  await execute(`(async()=>{
+    const {setSplitterFile}=await import('/tests/helpers/splitter-ui.tsx');
+    window.pickSheet=(i,valid=true)=>setSplitterFile(i,valid?${JSON.stringify(bytes)}:${JSON.stringify(invalid)},'HighTex-'+i+'-signed.pdf','.split-workflow');
+    window.file.save=async(name,data)=>{window.savedZip={name,bytes:Array.from(data)};return '/fixture/'+name};
+    window.file.showInFolder=async path=>{window.revealed=path};
+  })()`);
+  const start = "document.querySelector('[data-split-start]')";
+  assert.ok(await execute(start + ".disabled"));
+  await execute("window.pickSheet(0,false);document.querySelector('#main-hightex').click()");
+  await until("document.querySelector('.split-workflow .workspace-notice button')");
+  await execute("document.querySelector('.split-workflow .workspace-notice button').click()");
+  await until("document.querySelector('#split-document')");
+  await chooseFilter("#split-document", "Analisis kebutuhan");
+  await until("document.querySelector('#split-document').textContent.includes('Analisis kebutuhan')");
+  await execute("document.querySelector('#main-pdf').click()");
+  await until("document.querySelector('.split-workflow').textContent.includes('HighTex-0-signed.pdf')");
+  for (const index of [1, 2, 3]) await execute(`window.pickSheet(${index})`);
+  await until(start + "?.disabled===false");
+  await execute("document.querySelector('#main-hightex').click()");
+  await until("document.querySelector('#split-document')?.textContent.includes('Analisis kebutuhan')");
+  assert.equal(await execute(start + ".disabled"), false);
+  await execute("document.querySelector('#main-pdf').click()");
+  await until("document.querySelectorAll('.split-file button').length===4");
+  await execute("document.querySelector('.split-file button').click()");
+  await until(start + "?.disabled===true");
+  await execute("window.pickSheet(0,false)");
+  await until(start + "?.disabled===false");
+  await execute(start + ".click()");
+  await until("document.querySelector('.split-workflow [role=alert]')?.textContent.includes('HighTex')");
+  assert.equal(await execute("!!window.savedZip"), false);
+  await execute("window.pickSheet(0)");
+  await until("!document.querySelector('.split-workflow [role=alert]')");
+  // Hold the first file read open so cancellation is deterministic even on a fast machine.
+  await execute(`(() => {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function() {
+      File.prototype.arrayBuffer = read;
+      return new Promise(resolve => {window.finishSplitRead=()=>resolve(read.call(this))});
+    };
+  })()`);
+  await execute(start + ".click()");
+  await until("window.finishSplitRead && document.querySelector('[data-split-cancel]:enabled')");
+  assert.ok(await execute("document.querySelector('#main-hightex').matches(':disabled')"));
+  await execute("document.querySelector('[data-split-cancel]').click()");
+  await until(start + "?.disabled===false");
+  await execute("window.finishSplitRead()");
+  await screenshot("split-ready");
+  assert.equal(await execute("!!window.savedZip"), false);
+  await execute(start + ".click()");
+  await until("document.querySelector('[data-split-result]')?.textContent.includes('/fixture/splitted.zip')");
+  const zip = await execute("window.savedZip");
+  assert.equal(zip.name, "splitted.zip");
+  const files = unzipSync(Uint8Array.from(zip.bytes));
+  assert.deepEqual(Object.keys(files).sort(), ["original.pdf", "payload.json", "private.pdf", "public.pdf"]);
+  assert.deepEqual(JSON.parse(strFromU8(files["payload.json"])), payload);
+  for (const [name, widths] of Object.entries({
+    original: [400,401,402,403,404,405], public: [400,400,400,400,401,402,403,405], private: [404],
+  })) {
+    const output = await PDFDocument.load(files[name + ".pdf"]);
+    assert.deepEqual(output.getPages().map(page => page.getWidth()), widths);
+  }
+  await execute("document.querySelector('[data-split-result] button').click()");
+  await until("window.revealed==='/fixture/splitted.zip'");
+  win.setContentSize(420, 780);
+  await execute("window.changeTheme('dark');window.changeLanguage('en')");
+  await until(start + "?.textContent.includes('Create ZIP')");
+  await execute("document.querySelector('[data-split-result]').scrollIntoView()");
+  await screenshot("split-narrow");
+  assert.ok(await execute("Array.from(document.querySelectorAll('#workspace-content,.split-workflow')).every(el=>el.scrollWidth<=el.clientWidth)"));
+}
+
 const screenshot = async (name) => {
   await execute(
     "new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))",
@@ -366,6 +460,11 @@ app
     }
     await until(`document.querySelectorAll('[data-document-id]').length===8`);
     await execute("document.fonts.ready");
+    if (process.env.HIGHTEX_SPLITTER_ONLY) {
+      await checkSplitter();
+      console.log("PASS: splitter source selection, validation, output PDFs, ZIP and reveal. Screenshots: " + profile);
+      return;
+    }
     await screenshot("workspace-desktop");
     assert.ok(await execute(`(() => {
       const row = document.querySelector('[data-document-id]');

@@ -18,9 +18,9 @@ export function mountSplitterFixture() {
   };
 }
 
-export function setSplitterFile(index: number, bytes: number[], name: string) {
+export function setSplitterFile(index: number, bytes: number[], name: string, scope = "#splitter-fixture") {
   const input = document.querySelectorAll<HTMLInputElement>(
-    "#splitter-fixture input[type=file]",
+    scope + " input[type=file]",
   )[index];
   const transfer = new DataTransfer();
   transfer.items.add(

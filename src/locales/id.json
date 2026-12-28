@@ -2168,38 +2168,37 @@
     "attachment": "Lampiran"
   },
   "split": {
+    "unreadable": "Pilih PDF yang bisa dibuka tanpa kata sandi.",
     "choose_pdf": "Pilih PDF",
-    "no_file": "Belum ada berkas",
-    "ensure_signed_stammped": "Pastikan sudah ditandatangani dan distempel",
-    "title": "Pecah Dokumen Kamu",
-    "subtitle": "Pisahkan halaman pendukung dari dokumen skripsi kamu sebelum dipublikasikan ke repository.",
+    "title": "Pisahkan dokumen",
+    "subtitle": "Gunakan PDF hasil ekspor HighTex atau pilih skripsi dari dokumen lokal.",
     "main_document": {
-      "title": "Dokumen Skripsi Utama",
+      "title": "Dokumen utama",
       "description": "Pilih file PDF atau dokumen HighTex yang sudah ada.",
-      "pdf": "File PDF",
-      "hightex": "Dokumen HighTex",
+      "pdf": "PDF",
+      "hightex": "HighTex",
       "select": "Pilih dokumen HighTex"
     },
     "public_policy": "Untuk PDF pagination, bagian awal, Bab I–III, bab terakhir/penutup, daftar pustaka, lampiran, dan riwayat hidup masuk publik. Bab di antara Bab III dan bab terakhir masuk privat.",
     "main_document_not_found": "Dokumen utama tidak ditemukan",
     "document_not_selected": "Belum ada dokumen yang dipilih",
     "statement": {
-      "title": "Lembar Pernyataan"
+      "title": "Lembar pernyataan"
     },
     "approval": {
-      "title": "Lembar Persetujuan"
+      "title": "Lembar persetujuan"
     },
     "plagiarism": {
-      "title": "Plagiarisme"
+      "title": "Hasil pemeriksaan plagiarisme"
     },
-    "ensure_signed": "Pastikan sudah ditandatangani",
-    "ensure_signed_stamped": "Pastikan sudah ditandatangani dan distempel",
+    "ensure_signed": "Perlu tanda tangan",
+    "ensure_signed_stamped": "Perlu tanda tangan dan stempel",
     "compile_document": "Kompilasi PDF",
     "compiling_document": "Mengompilasi dokumen {title}",
     "reading_main_document": "Membaca Dokumen Utama",
     "loading_document": "Memuat dokumen",
     "reading_metadata": "Membaca metadata",
-    "invalid_pdf": "PDF tidak valid: PDF harus dibuat oleh HighTex",
+    "invalid_pdf": "Gunakan PDF hasil ekspor HighTex yang memiliki data bagian dokumen.",
     "invalid_payload": "Metadata dokumen HighTex tidak valid",
     "merge_statement": "Gabungkan Pernyataan",
     "merge_statement_progress": "Menambahkan halaman pernyataan ke public.pdf",
@@ -2219,11 +2218,17 @@
     "creating_zip": "Membuat arsip ZIP...",
     "saving_archive": "Menyimpan arsip...",
     "copying_page": "{label} ({current}/{total}) - Menyalin halaman {page}",
-    "success": "Berhasil dipecah!",
-    "success_title": "Pemecahan Berhasil",
     "success_description": "Disimpan ke {path}",
-    "start": "Mulai Pecah",
-    "ready": "Yuk, mulai pecah dokumennya"
+    "start": "Buat ZIP",
+    "replace": "Ganti {label} ({name})",
+    "remove": "Hapus pilihan {label}",
+    "empty": "Belum ada dokumen lokal. Pilih PDF hasil ekspor HighTex.",
+    "supporting": "Lembar pendukung",
+    "first_page": "Hanya halaman pertama tiap PDF yang digunakan.",
+    "contents": "Apa saja isi ZIP?",
+    "archive_files": "ZIP berisi public.pdf, private.pdf, dokumen asli (original.pdf), dan metadata (payload.json).",
+    "count": "{ready} dari {total} berkas dipilih",
+    "overwrite": "Jika sudah ada, splitted.zip di folder ekspor akan ditimpa."
   },
   "citation": {
     "external": {

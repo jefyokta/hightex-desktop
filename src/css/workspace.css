@@ -413,6 +413,16 @@ html:not(.dark) .workspace .workspace-list-box .workspace-list-row:not([data-sel
   color: var(--destructive);
   background: var(--accent);
 }
+/* Split document */
+.split-workflow { container: split / inline-size; }
+.split-workflow fieldset:disabled { opacity: .7; }
+.split-workflow fieldset:disabled label { cursor: default; }
+@container split (min-width: 37rem) {
+  .split-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.5rem; }
+}
+#split-document { height: auto; min-height: 42px; text-align: left; }
+#split-document [data-slot="select-value"] { white-space: normal; overflow-wrap: anywhere; }
+
 /* Cloud documents and review requests */
 .cloud-page { container: cloud / inline-size; }
 @container cloud (min-width: 45rem) {
@@ -420,7 +430,8 @@ html:not(.dark) .workspace .workspace-list-box .workspace-list-row:not([data-sel
 }
 .cloud-columns .workspace-notice { padding: 10px 12px; }
 .cloud-columns .workspace-compose .workspace-link { color: var(--workspace-brand-text); }
-.workspace .cloud-page .workspace-primary:disabled {
+.workspace .cloud-page .workspace-primary:disabled,
+.workspace .split-workflow .workspace-primary:disabled {
   opacity: 1;
   background: var(--secondary);
   color: var(--muted-foreground);

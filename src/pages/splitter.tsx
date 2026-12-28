@@ -1,13 +1,12 @@
 import { useIPC } from "@/hooks/use-ipc";
-import { useAppLanguage } from "@/hooks/use-app-language";
-import { Page } from "@/components/dashboard/page";
-import { FileText, FileUp, Library } from "lucide-react";
+import { useConfig } from "@/hooks/use-config";
+import { Page, PageNotice } from "@/components/dashboard/page";
+import { Check, FileArchive, FileUp, FolderOpen, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { Job, ProgressJob } from "@/components/splitter/progress";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Disclosure } from "@/components/ui/disclosure";
 import {
   Select,
   SelectContent,
@@ -21,10 +20,8 @@ import { ApplicationError } from "@/exception/interfaces/application-error";
 import { strToU8, zipSync } from "fflate";
 import { ShouldSilent } from "@/exception/should-silent";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
-import { toast } from "sonner";
 import { ParsedItalic } from "@/utils/parse-italic";
 import { truncate } from "@/utils/truncate";
-import { cn } from "@/lib/utils";
 import { t } from "@/utils/lang";
 import { generateDocumentPDF } from "@/document-export/generate";
 import { paginationReport } from "@/editor/pagination/report-error";
@@ -32,15 +29,11 @@ import { ShouldReport } from "@/exception/should-report";
 import { readSplitPlan, type SplitPlan } from "@/document-export/split-plan";
 import { SplitPages } from "@/document-export/split-pages";
 
-type MainDocument =
-  | {
-      type: "pdf";
-      file: File | null;
-    }
-  | {
-      type: "hightex";
-      document: HighTexDocument | null;
-    };
+type MainDocument = {
+  type: "pdf" | "hightex";
+  file: File | null;
+  document: HighTexDocument | null;
+};
 
 type SplitContext = {
   original: PDFDocument;
@@ -54,21 +47,13 @@ type SplitContext = {
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-const translate = (
-  key: string,
-  replacements: Record<string, string | number> = {},
-) => {
-  let value = t(key as any);
-
-  for (const [name, replacement] of Object.entries(replacements)) {
-    value = value.replace(
-      new RegExp(`\\{${name}\\}`, "g"),
-      String(replacement),
-    );
+async function readPdf(file: File) {
+  try {
+    return await PDFDocument.load(await file.arrayBuffer());
+  } catch (cause) {
+    throw new Error(t("split.unreadable"), { cause });
   }
-
-  return value;
-};
+}
 
 function PdfField({
   label,
@@ -77,52 +62,67 @@ function PdfField({
 }: {
   label: string;
   file: File | null;
-  onSelect(file: File): void;
+  onSelect(file: File | null): void;
 }) {
   return (
-    <label className="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg bg-background p-1.5 pr-3 text-sm focus-within:outline-2 focus-within:outline-ring">
-      <input
-        type="file"
-        accept="application/pdf"
-        aria-label={label}
-        className="sr-only"
-        onChange={(event) => {
-          const selected = event.currentTarget.files?.[0];
-          if (selected) onSelect(selected);
-        }}
-      />
-      <span className="flex shrink-0 items-center gap-2 rounded-md bg-secondary px-3 py-1.5 text-xs font-medium hover:bg-accent">
-        <FileUp className="size-4" />
-        {t("split.choose_pdf")}
-      </span>
-      <span className="truncate text-xs text-muted-foreground" title={file?.name}>
-        {file?.name ?? t("split.no_file")}
-      </span>
-    </label>
+    <div className="split-file flex min-w-0 items-center gap-1 rounded-lg border bg-background p-1">
+      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent focus-within:ring-2 focus-within:ring-ring">
+        <input
+          type="file"
+          accept="application/pdf,.pdf"
+          aria-label={file ? t("split.replace", { label, name: file.name }) : label}
+          className="sr-only"
+          onChange={(event) => {
+            const selected = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (selected) onSelect(selected);
+          }}
+        />
+        {file ? <Check className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+          : <FileUp className="size-4 shrink-0 text-muted-foreground" />}
+        <span className="truncate" title={file?.name}>{file?.name ?? t("split.choose_pdf")}</span>
+      </label>
+      {file && (
+        <Button type="button" variant="ghost" size="icon-sm"
+          aria-label={t("split.remove", { label })} onClick={() => onSelect(null)}>
+          <X />
+        </Button>
+      )}
+    </div>
   );
 }
 
 const documents = [
   {
     key: "statement",
+    stage: "split.merge_statement",
+    progress: "split.merge_statement_progress",
+    missing: "split.statement_required",
     title: "split.statement.title",
     description: "split.ensure_signed",
   },
   {
     key: "approval",
+    stage: "split.merge_consent",
+    progress: "split.merge_consent_progress",
+    missing: "split.consent_required",
     title: "split.approval.title",
     description: "split.ensure_signed",
   },
   {
     key: "plagiarism",
+    stage: "split.merge_plagiarism",
+    progress: "split.merge_plagiarism_progress",
+    missing: "split.plagiarism_required",
     title: "split.plagiarism.title",
     description: "split.ensure_signed_stamped",
   },
 ] as const;
 
 export const Splitter = () => {
-  useAppLanguage();
-  const [docs, setDocs] = useState<HighTexDocument[]>([]);
+  const { config } = useConfig();
+  const [docs, setDocs] = useState<HighTexDocument[] | null>();
+  const [reload, setReload] = useState(0);
   const [started, setStarted] = useState(false);
 
   const [inputs, setInputs] = useState({
@@ -133,25 +133,29 @@ export const Splitter = () => {
     doc: {
       type: "pdf",
       file: null,
+      document: null,
     } as MainDocument,
   });
 
   const [error, setError] = useState<string>();
-  const [progress, setProgress] = useState<string>();
+  const [savedPath, setSavedPath] = useState<string>();
+  const [saving, setSaving] = useState(false);
+
+  const change = (patch: Partial<typeof inputs>) => {
+    setError(undefined);
+    setSavedPath(undefined);
+    setInputs((previous) => ({ ...previous, ...patch }));
+  };
 
   useEffect(() => {
-    HighTexDB.getMainDocuments().then(setDocs);
-  }, []);
-
-  const add = async (
-    source: PDFDocument,
-    target: PDFDocument,
-    pageIndex = 0,
-  ) => {
-    const [page] = await target.copyPages(source, [pageIndex]);
-
-    target.addPage(page);
-  };
+    let active = true;
+    setDocs(undefined);
+    void HighTexDB.getMainDocuments().then(
+      (items) => { if (active) setDocs(items); },
+      () => { if (active) setDocs(null); },
+    );
+    return () => { active = false; };
+  }, [reload]);
 
   const jobs = useMemo<Job[]>(() => {
     const tasks: Job[] = [];
@@ -171,7 +175,7 @@ export const Splitter = () => {
           const { id, title } = selected;
 
           setProgress(
-            translate("split.compiling_document", {
+            t("split.compiling_document", {
               title: truncate(title, 10).replace("_", ""),
             }),
           );
@@ -195,6 +199,7 @@ export const Splitter = () => {
       task: async (
         file: File | undefined,
         setProgress: (progress: string) => void,
+        signal: AbortSignal,
       ) => {
         if (!file) {
           file =
@@ -209,7 +214,8 @@ export const Splitter = () => {
 
         setProgress(t("split.loading_document"));
 
-        const pdf = await PDFDocument.load(await file.arrayBuffer());
+        const pdf = await readPdf(file);
+        signal.throwIfAborted();
 
         let plan: SplitPlan;
         try {
@@ -239,74 +245,25 @@ export const Splitter = () => {
       },
     });
 
-    tasks.push({
-      name: t("split.merge_statement"),
-      task: async (
-        context: SplitContext,
-        setProgress: (progress: string) => void,
-      ) => {
-        if (!inputs.statement) {
-          throw new Error(t("split.statement_required"));
-        }
-
-        setProgress(t("split.merge_statement_progress"));
-
-        await sleep(800);
-
-        await add(
-          await PDFDocument.load(await inputs.statement.arrayBuffer()),
-          context.publicPdf,
-        );
-
-        return context;
-      },
-    });
-
-    tasks.push({
-      name: t("split.merge_consent"),
-      task: async (
-        context: SplitContext,
-        setProgress: (progress: string) => void,
-      ) => {
-        setProgress(t("split.merge_consent_progress"));
-
-        await sleep(800);
-
-        if (!inputs.approval) {
-          throw new Error(t("split.consent_required"));
-        }
-
-        await add(
-          await PDFDocument.load(await inputs.approval.arrayBuffer()),
-          context.publicPdf,
-        );
-
-        return context;
-      },
-    });
-
-    tasks.push({
-      name: t("split.merge_plagiarism"),
-      task: async (
-        context: SplitContext,
-        setProgress: (progress: string) => void,
-      ) => {
-        if (!inputs.plagiarism) {
-          throw new Error(t("split.plagiarism_required"));
-        }
-
-        setProgress(t("split.merge_plagiarism_progress"));
-
-        await add(
-          await PDFDocument.load(await inputs.plagiarism.arrayBuffer()),
-          context.publicPdf,
-        );
-
-        await sleep(800);
-
-        return context;
-      },
-    });
+    for (const sheet of documents) {
+      tasks.push({
+        name: t(sheet.stage),
+        task: async (
+          context: SplitContext,
+          setProgress: (progress: string) => void,
+          signal: AbortSignal,
+        ) => {
+          const file = inputs[sheet.key];
+          if (!file) throw new Error(t(sheet.missing));
+          setProgress(t(sheet.progress));
+          const pdf = await readPdf(file);
+          signal.throwIfAborted();
+          const [page] = await context.publicPdf.copyPages(pdf, [0]);
+          context.publicPdf.addPage(page);
+          return context;
+        },
+      });
+    }
 
     tasks.push({
       name: t("split.generate_output"),
@@ -330,7 +287,7 @@ export const Splitter = () => {
             const current = page - range.start + 1;
 
             setProgress(
-              translate("split.copying_page", {
+              t("split.copying_page", {
                 label,
                 current,
                 total,
@@ -338,9 +295,10 @@ export const Splitter = () => {
               }),
             );
 
-            await sleep(100);
+            if (current % 20 === 0) await sleep(0);
           }
 
+          signal.throwIfAborted();
           await target.append(pageIndexes);
         };
 
@@ -369,10 +327,12 @@ export const Splitter = () => {
         context.publicCopy.finish();
         context.privateCopy.finish();
 
+        signal.throwIfAborted();
         const publicPdf = await context.publicPdf.save();
         const privatePdf = await context.privatePdf.save();
         const originalPdf = await context.original.save();
 
+        signal.throwIfAborted();
         setProgress(t("split.creating_zip"));
 
         const zip = zipSync({
@@ -384,225 +344,153 @@ export const Splitter = () => {
 
         setProgress(t("split.saving_archive"));
 
-        await sleep(500);
-
+        await sleep(0);
         signal.throwIfAborted();
+        setSaving(true);
         return useIPC("file").file.save("splitted.zip", zip);
       },
     });
 
     return tasks;
-  }, [inputs]);
+  }, [inputs, config?.language]);
+
+  const main = inputs.doc;
+  const ready = Number(Boolean(main.type === "pdf" ? main.file : main.document)) +
+    documents.filter(({ key }) => inputs[key]).length;
+  const total = documents.length + 1;
+  const folder = config?.export?.saveFolder;
 
   return (
-    <Page
-      tone="lime"
-      width="reading"
-      title={t("split.title")}
-      description={t("split.subtitle")}
-    >
-      <div className="space-y-5">
-        <div className="workspace-tint p-5 sm:p-6">
-          <div className="flex items-start gap-3">
-            <span className="grid h-6 w-5 shrink-0 place-items-center text-muted-foreground" aria-hidden="true">
-              <FileText className="size-5" />
-            </span>
-
-            <div className="min-w-0 flex-1">
-              <h3 className="workspace-highlight font-medium">{t("split.main_document.title")}</h3>
-
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t("split.main_document.description")}
-              </p>
-
-              <RadioGroup
-                className="mt-5 flex flex-wrap gap-x-6 gap-y-3"
-                value={inputs.doc.type}
-                onValueChange={(value: "pdf" | "hightex") =>
-                  setInputs((previous) => ({
-                    ...previous,
-                    doc:
-                      value === "pdf"
-                        ? {
-                            type: "pdf",
-                            file: null,
-                          }
-                        : {
-                            type: "hightex",
-                            document: null,
-                          },
-                  }))
-                }
-              >
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem value="pdf" id="main-pdf" />
-
-                  <Label htmlFor="main-pdf" className="flex items-center gap-2">
-                    <FileUp className="h-4 w-4" />
-                    {t("split.main_document.pdf")}
-                  </Label>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem value="hightex" id="main-hightex" />
-
-                  <Label
-                    htmlFor="main-hightex"
-                    className="flex items-center gap-2"
-                  >
-                    <Library className="h-4 w-4" />
-                    {t("split.main_document.hightex")}
-                  </Label>
-                </div>
-              </RadioGroup>
-
-              {inputs.doc.type === "pdf" ? (
-                <div className="mt-5">
-                  <PdfField
-                    label={t("split.main_document.title")}
-                    file={inputs.doc.file}
-                    onSelect={(file) => setInputs((previous) => ({
-                      ...previous,
-                      doc: { type: "pdf", file },
-                    }))}
-                  />
-                </div>
-              ) : (
-                <div className="mt-5">
-                  <Select
-                    onValueChange={(id) => {
-                      const document = docs.find((doc) => doc.id === id);
-
-                      if (!document) {
-                        return;
-                      }
-
-                      setInputs((previous) => ({
-                        ...previous,
-                        doc: {
-                          type: "hightex",
-                          document,
-                        },
-                      }));
-                    }}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue
-                        placeholder={t("split.main_document.select")}
-                      />
-                    </SelectTrigger>
-
-                    <SelectContent>
-                      {docs.map((doc) => (
-                        <SelectItem key={doc.id} value={doc.id}>
-                          <ParsedItalic text={truncate(doc.title)} />
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-              <p className="mt-4 text-sm text-muted-foreground">
-                {t("split.public_policy")}
-              </p>
+    <Page className="split-workflow" tone="ink"
+      title={t("split.title")} description={t("split.subtitle")}>
+      <fieldset disabled={started} className="min-w-0 space-y-6">
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-semibold">{t("split.main_document.title")}</h2>
+            <div className="workspace-segments" role="group" aria-label={t("split.main_document.title")}>
+              {(["pdf", "hightex"] as const).map((type) => (
+                <button key={type} id={"main-" + type} type="button"
+                  aria-pressed={main.type === type}
+                  onClick={() => {
+                    if (main.type !== type) change({ doc: { ...main, type } });
+                  }}>
+                  {t(type === "pdf" ? "split.main_document.pdf" : "split.main_document.hightex")}
+                </button>
+              ))}
             </div>
           </div>
-        </div>
+          {main.type === "pdf" ? (
+            <PdfField label={t("split.main_document.title")} file={main.file}
+              onSelect={(file) => change({ doc: { ...main, file } })} />
+          ) : docs === null ? (
+            <PageNotice tone="warning" action={
+              <Button variant="outline" size="sm" onClick={() => setReload((count) => count + 1)}>
+                {t("dashboard.retry")}
+              </Button>
+            }>
+              {t("category_page.documents_failed")}
+            </PageNotice>
+          ) : docs?.length ? (
+            <Select disabled={started} value={main.document?.id ?? ""}
+              onValueChange={(id) => {
+                const document = docs.find((doc) => doc.id === id);
+                if (document) change({ doc: { ...main, document } });
+              }}>
+              <SelectTrigger id="split-document" className="w-full" aria-label={t("split.main_document.select")}>
+                <SelectValue placeholder={t("split.main_document.select")} />
+              </SelectTrigger>
+              <SelectContent position="popper" className="w-(--radix-select-trigger-width)">
+                {docs.map((doc) => (
+                  <SelectItem key={doc.id} value={doc.id} className="whitespace-normal wrap-anywhere"
+                    textValue={doc.title || t("common.untitled_document")}>
+                    <ParsedItalic text={doc.title || t("common.untitled_document")} />
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <PageNotice tone="muted">{t(docs ? "split.empty" : "common.loading")}</PageNotice>
+          )}
+        </section>
 
-        <div className="workspace-card space-y-2 p-4 sm:p-5">
-          {documents.map((document) => (
-            <div
-              key={document.key}
-              className="flex flex-wrap items-start gap-3 py-3"
-            >
-              <div className="flex min-w-0 flex-1 items-start gap-3">
-                <span className="grid h-6 w-5 shrink-0 place-items-center text-muted-foreground" aria-hidden="true">
-                  <FileText className="size-5" />
-                </span>
-
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-medium">
-                    <ParsedItalic text={t(document.title)} />
-                  </h3>
-
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {t(document.description)}
-                  </p>
-
-                  <div className="mt-4">
-                    <PdfField
-                      label={t(document.title)}
-                      file={inputs[document.key]}
-                      onSelect={(file) => setInputs((previous) => ({
-                        ...previous,
-                        [document.key]: file,
-                      }))}
-                    />
-                  </div>
+        <section>
+          <h2 className="font-semibold">{t("split.supporting")}</h2>
+          <p className="mt-1 mb-2 text-sm text-muted-foreground">{t("split.first_page")}</p>
+          <div className="divide-y">
+            {documents.map(({ key, title, description }) => (
+              <div key={key} className="split-row grid items-center gap-2 py-3">
+                <div>
+                  <h3 className="text-sm font-medium">{t(title)}</h3>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{t(description)}</p>
                 </div>
+                <PdfField label={t(title)} file={inputs[key]}
+                  onSelect={(file) => change({ [key]: file })} />
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </section>
+      </fieldset>
 
+      <Disclosure label={t("split.contents")} className="border-t pt-3"
+        contentClassName="mt-2 space-y-1 text-sm leading-relaxed text-muted-foreground">
+        <p>{t("split.archive_files")}</p>
+        <p>{t("split.public_policy")}</p>
+      </Disclosure>
+
+      {error && <PageNotice tone="destructive" className="wrap-anywhere">{error}</PageNotice>}
+      {savedPath && (
+        <PageNotice data-split-result tone="success" className="wrap-anywhere" action={
+          <Button size="sm" variant="outline" onClick={async () => {
+            try {
+              await useIPC("file").file.showInFolder(savedPath);
+            } catch (err) {
+              setError(ApplicationError.normilize(err));
+            }
+          }}>
+            <FolderOpen />{t("editor.save.reveal")}
+          </Button>
+        }>
+          {t("split.success_description", { path: savedPath })}
+        </PageNotice>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <ProgressJob
           jobs={jobs}
           started={started}
-          onSuccess={(result) => {
+          onSuccess={(path) => {
             setStarted(false);
-            setProgress(t("split.success"));
-
-            toast.success(t("split.success_title"), {
-              description: translate("split.success_description", {
-                path: result,
-              }),
-            });
+            setSaving(false);
+            setSavedPath(path);
           }}
-          onError={(_, err) => {
+          onError={(index, err) => {
             setStarted(false);
-            setProgress(undefined);
-            setError(ApplicationError.normilize(err));
-
-            console.error(err);
-
+            setSaving(false);
+            setError(jobs[index].name + " — " + ApplicationError.normilize(err));
             if (err instanceof ShouldReport) throw err;
-
-            if (err instanceof ShouldSilent) {
-              throw new ShouldNotified(err.message);
-            }
+            if (err instanceof ShouldSilent) throw new ShouldNotified(err.message);
           }}
-          onProgress={setProgress}
         />
-
-        <div className="my-4 flex h-11 items-center justify-center overflow-hidden rounded-xl bg-muted px-3 text-xs">
-          <p
-            className={cn(
-              "text-center transition-all duration-300 ease-in-out",
-              error ? "text-destructive" : "text-muted-foreground",
-              started && !error && "animate-pulse",
-            )}
-          >
-            {error && typeof error === "string"
-              ? error
-              : started
-                ? progress
-                : t("split.ready")}
-          </p>
-        </div>
-
-        <div className="flex justify-end">
-          <Button
-            className="workspace-primary"
-            onClick={async () => {
-              setStarted(true);
-              setProgress(undefined);
-              setError(undefined);
-            }}
-            disabled={started}
-          >
-            {t("split.start")}
+        {started ? (
+          <Button data-split-cancel variant="outline" disabled={saving} onClick={() => setStarted(false)}>
+            {t("common.cancel")}
           </Button>
-        </div>
+        ) : (
+          <>
+            <div className="min-w-0 flex-auto space-y-1">
+              <p role="status" className="text-sm font-medium">{t("split.count", { ready, total })}</p>
+              <p className="text-xs text-muted-foreground wrap-anywhere">{t("split.overwrite")}</p>
+              {folder && <p className="text-xs text-muted-foreground wrap-anywhere">{folder}</p>}
+            </div>
+            <Button className="workspace-primary" data-split-start disabled={ready !== total}
+              onClick={() => {
+                setError(undefined);
+                setSavedPath(undefined);
+                setStarted(true);
+              }}>
+              <FileArchive />{t("split.start")}
+            </Button>
+          </>
+        )}
       </div>
     </Page>
   );

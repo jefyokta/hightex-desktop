@@ -2168,16 +2168,15 @@
     "attachment": "Attachment"
   },
   "split": {
+    "unreadable": "Choose a PDF that opens without a password.",
     "choose_pdf": "Choose PDF",
-    "no_file": "No file selected",
-    "ensure_signed_stammped": "Ensure it's signed and stammped",
-    "title": "Split Your Document",
-    "subtitle": "Separate supporting pages from your thesis document before publishing it to the repository.",
+    "title": "Split document",
+    "subtitle": "Use a PDF exported from HighTex or choose a thesis from your local documents.",
     "main_document": {
-      "title": "Main Thesis Document",
+      "title": "Main document",
       "description": "Choose a PDF or an existing HighTex document.",
-      "pdf": "PDF File",
-      "hightex": "HighTex Document",
+      "pdf": "PDF",
+      "hightex": "HighTex",
       "select": "Select HighTex document"
     },
     "public_policy": "For paginated PDFs, front matter, Chapters I–III, the final chapter, bibliography, appendices, and CV are public. Chapters between Chapter III and the final chapter are private.",
@@ -2192,14 +2191,14 @@
     "plagiarism": {
       "title": "Plagiarism"
     },
-    "ensure_signed": "Ensure it's signed",
-    "ensure_signed_stamped": "Ensure it's signed and stamped",
+    "ensure_signed": "Signature required",
+    "ensure_signed_stamped": "Signature and stamp required",
     "compile_document": "Compile PDF",
     "compiling_document": "Compiling document {title}",
     "reading_main_document": "Reading Main Document",
     "loading_document": "Loading document",
     "reading_metadata": "Reading metadata",
-    "invalid_pdf": "Invalid PDF: PDF must be produced by HighTex",
+    "invalid_pdf": "Choose a PDF exported from HighTex with section metadata.",
     "invalid_payload": "Invalid HighTex document metadata",
     "merge_statement": "Merge Statement",
     "merge_statement_progress": "Adding statement page to public.pdf",
@@ -2219,11 +2218,17 @@
     "creating_zip": "Creating ZIP archive...",
     "saving_archive": "Saving archive...",
     "copying_page": "{label} ({current}/{total}) - Copying page {page}",
-    "success": "Split successfully!",
-    "success_title": "Split Success",
     "success_description": "Saved to {path}",
-    "start": "Start Split",
-    "ready": "Let's start splitting"
+    "start": "Create ZIP",
+    "replace": "Replace {label} ({name})",
+    "remove": "Clear {label}",
+    "empty": "No local documents yet. Choose a PDF exported from HighTex.",
+    "supporting": "Supporting sheets",
+    "first_page": "Only the first page of each PDF is used.",
+    "contents": "What’s in the ZIP?",
+    "archive_files": "The archive includes public.pdf, private.pdf, the original document (original.pdf), and metadata (payload.json).",
+    "count": "{ready} of {total} files selected",
+    "overwrite": "An existing splitted.zip in the export folder will be replaced."
   },
   "citation": {
     "external": {

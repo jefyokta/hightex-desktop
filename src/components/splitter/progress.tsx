@@ -1,202 +1,58 @@
-import { Check, Circle, Loader2, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
 
 export type Job = {
   name: string;
   task: (...args: any) => Promise<any>;
 };
 
-type Status = "pending" | "running" | "success" | "error";
-
 interface ProgressJobProps {
   jobs: Job[];
   started: boolean;
-  onSuccess?: (res: any) => void;
-  onError?: (jobIndex: number, error: unknown) => void;
-  onProgress?: (progres: string) => void;
+  onSuccess: (path: string) => void;
+  onError: (jobIndex: number, error: unknown) => void;
 }
 
-export const ProgressJob = ({
-  jobs,
-  started,
-  onSuccess,
-  onError,
-  onProgress,
-}: ProgressJobProps) => {
-  const [status, setStatus] = useState<Status[]>(jobs.map(() => "pending"));
-
-  useEffect(() => {
-    setStatus(jobs.map(() => "pending"));
-  }, [jobs]);
-
-  const [progress, setProgress] = useState<string>();
-
-  useEffect(() => {
-    if (!progress) return;
-    onProgress?.(progress);
-  }, [progress]);
+export function ProgressJob({ jobs, started, onSuccess, onError }: ProgressJobProps) {
+  const [stage, setStage] = useState(0);
+  const [detail, setDetail] = useState("");
 
   useEffect(() => {
     if (!started) return;
 
-    let cancelled = false;
+    // Keep the same job snapshot for the entire run, even if preferences change.
     const controller = new AbortController();
-
+    const { signal } = controller;
+    const update = (message: string) => {
+      if (!signal.aborted) setDetail(message);
+    };
     const run = async () => {
-      const next = jobs.map(() => "pending" as Status);
-      setStatus([...next]);
-      let res: any;
-
-      for (let i = 0; i < jobs.length; i++) {
-        if (cancelled) return;
-
-        next[i] = "running";
-        setStatus([...next]);
-
+      let result;
+      for (const [index, job] of jobs.entries()) {
+        if (signal.aborted) return;
+        setStage(index);
+        update(job.name);
         try {
-          res = await jobs[i].task(res, setProgress, controller.signal);
-
-          if (cancelled) return;
-
-          next[i] = "success";
-          setStatus([...next]);
+          result = await job.task(result, update, signal);
         } catch (error) {
-          if (cancelled) return;
-
-          next[i] = "error";
-          setStatus([...next]);
-
-          onError?.(i, error);
+          if (!signal.aborted) onError(index, error);
           return;
         }
       }
-
-      onSuccess?.(res);
+      if (!signal.aborted) onSuccess(result);
     };
-
-    run();
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
+    void run();
+    return () => controller.abort();
   }, [started]);
 
+  if (!started) return null;
   return (
-    <div className="w-full">
-      <div
-        className="grid"
-        style={{
-          gridTemplateColumns: `repeat(${jobs.length}, minmax(0, 1fr))`,
-        }}
-      >
-        {jobs.map((job, index) => {
-          const current = status[index];
-
-          const connectorFilled =
-            current === "success" ||
-            status[index + 1] === "running" ||
-            status[index + 1] === "success" ||
-            status[index + 1] === "error";
-
-          return (
-            <div key={job.name} className="relative flex flex-col items-center">
-              {index < jobs.length - 1 && (
-                <div className="absolute top-3.5 left-[calc(50%+20px)] right-[calc(-50%+20px)]">
-                  <div className="relative h-0.75 overflow-hidden rounded-full bg-border">
-                    <motion.div
-                      className="absolute inset-y-0 left-0 rounded-full bg-primary"
-                      initial={{ width: 0 }}
-                      animate={{
-                        width: connectorFilled ? "100%" : "0%",
-                      }}
-                      transition={{
-                        duration: 0.35,
-                        ease: "easeInOut",
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              <motion.div
-                layout
-                transition={{
-                  type: "spring",
-                  stiffness: 300,
-                  damping: 24,
-                }}
-                className={cn(
-                  "relative z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 bg-background shadow-sm",
-                  {
-                    "border-muted text-muted-foreground": current === "pending",
-
-                    "border-primary bg-primary text-primary-foreground":
-                      current === "running",
-
-                    "border-[var(--workspace-success)] bg-[var(--workspace-success)] text-background":
-                      current === "success",
-
-                    "border-destructive bg-destructive text-destructive-foreground":
-                      current === "error",
-                  },
-                )}
-              >
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={current}
-                    initial={{
-                      opacity: 0,
-                      scale: 0.7,
-                    }}
-                    animate={{
-                      opacity: 1,
-                      scale: 1,
-                    }}
-                    exit={{
-                      opacity: 0,
-                      scale: 0.7,
-                    }}
-                    transition={{
-                      duration: 0.18,
-                    }}
-                  >
-                    {current === "success" ? (
-                      <Check className="h-4 w-4" />
-                    ) : current === "error" ? (
-                      <X className="h-4 w-4" />
-                    ) : current === "running" ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Circle className="h-3 w-3 fill-current" />
-                    )}
-                  </motion.div>
-                </AnimatePresence>
-              </motion.div>
-
-              <motion.span
-                layout
-                className={cn(
-                  "mt-3 max-w-28 text-center text-xs font-medium leading-tight",
-                  {
-                    "text-muted-foreground": current === "pending",
-
-                    "text-primary": current === "running",
-
-                    "text-[var(--workspace-success)]": current === "success",
-
-                    "text-destructive": current === "error",
-                  },
-                )}
-              >
-                {job.name}
-              </motion.span>
-            </div>
-          );
-        })}
+    <div role="status" className="min-w-0 flex-1 space-y-2 text-sm">
+      <div className="flex justify-between gap-3">
+        <span className="wrap-anywhere">{detail}</span>
+        <span className="shrink-0 tabular-nums text-muted-foreground">{stage + 1} / {jobs.length}</span>
       </div>
+      <progress aria-label={jobs[stage]?.name} className="block h-1 w-full accent-foreground"
+        value={stage} max={jobs.length} />
     </div>
   );
-};
+}
