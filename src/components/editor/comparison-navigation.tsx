@@ -65,6 +65,9 @@ export function ComparisonNavigation({
           <h3 className="flex-1 font-semibold">
             {t(hasChanges ? "editor.branches.compare_changes" : "editor.branches.compare_section.chapters")}
           </h3>
+          {hasChanges && !filter && !query && (
+            <span className="text-xs tabular-nums text-muted-foreground">{result.matches.length}</span>
+          )}
           {(filter || query) && (
             <Button variant="link" size="xs" onClick={clear}>{t("editor.branches.compare_clear")}</Button>
           )}
@@ -116,6 +119,7 @@ export function ComparisonNavigation({
           const selected = item === current?.item;
           const status = stops.every((stop) => stop.status === stops[0].status)
             ? stops[0].status : undefined;
+          const excerpt = selected ? current.excerpt : stops[0].excerpt;
           return (
             <div key={item.id}>
               {hasChanges && item.group !== result.rows[index - 1]?.[0].group && (
@@ -131,7 +135,14 @@ export function ComparisonNavigation({
                 className="mb-1 flex w-full items-center gap-2 rounded-lg border border-transparent px-2 py-2 text-left hover:bg-muted aria-current:border-border aria-current:bg-background aria-current:font-medium aria-current:shadow-sm"
               >
                 {status && <ComparisonStatus compact status={status} />}
-                <span className="line-clamp-2 min-w-0 flex-1 [overflow-wrap:anywhere]">{item.label}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 [overflow-wrap:anywhere]">{item.label}</span>
+                  {excerpt && excerpt !== item.label && (
+                    <span className="mt-0.5 line-clamp-2 text-xs font-normal leading-4 text-muted-foreground [overflow-wrap:anywhere]">
+                      {excerpt}
+                    </span>
+                  )}
+                </span>
                 {item.changed && item.section === "chapters" && (
                   <span className={`min-w-5 rounded-md px-1 text-center text-xs leading-5 tabular-nums ${selected ? "bg-foreground text-background" : "bg-muted text-muted-foreground"}`}>
                     {stops.length}

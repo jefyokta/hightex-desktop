@@ -37,7 +37,13 @@ export type DocumentComparison = {
   sources: { main: DocumentRenderModel; branch: DocumentRenderModel };
 };
 
-export type BranchReview = { id: string; main: string; branch: string };
+export type BranchReview = {
+  id: string;
+  mainId: string;
+  parentRevision?: string;
+  main: string;
+  branch: string;
+};
 
 export async function comparisonSource(id: string) {
   const snapshot = await readDocumentSnapshot(id);
@@ -255,7 +261,10 @@ export async function compareDocumentBranch(
     comparisonSource(branch.parentId), comparisonSource(branchId),
   ]);
   const comparison = await compareDocumentModels(before.model, after.model, { main: before.data, branch: after.data });
-  comparison.review = { id: branchId, main: before.revision, branch: after.revision };
+  comparison.review = {
+    id: branchId, mainId: before.data.id, parentRevision: after.data.parentRevision,
+    main: before.revision, branch: after.revision,
+  };
   return comparison;
 }
 

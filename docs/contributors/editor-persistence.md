@@ -178,6 +178,19 @@ targets, historical versions, generated CV, preference failure and unchanged sou
 It does not run the historical pagination scenarios or export PDF. Recovery tests
 exercise the actual branch/import/export/recovery owner with fixture IndexedDB.
 
+### Replacing a changed main document
+
+The branch comparison offers an explicit overwrite after the main document
+diverges from the branch base. Search and status filters only affect navigation.
+The operation replaces the entire local document, retaining its file binding
+and Cloud academic data. The main editor must be closed and the category and
+format must match.
+
+A reviewed overwrite skips only the base revision comparison. The review binds
+both document IDs, the recorded branch base and both content revisions. The
+writer saves a recovery copy and checks both sources again inside the install
+transaction. A stale comparison requires a refresh and new confirmation.
+
 ### Authored content
 
 `Document` warms the document model and its chapters before the editor becomes

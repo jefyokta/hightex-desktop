@@ -238,11 +238,36 @@ export async function prepareDocumentBranch(
   return prepared;
 }
 
-export async function mergeDocumentBranch(branchId: string, review?: BranchReview) {
+export class MainChanged extends ShouldNotified {
+  constructor() {
+    super({
+      message: t("editor.branches.merge_conflict"),
+      description: t("editor.branches.merge_conflict_description"),
+    });
+  }
+}
+
+function sameFormat(main: HighTexDocument, branch: HighTexDocument) {
+  return main.category === branch.category &&
+    DocumentCategoryFormat.pinnedIdentity(main)?.digest === DocumentCategoryFormat.pinnedIdentity(branch)?.digest;
+}
+
+export async function branchMergeMode(main: HighTexDocument, branch: HighTexDocument) {
+  if (!sameFormat(main, branch)) return "incompatible";
+  const archive = await new Exporter(main.id).buildExport();
+  return await matchesParent(archive, branch, HighTexDB.getInstance()) ? "merge" : "overwrite";
+}
+
+export async function mergeDocumentBranch(
+  branchId: string,
+  review?: BranchReview,
+  mode: "merge" | "overwrite" = "merge",
+) {
   const db = HighTexDB.getInstance();
   const branch = await db.documents.get(branchId);
-  if (!branch?.parentId || !branch.parentRevision || (branch.agentWorkspace && !review) ||
-      (review && review.id !== branchId)) {
+  if (!branch?.parentId || !branch.parentRevision || ((branch.agentWorkspace || mode === "overwrite") && !review) ||
+      (review && (review.id !== branchId || review.mainId !== branch.parentId ||
+        review.parentRevision !== branch.parentRevision))) {
     throw new ShouldNotified({
       message: t("editor.branches.merge_unavailable"),
       description: t("editor.branches.merge_unavailable_description"),
@@ -255,10 +280,10 @@ export async function mergeDocumentBranch(branchId: string, review?: BranchRevie
       description: t("editor.branches.source_missing_description"),
     });
   }
-  if (DocumentCategoryFormat.pinnedIdentity(main)?.digest !== DocumentCategoryFormat.pinnedIdentity(branch)?.digest) {
+  if (!sameFormat(main, branch)) {
     throw new ShouldNotified({
-      message: t("editor.branches.merge_conflict"),
-      description: t("editor.branches.merge_conflict_description"),
+      message: t("editor.branches.merge_unavailable"),
+      description: t("editor.branches.format_mismatch"),
     });
   }
   if (
@@ -273,12 +298,8 @@ export async function mergeDocumentBranch(branchId: string, review?: BranchRevie
 
   const before = await captureDraft(db, main.id);
   const mainArchive = await new Exporter(main.id).buildExport();
-  if (!(await matchesParent(mainArchive, branch, db))) {
-    throw new ShouldNotified({
-      message: t("editor.branches.merge_conflict"),
-      description: t("editor.branches.merge_conflict_description"),
-    });
-  }
+  if (mode !== "overwrite" && !(await matchesParent(mainArchive, branch, db)))
+    throw new MainChanged();
 
   const verify = async () => {
     if (!review) return;

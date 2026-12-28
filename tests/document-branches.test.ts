@@ -19,6 +19,8 @@ import {
   createDocumentBranch,
   documentBranchRevision,
   mergeDocumentBranch,
+  branchMergeMode,
+  MainChanged,
 } from "../src/editor/storage/document-branches";
 import {
   emptyAuthorProfile,
@@ -391,4 +393,34 @@ test("revoking an in-flight agent transaction rolls back writes and leaves the n
   expect((await db.documents.get("main"))?.title).toBe("Main title");
   await db.chapters.put({ id: "main.1", content: content("Manual") });
   expect((await db.chapters.get("main.1"))?.content).toEqual(content("Manual"));
+});
+
+test("only a reviewed overwrite replaces a changed Main and preserves its latest draft", async () => {
+  const branch = await createDocumentBranch("main", "Revision");
+  await db.chapters.put({ id: branch.id + ".1", content: content("New text") });
+  await db.chapters.put({ id: "main.1", content: content("Recent edit") });
+  const comparison = await compareDocumentBranch(branch.id);
+  expect(await branchMergeMode(comparison.main, comparison.branch)).toBe("overwrite");
+  await expect(mergeDocumentBranch(branch.id, comparison.review)).rejects.toBeInstanceOf(MainChanged);
+  await expect(mergeDocumentBranch(branch.id, undefined, "overwrite")).rejects.toThrow();
+  await mergeDocumentBranch(branch.id, comparison.review, "overwrite");
+  const recovery = (await db.documents.toArray()).find(row => row.recovery);
+  expect(recovery?.recovery?.sourceDocumentId).toBe("main");
+  expect((await db.chapters.get(recovery!.id + ".1"))?.content).toEqual(content("Recent edit"));
+  for (const id of ["main", branch.id])
+    expect((await db.chapters.get(id + ".1"))?.content).toEqual(content("New text"));
+  const fresh = await compareDocumentBranch(branch.id);
+  expect(await branchMergeMode(fresh.main, fresh.branch)).toBe("merge");
+});
+
+test.each(["main", "branch", "base", "format"])("overwrite stops if %s changes after review", async side => {
+  const branch = await createDocumentBranch("main", "Revision");
+  await db.documents.update("main", { title: "Recent title" });
+  const { review } = await compareDocumentBranch(branch.id);
+  if (side === "base") await db.documents.update(branch.id, { parentRevision: "different" });
+  else if (side === "format") await db.documents.update(branch.id, { category: "2" });
+  else await db.chapters.put({ id: (side === "main" ? "main" : branch.id) + ".1", content: content("Later edit") });
+  await expect(mergeDocumentBranch(branch.id, review, "overwrite")).rejects.toThrow();
+  expect((await db.documents.get("main"))?.title).toBe("Recent title");
+  expect((await db.documents.toArray()).some(row => row.recovery)).toBe(false);
 });

@@ -49,7 +49,8 @@ Untuk versi yang kamu buat sendiri, ikuti langkah berikut.
 1. [Periksa perbedaan](./membandingkan-versi.md) di semua bagian yang berubah. Jika ingin menyimpan naskah utama sebelum diganti, ekspor dulu ke berkas `.hightex` terpisah.
 2. Buka versi kerja yang ingin dipakai. Tutup jendela **Versi utama**.
 3. Dari jendela versi kerja, buka **Versi dokumen**. Terapkan detail yang masih tertunda. Klik **Gabungkan** pada baris bertanda **Aktif**.
-4. Baca nama versi pada konfirmasi. Lanjutkan jika sudah sesuai.
+4. Jika naskah utama sudah berubah, HighTex membuka [perbandingan](./membandingkan-versi.md#jika-kedua-versi-sudah-berubah). Pilih **Timpa versi utama** hanya jika seluruh isi versi kerja boleh menggantikan naskah utama.
+5. Baca nama versi pada konfirmasi. Lanjutkan jika sudah sesuai.
 
 ![Revisi latar belakang ditandai Aktif dengan tombol Gabungkan di kanan bawah. Versi utama dapat dibuka kembali lewat Buka](../images/gabung-versi.webp)
 

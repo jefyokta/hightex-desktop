@@ -12,10 +12,13 @@ import {
   createDocumentBranch,
   listDocumentBranches,
   mergeDocumentBranch,
+  branchMergeMode,
+  MainChanged,
 } from "@/editor/storage/document-branches";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { t } from "@/utils/lang";
 import { useDialogViewport } from "@/hooks/use-dialog-viewport";
+import { BranchMergeConfirmation } from "./branch-merge-confirmation";
 import { BranchComparisonDialog } from "./branch-comparison-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +47,7 @@ export function BranchManagerDialog({
   const [name, setName] = useState("");
   const [action, setAction] = useState<"open" | "create" | "merge" | "compare" | "remove">();
   const busy = Boolean(action);
+  const [pendingMerge, setPendingMerge] = useState<HighTexDocument>();
   const [compareBranchId, setCompareBranchId] = useState<string>();
   const viewport = useDialogViewport();
   const settings = useDocumentSettings();
@@ -68,6 +72,7 @@ export function BranchManagerDialog({
 
   useEffect(() => {
     if (open) void refresh();
+    else setPendingMerge(undefined);
   }, [open, refresh]);
 
   const flushCurrent = async () => {
@@ -118,19 +123,20 @@ export function BranchManagerDialog({
     }
   };
 
-  const merge = async (branch: HighTexDocument) => {
+  const merge = async (branch: HighTexDocument, confirmed = false) => {
     if (!current || busy || mergeBlocked || detailsPending) return;
     setAction("merge");
     try {
       if (await checkEditor(mainId)) return;
-      if (
-        !window.confirm(
-          t("editor.branches.merge_confirm", {
-            name: branch.branchName || branch.title,
-          }),
-        )
-      )
+      if (!confirmed) {
+        const main = branches.find(item => item.id === mainId);
+        if (main && branch.parentRevision && await branchMergeMode(main, branch) !== "merge") {
+          await compare(branch);
+          return;
+        }
+        setPendingMerge(branch);
         return;
+      }
       if (branch.id === currentBranchId) await flushCurrent();
       await mergeDocumentBranch(branch.id);
       await refresh();
@@ -140,6 +146,10 @@ export function BranchManagerDialog({
         }),
       );
     } catch (error) {
+      if (error instanceof MainChanged) {
+        await compare(branch);
+        return;
+      }
       console.error("Could not merge document branch", error);
       if (error instanceof ShouldNotified)
         toast.warning(error.message, { description: error.description });
@@ -330,9 +340,10 @@ export function BranchManagerDialog({
                       variant="ghost"
                       size={isCurrent ? "sm" : "icon-sm"}
                       data-merge-version
-                      title={t("editor.branches.merge_to_main")}
+                      data-active-version={isCurrent || undefined}
+                      title={t(branch.parentRevision ? "editor.branches.merge_to_main" : "editor.branches.merge_unavailable")}
                       aria-label={t("editor.branches.merge_to_main")}
-                      disabled={busy || mergeBlocked || detailsPending || !current || (!!branch.agentWorkspace && !isCurrent)}
+                      disabled={busy || mergeBlocked || detailsPending || !current || !branch.parentRevision || (!!branch.agentWorkspace && !isCurrent)}
                       onClick={() => void (branch.agentWorkspace || (isCurrent && reviewWorkspace) ? compare(branch) : merge(branch))}
                     >
                       <GitMerge />
@@ -357,6 +368,17 @@ export function BranchManagerDialog({
           })}
         </div>
       </DialogContent>
+      {pendingMerge && (
+        <BranchMergeConfirmation
+          open={open && !mergeBlocked && !detailsPending}
+          branchName={pendingMerge.branchName || pendingMerge.title}
+          onCancel={() => setPendingMerge(undefined)}
+          onConfirm={() => {
+            setPendingMerge(undefined);
+            void merge(pendingMerge, true);
+          }}
+        />
+      )}
       <BranchComparisonDialog
         open={!!compareBranchId}
         onOpenChange={(nextOpen) => {

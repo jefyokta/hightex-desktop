@@ -50,7 +50,11 @@ window.measureComparison=async id=>{
 import {HighTexDB} from '/src/editor/storage/hightex-db.ts';
 import {compareDocumentBranch,compareDocumentModels} from '/src/editor/storage/document-comparison.ts';import {Chapter} from '/src/editor/chapter/chapter.ts';import {Document} from '/src/editor/document/index.ts';
 import '/src/App.css';
-window.activeChapter={getChapter:()=>"1",getId:()=>"branch.1",query:{isAttachmentChapter:()=>false}};window.activeDocument={id:'branch'};Chapter.instance=window.activeChapter;Document.instance=window.activeDocument;window.globalsIntact=()=>Chapter.instance===window.activeChapter&&Document.instance===window.activeDocument;
+window.activeDocument={id:'branch'};
+window.activeChapter={document:window.activeDocument,getChapter:()=>"1",getId:()=>"branch.1",query:{isAttachmentChapter:()=>false}};
+Chapter.instance=window.activeChapter;
+window.globalsIntact=()=>Chapter.instance===window.activeChapter&&Document.instance===window.activeDocument;
+if(!window.globalsIntact())throw Error("Missing active comparison fixture");
 window.config={get:()=>({language:'en'})};window.profile={get:async()=>({name:'Writer',nim:'001',advisorName:'Advisor',advisorNip:'002',cv:'',isCloud:false}),picture:async()=>false};
 const db=HighTexDB.getInstance();await db.open();window.db=db;
 window.hightex={categories:async()=>[{id:1,name:'Thesis',variant:'thesis',chapters:['1','2','3','4'].map(chapter=>({chapter,title:'Chapter '+chapter}))}]};
@@ -75,7 +79,6 @@ window.enableWorkspaceMerge=async()=>{
  const {buffer}=await new Exporter('main').buildExport();
  const parentRevision=await documentBranchRevision(buffer);
  await db.documents.update('branch',{agentWorkspace:true,parentRevision});
- window.confirm=()=>window.approveMerge;
  window.mergeButton=()=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Merge into the main version');
 };
 function TableEditor(){const editor=useEditor({extensions:ChapterExtensions.contentSchema('1'),content:{type:'doc',content:[table]},editable:true});window.tableEditor=editor;return React.createElement('div',{className:'page',id:'editor-table-proof',style:{position:'fixed',left:'-10000px',top:0}},React.createElement(EditorContent,{editor}))};
@@ -585,19 +588,42 @@ window.original=await window.capture();`,
     await execute("window.enableWorkspaceMerge()");
     await reopenComparison();
     await until("window.mergeButton() && !window.mergeButton().disabled");
-    await execute("window.mergeButton().click()");
+    const confirmAction = async (apply = true) => {
+      await execute("document.querySelector('[data-branch-action]').click()");
+      await until("document.querySelector('[data-branch-confirm]')");
+      await execute(`document.querySelector('[data-branch-${apply ? "apply" : "cancel"}]').click()`);
+      await until("!document.querySelector('[data-branch-confirm]')");
+    };
+    await confirmAction(false);
     const mainTitle = () => execute("(async()=>(await window.db.documents.get('main')).title)()");
     assert.equal(await mainTitle(), "Main title");
     failFlush = true;
-    await execute("window.approveMerge=true;window.mergeButton().click()");
+    await confirmAction();
     await until("document.querySelector('[role=alert]')");
     assert.equal(await mainTitle(), "Main title");
     failFlush = false;
-    await execute("window.mergeButton().click()");
+    await confirmAction();
     await until("!document.querySelector('[role=dialog]')");
     assert.equal(await mainTitle(), "Branch title");
     assert.equal(await execute("(async()=>(await window.db.documents.toArray()).find(doc=>doc.recovery)?.title)()"), "Main title");
     console.log("PASS: workspace merge cancellation, confirmation and recovery copy.");
+    await execute("(async()=>{await window.db.documents.update('main',{title:'Newer main'})})()");
+    await execute("window.reopen()");
+    await until("document.querySelector('[data-branch-action=overwrite]:enabled')");
+    await confirmAction(false);
+    assert.equal(await mainTitle(), "Newer main");
+    await execute("document.querySelector('[data-branch-action=overwrite]').click()");
+    await until("document.querySelector('[data-branch-confirm]')");
+    await execute("(async()=>{await window.db.documents.update('main',{title:'Changed during review'})})()");
+    await until("document.querySelector('[data-comparison-stale]') && !document.querySelector('[data-branch-confirm]')");
+    assert.equal(await mainTitle(), "Changed during review");
+    await execute("document.querySelector('[data-comparison-stale] button').click()");
+    await until("document.querySelector('[data-branch-action=overwrite]:enabled')");
+    await confirmAction();
+    await until("!document.querySelector('[role=dialog]')");
+    assert.equal(await mainTitle(), "Branch title");
+    assert.ok(await execute("(async()=>(await window.db.documents.toArray()).some(doc=>doc.recovery && doc.title==='Changed during review'))()"));
+    console.log("PASS: reviewed overwrite, cancel, invalidate, refresh and recovery.");
     console.log("Artifacts:", artifacts);
   })
   .catch((error) => {

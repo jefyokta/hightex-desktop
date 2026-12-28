@@ -482,9 +482,22 @@ async function captureScreenshot(name) {
         assert.doesNotMatch(lastPrompt.detail, /akan hilang/);
         await execute("window.dispatchEvent(new Event('focus'))");
         await until(() => execute("return !document.querySelector('[data-merge-version]').disabled"), "merge available");
-        await execute("window.confirm=()=>true;document.querySelector('[data-merge-version]').click()");
+        await execute("document.querySelector('[data-merge-version]').click()");
+        await until(() => execute("return !!document.querySelector('[data-branch-apply]')"), "merge confirmation");
+        await execute("document.querySelector('[data-branch-apply]').click()");
         await until(() => execute("return document.body.innerText.includes('digabungkan ke versi utama')"), "merge completed");
         console.log("PASS draft applied before version creation and merge across two editor windows");
+        await execute("await db.documents.update('versions',{title:'Newer main'})");
+        await until(() => execute("return !!document.querySelector('[data-merge-version][data-active-version]:enabled')"), "merge available after edits");
+        await execute("document.querySelector('[data-merge-version][data-active-version]').click()");
+        await until(() => execute("return !!document.querySelector('[data-branch-action=overwrite]:enabled')"), "review before overwrite");
+        assert.equal(await execute("return !!document.querySelector('[data-branch-confirm]')"), false);
+        await execute("document.querySelector('[data-branch-action=overwrite]').click()");
+        await until(() => execute("return !!document.querySelector('[data-branch-apply]')"), "overwrite confirmation");
+        await execute("document.querySelector('[data-branch-apply]').click()");
+        await until(() => execute("return (await db.documents.get('versions')).title==='Applied title'"), "overwrite applied");
+        assert.ok(await execute("return (await db.documents.toArray()).some(d=>d.recovery && d.title==='Newer main')"));
+        console.log("PASS direct merge opens comparison for a changed main and preserves a recovery");
         return;
       }
     }
@@ -857,6 +870,7 @@ async function captureScreenshot(name) {
     process.exitCode = 1;
   } finally {
     for (const window of BrowserWindow.getAllWindows()) window.destroy();
+    server?.closeAllConnections();
     await vite?.close();
     await new Promise((resolve) =>
       server ? server.close(resolve) : resolve(),

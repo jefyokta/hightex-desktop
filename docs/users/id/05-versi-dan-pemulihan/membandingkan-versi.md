@@ -38,7 +38,13 @@ Untuk menggabungkan versi kerja agen, buka perbandingan dari jendela versi terse
 
 ## Jika kedua versi sudah berubah
 
-Misalnya, kamu memperbarui metode di naskah utama dan memperbaiki latar belakang di versi kerja. Jika penggabungan ditolak, perubahan pada kedua naskah tetap ada.
+Misalnya, kamu memperbarui metode di naskah utama dan memperbaiki latar belakang di versi kerja. **Timpa versi utama** akan mengambil latar belakang dari versi kerja sekaligus mengganti metode dengan isi dari versi itu.
+
+Untuk memakai seluruh versi kerja, buka perbandingan dari jendela versi kerja dan tutup jendela utama. Periksa kolom **Saat ini** dan **Pengganti**. Hapus filter agar semua perbedaan terlihat. Pilih **Timpa versi utama** dan konfirmasi nama versi. HighTex menyimpan salinan pemulihan naskah utama sebelum menggantinya. Versi kerja tetap tersedia.
+
+Jika salah satu naskah berubah saat kamu meninjau, pilih **Perbarui** lalu periksa lagi. Kedua naskah harus memakai kategori dan versi format yang sama.
+
+Untuk mempertahankan metode di naskah utama sekaligus mengambil revisi latar belakang, ikuti langkah berikut.
 
 1. Simpan kedua naskah ke berkas berbeda melalui **Simpan .hightex sebagai…**.
 2. Bandingkan versi dan catat bagian yang perlu dipindahkan. Dalam contoh ini, pertahankan metode di naskah utama.

@@ -32,6 +32,7 @@ export function DocumentComparisonDialog({
   title,
   beforeLabel,
   afterLabel,
+  replacing = false,
   error,
   description,
   controls,
@@ -48,6 +49,7 @@ export function DocumentComparisonDialog({
   title: string;
   beforeLabel: string;
   afterLabel: string;
+  replacing?: boolean;
   error?: string;
   description?: string;
   controls?: ReactNode;
@@ -138,6 +140,7 @@ export function DocumentComparisonDialog({
             comparison={comparison}
             beforeLabel={beforeLabel}
             afterLabel={afterLabel}
+            replacing={replacing}
             panel={panel}
             trigger={trigger}
             openPanel={() => setPanel(true)}
@@ -157,8 +160,9 @@ export function DocumentComparisonDialog({
 }
 
 function ComparisonViewer({
-  comparison, beforeLabel, afterLabel, panel, trigger, openPanel, closePanel,
+  comparison, beforeLabel, afterLabel, replacing, panel, trigger, openPanel, closePanel,
 }: {
+  replacing: boolean;
   panel: boolean;
   trigger: React.RefObject<HTMLButtonElement>;
   openPanel(): void;
@@ -306,11 +310,16 @@ function ComparisonViewer({
             <div data-comparison-side-picker className="grid shrink-0 grid-cols-2 divide-x border-b">
               {sides.map((value) => {
                 const label = labels[value];
-                const role = t(value === "main" ? "editor.branches.compare_before" : "editor.branches.compare_after");
+                const role = replacing
+                  ? t(value === "main" ? "editor.branches.current_main" : "editor.branches.incoming")
+                  : t(value === "main" ? "editor.branches.compare_before" : "editor.branches.compare_after");
                 const content = (
                   <>
                     {role !== label && (
-                      <span className="shrink-0 text-xs text-muted-foreground">{role}</span>
+                      <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+                        {item.changed && <span aria-hidden className={`size-2 rounded-sm ${value === "main" ? "bg-rose-500" : "bg-emerald-500"}`} />}
+                        {role}
+                      </span>
                     )}
                     <span className="truncate font-medium">{label}</span>
                   </>

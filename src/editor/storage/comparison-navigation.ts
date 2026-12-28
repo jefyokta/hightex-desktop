@@ -17,6 +17,7 @@ export type ComparisonStop = {
   range?: ChapterBlockChange;
   status?: CompareStatus;
   search: string;
+  excerpt?: string;
   sameText: boolean;
 };
 
@@ -61,6 +62,7 @@ export function comparisonNavigation(
       stops.push({
         id: `${item.id}:${index}`,
         item, status, range,
+        excerpt: chapter && status ? (after || before)?.trim().replace(/\s+/g, " ").slice(0, 120) : undefined,
         search: normalize([item.group, item.label, before, after].join(" ")),
         sameText: chapter && status === "modified" && !!before && before === after,
       });
