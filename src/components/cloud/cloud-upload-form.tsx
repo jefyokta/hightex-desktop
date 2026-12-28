@@ -1,5 +1,6 @@
-import { LoaderCircle, UploadCloud } from "lucide-react";
+import { ArrowRight, LoaderCircle, UploadCloud } from "lucide-react";
 import { Link } from "react-router-dom";
+import { PageNotice } from "@/components/dashboard/page";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
 import { CloudDocumentPicker } from "./cloud-document-picker";
@@ -49,13 +50,12 @@ export function CloudUploadForm({
   onCommitMessageChange,
   onPush,
 }: Props) {
+  const replacing = !!current && !isLinked;
+  const warning = cloudAhead || replacing;
   return (
-    <section data-tour="cloud-upload-form" className="workspace-compose min-w-0 rounded-xl bg-muted p-5">
+    <section data-tour="cloud-upload-form" className="workspace-compose min-w-0 rounded-xl bg-(--workspace-soft) p-4 sm:p-5">
       <header>
         <h2 className="text-base font-semibold tracking-tight">{t("remote.save_to_cloud")}</h2>
-        <p className="mt-1 text-[13px] text-muted-foreground">
-          {t("remote.save_to_cloud_description")}
-        </p>
       </header>
 
       <div className="mt-5 space-y-4">
@@ -81,27 +81,21 @@ export function CloudUploadForm({
             }
           />
 
-          {selectedDocument && loaded && !editorOpen && (
-            <div role="status" className="text-sm">
-              <p className="font-medium">
-                {isIntern
-                  ? t("remote.kp_local")
-                  : cloudAhead
-                    ? t("remote.cloud_changed")
-                    : isLinked
-                      ? t("remote.linked_cloud")
-                      : current
-                        ? t("remote.replaces_cloud_slot")
-                        : t("remote.ready_first_backup")}
-              </p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                {cloudAhead
-                  ? t("remote.cloud_ahead_hint")
-                  : isLinked
-                    ? t("remote.linked_save_hint")
-                    : t("remote.save_review_hint")}
-              </p>
-            </div>
+          {selectedDocument && loaded && !editorOpen && !isIntern && (
+            <PageNotice tone={warning ? "warning" : "success"}>
+              <span className="font-medium">
+                {t(cloudAhead ? "remote.cloud_changed" : replacing ? "remote.replaces_cloud_slot"
+                  : isLinked ? "remote.linked_cloud" : "remote.ready_first_backup")}
+              </span>
+              {warning && <p className="mt-1 leading-relaxed">
+                {t(cloudAhead ? "remote.cloud_ahead_hint" : "remote.save_review_hint")}
+              </p>}
+            </PageNotice>
+          )}
+          {loaded && !documents.length && (
+            <Link to="/dashboard/projects/local" className="workspace-link inline-flex gap-1 text-sm hover:underline">
+              {t("workspace.back_documents")}<ArrowRight className="size-4"/>
+            </Link>
           )}
         </div>
 
@@ -116,9 +110,9 @@ export function CloudUploadForm({
                 ({t("remote.optional")})
               </span>
             </span>
-            <span className="text-[11px] font-normal text-muted-foreground">
-              {[...commitMessage].length}/255
-            </span>
+            {commitMessage && <span className="text-xs font-normal tabular-nums text-muted-foreground">
+              {commitMessage.length}/255
+            </span>}
           </label>
           <Textarea
             id="cloud-commit-message"
@@ -136,7 +130,7 @@ export function CloudUploadForm({
           <p
             id="cloud-push-readiness"
             role="status"
-            className="text-xs text-muted-foreground"
+            className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground empty:hidden"
           >
             {pushHint}
           </p>
@@ -157,7 +151,7 @@ export function CloudUploadForm({
               : t("remote.save_version")}
           </Button>
         </div>
-        {current && (
+        {current && selectedDocument && !isIntern && (
           <Disclosure
             data-cloud-force-push
             className="pt-1"
@@ -184,16 +178,10 @@ export function CloudUploadForm({
             </Button>
           </Disclosure>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-          <p className="text-muted-foreground">
-            {t("remote.advisor_review_ready")}
-          </p>
-          <Button variant="secondary" size="sm" asChild>
-            <Link to="/dashboard/submissions" state={{ localDocumentId: selectedId }}>
-              {t("remote.open_review_request")}
-            </Link>
-          </Button>
-        </div>
+        <Link className="workspace-link flex items-center justify-between gap-2 border-t pt-4 text-sm font-medium hover:underline"
+          to="/dashboard/submissions" state={{ localDocumentId: selectedId }}>
+          {t("remote.open_review_request")}<ArrowRight className="size-4"/>
+        </Link>
       </div>
     </section>
   );

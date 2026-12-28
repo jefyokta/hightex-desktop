@@ -1,11 +1,15 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { ParsedItalic } from "@/utils/parse-italic";
 import { useEffect, useRef, useState } from "react";
-import { LoaderCircle, Users } from "lucide-react";
+import { FileText, History, LoaderCircle, Users } from "lucide-react";
 import { t } from "@/utils/lang";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { ListSearch } from "../dashboard/list-search";
+import { ListFilter } from "../dashboard/list-filter";
+import { EmptyState } from "../dashboard/empty-state";
+import { Disclosure } from "../ui/disclosure";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +20,54 @@ import {
 } from "../ui/dialog";
 import { SubmissionHistoryList } from "./history-list";
 import { advisorSubmissionWork } from "@/review/advisor-work";
+
+function ReviewQueue({ directory }: { directory: AdvisorDirectory }) {
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const queue = advisorSubmissionWork(directory);
+  const revisions = new Set(directory.readyRevisionSubmissionIds);
+  const query = search.trim().toLocaleLowerCase();
+  const visible = queue.filter(item => {
+    if (filter === "revisions" ? !revisions.has(item.id) : filter !== "all" && filter !== item.status) return false;
+    return !query || [item.studentName, item.title, item.id].some(text => text?.toLocaleLowerCase().includes(query));
+  });
+
+  return (
+    <div className="min-w-0 space-y-3">
+      <h2 className="submission-heading">
+        {t("submission_review.advisor_queue")}
+        <span role="status">{visible.length === queue.length ? queue.length : visible.length + " / " + queue.length}</span>
+      </h2>
+      {(queue.length > 1 || search || filter !== "all") && (
+        <div className="flex flex-wrap gap-2">
+          <div className="min-w-0 flex-auto basis-56">
+            <ListSearch label={t("submission_advisor.search_queue")} value={search} change={setSearch}/>
+          </div>
+          <div className="min-w-0 grow basis-44">
+            <ListFilter label={t("submission_advisor.filter_work")} value={filter} onChange={setFilter}
+              className="data-[size=default]:h-10"
+              options={[
+                { value: "all", label: t("submission_advisor.all_work") },
+                { value: "waiting_for_review", label: t("submission_review.status.waiting_for_review") },
+                { value: "on_review", label: t("submission_review.status.on_review") },
+                { value: "revisions", label: t("submission_advisor.revisions") },
+              ]}/>
+          </div>
+        </div>
+      )}
+      {queue.length > 0 && !visible.length ? (
+        <EmptyState compact title={t("submission_advisor.no_work")} action={
+          <Button variant="secondary" onClick={() => { setSearch(""); setFilter("all"); }}>
+            {t("dashboard.clear_filters")}
+          </Button>
+        }/>
+      ) : (
+        <SubmissionHistoryList audience="advisor" items={visible}
+          readyRevisionSubmissionIds={directory.readyRevisionSubmissionIds}/>
+      )}
+    </div>
+  );
+}
 
 export const AdvisorSubmissions = ({ revision = 0 }: { revision?: number }) => {
   const [directory, setDirectory] = useState<AdvisorDirectory>();
@@ -111,6 +163,11 @@ export const AdvisorSubmissions = ({ revision = 0 }: { revision?: number }) => {
       if (generation === request.current) setOpening(false);
     }
   };
+  const closeDirectory = () => {
+    request.current++;
+    setDirectoryOpen(false);
+    setOpening(false);
+  };
   const openDirectory = () => {
     request.current++;
     setSearch("");
@@ -131,60 +188,50 @@ export const AdvisorSubmissions = ({ revision = 0 }: { revision?: number }) => {
     !query || `${item.name} ${item.nim ?? ""}`.toLocaleLowerCase().includes(query),
   );
   const student = students?.find(item => item.id === studentId);
-  const queue = directory && advisorSubmissionWork(directory);
   return (
     <section className="min-w-0 space-y-5">
-      <div className="workspace-inverse flex flex-wrap items-center gap-4 rounded-xl p-5">
+      <div className="workspace-card flex flex-wrap items-center gap-3 p-4">
         <div className="min-w-0 flex-1 basis-56">
-          <h2 className="workspace-highlight flex items-center gap-2 font-semibold">
+          <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight">
             <Users className="size-4" />
             {t("submission_advisor.students")}
-            {directory && <span className="tabular-nums">{directory.students.length}</span>}
+            {directory && <span className="text-sm font-normal tabular-nums text-muted-foreground">{directory.students.length}</span>}
           </h2>
-          <p className="mt-1 text-[13px] leading-relaxed text-neutral-300">
+          <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
             {t("submission_advisor.students_description")}
           </p>
         </div>
         <Button
-          className="workspace-primary"
+          variant="outline"
+          className="min-h-9"
           data-advisor-directory-open
           disabled={!directory || loading}
           onClick={openDirectory}
         >
-          {t("submission_advisor.history")}
+          <History />{t("submission_advisor.history")}
         </Button>
       </div>
       {error && !directoryOpen && (
         <p role="alert" className="text-sm text-destructive">{error}</p>
       )}
-      <div className="min-w-0 space-y-3">
-        <h2 className="submission-heading">
-          {t("submission_review.advisor_queue")}
-          {queue && <span>{queue.length}</span>}
-        </h2>
-        {loading ? (
-          <div className="h-24 motion-safe:animate-pulse rounded-xl bg-muted" />
-        ) : queue && (
-          <SubmissionHistoryList
-            audience="advisor"
-            items={queue}
-            readyRevisionSubmissionIds={directory?.readyRevisionSubmissionIds}
-          />
-        )}
-      </div>
+      {loading ? (
+        <div className="h-24 motion-safe:animate-pulse rounded-xl bg-muted" />
+      ) : directory && <ReviewQueue directory={directory} />}
       <Dialog
         open={directoryOpen}
         onOpenChange={(open) => {
-          setDirectoryOpen(open);
-          if (!open) {
-            request.current++;
-            setOpening(false);
-          }
+          if (!open) closeDirectory();
         }}
       >
         <DialogContent
           data-advisor-history-dialog
-          className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-4xl!"
+          onEscapeKeyDown={(event) => {
+            if (search && document.activeElement?.matches(".workspace-search input")) {
+              event.preventDefault();
+              setSearch("");
+            }
+          }}
+          className="workspace-dialog max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-4xl!"
         >
           <DialogHeader>
             <DialogTitle>{t("submission_advisor.students")}</DialogTitle>
@@ -192,7 +239,7 @@ export const AdvisorSubmissions = ({ revision = 0 }: { revision?: number }) => {
               {t("submission_advisor.students_description")}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid min-h-0 min-w-0 auto-rows-max content-start items-start gap-4 overflow-y-auto overscroll-contain p-1 md:grid-cols-[15rem_minmax(0,1fr)]">
+          <div className="grid min-h-0 min-w-0 auto-rows-max content-start items-start gap-4 overflow-y-auto overscroll-contain p-1 md:grid-cols-[17rem_minmax(0,1fr)]">
             {error && (
               <p role="alert" className="col-span-full text-sm text-destructive">
                 {error}
@@ -205,15 +252,10 @@ export const AdvisorSubmissions = ({ revision = 0 }: { revision?: number }) => {
             )}
             <div className="max-h-44 space-y-1 overflow-y-auto rounded-xl bg-muted p-2 empty:hidden md:sticky md:top-0 md:max-h-[50vh]">
               {directory && directory.students.length > 1 && (
-                <Input
-                  type="search"
-                  value={search}
-                  disabled={opening}
-                  aria-label={t("submission_advisor.search_students")}
-                  placeholder={t("submission_advisor.search_students")}
-                  onChange={event => setSearch(event.target.value)}
-                  className="sticky top-0 mb-2 bg-background"
-                />
+                <div className="sticky top-0 z-10 bg-muted pb-2">
+                  <ListSearch label={t("submission_advisor.search_students")} value={search}
+                    change={setSearch} disabled={opening}/>
+                </div>
               )}
               {query && students?.length === 0 && (
                 <p role="status" className="p-2 text-xs text-muted-foreground">
@@ -231,7 +273,6 @@ export const AdvisorSubmissions = ({ revision = 0 }: { revision?: number }) => {
                   onClick={() => {
                     request.current++;
                     setStudentId(item.id);
-                    setSearch("");
                     setDocumentId("");
                     setHistory(undefined);
                     setError(undefined);
@@ -269,49 +310,53 @@ export const AdvisorSubmissions = ({ revision = 0 }: { revision?: number }) => {
                       aria-current={history?.documentId === doc.id ? "true" : undefined}
                       onClick={() => void openHistory(doc.id)}
                     >
+                      {opening && documentId === doc.id ? <LoaderCircle className="motion-safe:animate-spin"/> : <FileText/>}
                       <ParsedItalic text={doc.title || doc.id} />
                     </Button>
                   ))}
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {t("submission_advisor.document_hint")}
-                </p>
-                <form
-                  className="flex flex-wrap items-end gap-2"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void openHistory(documentId);
-                  }}
-                >
-                  <div className="min-w-40 flex-1 space-y-2">
-                    <label
-                      htmlFor="advisor-document"
-                      className="text-sm font-medium"
-                    >
-                      {t("submission_advisor.document_id")}
-                    </label>
-                    <Input
-                      id="advisor-document"
-                      value={documentId}
-                      disabled={opening}
-                      onChange={(event) => {
-                        setDocumentId(event.target.value);
-                        setHistory(undefined);
-                      }}
-                    />
-                  </div>
-                  <Button
-                    type="submit"
-                    size="sm"
-                    variant="outline"
-                    disabled={opening || !documentId.trim()}
+                <Disclosure key={student.id} defaultOpen={!student.documents.length}
+                  label={t("submission_advisor.other_document")} contentClassName="space-y-3 pt-2">
+                  <p className="text-sm text-muted-foreground">
+                    {t("submission_advisor.document_hint")}
+                  </p>
+                  <form
+                    className="flex flex-wrap items-end gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void openHistory(documentId);
+                    }}
                   >
-                    {opening && (
-                      <LoaderCircle className="size-4 animate-spin" />
-                    )}
-                    {t("submission_advisor.open_history")}
-                  </Button>
-                </form>
+                    <div className="min-w-40 flex-1 space-y-2">
+                      <label
+                        htmlFor="advisor-document"
+                        className="text-sm font-medium"
+                      >
+                        {t("submission_advisor.document_id")}
+                      </label>
+                      <Input
+                        id="advisor-document"
+                        value={documentId}
+                        disabled={opening}
+                        onChange={(event) => {
+                          setDocumentId(event.target.value);
+                          setHistory(undefined);
+                        }}
+                      />
+                    </div>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      variant="outline"
+                      disabled={opening || !documentId.trim()}
+                    >
+                      {opening && (
+                        <LoaderCircle className="size-4 animate-spin" />
+                      )}
+                      {t("submission_advisor.open_history")}
+                    </Button>
+                  </form>
+                </Disclosure>
                 {history && <SubmissionHistoryList audience="advisor" items={history.items} />}
               </div>
             )}
@@ -321,7 +366,7 @@ export const AdvisorSubmissions = ({ revision = 0 }: { revision?: number }) => {
               size="sm"
               className="workspace-primary"
               data-advisor-directory-done
-              onClick={() => setDirectoryOpen(false)}
+              onClick={closeDirectory}
             >
               {t("common.close")}
             </Button>

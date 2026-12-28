@@ -42,17 +42,17 @@ export function CloudVersionCard({
   const [showTech, setShowTech] = useState(false);
 
   return (
-    <section data-tour="cloud-version-card" className="workspace-inverse min-w-0 rounded-xl p-5 [overflow-wrap:anywhere]">
+    <section data-tour="cloud-version-card" className="cloud-current min-w-0 rounded-xl border border-border p-4 sm:p-5 [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="mt-0.5 shrink-0" aria-hidden="true">
+          <span className="mt-0.5 shrink-0 text-(--workspace-brand-text)" aria-hidden="true">
             <Cloud className="size-5" />
           </span>
           <div className="min-w-0">
-            <h2 className="workspace-highlight font-semibold">{t("remote.cloud_version")}</h2>
+            <h2 className="text-base font-semibold tracking-tight">{t("remote.cloud_version")}</h2>
             {showSkeleton ? (
               <div
-                className="mt-2 h-4 w-44 animate-pulse rounded-full bg-foreground/10"
+                className="mt-2 h-4 w-44 max-w-full motion-safe:animate-pulse rounded-full bg-foreground/10"
                 aria-hidden
               />
             ) : current?.sha256 ? (
@@ -64,7 +64,7 @@ export function CloudVersionCard({
                       })
                     : t("remote.stored_in_cloud")}
                 </p>
-                <p className="wrap-break-word text-sm">
+                <p className="wrap-break-word text-sm font-medium">
                   {current.message || (
                     <span className="text-muted-foreground">
                       {t("remote.no_note")}
@@ -94,10 +94,10 @@ export function CloudVersionCard({
         </div>
 
         {current?.sha256 && loaded && (
-          <div className="grid w-full gap-1">
+          <div className="grid w-full min-w-0 gap-1">
             <Button
               variant="secondary"
-              className="h-auto py-1.5 whitespace-normal"
+              className="h-auto min-h-9 py-1.5 whitespace-normal"
               size="sm"
               onClick={() => onDownload({ kind: "latest" })}
               disabled={!online || busy}
@@ -113,6 +113,7 @@ export function CloudVersionCard({
             </Button>
             <Button
               variant="ghost"
+              className="h-auto min-h-8 whitespace-normal"
               size="sm"
               onClick={() => onDownload({ kind: "copy" })}
               disabled={!online || busy}
@@ -124,7 +125,7 @@ export function CloudVersionCard({
       </div>
 
       {current?.sha256 && (
-        <div className="mt-3">
+        <div className="mt-3 border-t pt-3">
           <button
             type="button"
             onClick={() => setShowTech((value) => !value)}

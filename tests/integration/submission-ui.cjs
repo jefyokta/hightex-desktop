@@ -27,6 +27,8 @@ import {Setting} from '/src/components/editor/expandable-items/setting.tsx';
 import {HighTexDB} from '/src/editor/storage/hightex-db.ts';
 import {readSnapshot} from '/src/review/snapshot-reader.ts';
 import '/src/App.css';
+import '/src/css/workspace.css';
+document.getElementById('root').classList.add('workspace');
 window.config={get:()=>({language:'id'}),onChange:()=>()=>{},ready:async()=>{},set:async()=>({language:'id'}),reset:async()=>({language:'id'})};
 window.profile={get:async()=>({name:'Student A',nim:'A001',advisorName:'Advisor',advisorNip:'NIP',cv:'<p>CV Student A</p>'}),picture:async()=>null,onChange:()=>()=>{}};
 window.workspaces={state:async()=>({activeId:'fixture',profiles:[{id:'fixture',name:'Fixture',type:'cloud',accountId:'12'}]}),onChange:()=>()=>{}};
@@ -54,7 +56,7 @@ window.editor={has:async()=>window.editorOpen};
 window.hightex.categoryFormats=async()=>[{category:{id:1,name:'Skripsi',variant:'thesis'}}];
 window.advisorActor=false;window.reviewComments=[];window.reviewPending=null;window.reviewActions=[];window.reviewUncertain=false;window.releaseReceipt=false;window.historyRequests=[];
 window.hightex.submission.advisor={
- directory:async()=>({ok:true,data:{session:context,queue:window.rows.filter(row=>row.status!=='reviewed'),students:[{id:'12',name:'Student A',nim:'A001',advisorRole:'primary',documents:window.rows.length?[{id:'server-a',title:'Dokumen mahasiswa'}]:[]}]}}),
+ directory:async()=>({ok:true,data:{session:context,queue:window.rows.filter(row=>row.status!=='reviewed'),students:[...(window.extraStudents || []),{id:'12',name:'Student A',nim:'A001',advisorRole:'primary',documents:window.rows.length?[{id:'server-a',title:'Dokumen mahasiswa'}]:[]}]}}),
  history:async input=>{window.historyRequests.push(input);return input.documentId==='server-a'?{ok:true,data:{session:context,documentId:'server-a',ownerId:'12',title:'Dokumen mahasiswa',items:window.rows}}:{ok:false,error:{code:'forbidden'}};},
  state:async()=>{if(window.releaseReceipt&&window.reviewPending){window.reviewComments.push({id:'late',author:'Advisor A',authorId:'24',text:window.reviewPending.comment,createdAt:null});window.reviewPending=null;window.releaseReceipt=false;}const row=window.rows[0];if(!row)return {ok:false,error:{code:'not_found'}};const comments=row.status==='reviewed'?(await window.hightex.submission.detail()).data.comments.concat(window.reviewComments):window.reviewComments;return {ok:true,data:{session:{...context,accountId:window.advisorActor?'24':'12'},submission:row,comments,canReview:window.advisorActor,active:row.status!=='reviewed',pending:window.reviewPending}};},
  action:async input=>{window.reviewActions.push(input);await new Promise(resolve=>setTimeout(resolve,60));if(input.action==='start')window.rows[0].status='on_review';else if(input.action==='complete'){window.rows[0].status='reviewed';window.rows[0].reviewedAt=new Date().toISOString();}else if(window.reviewUncertain){window.reviewPending={...input,baselineCommentIds:window.reviewComments.map(comment=>comment.id)};}else window.reviewComments.push({id:String(window.reviewComments.length+10),author:'Advisor A',authorId:'24',text:input.comment,createdAt:null});return window.hightex.submission.advisor.state();}
@@ -391,6 +393,42 @@ app
     await until(
       `document.body.textContent.includes('Ajukan dokumen saya') && document.body.textContent.includes('Mahasiswa bimbingan')`,
     );
+    await execute(`
+      window.roles=['advisor'];
+      window.extraStudents=[{id:'15',name:'Student B',nim:'B002',advisorRole:'primary',documents:[]}];
+      window.rows=[
+        {id:'1',documentId:'server-a',title:'Judul pertama',studentName:'Student A',status:'waiting_for_review'},
+        {id:'2',documentId:'server-b',title:'Judul kedua',studentName:'Student B',status:'on_review'}
+      ];
+      window.mount('page');
+    `);
+    await until(`document.querySelector('.submission-page .workspace-search input')`);
+    await execute(`(() => {
+      const input=document.querySelector('.submission-page .workspace-search input');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'student B');
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    })()`);
+    await until(`document.querySelectorAll('.submission-rows li').length===1 && document.querySelector('.submission-rows').innerText.includes('Judul kedua')`);
+    await execute(`document.querySelector('.submission-page [role=combobox]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}))`);
+    await until(`document.querySelector('[role=option]')`);
+    await execute(`Array.from(document.querySelectorAll('[role=option]')).find(item=>item.innerText.includes('Menunggu review')).click()`);
+    await until(`!document.querySelector('[role=listbox]') && document.body.innerText.includes('Tidak ada pengajuan yang cocok')`);
+    await clickText("Hapus filter");
+    await until(`document.querySelectorAll('.submission-rows li').length===2`);
+    await execute("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+    writeFileSync(path.join(profile,"advisor-queue.png"), (await win.webContents.capturePage()).toPNG());
+    await clickText("Lihat riwayat");
+    await until("document.querySelectorAll('[data-advisor-student]').length===2");
+    await execute(`(() => {
+      const input=document.querySelector('[data-advisor-history-dialog] input[type=search]');
+      input.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'A001');
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    })()`);
+    await until("document.querySelectorAll('[data-advisor-student]').length===1 && document.querySelector('[data-advisor-student]').textContent.includes('Student A')");
+    await execute("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+    await until("document.querySelectorAll('[data-advisor-student]').length===2");
+    await execute("window.extraStudents=[]");
     // Advisor controls use the same result card; history remains readable after completion.
     await execute(
       `window.roles=['advisor'];window.rows=[{id:'1',documentId:'server-a',title:'Dokumen mahasiswa',ownerId:'12',studentName:'Student A',status:'waiting_for_review',reviewedAt:null}];window.mount('page')`,
@@ -591,15 +629,25 @@ app
     await until(
       `document.getElementById('cloud-doc-select') && !Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Simpan versi')?.disabled`,
     );
+    await execute(`(() => {
+      const field=document.getElementById('cloud-commit-message');
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,'Catatan draf');
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+    })()`);
+    await execute("Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'))");
+    await until("document.querySelector('.cloud-page a[href=\"/dashboard/projects/local\"]') && !document.getElementById('cloud-doc-select')");
+    assert.equal(await execute("document.querySelectorAll('.cloud-page .workspace-notice').length"), 1);
+    await execute("delete navigator.onLine;window.dispatchEvent(new Event('online'))");
+    await until("document.querySelector('#cloud-commit-message:enabled')?.value==='Catatan draf'");
     await execute(
       `document.querySelector('[data-cloud-force-push] [data-slot=collapsible-trigger]').click()`,
     );
-    await clickText("Force push dokumen lokal");
+    await clickText("Timpa dengan dokumen lokal");
     await until(`Boolean(document.querySelector('[role="dialog"]'))`);
     await execute("document.querySelector('[data-confirm-cancel]').click()");
     await until(`document.querySelector('[role="dialog"]')===null`);
     assert.equal(await execute(`window.cloudPushes.length`), 0);
-    await clickText("Force push dokumen lokal");
+    await clickText("Timpa dengan dokumen lokal");
     await until(`Boolean(document.querySelector('[role="dialog"]'))`);
     await execute("document.querySelector('[data-confirm-action]').click()");
     await until(
@@ -654,6 +702,8 @@ app
         submissionDisabledReasons: true,
         cloudForceConfirmationAndCancellation: true,
         cloudResponsiveLayout: true,
+        cloudOfflineDraft: true,
+        advisorQueueFilters: true,
         frozenExport: true,
         linkedAndKPGuards: true,
         editorAndAuthorValidation: true,

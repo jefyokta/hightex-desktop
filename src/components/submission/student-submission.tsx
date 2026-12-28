@@ -24,6 +24,7 @@ import { ParsedItalic } from "@/utils/parse-italic";
 import { getCurrentLanguage, t } from "@/utils/lang";
 import { useOnline } from "@/hooks/use-online";
 import { Button } from "../ui/button";
+import { Disclosure } from "../ui/disclosure";
 import { Alert, AlertDescription } from "../ui/alert";
 import {
   Dialog,
@@ -228,6 +229,13 @@ export const StudentSubmission = ({
   const busy = task !== null;
   const historyHeading = useRef<HTMLHeadingElement>(null);
   const visibleHistory = loaded && (current || historyDocumentId) ? history : fallbackHistory;
+  const setupHint = !loaded
+    ? t(task === "load" ? "submission_student.readiness.loading" : "submission_student.readiness.load_failed")
+    : kp ? t("submission_student.errors.kp_unsupported")
+    : !docs.length ? t("submission_student.readiness.no_document")
+    : !selectedDoc ? t("submission_student.choose_document")
+    : !linked ? t("submission_student.link_first")
+    : !recipients.length ? t("submission_student.no_recipients") : undefined;
   const blockers = [
     !online && t("submission_student.readiness.offline"),
     busy &&
@@ -532,7 +540,7 @@ export const StudentSubmission = ({
             <button
               type="button"
               data-submission-setup-open
-              className="workspace-inverse submission-selection grid w-full min-w-0 gap-4 rounded-lg p-4 text-left transition-colors disabled:opacity-60"
+              className="submission-selection grid w-full min-w-0 gap-3 rounded-lg bg-background p-4 text-left transition-colors disabled:opacity-60"
               disabled={busy}
               onClick={() => setSetupOpen(true)}
             >
@@ -560,7 +568,7 @@ export const StudentSubmission = ({
                     : t("submission_student.choose_recipient")}
                 </span>
               </span>
-              <span className="workspace-highlight flex items-center justify-between text-[13px] font-semibold">
+              <span className="workspace-highlight flex items-center justify-between border-t pt-3 text-[13px] font-semibold">
                 {t("submission_student.setup")}
                 <ChevronRight className="size-4" />
               </span>
@@ -607,6 +615,11 @@ export const StudentSubmission = ({
                       <RefreshCw />
                       {t("submission_student.check_editor")}
                     </Button>
+                  )}
+                  {loaded && !docs.length && (
+                    <Link className="workspace-link inline-block underline underline-offset-4" to="/dashboard/projects/local">
+                      {t("workspace.back_documents")}
+                    </Link>
                   )}
                   {loaded && selectedDoc && !kp && !linked && (
                     <Link
@@ -674,7 +687,7 @@ export const StudentSubmission = ({
             <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
               <DialogContent
                 data-submission-setup
-                className="max-h-[85dvh] overflow-y-auto sm:max-w-lg"
+                className="workspace-dialog max-h-[85dvh] overflow-y-auto sm:max-w-lg"
               >
                 <DialogHeader>
                   <DialogTitle>{t("submission_student.setup_title")}</DialogTitle>
@@ -732,10 +745,22 @@ export const StudentSubmission = ({
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-1 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+                  {setupHint && <div role="status" className="text-sm leading-relaxed text-muted-foreground">
+                    <p>{setupHint}</p>
+                    {loaded && !docs.length && <Link className="workspace-link underline" to="/dashboard/projects/local">
+                      {t("workspace.back_documents")}
+                    </Link>}
+                    {loaded && selectedDoc && !kp && !linked && (
+                      <Link className="workspace-link underline" to="/dashboard/projects/cloud" state={{ localDocumentId: selected }}>
+                        {t("submission_student.open_cloud")}
+                      </Link>
+                    )}
+                  </div>}
+                  <Disclosure label={t("submission_student.storage_rules")}
+                    contentClassName="space-y-1 pt-2 text-xs leading-relaxed text-muted-foreground">
                     <p>{t("submission_student.archive_policy")}</p>
                     <p>{t("submission_student.version_limit")}</p>
-                  </div>
+                  </Disclosure>
                 </div>
                 <DialogFooter>
                   <Button

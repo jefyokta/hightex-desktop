@@ -4,7 +4,8 @@ import { useOnline } from "@/hooks/use-online";
 import { useWorkspaces } from "@/hooks/use-workspaces";
 import { useCloudDraft, useRemoteDocuments } from "@/hooks/use-remote-documents";
 import { LoginGate } from "@/components/login-gate";
-import { Page } from "@/components/dashboard/page";
+import { Link } from "react-router-dom";
+import { Page, PageNotice } from "@/components/dashboard/page";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Button } from "@/components/ui/button";
 import { CloudVersionCard } from "@/components/cloud/cloud-version-card";
@@ -15,7 +16,7 @@ import {
 } from "@/components/cloud/cloud-version-history";
 import {
   AlertCircle,
-  CloudOff,
+  FolderOpen,
   History,
   LoaderCircle,
   RefreshCw,
@@ -65,13 +66,13 @@ function RemoteDocumentsContent({ online, draft }: {
     <main className="min-w-0">
       <Page
         tone="ink"
-        className="min-w-0"
+        className="cloud-page min-w-0"
         title={t("remote.title")}
         description={t("remote.subtitle")}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          online && <div className="flex flex-wrap items-center gap-2">
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               ref={history.trigger}
               aria-expanded={history.open}
@@ -87,7 +88,7 @@ function RemoteDocumentsContent({ online, draft }: {
               )}
             </Button>
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => void refresh()}
               disabled={!online || busy}
@@ -103,10 +104,13 @@ function RemoteDocumentsContent({ online, draft }: {
         }
       >
         {!online && (
-          <div className="workspace-card flex items-start gap-3 p-4 text-sm text-muted-foreground">
-            <CloudOff className="mt-0.5 size-4 shrink-0" />
-            <p>{t("remote.offline_description")}</p>
-          </div>
+          <PageNotice tone="warning" action={
+            <Button asChild variant="secondary" size="sm">
+              <Link to="/dashboard/projects/local"><FolderOpen />{t("workspace.back_documents")}</Link>
+            </Button>
+          }>
+            {t("remote.offline_description")}
+          </PageNotice>
         )}
 
         {notice && (
@@ -140,7 +144,7 @@ function RemoteDocumentsContent({ online, draft }: {
           </div>
         )}
 
-        <div className="grid min-w-0 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_22rem]">
+        {online && <div className="cloud-columns grid min-w-0 items-start gap-6">
           <div className="min-w-0 space-y-4">
             <CloudUploadForm
               documents={cloud.documents}
@@ -215,7 +219,7 @@ function RemoteDocumentsContent({ online, draft }: {
               onRestore={(sha256) => void cloud.download({ kind: "restore", sha256 })}
             />
           </div>
-        </div>
+        </div>}
       </Page>
     </main>
   );

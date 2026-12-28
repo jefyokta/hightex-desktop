@@ -35,7 +35,7 @@ export function CloudDocumentPicker({
     >
       <SelectTrigger
         id={id}
-        className="w-full min-w-0 bg-card text-left whitespace-normal wrap-anywhere data-[size=default]:h-auto"
+        className="w-full min-h-10 min-w-0 bg-card py-2 text-left whitespace-normal wrap-anywhere data-[size=default]:h-auto"
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>

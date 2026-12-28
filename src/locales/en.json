@@ -1978,6 +1978,7 @@
     }
   },
   "remote": {
+    "save_copy": "Download copy",
     "dates_pending": "Document saved. Academic dates are still pending. Save to Cloud again to retry without editing the chapters.",
     "pull_required": "This server prioritizes the Cloud version. Download the latest version to continue. HighTex asks for confirmation and backs up the local document before replacing it.",
     "login_required": "Login Required",
@@ -2030,7 +2031,7 @@
     "guide_save_description": "One cloud document and four previous versions.",
     "guide_review": "3. Request a review",
     "guide_review_description": "Send a saved version to your advisor.",
-    "offline_description": "You are offline. Documents on this device are safe. Connect to save or download versions.",
+    "offline_description": "You’re offline. Connect to save, download, or view previous versions.",
     "close_notice": "Close message",
     "cloud_version": "Cloud version",
     "saved_at": "Saved {time}",
@@ -2071,9 +2072,9 @@
     "save_local_to_cloud": "Save local changes to cloud",
     "saving": "Saving…",
     "save_version": "Save version",
-    "force_push": "Replace cloud version (Force push)",
-    "force_push_description": "Use this when the local version should replace the cloud version despite a conflict. The entire cloud version is replaced; it is downloaded and backed up first.",
-    "force_push_local": "Force push local document",
+    "force_push": "Replace cloud version",
+    "force_push_description": "HighTex backs up the cloud version on this device, then replaces it with your local document even if another device made changes.",
+    "force_push_local": "Replace with local document",
     "advisor_review_ready": "Ready to receive feedback from your advisor?",
     "open_review_request": "Open review request",
     "version_history": "Version history",
@@ -2476,6 +2477,7 @@
     "archive_purged": "The archive file has been removed. Review history and comments remain available."
   },
   "submission_student": {
+    "storage_rules": "Submission archive retention",
     "retry_at": "Try again from {date} local time.",
     "close_check": "Close verification",
     "close_description": "HighTex will check history again and close this reminder. Existing submissions stay on the server. Check history before submitting again to avoid duplicates.",
@@ -2572,6 +2574,12 @@
     "missing": "The server author record is incomplete. Update it through the academic data administrator; cloud author fields cannot be filled manually."
   },
   "submission_advisor": {
+    "search_queue": "Search students or document titles",
+    "all_work": "All submissions",
+    "filter_work": "Filter queue",
+    "revisions": "Revisions ready",
+    "no_work": "No matching submissions",
+    "other_document": "Open by document ID",
     "search_students": "Search by name or NIM",
     "no_matches": "No matching students.",
     "students": "Advised students",

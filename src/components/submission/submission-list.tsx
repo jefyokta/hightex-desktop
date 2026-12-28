@@ -1,6 +1,6 @@
 import { useIPC } from "@/hooks/use-ipc";
 import { useAppLanguage } from "@/hooks/use-app-language";
-import { Page } from "@/components/dashboard/page";
+import { Page, PageNotice } from "@/components/dashboard/page";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { FolderOpen, LoaderCircle, RefreshCw } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
@@ -212,12 +212,8 @@ export const SubmissionListView = () => {
               onUpdated={refresh}
             />
           )}
-        {!user ? (
-          <LoginGate />
-        ) : !online ? (
-          <Alert variant="warning">
-            <AlertDescription>{t("submission_review.offline")}</AlertDescription>
-          </Alert>
+        {!online ? (
+          <PageNotice tone="warning">{t("submission_review.offline")}</PageNotice>
         ) : loading ? (
           <div className="space-y-3">
             {[1, 2, 3].map((key) => (

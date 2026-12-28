@@ -414,6 +414,43 @@ html:not(.dark) .workspace .workspace-list-box .workspace-list-row:not([data-sel
   background: var(--accent);
 }
 /* Cloud documents and review requests */
+.cloud-page { container: cloud / inline-size; }
+@container cloud (min-width: 45rem) {
+  .cloud-columns { grid-template-columns: minmax(0, 1fr) clamp(18rem, 37%, 22rem); }
+}
+.cloud-columns .workspace-notice { padding: 10px 12px; }
+.cloud-columns .workspace-compose .workspace-link { color: var(--workspace-brand-text); }
+.workspace .cloud-page .workspace-primary:disabled {
+  opacity: 1;
+  background: var(--secondary);
+  color: var(--muted-foreground);
+}
+.workspace .workspace-actions [aria-expanded=true] { background: var(--accent); }
+:is(#cloud-doc-select, #submission-document, #submission-recipient) [data-slot="select-value"] {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: unset;
+}
+#submission-recipient { height: auto; min-height: 40px; text-align: left; }
+[data-advisor-history-dialog] .workspace-search kbd { background: var(--muted); }
+[data-advisor-history-dialog] [data-advisor-student][aria-pressed=true] {
+  box-shadow: inset 3px 0 var(--workspace-brand-text);
+}
+.workspace .workspace-page .submission-rows {
+  background: transparent;
+  padding: 0;
+}
+.workspace .workspace-page .submission-rows > li + li { border-top: 1px solid var(--border); }
+.workspace .workspace-page .submission-rows .workspace-list-row:is(:hover, :focus-visible) {
+  background: var(--workspace-soft);
+}
+.workspace .workspace-student .submission-selection:enabled:hover {
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+.workspace .workspace-student .submission-selection .workspace-highlight {
+  color: var(--workspace-brand-text);
+}
 .workspace .workspace-page .workspace-compose :is([data-slot="select-trigger"], [data-slot="textarea"], [data-variant="outline"], [data-variant="secondary"]) {
   background-color: var(--background);
 }
@@ -443,7 +480,6 @@ html:not(.dark) .workspace .workspace-list-box .workspace-list-row:not([data-sel
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground);
 }
-.workspace .submission-selection:enabled:hover { background: #393c40; }
 .workspace-student .workspace-compose .workspace-primary:disabled {
   opacity: 1;
   background: var(--secondary);
@@ -474,6 +510,7 @@ body:has(.workspace-shell) [data-advisor-history-dialog] input[type="search"] {
 }
 @container submission-list (max-width: 32rem) {
   .submission-rows .workspace-list-row {
+    padding-inline: .625rem;
     flex-direction: column;
     align-items: stretch;
   }

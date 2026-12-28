@@ -3,6 +3,7 @@ import {
   ArrowDownToLine,
   X,
   History,
+  RotateCcw,
   LoaderCircle,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -62,22 +63,29 @@ export function CloudVersionHistory({
       {t(online && busy ? "common.loading" : "remote.history_unavailable")}
     </p>
   ) : (
-    <HistoryList
-      archives={archives}
-      online={online}
-      busy={busy}
-      pullingSha={pullingSha}
-      onPull={onDownload}
-      onRestore={onRestore}
-      restoreTarget={restoreTarget}
-    />
+    <>
+      {restoreTarget && !!archives.length && (
+        <p className="rounded-md bg-muted px-3 py-2 text-xs leading-relaxed wrap-anywhere">
+          {t("remote.restore_target", { title: restoreTarget })}
+        </p>
+      )}
+      <HistoryList
+        archives={archives}
+        online={online}
+        busy={busy}
+        pullingSha={pullingSha}
+        onPull={onDownload}
+        onRestore={onRestore}
+        restoreTarget={restoreTarget}
+      />
+    </>
   );
 
   if (!wide) {
     return (
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
         <DialogContent
-          className="max-h-[85vh] grid-rows-[auto_minmax(0,1fr)] sm:max-w-lg"
+          className="workspace-dialog max-h-[85vh] grid-rows-[auto_minmax(0,1fr)] sm:max-w-lg"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             trigger.current?.focus();
@@ -94,8 +102,8 @@ export function CloudVersionHistory({
   }
   if (!historyOpen) return null;
   return (
-    <aside aria-label={t("remote.version_history")} className="workspace-list-box motion-safe:animate-in motion-safe:fade-in">
-      <div className="flex items-center justify-between gap-2 px-2">
+    <aside aria-label={t("remote.version_history")} className="min-w-0 space-y-2 px-1 motion-safe:animate-in motion-safe:fade-in">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <History className="size-4" />
           {t("remote.version_history")}
@@ -112,7 +120,7 @@ export function CloudVersionHistory({
           <X />
         </Button>
       </div>
-      <p className="px-2 text-xs text-muted-foreground">{t("remote.download_old_version")}</p>
+
       {historyList}
     </aside>
   );
@@ -149,11 +157,11 @@ function HistoryList({
   }
 
   return (
-    <ol className="mt-2 space-y-2">
+    <ol className="divide-y">
       {archives.map((commit) => (
-        <li key={commit.sha256} className="space-y-2 px-3 py-3">
+        <li key={commit.sha256} className="min-w-0 space-y-2 py-3">
           <div className="min-w-0 flex-1">
-            <p className="wrap-break-word text-sm font-medium">
+            <p className="wrap-anywhere text-sm font-medium">
               {commit.message || (
                 <span className="font-normal text-muted-foreground">
                   {t("remote.no_note")}
@@ -164,7 +172,7 @@ function HistoryList({
               {formatDate(commit.created_at)}
             </p>
           </div>
-          <div className="flex flex-col items-start gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Button
               variant="outline"
               size="sm"
@@ -180,22 +188,17 @@ function HistoryList({
               ) : (
                 <ArrowDownToLine className="size-4" />
               )}
-              {t("remote.copy")}
+              {t("remote.save_copy")}
             </Button>
-            {restoreTarget && (
-              <p className="text-xs text-muted-foreground wrap-anywhere">
-                {t("remote.restore_target", { title: restoreTarget })}
-              </p>
-            )}
-            <Button
+            {restoreTarget && <Button
               variant="destructive"
               size="sm"
               className="h-auto max-w-full py-1 whitespace-normal"
               disabled={!online || busy || !restoreTarget || !commit.sha256}
               onClick={() => commit.sha256 && onRestore(commit.sha256)}
             >
-              {t("remote.restore")}
-            </Button>
+              <RotateCcw className="size-3.5"/>{t("remote.restore")}
+            </Button>}
           </div>
         </li>
       ))}

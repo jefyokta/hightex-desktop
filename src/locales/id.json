@@ -1978,6 +1978,7 @@
     }
   },
   "remote": {
+    "save_copy": "Unduh salinan",
     "dates_pending": "Dokumen tersimpan. Tanggal akademik belum tersinkron. Simpan lagi ke Cloud untuk mencoba kembali tanpa mengubah isi bab.",
     "pull_required": "Server mengutamakan versi Cloud. Unduh versi terbaru sebelum melanjutkan. HighTex meminta konfirmasi dan mencadangkan dokumen lokal sebelum menggantinya.",
     "login_required": "Login Diperlukan",
@@ -2030,7 +2031,7 @@
     "guide_save_description": "Satu dokumen cloud dan empat versi sebelumnya.",
     "guide_review": "3. Ajukan review",
     "guide_review_description": "Kirim versi tersimpan kepada pembimbing.",
-    "offline_description": "Kamu sedang offline. Dokumen di perangkat ini tetap aman. Sambungkan internet untuk menyimpan atau mengunduh versi.",
+    "offline_description": "Kamu sedang offline. Sambungkan ke internet untuk menyimpan, mengunduh, atau melihat riwayat versi.",
     "close_notice": "Tutup pesan",
     "cloud_version": "Versi di cloud",
     "saved_at": "Disimpan {time}",
@@ -2071,9 +2072,9 @@
     "save_local_to_cloud": "Simpan perubahan lokal ke cloud",
     "saving": "Menyimpan…",
     "save_version": "Simpan versi",
-    "force_push": "Timpa versi cloud (Force push)",
-    "force_push_description": "Gunakan jika versi lokal harus menggantikan cloud meskipun terjadi konflik. Seluruh isi cloud diganti; versi cloud diunduh dan dicadangkan terlebih dahulu.",
-    "force_push_local": "Force push dokumen lokal",
+    "force_push": "Timpa versi cloud",
+    "force_push_description": "HighTex mencadangkan versi cloud ke perangkat ini, lalu menggantinya dengan dokumen lokal meski ada perubahan di perangkat lain.",
+    "force_push_local": "Timpa dengan dokumen lokal",
     "advisor_review_ready": "Sudah siap menerima masukan pembimbing?",
     "open_review_request": "Buka pengajuan review",
     "version_history": "Riwayat versi",
@@ -2439,7 +2440,7 @@
     "offline": "Sambungkan ke internet untuk mengakses submission. File .hightex lokal tetap dapat dibaca.",
     "advisor_queue": "Pengajuan dan revisi yang perlu ditinjau",
     "student_history": "Riwayat pengajuan dokumenmu",
-    "empty": "Belum ada submission untuk ditampilkan.",
+    "empty": "Belum ada pengajuan.",
     "open_snapshot": "Baca snapshot",
     "errors": {
       "daily_limit": "Batas harian pembimbing ini tercapai. Kamu masih bisa memilih pembimbing lain.",
@@ -2476,6 +2477,7 @@
     "archive_purged": "File arsip sudah dibersihkan. Riwayat review dan komentar tetap tersedia."
   },
   "submission_student": {
+    "storage_rules": "Penyimpanan arsip pengajuan",
     "retry_at": "Bisa diajukan lagi mulai {date} waktu setempat.",
     "close_check": "Tutup pemeriksaan",
     "close_description": "HighTex akan memeriksa riwayat sekali lagi lalu menutup pengingat ini. Pengajuan di server tetap ada. Periksa riwayat sebelum mengajukan lagi untuk menghindari duplikasi.",
@@ -2572,6 +2574,12 @@
     "missing": "Data penulis dari server belum lengkap. Lengkapi melalui pengelola data akademik; identitas dokumen cloud tidak dapat diisi manual."
   },
   "submission_advisor": {
+    "search_queue": "Cari mahasiswa atau judul dokumen",
+    "all_work": "Semua pengajuan",
+    "filter_work": "Filter antrean",
+    "revisions": "Revisi siap ditinjau",
+    "no_work": "Tidak ada pengajuan yang cocok",
+    "other_document": "Buka dengan ID dokumen",
     "search_students": "Cari nama atau NIM",
     "no_matches": "Tidak ada mahasiswa yang cocok.",
     "students": "Mahasiswa bimbingan",
