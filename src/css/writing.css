@@ -151,3 +151,29 @@ body:has(.agent-chat) .mcp-draft { left: calc(50% - 12rem); width: min(46rem, ca
   body:has(.agent-chat) .mcp-draft { left: 50%; width: 94vw; }
   body:has(.agent-chat) [data-sonner-toaster][data-y-position="bottom"] { bottom: 10rem; }
 }
+
+.agent-log [data-match] { box-shadow: inset 3px 0 var(--primary); padding-left: .75rem; }
+.chat-search, .chat-code > div, .chat-copy { display: flex; align-items: center; gap: .375rem; }
+.chat-search input { flex: 1; min-width: 0; padding: .375rem; border-bottom: 1px solid var(--border); }
+.chat-search button, .chat-copy { padding: .375rem; border-radius: .375rem; }
+.chat-search button:disabled { opacity: .45; }
+.chat-copy, .chat-code > div { font-size: .75rem; color: var(--muted-foreground); }
+.chat-copy:hover, .chat-search button:hover { color: var(--foreground); background: var(--accent); }
+.chat-markdown { white-space: normal; overflow-wrap: anywhere; line-height: 1.6; }
+.chat-markdown > * + *, .chat-markdown li + li { margin-top: .5rem; }
+.chat-markdown :is(h1,h2,h3,h4,h5,h6) { font-weight: 600; line-height: 1.35; margin-top: .9rem; }
+.chat-markdown :is(h1,h2) { font-size: 1rem; }
+.chat-markdown ul { list-style: disc; padding-left: 1.4em; }
+.chat-markdown ol { list-style: decimal; padding-left: 1.4em; }
+.chat-markdown a { text-decoration: underline; text-underline-offset: .2em; color: var(--primary); }
+.chat-markdown blockquote { border-left: 3px solid var(--border); padding-left: .75rem; color: var(--muted-foreground); }
+.chat-markdown table { font-size: .8125rem; width: 100%; }
+.chat-markdown :is(th,td) { border: 1px solid var(--border); padding: .375rem .5rem; min-width: 5rem; }
+.chat-markdown th, .chat-code, .chat-markdown :not(pre) > code { background: var(--muted); }
+.chat-markdown :not(pre) > code { font-size: .9em; padding: .1em .25em; border-radius: .25rem; }
+.chat-code { border-radius: .5rem; border: 1px solid var(--border); }
+.chat-code > div { padding: .25rem .5rem; justify-content: space-between; border-bottom: 1px solid var(--border); }
+.chat-code pre { padding: .75rem; font-size: .8125rem; white-space: pre; }
+.chat-overflow, .chat-code pre, .chat-markdown .katex-display, .chat-math { overflow-x: auto; max-width: 100%; scrollbar-width: thin; }
+.chat-math { display: inline-flex; align-items: center; vertical-align: middle; padding-block: .15rem; }
+.chat-math > .chat-copy { display: inline-flex; flex: none; }
