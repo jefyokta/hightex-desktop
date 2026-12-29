@@ -32,7 +32,7 @@ exports.run = async (context) => {
       setPages(false);
       const {complexTableInput}=await import('/tests/helpers/complex-table-input.ts');
       const input={type:'doc',content:[
-        {type:'heading',attrs:{level:1,id:'workflow-heading'},content:[{type:'text',text:'Workflow'}]},
+        editor.getJSON().content[0],
         {type:'orderedList',content:[{type:'listItem',content:[p('Daftar sebelum edit')]}]},
         {type:'codeBlock',attrs:{language:'javascript'},content:[{type:'text',text:'const preserved = true;'}]},
         ...complexTableInput('adjacent-nested'),
@@ -125,15 +125,21 @@ exports.run = async (context) => {
     assert.equal(report.reopen.controls, true);
     save();
     if (!process.env.HIGHTEX_WORKFLOW_LIFECYCLE_ONLY) {
-      await execute(
-        "document.querySelector('[data-pagination-status]').scrollIntoView({block:'start'})",
-      );
-      fs.writeFileSync(
-        path.join(artifacts, "pagination-toolbar-idle.png"),
-        (await win.webContents.capturePage()).toPNG(),
-      );
-      report.options =
-        await require("./editor-pagination-ui.cjs").reviewExportOptions(context);
+      // An idle editor has no status button. Feedback now lives in editor settings.
+      await until("!document.querySelector('[data-pagination-status]')");
+      await execute("await showEditorSettings()");
+      await until("document.querySelector('[data-tour=editor-pagination-setting] [data-pagination-report]')");
+      await execute("document.querySelector('[data-pagination-report]').click()");
+      await until("document.querySelector('[data-pagination-feedback]')");
+      report.options = await execute(`
+        const panel=document.querySelector('[data-pagination-feedback]');
+        const rect=panel.getBoundingClientRect();
+        return {role:panel.getAttribute('role'),inside:rect.left>=0&&rect.top>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight};
+      `);
+      assert.deepEqual(report.options, { role: "dialog", inside: true });
+      await execute("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");
+      await until("!document.querySelector('[data-pagination-feedback]')");
+      assert.deepEqual(await execute("hideEditorSettings();return feedbackTest.reports"), []);
       save();
     }
     const persisted = await execute(

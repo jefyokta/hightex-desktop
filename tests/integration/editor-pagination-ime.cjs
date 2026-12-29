@@ -113,8 +113,19 @@ async function captureDuringComposition(context, save, report) {
     const expected=nativeEditor.EditorState.create({doc:ime.original}).tr.insertText('日本語',ime.from).doc;
     const parsed=new DOMParser().parseFromString(ime.snapshot?.html??'','text/html');
     const boundaries=[0,...layout().breaks.map(cut=>cut.from),editor.state.doc.content.size];
-    const activePages=Array.from(parsed.querySelectorAll('[data-document-section="1"]'),(page,index)=>({
-      page:Number(page.dataset.documentPage),text:editor.state.doc.textBetween(boundaries[index],boundaries[index+1]),rendered:page.querySelector('.tiptap').textContent,
+    const section=ime.snapshot.sections.find(section=>section.id==='1');
+    const view=ime.snapshot.projection.views[section.firstPage-1];
+    const body=parsed.querySelector('[data-print-context="'+view.context+'"] .tiptap[data-editor-pagination]');
+    let rendered=[''];
+    const walk=node=>{
+      if(node.nodeType===Node.TEXT_NODE) rendered[rendered.length-1]+=node.data;
+      else if(node.hasAttribute('data-editor-page-break')) rendered.push('');
+      else node.childNodes.forEach(walk);
+    };
+    walk(body);
+    if(rendered.length!==section.pages) throw Error('IME source page count mismatch');
+    const activePages=rendered.map((text,index)=>({
+      page:section.firstPage+index,text:editor.state.doc.textBetween(boundaries[index],boundaries[index+1]),rendered:text,
     }));
     return {activePages,result:ime.result,source:editor.state.doc.eq(expected),selection:editor.state.selection.from===ime.from+'日本語'.length,
       saved:await ime.saved(),hasCommitted:activePages.map(page=>page.rendered).join('').includes('日本語'),noProvisional:!parsed.body.textContent.includes('nihon')&&!parsed.body.textContent.includes('にほん'),

@@ -168,6 +168,8 @@ exports.prepare = ({ artifacts, reproduce }) => {
                 artifacts,
                 label: file.label,
               });
+          if (process.env.HIGHTEX_ARCHIVE_GEOMETRY)
+            require("./archive-print-geometry.cjs").inspectArchiveGeometry(editorPDFTest, result);
           result.stage = "native-pdf";
           save();
           await execute(
@@ -275,6 +277,13 @@ exports.prepare = ({ artifacts, reproduce }) => {
             ),
             "Native PDF changed a computed caption label",
           );
+          if (result.printGeometry) {
+            assert.equal(result.printGeometry.length, await execute("return archiveSnapshot.presentation.length"));
+            for (const check of result.printGeometry) {
+              assert.equal(check.boxes, check.printed, "Print host changed the number of boxes");
+              assert.equal(check.differences, 0, "Print host changed captured geometry");
+            }
+          }
           result.captions = captured.captions.length;
           fs.copyFileSync(output, path.join(artifacts, file.label + ".pdf"));
           result.stage =
@@ -339,7 +348,9 @@ async function importArchive(
           const importer=await archiveImporter.create(new File([bytes],'local-test.hightex'),'local-test.hightex');
           window.profile.get=async()=>({...emptyArchiveProfile(),...importer.model.profile,isCloud:false});
           window.profile.picture=async()=>importer.model.profilePicture?.bytes??false;archiveProfileInvalidate();
-          const data=await importer.import(${JSON.stringify(mode)});
+          const data=await importer.import(${JSON.stringify(mode)}).catch(error=>{
+            throw new Error(error.description || error.message, {cause:error});
+          });
           const beforeEditing=new Map((await db.chapters.where('id').startsWith(data.id+'.').toArray()).map(chapter=>[chapter.id,JSON.stringify(chapter.content)]));
           window.archiveContext=await new archiveDocument(data.id).warm({workspaceIdentity:false,forEditing:${forEditing}});
           const identityRepairs=(await db.chapters.where('id').startsWith(data.id+'.').toArray()).filter(chapter=>beforeEditing.has(chapter.id)&&beforeEditing.get(chapter.id)!==JSON.stringify(chapter.content)).length;

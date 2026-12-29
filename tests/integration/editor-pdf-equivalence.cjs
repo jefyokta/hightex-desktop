@@ -78,7 +78,7 @@ async function setup({ execute, until }) {
     table.content[1].content.forEach((row,index)=>row.content.forEach((cell,column)=>cell.content=[para('EQT'+String(index*2+column).padStart(3,'0'),index?2:1)]));
     const figure={type:'imageFigure',attrs:{id:'equivalence-image',figureId:'equivalence-image-figure'},content:[{type:'image',attrs:{src:'fixture-image',width:240}},{type:'figcaption',content:[{type:'text',text:'Gambar pembuktian kesetaraan '+sentence}]}]};
     await db.cite.put({key:'equivalence-cite',bib:'@book{equivalence-cite,title={Equivalence proof},author={Aria Writer},year={2025}}'});
-    const input={type:'doc',content:[h('equivalence-h1','Pembuktian editor dan PDF '+sentence),para('EQA001',20),
+    const input={type:'doc',content:[editor.getJSON().content[0],para('EQA001',20),
       h('equivalence-h2','Subbab panjang '+sentence.repeat(2),2),
       {type:'paragraph',content:[{type:'text',text:'EQB001 Teks tebal dan miring. ',marks:[{type:'bold'},{type:'italic'}]},
         {type:'text',text:'Bergaris bawah. ',marks:[{type:'underline'}]},

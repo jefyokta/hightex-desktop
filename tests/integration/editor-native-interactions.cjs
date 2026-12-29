@@ -119,6 +119,8 @@ exports.run = async (context) => {
     const left = await execute(
       "return editor.state.selection.from<nativeReview.cut",
     );
+    await execute("editor.commands.setTextSelection(nativeReview.cut-1);editor.view.focus()");
+    await frame();
     await key("Right", ["shift"]);
     await key("Right", ["shift"]);
     report.arrows = {
@@ -196,8 +198,13 @@ exports.run = async (context) => {
       nativeReview.from=editor.state.selection.from;nativeReview.to=editor.state.selection.to;
       return editor.state.doc.textBetween(nativeReview.from,nativeReview.to,'\\n\\n');
     `);
+    await until("editor.view.hasFocus() && !window.getSelection().isCollapsed");
     win.webContents.copy();
-    await frame();
+    // The macOS pasteboard is updated asynchronously by the renderer.
+    for (let attempt = 0; attempt < 30; attempt++) {
+      await frame();
+      if (clipboard.readText() === selected) break;
+    }
     report.copy = {
       text: clipboard.readText() === selected,
       formatting:

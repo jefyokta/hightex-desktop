@@ -134,7 +134,15 @@ ${process.env.HIGHTEX_EDITOR_PDF_REOPEN || process.env.HIGHTEX_EDITING_WORKFLOW 
 const doc=await new Document('fixture').warm({workspaceIdentity:false,forEditing:true});
 const chapter=doc.chapters.find(chapter=>chapter.getChapter()==='1');Document.setCurrentChapter(chapter);
 window.updates=0;window.layouts=0;window.errors=[];
-window.addEventListener('error',event=>window.errors.push(event.message));
+import {DocumentPresentationError} from '/src/exception/document-presentation-error.ts';
+window.layoutNotices=[];
+window.addEventListener('error',event=>{
+  if (${Boolean(process.env.HIGHTEX_TABLE_PDF || process.env.HIGHTEX_FLOW_PDF)} && event.error instanceof DocumentPresentationError && event.error.id==='document-layout-notice') {
+    window.layoutNotices.push(event.error.description);
+    return;
+  }
+  window.errors.push(event.message || String(event.error));
+});
 window.addEventListener('unhandledrejection',event=>window.errors.push(String(event.reason)));
 window.layout=()=>paginationKey.getState(editor.state).layout;
 window.layoutReady=()=>!paginationKey.getState(editor.state).pending;
@@ -225,6 +233,21 @@ window.textRects=()=>{
  }
  return {lines,bad};
 };
+${process.env.HIGHTEX_EDITING_WORKFLOW ? `
+window.showEditorSettings=async()=>{
+ const {EditorSettingsFields}=await import('/src/components/settings/editor-settings-fields.tsx');
+ const {PaginationFeedback}=await import('/src/components/editor/pagination-feedback.tsx');
+ const panel=document.createElement('aside');
+ document.body.prepend(panel);
+ const settings=createRoot(panel);
+ settings.render(React.createElement(EditorSettingsFields,{
+   value:window.config.get().editor,
+   onChange:editor=>window.config.set({editor}),
+   paginationFeedback:React.createElement(PaginationFeedback,{editor:window.editor,subtle:true})
+ }));
+ window.hideEditorSettings=()=>{settings.unmount();panel.remove()};
+};
+` : ""}
 function Fixture({activeChapter=chapter,pagination=true}){
  const editor=useEditor({extensions:[...activeChapter.extensions.get(),...(pagination?[EditorPagination.configure({documentNumbering:false})]:[])],content:'',editable:false,
   onCreate:async({editor})=>{await events.create({editor,chapter:activeChapter});if(!editor.isDestroyed)window.ready=true},

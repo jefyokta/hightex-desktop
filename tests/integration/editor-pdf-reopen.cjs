@@ -9,9 +9,9 @@ async function prepare({ execute, until }) {
     const table=makeTable(45);table.attrs={id:'reopen-table',figureId:'reopen-table-figure'};
     const text=value=>({type:'text',text:value});
     await db.cite.put({key:'reopen-citation',documentId:'fixture',bib:'@book{reopen-citation,title={Reopen citation proof},author={Aria Writer},year={2026}}'});
-    await db.chapters.put({id:'fixture.attachment',content:[{type:'heading',attrs:{id:'reopen-appendix',level:1},content:[text('Appendix source')]},p('REOPEN-APPENDIX-PROOF')]});
+    await db.chapters.put({id:'fixture.attachment',content:[{type:'heading',attrs:{id:'reopen-appendix',level:1},content:[text('Appendix source')]},{...p('REOPEN-APPENDIX-PROOF'),attrs:{id:'reopen-appendix-body'}}]});
     const source={type:'doc',content:[
-      {type:'heading',attrs:{id:'reopen-heading',level:1},content:[text('Introduction')]},
+      editor.getJSON().content[0],
       ...Array.from({length:18},(_,index)=>({type:'paragraph',attrs:{id:'reopen-body-'+index},content:[text('REOPEN-BODY-'+index+' '+sentence.repeat(3))]})),
       {type:'paragraph',attrs:{id:'reopen-note'},content:[{type:'text',text:'Reopen marked text',marks:[{type:'bold'},{type:'italic'},{type:'note',attrs:{id:'reopen-note-id',note:'Saved note',created:'2026-11-15T00:00:00Z'}}]}]},
       table,

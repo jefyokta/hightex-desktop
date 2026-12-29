@@ -2,7 +2,9 @@ export function printViewportCSS(watermark: boolean) {
   return (
     `html,body {margin:0!important;padding:0!important;background:white!important}
     [data-print-viewport]{position:relative;overflow:hidden;margin:0;padding:0;font:12pt/1.5 "Times New Roman",serif;background:white;color:black}
-    [data-print-viewport] *{break-before:auto!important;break-after:auto!important;break-inside:auto!important;orphans:1!important;widows:1!important}
+    /* Generated templates paginate in CSS columns. Keep their row, widow and
+       orphan rules identical to the captured document in the print host. */
+    [data-print-viewport] :is([data-section-context], [data-section-context] *){break-before:auto!important;break-after:auto!important;break-inside:auto!important;orphans:1!important;widows:1!important}
     @media print{[data-context-bank],[data-chrome-bank],[data-watermark-bank],[data-editor-pdf-debug-controls]{display:none!important}}
   ` +
     (watermark

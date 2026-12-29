@@ -16,7 +16,13 @@ export function paginationPageNumber(
   number.className = "editor-pagination-number";
   number.textContent = label;
   number.dataset.position = position;
-  Object.assign(number.style, pageNumberStyle(geometry, position, top));
+  const coordinates = pageNumberStyle(geometry, position, top);
+  // Keep the same subpixel position when the print host reparses the HTML.
+  for (const edge of ["top", "left", "right"] as const) {
+    number.style.setProperty(`--folio-${edge}`, coordinates[edge]);
+    number.style[edge] = `var(--folio-${edge})`;
+  }
+  number.style.transform = coordinates.transform;
   return number;
 }
 

@@ -29,7 +29,9 @@ export function fillIndexLeaders(root: HTMLElement) {
     }
     const placed = dots.getBoundingClientRect();
     const width = Math.max(start.width, end.right - placed.left);
-    dots.style.width = `${width}px`;
+    // CSSOM rounds fractional widths in serialized style attributes.
+    dots.style.setProperty("--leader-width", `${width}px`);
+    dots.style.width = "var(--leader-width)";
     dots.textContent = ".".repeat(Math.max(3, Math.floor(width / step)));
   }
 }

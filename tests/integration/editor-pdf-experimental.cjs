@@ -209,6 +209,7 @@ exports.prepare = ({ root, artifacts }) => {
           process.env.HIGHTEX_CORE_MVP_PRINT ||
           process.env.HIGHTEX_EDITOR_PDF_ARCHIVES
         ) {
+          if (inspectPrint) await inspectPrint(win);
           const bytes = await native(options);
           const progressFile = path.join(
             artifacts,

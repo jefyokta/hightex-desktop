@@ -36,10 +36,12 @@ export class TemplateSectionRenderer implements SectionRenderer<TemplateSection>
       source = document.createElement("div");
     host.style.cssText = "position:absolute;left:-100000px;top:0";
     source.className = "document-template-content";
-    source.style.width = `${contentWidth}px`;
-    source.style.height = `${contentHeight}px`;
-    source.style.columnWidth = `${contentWidth}px`;
-    source.style.columnGap = `${gap}px`;
+    // Preserve fractional CSS tokens when the captured template is serialized.
+    // Rounding column width or offsets moves later columns in the print host.
+    const columnSize = `--template-width:${contentWidth}px;--template-height:${contentHeight}px;
+      width:var(--template-width);height:var(--template-height)`;
+    source.style.cssText = `${columnSize};--template-gap:${gap}px;
+      column-width:var(--template-width);column-gap:var(--template-gap)`;
     source.innerHTML = section.html;
     normalizeDocumentLinks(source);
     // These classes describe legacy print boundaries, not a content element.
@@ -143,14 +145,14 @@ export class TemplateSectionRenderer implements SectionRenderer<TemplateSection>
           viewport = document.createElement("div");
         element.className = "editor-page-fragment document-template-page";
         element.dataset.sectionRenderer = "template";
-        element.style.width = `${width}px`;
-        element.style.height = `${height}px`;
-        element.style.padding = `${margins.top}px ${margins.right}px ${margins.bottom}px ${margins.left}px`;
+        element.style.cssText = `--sheet-width:${width}px;--sheet-height:${height}px;
+          --sheet-padding:${margins.top}px ${margins.right}px ${margins.bottom}px ${margins.left}px;
+          width:var(--sheet-width);height:var(--sheet-height);padding:var(--sheet-padding)`;
         viewport.className = "document-template-viewport";
-        viewport.style.width = `${contentWidth}px`;
-        viewport.style.height = `${contentHeight}px`;
+        viewport.style.cssText = columnSize;
         const content = source.cloneNode(true) as HTMLElement;
-        content.style.left = `${-column * stride}px`;
+        content.style.setProperty("--template-offset", `${-column * stride}px`);
+        content.style.left = "var(--template-offset)";
         for (const node of content.querySelectorAll<HTMLElement>("[id]"))
           if (anchorColumns.get(node.id) !== column) node.removeAttribute("id");
         viewport.append(content);

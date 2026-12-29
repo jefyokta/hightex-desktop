@@ -140,7 +140,9 @@ exports.run = async (
           node.content?.forEach(mark);
         };nodes.forEach(mark);
         editor.commands.configureEditorPagination({repeatTableHeader:${mode === "both" || mode === "header"},repeatTableCaption:${mode === "both" || mode === "caption"},documentNumbering:false});
-        editor.commands.setContent({type:'doc',content:[{type:'heading',attrs:{level:1},content:[{type:'text',text:${JSON.stringify(variant === "image-only" ? "EQT999 Matrix native" : "Matrix native")}}]},...nodes]});
+        // The HXC title is immutable. Replacing its id rejects the entire transaction.
+        editor.commands.setContent({type:'doc',content:[editor.getJSON().content[0],...nodes]});
+        if (editor.state.doc.childCount < nodes.length+1) throw Error("Fixture body was rejected");
         await waitSaved();setPages(true);
       `);
         await until("layoutReady()&&!layout().error", 20000);
@@ -222,6 +224,9 @@ exports.run = async (
         );
         entry.pages = input.pages;
         entry.issues = input.issues;
+        entry.notices = await execute("return window.layoutNotices.splice(0)");
+        const expectsNotice = input.issues.some(issue => issue.kind === "table");
+        assert.equal(entry.notices.length, expectsNotice ? 1 : 0, variant + " " + mode + " recovery notices");
         entry.provenance = input.provenance;
         save();
         for (const reason of options.requiredBreakReasons?.[variant] ?? [])

@@ -9,6 +9,11 @@
 
 .tiptap[data-editor-pagination="true"] {
   position: relative;
+}
+
+/* Repeated table headers and captions are outside the editable content.
+   Their trailing spaces must measure identically before and after editor mount. */
+.tiptap:is([data-editor-pagination="true"], .editor-pagination-repeat, .editor-pagination-furniture) {
   overflow-wrap: break-word;
   white-space: break-spaces;
   font-variant-ligatures: none;
@@ -17,14 +22,14 @@
 
 /* Inline atoms and nested editable boundaries use the same wrapping with or
    without a mounted Tiptap Editor. ReadOnlyChapter has no injected editor CSS. */
-.tiptap[data-editor-pagination="true"] [contenteditable="false"] {
+.tiptap:is([data-editor-pagination="true"], .editor-pagination-repeat) [contenteditable="false"] {
   white-space: normal;
 }
 
-.tiptap[data-editor-pagination="true"]
+.tiptap:is([data-editor-pagination="true"], .editor-pagination-repeat)
   [contenteditable="false"]
   [contenteditable="true"],
-.tiptap[data-editor-pagination="true"] pre {
+.tiptap:is([data-editor-pagination="true"], .editor-pagination-repeat) pre {
   white-space: pre-wrap;
 }
 

@@ -166,3 +166,8 @@ exports.run = async ({execute, until, win, artifacts}) => {
   await until('!document.querySelector("#academic-test").textContent');
   console.log("PASS chapter switches, appendix hint, heading rule, math keyboard input and progress refresh");
 };
+
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  process.env.HIGHTEX_CHAPTER_TABS = "1";
+  require("./editor-pagination.cjs");
+}

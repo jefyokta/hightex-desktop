@@ -34,7 +34,10 @@ export async function withDocumentContexts<T>(
     bank = document.createElement("section"),
     chrome = document.createElement("section");
   root.className = "editor-pdf-pages editor-pdf-projection";
-  root.style.cssText = "position:absolute;left:-100000px;top:0";
+  // Record each context at the same origin as the first native batch.
+  // Large negative X and cumulative chapter Y lose subpixel precision in DOMRects.
+  root.style.cssText = "position:fixed;inset:0;opacity:0;pointer-events:none;overflow:clip";
+  bank.style.display = "grid";
   bank.dataset.contextBank = "";
   chrome.dataset.chromeBank = "";
   root.append(bank, chrome);
@@ -65,12 +68,15 @@ export async function withDocumentContexts<T>(
         const count = page.projection?.pages ?? 1,
           holder = document.createElement("div");
         holder.dataset.printContext = String(context);
-        holder.style.cssText = `position:relative;top:0;width:${geometry.width}px;height:${count * geometry.stride}px`;
+        // CSSOM truncates large numeric lengths on serialization. Keep the
+        // chapter height as CSS tokens through the HTML round trip.
+        holder.style.cssText = `grid-area:1/1;position:relative;top:0;--context-width:${geometry.width}px;width:var(--context-width);--context-height:${count * geometry.stride}px;height:var(--context-height)`;
         let copy: HTMLElement;
         if (page.projection) {
           const frame = new SectionViewport(canonical, geometry, count);
           frames.push(frame);
           copy = frame.context;
+          copy.style.height = "var(--context-height)";
           holder.append(copy);
         } else {
           copy = canonical.cloneNode(true) as HTMLElement;
