@@ -12,7 +12,7 @@ export class DocumentCategoryFormat {
   private static readonly bundled = new Map<string, Promise<CategoryFormat | undefined>>();
 
   static archiveIdentity(manifest: HighTexManifest): DocumentCategoryFormatIdentity | undefined {
-    if (manifest.schema_version !== 3) return;
+    if (manifest.schema_version === 2 || !manifest.document.categoryFormat) return;
     const { category, categoryFormat } = manifest.document;
     return { categoryId: Number(category), ...categoryFormat, archiveSchemaVersion: 3 };
   }

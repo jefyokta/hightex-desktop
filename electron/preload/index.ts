@@ -361,8 +361,6 @@ contextBridge.exposeInMainWorld("snapshotPrint", {
     ipcRenderer.send("snapshot:pdf:error", request, failure),
 } satisfies SnapshotPrintAPI);
 contextBridge.exposeInMainWorld("session", {
-  signIn: (email: string, password: string) =>
-    ipcRenderer.invoke("session:sign-in", email, password),
   browser: {
     start: () => ipcRenderer.invoke("session:browser:start"),
     status: () => ipcRenderer.invoke("session:browser:status"),
@@ -370,9 +368,6 @@ contextBridge.exposeInMainWorld("session", {
   },
   user: () => {
     return ipcRenderer.invoke("session:user");
-  },
-  login: (email: string, password: string) => {
-    return ipcRenderer.invoke("session:login", email, password);
   },
   logout: () => {
     return ipcRenderer.invoke("session:logout");

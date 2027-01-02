@@ -24,7 +24,7 @@ export function textPoint(runs: readonly FlowTextRun[], from: number) {
       run = runs[middle];
     if (from < run.from) high = middle - 1;
     else if (from >= run.from + run.node.length) low = middle + 1;
-    else return { node: run.node, offset: from - run.from };
+    else return { node: run.node, offset: from - run.from, index: middle };
   }
   return null;
 }

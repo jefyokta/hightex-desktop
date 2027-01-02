@@ -9,7 +9,7 @@ import type { McpState } from "../../shared/mcp";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { ArrowLeft, LoaderCircle, MessagesSquare, Square, X } from "lucide-react";
+import { ArrowLeft, LoaderCircle, MessagesSquare, ScanText, Square, X } from "lucide-react";
 import type { AgentEvent, AgentResult } from "../../shared/agent";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -195,7 +195,7 @@ export function useAgentChat(connection?: { session: string; owner: WritingSessi
   const composer = acpPeer ? { input, setInput, send, listening: status === "connected" } : mcp;
   const ready = composer.listening && !composer.input.trim() && !owner?.reviewing && !owner?.draft &&
     !owner?.attachments.links.length && !owner?.attachments.current;
-  const compose = (text: string, passage?: Passage) => {
+  const compose = (text: string, passage?: Passage, sendNow = false) => {
     setPanel(undefined);
     setChannel(acpPeer ? "ACP" : "MCP");
     setOpen(true);
@@ -205,13 +205,13 @@ export function useAgentChat(connection?: { session: string; owner: WritingSessi
     }
     if (passage) owner?.attachments.stage(passage);
     if (text) composer.setInput([composer.input, text].filter(Boolean).join("\n"));
-    if (passage && text && ready) void composer.send(false, text);
+    if (passage && text && sendNow && ready) void composer.send(false, text);
     else requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>(".agent-composer textarea")?.focus());
   };
 
   return <>
     {editor && owner && state?.active?.connected && <InlineAsk key={session} editor={editor} attachments={owner.attachments}
-      ready={ready} submit={(passage, text) => compose(text, passage)}/>}
+      ready={ready} submit={(passage, text, sendNow) => compose(text, passage, sendNow)}/>}
     <Button ref={toggle} variant="ghost" size="xs" title={t("writing.chat")} aria-label={t("writing.chat")}
       aria-expanded={open} className="relative" onClick={() => {
         if (!open) toast.dismiss("mcp-copied");
@@ -242,25 +242,30 @@ export function useAgentChat(connection?: { session: string; owner: WritingSessi
         if (inPanel) setPanel(undefined);
         else closeChat();
       }}>
-      <header className="flex items-center gap-2.5 border-b pb-3">
+      <header className="flex items-center gap-1 border-b pb-3">
         {inPanel ?
           <Button size="icon-sm" variant="ghost" title={t("mcp.backChat")} aria-label={t("mcp.backChat")}
             onClick={() => setPanel(undefined)}><ArrowLeft/></Button> :
           <span className="mcp-identity">{peer ? <AgentIcon name={title}/> : <MessagesSquare size={17}/>}</span>}
-        <div className="min-w-0 flex-1">
+        <div className="ml-1.5 min-w-0 flex-1">
           <h2 className="truncate font-semibold" title={title}>{title}</h2>
           {!inPanel && channel !== "revisions" && !activity &&
             <small role="status" className="block truncate text-xs text-muted-foreground">
+              <span aria-hidden className={`mr-1.5 inline-block size-1.5 rounded-full ${(channel === "MCP" ? mcp.listening : connected) ? "bg-emerald-500" : "bg-muted-foreground"}`}/>
               {channel === "MCP" ? mcp.label : t(`writing.${status}`)}
             </small>}
         </div>
-        {owner && state?.active?.connected && <DocumentMenu choose={setPanel} count={owner.collaboration.comments.length}/>}
+        {owner && state?.active?.connected && <>
+          {!inPanel && <Button type="button" variant="ghost" size="icon-sm" aria-label={t("mcp.health")} title={t("mcp.health")}
+            onClick={() => setPanel("health")}><ScanText/></Button>}
+          <DocumentMenu choose={setPanel} count={owner.collaboration.comments.length}/>
+        </>}
         <Button size="icon-sm" variant="ghost" aria-label={t("writing.closeChat")} onClick={closeChat}><X/></Button>
       </header>
       {inPanel && owner ?
         <DocumentPanel panel={inPanel} owner={owner} compose={compose}/> : <>
       {((!peer && api) || owner?.mode === "workspace") &&
-        <div className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-muted p-1">
+        <div className="agent-channels grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-muted p-1">
           {!acpPeer && <Button size="sm" variant={channel === "MCP" ? "outline" : "ghost"} aria-pressed={channel === "MCP"}
             onClick={() => setChannel("MCP")}>{t("writing.chatMcp")}</Button>}
           {api && (!peer || acpPeer) && <Button size="sm" variant={channel === "ACP" ? "outline" : "ghost"} aria-pressed={channel === "ACP"}

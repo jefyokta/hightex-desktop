@@ -165,7 +165,11 @@ declare global {
     data: ChapterGraphData;
   }
 
+  type DiagramSource = import("@hightex/importer").DiagramSource;
   interface ImageRecord {
+    source?: DiagramSource;
+    /** A source survived import without its WebP. Never export the empty placeholder. */
+    missingVisual?: boolean;
     id: string;
     blob: Blob;
     documentId: string;

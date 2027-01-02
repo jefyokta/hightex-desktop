@@ -13,7 +13,6 @@ import { DocumentEngine } from "..";
 import { EditorSectionRenderer } from "../renderers/editor";
 import { TemplateSectionRenderer } from "../renderers/template";
 import "@/css/document-template.css";
-import "@/css/toc.css";
 import "@/css/bibliography.css";
 import type { SectionLayoutCache } from "../layout/layout-cache";
 

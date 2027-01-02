@@ -76,10 +76,6 @@ export class ConfigService {
     return next;
   }
 
-  static updateKey<K extends keyof ConfigShape>(key: K, value: ConfigShape[K]) {
-    return this.set({ [key]: value } as Partial<ConfigShape>);
-  }
-
   static reset() {
     this.store.set("app", DEFAULT_CONFIG);
     return DEFAULT_CONFIG;

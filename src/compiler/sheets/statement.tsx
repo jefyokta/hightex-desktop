@@ -23,7 +23,7 @@ export const Statement: React.FC<StatementPageProps> = ({ config }) => {
         karya yang pernah diajukan untuk memperoleh gelar kesarjanaan di suatu
         Perguruan Tinggi, dan sepanjang pengetahuan saya juga tidak terdapat
         karya atau pendapat yang pernah ditulis atau diterbitkan oleh orang lain
-        kecuali yang secara tertulis diacu dalam naskah ini dan disebutkan di
+        kecuali yang secara tertulis diacu dalam dokumen ini dan disebutkan di
         dalam daftar pustaka.
       </p>
 

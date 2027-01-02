@@ -33,6 +33,62 @@ exports.run = async ({ execute, artifacts }) => {
     assert.ok(warm.anchors < cold.anchors && warm.visits < cold.visits, name);
     assert.equal(warm.visits + warm.skipped, cold.visits, name);
   }
+  const checkpoints = await execute(`
+    const {EditorView, EditorState} = window.nativeEditor;
+    const {chapterSnapshotSource} = await import('/src/editor/chapter/snapshot-source.ts');
+    const {measureEditor} = await import('/src/pagination-engine/measurement/measure-chapter.ts');
+    const {FlowCache} = await import('/src/pagination-engine/flow/flow-cache.ts');
+    const {TablePrefix} = await import('/src/pagination-engine/measurement/table-prefix.ts');
+    const {applyPageGeometry,DEFAULT_PAGINATION} = await import('/src/pagination-engine/options.ts');
+    const page = document.createElement("div");
+    page.className = "page ch";
+    page.dataset.paginationSurface = "";
+    page.style.cssText = "position:absolute;left:-100000px;top:0";
+    applyPageGeometry(page, DEFAULT_PAGINATION);
+    const doc = chapterSnapshotSource(editor.state.schema,
+      [p(sentence.repeat(8)), makeTable(55), p("Middle"), makeTable(42), p("End")], "fixture.tables");
+    const view = new EditorView(page, {
+      state: EditorState.create({ doc }), editable: () => false,
+      attributes: { class: "tiptap", "data-editor-pagination": "true" },
+    });
+    document.body.append(page);
+    const signal = AbortSignal.timeout(15000);
+    const cache = new FlowCache();
+    const resume = TablePrefix.prototype.resume;
+    const reports = [];
+    try {
+      await document.fonts.ready;
+      const initial = {};
+      await measureEditor(view, cache, signal, DEFAULT_PAGINATION, undefined, initial);
+      const firstEnd = doc.child(0).nodeSize + doc.child(1).nodeSize;
+      for (const [name, at, expected] of [
+        ["after both", doc.content.size - 1, doc.content.size - doc.lastChild.nodeSize],
+        ["between", firstEnd + 1, firstEnd],
+        ["before", 1, 0],
+      ]) {
+        const state = EditorState.create({ doc });
+        view.updateState(state.apply(state.tr.insertText(sentence.repeat(16), at)));
+        let resumed;
+        TablePrefix.prototype.resume = function(...args) {
+          return resumed = resume.apply(this, args);
+        };
+        const warm = await measureEditor(view, cache, signal, DEFAULT_PAGINATION, undefined, { previous: initial.candidate });
+        const cold = await measureEditor(view, new FlowCache(), signal);
+        reports.push({ name, expected, resumed, warm, cold });
+      }
+      return reports;
+    } finally {
+      TablePrefix.prototype.resume = resume;
+      view.destroy();
+      page.remove();
+    }
+  `);
+  for (const { name, expected, resumed, warm, cold } of checkpoints) {
+    assert.equal(resumed, expected, name + " reused the wrong tables");
+    assert.ok(cold.rows.length && cold.breaks.length);
+    assert.deepEqual(warm, cold, name + " differs from full table layout");
+  }
+  console.log("PASS table prefix", checkpoints.map(test => test.name));
   const precision = await execute(`
     const {lineCachePrecision}=await import('/tests/helpers/line-cache-precision.ts');
     return lineCachePrecision(editor.state.schema);

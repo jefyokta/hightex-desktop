@@ -9,7 +9,9 @@ import { paginationKey } from "@/editor/pagination/state";
 import { DraftMarker } from "./draft-marker";
 import { paginationReport } from "@/editor/pagination/report-error";
 
-export function DraftPanel({ owner, draft }: { owner: WritingSession; draft: Draft }) {
+export function DraftPanel({ owner, draft, panel }: {
+  owner: WritingSession; draft: Draft; panel: React.RefObject<HTMLElement>;
+}) {
   const paper = useRef<DraftMarker>();
   const refreshStream = useRef<() => void>();
   const [shown, setShown] = useState<Preview>();
@@ -123,7 +125,8 @@ export function DraftPanel({ owner, draft }: { owner: WritingSession; draft: Dra
     reviewing && (!ready || automatic) ? "evaluating" :
     status !== "writing" ? status :
     waiting ? "waiting" : hasSource ? activity : "preparing";
-  return <aside className="mcp-draft bg-popover text-popover-foreground shadow-xl" data-editor-ui="">
+  return <aside ref={panel} tabIndex={-1} aria-label={t("editor.protected.review")}
+    className="mcp-draft bg-popover text-popover-foreground shadow-xl focus:outline-2 focus:outline-ring" data-editor-ui="">
     <header className="flex flex-wrap items-center gap-2 text-sm">
       <Bot size={17} /><strong>{t("writing.agent")}</strong>
       <span role="status">{t(`writing.${label}`)}</span>

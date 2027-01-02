@@ -59,10 +59,6 @@
   display: flow-root list-item;
 }
 
-.tiptap[data-editor-pagination="true"] :is(td, th) {
-  vertical-align: top;
-}
-
 .tiptap[data-editor-pagination="true"] hr {
   height: 0;
   margin: 0;
@@ -74,20 +70,26 @@
   overflow-wrap: anywhere;
 }
 
-.tiptap[data-editor-pagination="true"] table {
-  max-width: 100% !important;
-}
+@layer base {
+  .tiptap[data-editor-pagination="true"] :is(td, th) {
+    vertical-align: top;
+  }
 
-.tiptap[data-editor-pagination="true"] figure[data-type="figureTable"] {
-  display: flow-root;
-}
+  .tiptap[data-editor-pagination="true"] table {
+    max-width: 100%;
+  }
 
-.tiptap[data-editor-pagination="true"]
-  :is(td, th)
-  figure[data-type="figureTable"]
-  figcaption {
-  width: 100% !important;
-  max-width: 100% !important;
+  .tiptap[data-editor-pagination="true"] figure[data-type="figureTable"] {
+    display: flow-root;
+  }
+
+  .tiptap[data-editor-pagination="true"]
+    :is(td, th)
+    figure[data-type="figureTable"]
+    figcaption {
+    width: 100%;
+    max-width: 100%;
+  }
 }
 
 .editor-pagination-row {
@@ -143,20 +145,22 @@ img.editor-pagination-image {
     var(--editor-margin-bottom) var(--editor-margin-left);
 }
 
-.page[data-pagination-surface]
-  .tiptap
-  :is(table, tr, td, th, .table-header-like) {
-  border-color: var(--editor-ink, black) !important;
-}
+@layer base {
+  .page[data-pagination-surface]
+    .tiptap
+    :is(table, tr, td, th, .table-header-like) {
+    border-color: var(--editor-ink, black);
+  }
 
-.page[data-pagination-surface] :is(p, table),
-.page[data-pagination-surface] > .tiptap {
-  max-width: var(--editor-content-width) !important;
-}
+  .page[data-pagination-surface] :is(p, table),
+  .page[data-pagination-surface] > .tiptap {
+    max-width: var(--editor-content-width);
+  }
 
-.page[data-pagination-surface] figure[data-type="figureTable"] figcaption {
-  width: var(--editor-content-width) !important;
-  max-width: 100%;
+  .page[data-pagination-surface] figure[data-type="figureTable"] figcaption {
+    width: var(--editor-content-width);
+    max-width: 100%;
+  }
 }
 
 .page[data-paginated-editor] > :first-child {
@@ -236,8 +240,10 @@ img.editor-pagination-image {
   counter-increment: none !important;
 }
 
-.editor-pagination-repeat-caption::after {
-  content: " (Lanjutan...)";
+@layer base {
+  .editor-pagination-repeat-caption::after {
+    content: " (Lanjutan...)";
+  }
 }
 
 .editor-pagination-number {

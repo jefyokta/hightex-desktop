@@ -26,6 +26,7 @@ import {
   CommandGroup,
   CommandItem,
 } from "@/components/ui/command";
+import { PaletteActions, type PaletteAction } from "./palette-actions";
 import { TextRenderer } from "./text-renderer";
 import { t } from "@/utils/lang";
 import { isMac } from "@/utils/is-mac";
@@ -130,11 +131,18 @@ function ChapterItems({
   );
 }
 
-export function ChapterPicker() {
+export function ChapterPicker({ actions = [] }: { actions?: PaletteAction[] }) {
   useAppLanguage();
   const [open, setOpen] = useState(false);
   const { editor } = useCurrentEditor();
-  const picking = useRef(false);
+  const [query, setQuery] = useState("");
+  const selected = useRef<() => void>();
+  const previous = useRef<HTMLElement | null>(null);
+  const show = () => {
+    previous.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setQuery("");
+    setOpen(true);
+  };
   const { chapter, chapters, goTo, goToHeading } = useChapterNavigation();
 
   useEffect(() => {
@@ -142,7 +150,7 @@ export function ChapterPicker() {
     const handleKey = (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||
-        event.isComposing ||
+        event.isComposing || editor?.view.composing ||
         event.repeat ||
         event.altKey ||
         event.shiftKey ||
@@ -154,26 +162,24 @@ export function ChapterPicker() {
       if (
         !open && (
           (event.target instanceof Element && event.target.closest('input, textarea, select, [role="menu"]')) ||
-          document.querySelector('[role="dialog"][data-state="open"], [role="dialog"][data-open]')
+          document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-tour-panel]')
         )
       )
         return;
       event.preventDefault();
-      setOpen((value) => !value);
+      if (open) setOpen(false);
+      else show();
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [chapter, open]);
+  }, [chapter, editor, open]);
 
-  const pick: PickChapter = (target, heading) => {
-    picking.current = true;
+  const select = (run: () => void) => {
+    selected.current = run;
     setOpen(false);
-    // Allow the dialog focus scope to close before scrolling the document.
-    requestAnimationFrame(() => {
-      picking.current = false;
-      heading ? goToHeading(target, heading) : goTo(target);
-    });
   };
+  const pick: PickChapter = (target, heading) =>
+    select(() => heading ? goToHeading(target, heading) : goTo(target));
 
   return (
     <>
@@ -181,7 +187,7 @@ export function ChapterPicker() {
         variant="ghost"
         size="sm"
         disabled={!chapter}
-        onClick={() => setOpen(true)}
+        onClick={show}
         data-chapter-picker-trigger
         aria-label={t("editor.chapter_navigation.open")}
         aria-keyshortcuts="Meta+K Control+K"
@@ -205,8 +211,13 @@ export function ChapterPicker() {
           data-chapter-picker
           onCloseAutoFocus={event => {
             event.preventDefault();
-            if (picking.current) return;
-            if (editor && !editor.isDestroyed) editor.commands.focus();
+            // Release Radix's focus trap before opening another dialog or moving the caret.
+            const run = selected.current;
+            selected.current = undefined;
+            if (run) run();
+            else if (previous.current?.isConnected && previous.current !== document.body)
+              previous.current.focus({ preventScroll: true });
+            else if (editor && !editor.isDestroyed) editor.commands.focus();
           }}
         >
           <div className="chapter-picker-header">
@@ -231,9 +242,12 @@ export function ChapterPicker() {
           {open && (
             <Command
               className="chapter-picker-command"
-              defaultValue={chapter?.getId()}
+              loop
+              label={t("editor.chapter_navigation.open")}
             >
               <CommandInput
+                value={query}
+                onValueChange={setQuery}
                 placeholder={t("editor.chapter_navigation.search")}
                 autoFocus
               />
@@ -241,6 +255,7 @@ export function ChapterPicker() {
                 <CommandEmpty>
                   {t("editor.chapter_navigation.empty")}
                 </CommandEmpty>
+                <PaletteActions actions={actions} searching={!!query.trim()} select={select} />
                 {chapters.map((item) => (
                   <ChapterItems
                     key={item.getId()}

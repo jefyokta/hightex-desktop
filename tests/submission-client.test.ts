@@ -88,6 +88,34 @@ describe("submission response contract", () => {
 });
 
 describe("submission API session and integrity", () => {
+  test("distinguishes transport failures from malformed responses on each read", async () => {
+    let offline = true;
+    const client = new SubmissionClient({
+      session: () => credentials,
+      request: async () => {
+        if (offline) throw new Error("offline");
+        return response({ data: "invalid" });
+      },
+    });
+    const input = {
+      sessionId: sessionId(client),
+      documentId: "student-doc",
+      submissionId: "87",
+    };
+    const reads = [
+      () => client.recipients(input),
+      () => client.list(),
+      () => client.history(input),
+      () => client.detail(input),
+    ];
+    for (const read of reads) {
+      offline = true;
+      expect(await read()).toEqual({ ok: false, error: { code: "request_failed" } });
+      offline = false;
+      expect(await read()).toEqual({ ok: false, error: { code: "invalid_response" } });
+    }
+  });
+
   test("verifies the exact file hash and server document before returning it to the renderer", async () => {
     let endpoint = "";
     const client = new SubmissionClient({

@@ -1,7 +1,8 @@
 import type { Editor } from "@tiptap/core";
+import type { InsertionTarget } from "../../plugins/insertion";
 import type { Formula } from "./clipboard";
 
-export type FormulaRequest = Formula & { pos?: number };
+export type FormulaRequest = Formula & { pos?: number; target?: InsertionTarget };
 export const mathEditorEvent = "hightex-edit-formula";
 
 export function editFormula(editor: Editor, detail: FormulaRequest) {

@@ -8,6 +8,8 @@ import { ContentFixer } from "@/utils/content-fixer";
 import { migrateGridToTable } from "@/utils/migrate-grid-to-table";
 import { chapterTrailingContent } from "../chapter/trailing-content";
 
+import { localAutosave } from "./local-autosave";
+
 interface ChapterBinding {
   chapter: Chapter;
   ready: boolean;
@@ -98,7 +100,7 @@ export const events = {
     if (!active()) return false;
     const stored = await chapter.document.storage.chapters.get(chapter.getId());
     if (!active()) return false;
-    session.original = stored?.content ?? [];
+    session.original = localAutosave(chapter.document).unsaved(chapter.getId()) ?? stored?.content ?? [];
     const content = chapter.sourceContent(session.original);
     const migrated = await migrateGridToTable(content);
     if (!active()) return false;
@@ -140,7 +142,11 @@ export const events = {
     const chapter = getEditorChapter(editor);
     if (!chapter || reviewing(editor) || !editor.isEditable || normalizing.has(editor)) return;
     const session = editorSessions.get(editor)!;
-    if (editor.state.doc.eq(session.lastSource!)) return;
+    const autosave = localAutosave(chapter.document);
+    if (editor.state.doc.eq(session.lastSource!)) {
+      if (autosave.unsaved(chapter.getId())) await autosave.retry();
+      return;
+    }
 
     normalizing.add(editor);
     try {
@@ -151,20 +157,24 @@ export const events = {
     } finally {
       normalizing.delete(editor);
     }
-    const source = editor.state.doc,
-      previous = session.lastSource;
+    const source = editor.state.doc;
     // Storage owns write ordering; remember the requested source before awaiting
     // so undo cannot skip its restoration while an earlier edit is still saving.
+    const original = storedSource(session, source);
+    // Keep the immutable revision, but serialize only the snapshot that wins
+    // the save window. A failed write retains that exact revision for retry.
+    let content = original;
+    const snapshot = () => content ??= authoredContent(session, source);
+    const persist = async () => original
+      ? chapter.restoreContent(original)
+      : chapter.setContent(snapshot());
+    const { storage } = chapter.document;
+    const id = chapter.getId();
     session.lastSource = source;
-    try {
-      const original = storedSource(session, source);
-      if (original)
-        await chapter.restoreContent(original);
-      else await chapter.setContent(authoredContent(session, source));
-    } catch (error) {
-      if (session.lastSource === source) session.lastSource = previous;
-      throw error;
-    }
+    await autosave.write(id, {
+      get content() { return snapshot(); },
+      persist: () => storage.scheduleAutosave?.(id, persist) ?? persist(),
+    });
   },
   destroy: ({ editor }: { editor: Editor }): void => {
     editorSessions.delete(editor);

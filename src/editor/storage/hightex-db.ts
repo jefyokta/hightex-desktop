@@ -1,3 +1,5 @@
+import { sha256Bytes, sha256Text } from "@/utils/sha256";
+import { contentAssets } from "@/utils/content-assets";
 import { t } from "@/utils/lang";
 import { editorWindows } from "@/workspaces/editor/windows";
 import { CloudError } from "@/exception/cloud-error";
@@ -275,6 +277,9 @@ export class HighTexDB extends Dexie {
         await this.documents.bulkDelete(ids);
         await this.chapters.bulkDelete(chapterIds);
         await this.deleteChapterGraphs(chapterIds);
+        const shared = contentAssets(await this.chapters.toArray()).images;
+        await this.images.where("documentId").anyOf(ids)
+          .filter(image => shared.has(image.id)).modify({ documentId: "__shared_assets__" });
         await Promise.all(
           ids.flatMap((id) => [
             this.images.where("documentId").equals(id).delete(),
@@ -286,27 +291,28 @@ export class HighTexDB extends Dexie {
     );
     return true;
   }
-  async saveImage(blob: Blob, documentId: string): Promise<string> {
-    const hashBuffer = await crypto.subtle.digest(
-      "SHA-256",
-      await blob.arrayBuffer(),
-    );
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const id = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
 
-    const record: ImageRecord = { id, blob, documentId, createdAt: Date.now() };
-    await this.images.put(record);
+  async saveImage(
+    blob: Blob, documentId: string, source?: DiagramSource, missingVisual = false,
+  ): Promise<string> {
+    const visual = missingVisual ? null : await sha256Bytes(new Uint8Array(await blob.arrayBuffer()));
+    const id = await sha256Text(JSON.stringify([documentId, visual, source?.format, source?.content]));
+    await this.transaction("rw", this.images, async () => {
+      if (await this.images.get(id)) return;
+      await this.images.add({
+        id, blob, documentId, createdAt: Date.now(),
+        ...(source && { source }),
+        ...(missingVisual && { missingVisual }),
+      });
+    });
     return id;
   }
 
   async getBlob(id: string): Promise<Blob | null> {
     const record = await this.images.get(id);
-    return record?.blob ?? null;
+    return record?.missingVisual ? null : record?.blob ?? null;
   }
 
-  async deleteImageById(id: string): Promise<void> {
-    await this.images.delete(id);
-  }
   private async deleteChapterGraphs(chapterIds: string[]) {
     const graphs = await this.chapterGraphs.bulkGet(chapterIds);
 

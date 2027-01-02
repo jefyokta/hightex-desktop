@@ -1,4 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { t } from "@/utils/lang";
+import { NoticeMarkdown } from "./notice-markdown";
 import { InboxAction } from "./inbox-action";
 import { useNavigate } from "react-router-dom";
 import { useIPC } from "@/hooks/use-ipc";
@@ -25,8 +28,16 @@ export function InboxProvider({ children }: { children: ReactNode }) {
         <Dialog open onOpenChange={() => inbox.dismiss()}>
           <DialogContent>
             <DialogTitle className="break-words">{inbox.notice.title}</DialogTitle>
-            <DialogDescription className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words">
-              {inbox.notice.body}
+            <DialogDescription asChild className="max-h-[60vh] min-w-0 overflow-auto text-foreground">
+              <div>
+                <NoticeMarkdown body={inbox.notice.body} openLink={async url => {
+                  try {
+                    await useIPC("file").file.openExternal(url);
+                  } catch {
+                    toast.error(t("citation.viewer.open_failed"));
+                  }
+                }} />
+              </div>
             </DialogDescription>
           </DialogContent>
         </Dialog>
@@ -39,6 +50,7 @@ function useInboxSession(account?: string) {
   const api = useIPC("hightex").hightex?.inbox;
   const online = useOnline();
   const navigate = useNavigate();
+  const { refresh: refreshUser } = useUser();
   const refreshOverview = useSubmissionOverview()?.refresh;
   const [result, setResult] = useState<InboxPage | null>();
   const [failed, setFailed] = useState(false);
@@ -47,7 +59,7 @@ function useInboxSession(account?: string) {
   const generation = useRef(0);
   const revision = useRef(0);
   const last = useRef(0);
-  const previous = useRef<string>();
+  const previous = useRef<{ account: string; submission: string; academic?: string }>();
   const retry = useRef<number>();
   const attempts = useRef(0);
 
@@ -62,10 +74,15 @@ function useInboxSession(account?: string) {
       last.current = Date.now();
       setFailed(false);
       setResult(page);
-      const latest = page?.items.find(item => item.target)?.id ?? "";
-      if (online && previous.current !== undefined && latest !== previous.current)
-        void refreshOverview?.();
-      previous.current = latest;
+      const submission = page?.items.find(item => item.target)?.id ?? "";
+      const academic = page?.items.find(item => item.kind === "academic")?.id;
+      const prior = previous.current;
+      previous.current = { account, submission, academic };
+      if (online && prior?.account === account) {
+        const updated = academic && academic !== prior.academic;
+        if (updated || submission !== prior.submission) void refreshOverview?.();
+        if (updated) await refreshUser();
+      }
     } catch {
       if (request !== revision.current) return;
       setFailed(true);
@@ -74,14 +91,14 @@ function useInboxSession(account?: string) {
         retry.current = window.setTimeout(() => void refresh(), delay);
       }
     }
-  }, [api, account, online, refreshOverview]);
+  }, [api, account, online, refreshOverview, refreshUser]);
 
   useEffect(() => {
     setResult(undefined);
     setNotice(undefined);
     setFailed(false);
     setBusy(false);
-    previous.current = undefined;
+    if (previous.current?.account !== account) previous.current = undefined;
     if (!account || !api) return;
     attempts.current = 0;
     const off = api.onChange(() => void refresh());
@@ -114,7 +131,7 @@ function useInboxSession(account?: string) {
           navigate(path);
         } else {
           const title = detail.title || item.title;
-          if (!title || detail.body === null) throw new Error("Announcement unavailable");
+          if (!title || detail.body === null) throw new Error("Notice unavailable");
           setNotice({ account: page.accountId, title, body: detail.body });
         }
       }

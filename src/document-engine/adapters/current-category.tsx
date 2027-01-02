@@ -236,7 +236,7 @@ export class DocumentSections {
         issue === groupedIssue
           ? "Daftar pustaka ditampilkan per entri karena pemformatan gabungan gagal."
           : `${citationFallback(issue.key)} - Referensi tidak tersedia`;
-      fallback.style.color = "#b91c1c";
+      fallback.className = "bibliography-warning";
       bibliography.append(fallback);
     }
     if (input.presentation) {
@@ -284,7 +284,7 @@ export class DocumentSections {
       if (image) {
         image.src = pictureUrl;
         image.alt = "Profile";
-        image.style.cssText = "display:block;width:100%;height:100%;object-fit:cover";
+        image.className = "hxc-profile-picture";
       }
       const paper = input.presentation.render(input.presentation.format.print.afterPagination[0], {
         profileCv: Array.from(content.content.childNodes),

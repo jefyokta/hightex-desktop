@@ -2,7 +2,7 @@ import { Check, ChevronDown, Copy, CircleHelp, Settings, ShieldCheck, Plug } fro
 import { clientChoice, type ClientChoice, type McpStatus } from "../../shared/mcp";
 import type { WritingMode } from "../../shared/writing";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { t } from "@/utils/lang";
 import { AgentIcon, Address, PeerDetails } from "./access";
@@ -13,12 +13,26 @@ function label(client: ClientChoice) {
   return client === "other" ? t("mcp.other") : client === "acp" ? t("writing.chatAcp") : clients[client];
 }
 
+const clientGroups = ["editorClients", "terminalClients", "otherClients"] as const;
+const clientGroup: Record<ClientChoice, typeof clientGroups[number]> = {
+  vscode: "editorClients", cursor: "editorClients", vscodeLocal: "editorClients",
+  codex: "terminalClients", claude: "terminalClients", gemini: "terminalClients",
+  copilot: "terminalClients", opencode: "terminalClients",
+  other: "otherClients", acp: "otherClients",
+};
+
 export function ClientPicker({ value, change }: { value?: ClientChoice; change(client: ClientChoice): void }) {
   return <Select value={value ?? ""} onValueChange={id => change(clientChoice.parse(id))}>
-    <SelectTrigger aria-label={t("mcp.pick")} className="h-10 w-full bg-muted/60 px-3"><SelectValue placeholder={t("mcp.pick")}/></SelectTrigger>
-    <SelectContent>{clientChoice.options.map(id => <SelectItem key={id} value={id}>
-      <span className="flex items-center gap-2"><AgentIcon name={label(id)}/>{label(id)}</span>
-    </SelectItem>)}</SelectContent>
+    <SelectTrigger aria-label={t("mcp.pick")} className="h-10 w-full px-3"><SelectValue placeholder={t("mcp.pick")}/></SelectTrigger>
+    <SelectContent position="popper" collisionPadding={10} data-editor-ui="" className="max-h-[min(30rem,var(--radix-select-content-available-height))]">
+      {clientGroups.map(group =>
+        <SelectGroup key={group}>
+          <SelectLabel className="px-3 pt-2">{t(`mcp.${group}`)}</SelectLabel>
+          {clientChoice.options.filter(id => clientGroup[id] === group).map(id => <SelectItem key={id} value={id} textValue={label(id)} className="py-2.5 data-[state=checked]:font-semibold">
+            <span className="flex items-center gap-2.5"><AgentIcon name={label(id)}/>{label(id)}</span>
+          </SelectItem>)}
+        </SelectGroup>)}
+    </SelectContent>
   </Select>;
 }
 

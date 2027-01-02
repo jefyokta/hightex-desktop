@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, CheckCheck, FileText, Megaphone, RefreshCw } from "lucide-react";
+import { Bell, ChevronRight, CheckCheck, FileText, GraduationCap, Megaphone, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { t, type LocaleKey } from "@/utils/lang";
@@ -17,6 +17,7 @@ const labels: Record<InboxKind, LocaleKey> = {
   "revision.ready": "inbox.ready",
   "revision.resolved": "inbox.resolved",
   announcement: "inbox.announcement",
+  academic: "inbox.academic",
 };
 
 export function InboxActions() {
@@ -69,7 +70,7 @@ export function InboxList({
       )}
       {items?.map((item, index) => {
         const action = InboxAction.label(item.kind);
-        const Icon = item.target ? FileText : Megaphone;
+        const Icon = item.target ? FileText : item.kind === "academic" ? GraduationCap : Megaphone;
         const created = new Date(item.createdAt);
         const heading = groupByMonth ? month.format(created) : undefined;
         const previous = items[index - 1];

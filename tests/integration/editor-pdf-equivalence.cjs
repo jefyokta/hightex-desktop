@@ -344,3 +344,59 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   process.env.HIGHTEX_EDITOR_EQUIVALENCE = "1";
   require("./editor-pagination.cjs");
 }
+
+// Exercise shared image presentation without running the index/long-table suite.
+exports.imageStates = async ({ execute, until, artifacts, editorPDFTest }) => {
+  await execute(`
+    const {captureDocumentPDF}=await import('/src/document-export/capture.ts');
+    const {getEditorChapter}=await import('/src/editor/event/index.ts');
+    window.equivalence={capture:captureDocumentPDF};
+    window.otherChapter=getEditorChapter(editor).document.chapters.find(chapter=>chapter.getChapter()==="2");
+    const figure=(id,src)=>({type:"imageFigure",attrs:{id,figureId:id+"-figure"},content:[
+      {type:"image",attrs:{src,width:200}}, {type:"figcaption",content:[{type:"text",text:id}]}]});
+    const input={type:"doc",content:[editor.getJSON().content[0],p("EQA001 "+sentence.repeat(17)),
+      figure("Empty",null),figure("Missing","unavailable"),figure("Available","fixture-image"),p("EQB002 End")]};
+    setPages(false); await prepareComparison(input); editor.commands.setContent(input);
+    await waitSaved(); await prepareComparison(editor.getJSON()); setPages(true); await document.fonts.ready;
+  `);
+  await until("layoutReady() && !layout().error && editor.view.dom.querySelectorAll('[data-image-status]:not([data-image-status=loading])').length===3");
+  const { live, snapshot } = await liveAndCapture({ execute });
+  const heights = await execute('return [...editor.view.dom.querySelectorAll(".node-image img")].map(img=>img.getBoundingClientRect().height)');
+  assert.deepEqual(heights, [200,120,125]);
+  assert.equal(await execute(`
+    const copy = new DOMParser().parseFromString(equivalence.snapshot.html, "text/html");
+    return !!copy.querySelector("[data-empty-image], [data-slash-hint]");
+  `), false);
+  let printed;
+  editorPDFTest.inspectPrint(async win => {
+    printed = await win.webContents.executeJavaScript(`(async()=>{
+      const request=new URLSearchParams(location.search).get("request");
+      const snapshot=await window.editorPDFExperimental.init(request);
+      return (${measureProjectedSection.toString()})(snapshot,"1",${measureContent.toString()});
+    })()`);
+  });
+  const exportAndCheck = async () => {
+    await execute("await window.editorPDFExperimental.export(equivalence.snapshot,crypto.randomUUID())");
+    const file = editorPDFTest.outputs.at(-1);
+    const geometry = compareContent(live, printed);
+    console.log("Image geometry", JSON.stringify({live:live.images, printed:printed.images}));
+    assert.deepEqual(printed.images, live.images);
+    const start = snapshot.sections.find(section=>section.id==="1").firstPage;
+    const markers = verifyPDFMarkers(file, live.words.map(word=>({...word,page:word.page+start-1})));
+    return { geometry, markers, words: pdfWordPages(file) };
+  };
+  const first = await exportAndCheck();
+  assert.ok(await execute(`return equivalence.baseline.source===JSON.stringify(editor.getJSON()) &&
+    equivalence.baseline.stored===JSON.stringify(await db.chapters.get("fixture.1"))`));
+  await execute("if(!otherChapter)throw Error('Second chapter missing');mountChapterFixture(otherChapter)");
+  await until("window.ready && layoutReady() && editor.state.doc.textContent.includes('Second chapter')");
+  await execute("setPages(true); await waitSaved()");
+  await until("layoutReady() && !layout().error");
+  await execute("equivalence.snapshot=await equivalence.capture(editor,new AbortController().signal)");
+  const second = await exportAndCheck();
+  assert.deepEqual(second.words, first.words);
+  assert.deepEqual(await execute("return window.errors"), []);
+  const report = { heights, notices: await execute("return layoutNotices"), images: live.images, pages: first.words.length, geometry: first.geometry, markers: first.markers };
+  fs.writeFileSync(path.join(artifacts,"image-states.json"),JSON.stringify(report,null,2));
+  console.log("PASS image states from two chapters", artifacts, JSON.stringify(report));
+};

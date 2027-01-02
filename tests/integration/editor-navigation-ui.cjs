@@ -141,8 +141,40 @@ exports.run = async ({ execute, until, win, artifacts }) => {
   await until('!document.querySelector("[data-slot=dialog-content]")');
   // The fixture window is hidden. Check its actual DOM focus after each transition.
   await until("document.activeElement === applicationEditor.view.dom");
+  const sourceBeforeSearch = await execute(`
+    const doc = applicationEditor.state.doc;
+    const positions = [];
+    doc.descendants((node, pos) => {
+      if (!node.isText) return;
+      for (const match of node.text.matchAll(/pengguna/g)) positions.push(pos + match.index);
+    });
+    const from = positions[1];
+    applicationEditor.commands.setTextSelection({ from, to: from + "pengguna".length });
+    return JSON.stringify(applicationEditor.getJSON());
+  `);
   await execute('document.querySelector("[data-tour=editor-search]").click()');
   await until('document.activeElement === document.querySelector("[data-find-replace] input")');
+  assert.deepEqual(await execute(`
+    const input = document.activeElement;
+    const search = applicationEditor.storage.searchReplace;
+    return [input.value, input.selectionStart, input.selectionEnd, search.currentIndex,
+      search.results[search.currentIndex]?.from === applicationEditor.state.selection.from];
+  `), ["pengguna", 0, 8, 1, true]);
+  const press = (keyCode, modifiers = []) => {
+    win.webContents.sendInputEvent({ type: "keyDown", keyCode, modifiers });
+    win.webContents.sendInputEvent({ type: "keyUp", keyCode, modifiers });
+  };
+  press("ENTER");
+  await until("applicationEditor.storage.searchReplace.currentIndex === 2");
+  press("ENTER", ["shift"]);
+  await until("applicationEditor.storage.searchReplace.currentIndex === 1");
+  press("H", ["control"]);
+  await until('document.querySelectorAll("[data-find-replace] input").length === 2');
+  await execute('await new Promise(resolve => setTimeout(resolve, 200))');
+  fs.writeFileSync(
+    path.join(artifacts, "find-replace.png"),
+    await win.webContents.capturePage().then(image => image.toPNG()),
+  );
   await execute(`
     const input = document.activeElement;
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true }));
@@ -152,6 +184,16 @@ exports.run = async ({ execute, until, win, artifacts }) => {
   win.webContents.sendInputEvent({ type: "keyUp", keyCode: "ESCAPE" });
   await until('!document.querySelector("[data-find-replace]")');
   await until("document.activeElement === applicationEditor.view.dom");
+  assert.equal(await execute('return !!document.querySelector(".search-highlight-active")'), false);
+  assert.equal(await execute('return JSON.stringify(applicationEditor.getJSON())'), sourceBeforeSearch);
+  await execute(`
+    applicationEditor.view.dom.dispatchEvent(new KeyboardEvent("keydown", {
+      key: "=", ctrlKey: true, bubbles: true, cancelable: true,
+    }));
+  `);
+  await until('document.querySelector("[data-zoom-controls]").textContent.includes("110%")');
+  await execute('document.querySelector("[data-zoom-controls] [aria-keyshortcuts]").click()');
+  await until('document.querySelector("[data-zoom-controls]").textContent.includes("100%")');
   fs.writeFileSync(
     path.join(artifacts, "pagination-controls.png"),
     await win.webContents.capturePage().then((image) => image.toPNG()),
@@ -186,6 +228,25 @@ exports.run = async ({ execute, until, win, artifacts }) => {
     path.join(artifacts, "compact-toolbar.png"),
     await win.webContents.capturePage().then(image => image.toPNG()),
   );
+  // ProseMirror maps Control-H to Backspace on macOS. Exercise the editor's platform modifier.
+  await execute(`
+    applicationEditor.view.dom.dispatchEvent(new KeyboardEvent("keydown", {
+      key: "h", metaKey: ${process.platform === "darwin"}, ctrlKey: ${process.platform !== "darwin"},
+      bubbles: true, cancelable: true,
+    }));
+  `);
+  await until('document.querySelectorAll("[data-find-replace] input").length === 2');
+  await win.webContents.insertText("zzzzzz");
+  await until('document.querySelector("[data-find-replace] [role=status]").textContent.length > 0 && !applicationEditor.storage.searchReplace.results.length');
+  assert.ok(await execute(`
+    const panel = document.querySelector("[data-find-replace]");
+    return panel.scrollWidth <= panel.clientWidth &&
+      Array.from(panel.querySelectorAll("input")).every(input => input.clientWidth >= 48);
+  `));
+  await execute('document.querySelector("[data-find-replace] [aria-expanded]").focus()');
+  press("ESCAPE");
+  await until('!document.querySelector("[data-find-replace]")');
+  assert.equal(await execute("return JSON.stringify(applicationEditor.getJSON())"), sourceBeforeResize);
   win.setSize(width, height);
   assert.equal(tree.active, true);
   assert.equal(tree.focused, true);

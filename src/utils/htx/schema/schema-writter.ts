@@ -23,11 +23,15 @@ export class SchemaWritter {
     this.entries[name] = new Uint8Array(await blob.arrayBuffer());
   }
 
+  putSource(id: string, source: DiagramSource) {
+    this.entries[`files/assets/sources/${id}.mmd`] = strToU8(source.content);
+  }
+
   putChapter(id: string, content: JSONContent[]) {
     this.entries[`${this.chapterPath}/${id}.${this.contentFormat}`] =
       this.contentResolver(numberedLists(content));
   }
-  putManifest(manifest: HighTexManifestV2 | HighTexManifestV3) {
+  putManifest(manifest: HighTexManifestV2 | HighTexManifestV3 | HighTexManifestV4) {
     this.entries["manifest.json"] = this.jsonToU8(manifest);
   }
 

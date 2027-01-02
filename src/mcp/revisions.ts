@@ -13,10 +13,10 @@ import { checkWorkspace } from "./workspace";
 export async function checkpoint(editor: Editor, signal: AbortSignal) {
   const chapter = requireChapter(editor);
   const id = chapter.getDocumentId();
-  const { buffer, document } = await captureDocumentArchive(id, editor, chapter);
+  const archive = await captureDocumentArchive(id, editor, chapter);
   await checkWorkspace(id);
   signal.throwIfAborted();
-  const saved = await documentRecoveries.preserve(document, buffer, signal);
+  const saved = await documentRecoveries.preserve(archive.document, archive, signal);
   return saved.id;
 }
 

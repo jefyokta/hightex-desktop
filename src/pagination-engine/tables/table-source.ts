@@ -61,7 +61,8 @@ export async function tableSource(
       from,
       node: row,
       element,
-      height: element.getBoundingClientRect().height,
+      // Measured only if the grid actually needs a break, after fitting its cells.
+      height: 0,
     });
     let cellOffset = 0;
     for (const cell of row.content.content) {

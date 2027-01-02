@@ -5,6 +5,7 @@ import { ComparisonNavigation, ComparisonStatus } from "./comparison-navigation"
 import { ComparisonValue, describeComparison } from "./comparison-values";
 import { ComparisonChapter } from "./comparison-chapter";
 import { ComparisonPages } from "./comparison-pages";
+import { useProtectedDialog } from "./protected-editing";
 import { diffText } from "@/editor/storage/comparison-text";
 import { comparisonNavigation, filterComparison, type ComparisonStop } from "@/editor/storage/comparison-navigation";
 import { chapterInlineChanges } from "@/editor/storage/comparison-inline";
@@ -24,6 +25,7 @@ import {
 export function DocumentComparisonDialog({
   open,
   onOpenChange,
+  onReturnToEditor,
   comparison,
   loading,
   failed,
@@ -41,6 +43,7 @@ export function DocumentComparisonDialog({
 }: {
   open: boolean;
   onOpenChange(open: boolean): void;
+  onReturnToEditor?(): void;
   comparison?: DocumentComparison;
   loading: boolean;
   failed: boolean;
@@ -60,6 +63,14 @@ export function DocumentComparisonDialog({
   const viewport = useDialogViewport();
   const [panel, setPanel] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const restore = useRef<() => void>();
+  const protection = useProtectedDialog(
+    open && comparison && onReturnToEditor ? "comparison" : undefined,
+    () => {
+      restore.current = onReturnToEditor;
+      onOpenChange(false);
+    },
+  );
   const closePanel = () => {
     setPanel(false);
     requestAnimationFrame(() => trigger.current?.focus());
@@ -77,6 +88,13 @@ export function DocumentComparisonDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        {...protection.events}
+        onCloseAutoFocus={event => {
+          if (!restore.current) return;
+          event.preventDefault();
+          restore.current();
+          restore.current = undefined;
+        }}
         data-tour="branch-comparison-dialog"
         className="flex h-[92dvh] w-[calc(100vw-24px)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-[96vw]"
         onOpenAutoFocus={(event) => {
@@ -105,6 +123,7 @@ export function DocumentComparisonDialog({
           </DialogDescription>
         </DialogHeader>
         {controls}
+        {protection.message}
         {stale && comparison && !loading && (
           <div
             data-comparison-stale
@@ -346,7 +365,7 @@ function ComparisonViewer({
                 const nodes = value === "main" ? item.entry.beforeNodes : item.entry.afterNodes;
                 return (
                   <div key={value} data-comparison-pane={value} className={`${side === value ? "flex" : "hidden"} min-h-0 min-w-0 flex-col lg:flex`}>
-                    <div key={item.id} data-comparison-scroll={value} className="min-h-0 flex-1 overflow-auto">
+                    <div key={item.id} data-comparison-scroll={value} tabIndex={0} className="min-h-0 flex-1 overflow-auto">
                       {!chapter ? (
                         <ComparisonValue item={item} side={value} />
                       ) : nodes?.length ? (

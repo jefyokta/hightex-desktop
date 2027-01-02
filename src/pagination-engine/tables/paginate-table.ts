@@ -114,8 +114,6 @@ export async function paginateTable(
     text,
     contentHeight - furnitureHeight - reservedTop,
   );
-  for (const row of rows)
-    row.height = row.element.getBoundingClientRect().height;
   const rowState = new TableRows(snapshot, source, depth);
   let page = Math.max(
     0,
@@ -202,8 +200,10 @@ export async function paginateTable(
         forcedTop,
         availableHeight: contentHeight - furnitureHeight - reservedTop,
       });
-      applyTableBreaks(snapshot, layout, changes);
-      if (!rowState.grow(row, changes) && !changes.length) rowIndex++;
+      if (changes.length) {
+        applyTableBreaks(snapshot, layout, changes);
+        rowState.grow(row, changes);
+      } else rowIndex++;
       await checkpoint();
     }
     // A child waiting in the page gap still needs its own opening pass.

@@ -131,7 +131,7 @@ exports.run = async (
         await execute(`
         setPages(false);
         const inputs=await import(${JSON.stringify(options.inputModule ?? "/tests/helpers/complex-table-input.ts")});
-        const nodes=inputs[${JSON.stringify(options.inputFunction ?? "captionFlowInput")}](${JSON.stringify(variant)});let serial=0;
+        const nodes=await inputs[${JSON.stringify(options.inputFunction ?? "captionFlowInput")}](${JSON.stringify(variant)});let serial=0;
         const mark=node=>{
           if(['paragraph','figcaption'].includes(node.type)&&node.content?.some(child=>child.type==='text')){
             const firstText=node.content.findIndex(child=>child.type==='text');
@@ -258,6 +258,11 @@ exports.run = async (
           "Native export wrote chapter source",
         );
         entry.editorToPrint = compareContent(input.live, printed.content);
+        if (variant === "diagram") {
+          assert.equal(input.live.images.length, 2);
+          entry.diagramBoxes = { editor: input.live.images, canonical: input.resolved.images, print: printed.content.images };
+          save();
+        }
         entry.printTables = compareTableContent(input.tables, printed.tables);
         const file = editorPDFTest.outputs.at(-1);
         assert.equal(

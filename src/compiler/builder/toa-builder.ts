@@ -2,8 +2,7 @@ export class TOABuilder {
   createAliasList(alias: Omit<Alias, "documentId">): HTMLElement {
     const parent = document.createElement("div");
 
-    parent.style.display = "contents";
-    parent.style.lineHeight = "1.5";
+    parent.className = "hxc-abbreviation-row";
 
     const key = document.createElement("div");
     key.textContent = alias.key;

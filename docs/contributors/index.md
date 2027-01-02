@@ -140,7 +140,7 @@ implementation before relying on a note for a new change.
   how to select one.
 - [Configuration access](./refactor.md) — reading and updating application
   configuration from renderer components.
-- [Desktop UI design rules](./ui-design.md) — theme hierarchy, component surfaces, and status colors.
+- [Desktop UI practices](./ui-practice.md) — concise labels and long text.
 - [Feature guides](./ui-guides.md) — adding and testing release announcements
   and guided tours.
 
@@ -171,4 +171,4 @@ implementation before relying on a note for a new change.
 ## Documentation map
 
 The [documentation home](../readme.md) links to contributor and user
-documentation. User guides are maintained separately under `docs/users/`.
+documentation. User guides are maintained separately in [hightex-docs](https://github.com/jefyokta/hightex-docs).

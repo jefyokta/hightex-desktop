@@ -15,6 +15,7 @@ declare global {
     ext: HighTexFileExt;
   }
   type ContentFormat = "ht" | "json";
+  type HighTexManifestV4 = import("@hightex/importer").ManifestV4;
   type HighTexManifestV3 = ManifestV3;
   interface HighTexManifestV2 {
     format: ContentFormat;

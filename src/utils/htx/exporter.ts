@@ -8,6 +8,12 @@ import { t } from "@/utils/lang";
 import { writeProfileEntries } from "./profile";
 import { contentFingerprint } from "./content-fingerprint";
 import { DocumentCategoryFormat } from "@/editor/storage/document-category-format";
+import type { DocumentSnapshot } from "@/types/document-snapshot";
+
+/** The archive and its original local records come from the same database read. */
+export type LocalDocumentArchive = Pick<DocumentSnapshot, "document" | "images"> & {
+  buffer: Uint8Array;
+};
 
 /**
  * export to ht | htx | hightex file
@@ -80,6 +86,7 @@ export class Exporter {
         document,
         this.options.format,
         this.options.ext === "hightex" && identity?.archiveSchemaVersion === 3 ? identity : undefined,
+        snapshot.images.some(image => !!image.source),
       ),
     );
     this.scheme.writter.putConfig(document.config);
@@ -94,8 +101,10 @@ export class Exporter {
         chapter.content,
       );
     }
-    for (const image of snapshot.images)
-      await this.scheme.writter.putImage(image.id, image.blob);
+    for (const image of snapshot.images) {
+      if (!image.missingVisual) await this.scheme.writter.putImage(image.id, image.blob);
+      if (image.source) this.scheme.writter.putSource(image.id, image.source);
+    }
     const unordered = {
       ...this.scheme.writter.getEntries(),
       ...(document.profile ? await writeProfileEntries(document.profile) : {}),
@@ -105,6 +114,7 @@ export class Exporter {
     );
     return {
       document,
+      images: snapshot.images,
       entries,
       buffer: zipSync(entries, { level: 9, mtime: new Date(1980, 0, 1) }),
     };

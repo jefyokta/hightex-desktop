@@ -51,15 +51,35 @@ export class DocumentAssets {
     return this.db.getBlob(id);
   }
 
+  async source(id: string) {
+    return (await this.db.images.get(id))?.source;
+  }
+
+  saveDiagram(blob: Blob, documentId: string, content: string) {
+    return this.db.saveImage(blob, documentId, { format: "mermaid", content });
+  }
+
+  async copyImage(id: string, documentId: string) {
+    const record = await this.db.images.get(id);
+    if (!record || record.documentId === documentId) return id;
+    return this.db.saveImage(record.blob, documentId, record.source, record.missingVisual);
+  }
+
+  async detachDiagram(id: string, documentId: string) {
+    const blob = await this.image(id);
+    if (!blob) throw new Error("Missing diagram visual");
+    return this.saveImage(blob, documentId);
+  }
+
+  watchImageRecord(id: string, observer: Observer<ImageRecord | undefined>) {
+    return observe(() => this.db.images.get(id), observer);
+  }
+
   watchImage(id: string, observer: Observer<Blob | null>) {
     return observe(() => this.image(id), observer);
   }
 
   saveImage(blob: Blob, documentId: string) {
     return this.db.saveImage(blob, documentId);
-  }
-
-  removeImage(id: string) {
-    return this.db.deleteImageById(id);
   }
 }

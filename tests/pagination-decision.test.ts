@@ -43,16 +43,24 @@ test("independent rows publish the same heights without locking the measurement 
   const table = { computedStyleMap: () => styles } as unknown as HTMLTableElement;
   const freeze = (depth = 0) => {
     const locks: string[] = [];
+    const reads: number[] = [];
     const rows = [20, 32.5].map((height, index) => ({
-      from: index * 10, node: source.node, height,
+      from: index * 10, node: source.node, height: 0,
       element: {
+        getBoundingClientRect: () => {
+          expect(locks).toHaveLength(0);
+          reads.push(index);
+          return { height };
+        },
         style: { setProperty: (_name: string, value: string) => locks.push(value) },
         classList: { add() {} },
       } as unknown as HTMLElement,
     }));
     const state = new TableRows({} as LayoutSnapshot, { table, rows, cells: [source] }, depth);
+    expect(reads).toEqual([]);
     state.freeze();
     state.freeze();
+    expect(reads).toEqual([0, 1]);
     expect(Array.from(state.effects.values(), row => row.height)).toEqual([20, 32.5]);
     return locks;
   };
@@ -259,4 +267,30 @@ test("margin calibration coalesces presentation while retaining the original pla
     reasons: ["forced-break"],
     displacement: 600,
   });
+});
+
+test("nested row refresh reads every height before writing only changed locks", () => {
+  const source = cell(0);
+  const sizes = [24, 36, 48];
+  const order: string[] = [];
+  const rows = sizes.map((_, index) => ({
+    from: index * 10, node: source.node, height: 0,
+    element: {
+      getBoundingClientRect() {
+        order.push("read " + index);
+        return { height: sizes[index] };
+      },
+      style: { setProperty: () => order.push("write " + index) },
+      classList: { add() {} },
+    } as unknown as HTMLElement,
+  }));
+  const state = new TableRows({} as LayoutSnapshot, {
+    table: {} as HTMLTableElement, rows, cells: [source],
+  }, 1);
+  state.freeze();
+  order.length = 0;
+  sizes[1] = 61.5;
+  state.refresh();
+  expect(order).toEqual(["read 0", "read 1", "read 2", "write 1"]);
+  expect(Array.from(state.effects.values(), row => row.height)).toEqual(sizes);
 });

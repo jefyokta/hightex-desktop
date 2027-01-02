@@ -126,6 +126,7 @@ function rendererFixture(ready: boolean, replaced = false) {
     document: { storage: { waitForDocument: async () => {} } },
   };
   const archive = loadSource<typeof import("../src/editor/files")>("../src/editor/files.ts", {
+    "./event/local-autosave": { localAutosave: () => ({ retry: async () => {} }) },
     "./event": {
       getEditorChapter: () => ready ? (replaced ? { ...chapter } : chapter) : undefined,
       events: { update: () => saved },

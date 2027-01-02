@@ -88,6 +88,63 @@ afterAll(async () => {
     Object.defineProperty(globalThis, "window", originalWindow);
   else Reflect.deleteProperty(globalThis, "window");
 });
+test("a fresh workspace preserves an absent English title and original image bytes and MIME types", async () => {
+  await db.documents.where("id").equals("main").modify(doc => { Reflect.deleteProperty(doc, "altTitle"); });
+  const svg = new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>'], { type: "image/svg+xml" });
+  const png = new Blob([Uint8Array.from(
+    atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="),
+    char => char.charCodeAt(0),
+  )], { type: "image/png" });
+  const originals = [svg, png];
+  await db.images.bulkPut(originals.map((blob, i) => ({
+    id: "asset-" + i, documentId: "main", blob, createdAt: 100 + i,
+  })));
+  await db.chapters.put({ id: "main.1", content: originals.map((_, i) => ({
+    type: "image", attrs: { src: "asset-" + i, id: "image-" + i },
+  })) });
+  const branch = await createDocumentBranch("main", "Workspace", { agentWorkspace: true });
+  const checkCopy = async (id: string) => {
+    const doc = await db.documents.get(id);
+    expect("altTitle" in doc!).toBe(false);
+    const chapter = await db.chapters.get(id + ".1");
+    for (const [i, original] of originals.entries()) {
+      const key = chapter!.content[i].attrs!.src;
+      expect(key).not.toBe("asset-" + i);
+      const image = await db.images.get(key);
+      expect(image?.documentId).toBe(id);
+      expect(image?.createdAt).toBe(100 + i);
+      expect(image?.blob.type).toBe(original.type);
+      expect(new Uint8Array(await image!.blob.arrayBuffer())).toEqual(new Uint8Array(await original.arrayBuffer()));
+    }
+  };
+  const fresh = await compareDocumentBranch(branch.id);
+  expect(fresh.sections).toEqual([]);
+  await checkCopy(branch.id);
+  const saved = await db.chapters.get(branch.id + ".1");
+  const svgId = saved!.content[0].attrs!.src;
+  await db.images.update(svgId, { blob: svg.slice(0, svg.size, "image/webp") });
+  expect((await compareDocumentBranch(branch.id)).sections.map(section => section.key)).toEqual(["images"]);
+  await db.images.update(svgId, { blob: svg });
+  await db.chapters.update(saved!.id, { content: [...saved!.content, ...content("Edit")] });
+  const changed = await compareDocumentBranch(branch.id);
+  expect(changed.sections.map(section => section.key)).toEqual(["chapters"]);
+  await mergeDocumentBranch(branch.id, changed.review);
+  await checkCopy("main");
+  await checkCopy((await db.documents.toArray()).find(doc => doc.recovery)!.id);
+  expect((await compareDocumentBranch(branch.id)).sections).toEqual([]);
+});
+
+test("local copying keeps explicit English titles and comparison still detects real metadata changes", async () => {
+  for (const altTitle of ["", "  English title  "]) {
+    await db.documents.update("main", { altTitle });
+    const branch = await createDocumentBranch("main", altTitle ? "Named" : "Empty");
+    expect((await db.documents.get(branch.id))?.altTitle).toBe(altTitle);
+    expect((await compareDocumentBranch(branch.id)).sections).toEqual([]);
+    await db.documents.update(branch.id, { altTitle: "Updated" });
+    expect((await compareDocumentBranch(branch.id)).sections[0].entries[0].key).toBe("altTitle");
+  }
+});
+
 test("workspace review binds both sources and preserves the pre-merge document", async () => {
   const branch = await createDocumentBranch("main", "AI", { agentWorkspace: true });
   await expect(checkWorkspace("main", true)).rejects.toThrow();

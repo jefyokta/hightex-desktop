@@ -3,7 +3,7 @@ import type { EditorState } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import type { Node as ModelNode } from "@tiptap/pm/model";
 import type { Chapter } from "../chapter";
-import { getEditorChapter } from "../event";
+import { getEditorChapter, getEditorChapterBuffer } from "../event";
 import type { PaginationOptions } from "@/pagination-engine/options";
 import {
   paginationKey,
@@ -26,7 +26,7 @@ import { paginationDiagnostic } from "./diagnostic";
 
 /** Schedule canonical chapter compilation; the live DOM only consumes published effects. */
 export class PaginationView {
-  readonly sources = new EditorLayoutSource();
+  readonly sources = new EditorLayoutSource(() => getEditorChapterBuffer(this.editor));
   private readonly compiler = new ChapterLayoutCompiler(ReadOnlyChapter.mount, documentLayoutCache());
   private timer?: ReturnType<typeof setTimeout>;
   private frame?: number;
@@ -257,6 +257,7 @@ export class PaginationView {
     return this.compiler.compile(
       {
         ...input,
+        incremental: true,
         source,
         sectionId: chapter.getId(),
         geometry: editorPageGeometry(this.view.dom, options, chapter),

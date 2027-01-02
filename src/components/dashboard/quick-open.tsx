@@ -32,7 +32,7 @@ export function QuickOpen({ links, recent, documents, guideOpen }: Props) {
     const keyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.isComposing || e.altKey || e.shiftKey ||
         !(isMac ? e.metaKey : e.ctrlKey) || e.key.toLowerCase() !== "k") return;
-      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return;
+      if (document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return;
       e.preventDefault();
       previous.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setOpen(true);

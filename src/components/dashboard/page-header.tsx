@@ -31,14 +31,14 @@ export const PageHeader = ({
         )}
         <h1
           className={cn(
-            "text-2xl leading-[1.25] font-semibold tracking-[-0.035em] text-foreground sm:text-[26px]",
+            "text-xl leading-[1.25] font-semibold tracking-tight text-foreground sm:text-2xl",
             eyebrow && "mt-1.5",
           )}
         >
           {title}
         </h1>
         {description && (
-          <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-pretty text-muted-foreground">
+          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-pretty text-muted-foreground">
             {description}
           </p>
         )}

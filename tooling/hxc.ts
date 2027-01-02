@@ -1,3 +1,4 @@
+import { prepareUpload, remoteCommands, remoteHxc, UsageError, type RemoteCommand } from "./hxc-remote";
 import { runLivePreview } from "./hxc-live";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -65,6 +66,7 @@ export interface HxcCliDependencies {
   stdout?: (line: string) => void;
   stderr?: (line: string) => void;
   env?: NodeJS.ProcessEnv;
+  fetcher?: (url: string, init: RequestInit) => Promise<Response>;
   platform?: NodeJS.Platform;
   tempDir?: string;
   debounceMs?: number;
@@ -77,8 +79,6 @@ export interface HxcCliDependencies {
   openUrl?: (url: string) => Promise<void> | void;
 }
 
-class UsageError extends Error {}
-
 const usage = [
   "HighTex HXC maintainer tool",
   "",
@@ -87,11 +87,20 @@ const usage = [
   "  bun run hxc:dev <folder|file.hxc> --document=<id> [--category=<id>] [--version=<version>] [--min-desktop=<x.y.z>] [--preview=html|pdf] [--out=<path>] [--open] [--watermark]",
   "  bun run hxc:documents [--json]",
   "",
+  "Web commands (set HIGHTEX_HXC_SERVER and HIGHTEX_HXC_TOKEN):",
+  "  bun run hxc:status --category=<id>",
+  "  bun run hxc:upload <folder|file.hxc> --revision=<n> [--category=<id> --version=<version> --min-desktop=<x.y.z>]",
+  "  bun run hxc:review --category=<id> --revision=<n> [--out=<new-file.hxc>]",
+  "  bun run hxc:publish --category=<id> --revision=<n> --digest=<sha256> --previous=<sha256|none> [--activate]",
+  "  bun run hxc:activate --category=<id> --digest=<sha256> --previous=<sha256|none>",
+  "  Latest-only publication requires --activate and removes older releases.",
+  "",
   "Options:",
-  "  --category=<id>        Category id for a source folder without manifest.json",
+  "  --category=<id>        Category id for Web commands or a source folder without manifest.json",
+  "  For upload, --version and --min-desktop may override a manifest in memory.",
   "  --version=<version>    Resource version for a source folder (default: 0.0.0-dev)",
   "  --min-desktop=<x.y.z>  Minimum Desktop version for a source folder",
-  "  --json                 Print validate or documents result as JSON",
+  "  --json                 Print results as JSON",
   "  --document=<id>        Document rendered for the preview",
   "  --preview=html|pdf     Watch HTML or PDF (default: pdf). HTML with --json streams extension events.",
   "  --out=<path>           Preview output outside the source, default under <temp>/hightex-hxc-preview",
@@ -103,6 +112,7 @@ const usage = [
 ];
 
 const commandSpec: Record<string, { values: string[]; booleans: string[] }> = {
+  ...remoteCommands,
   validate: {
     values: ["category", "version", "min-desktop"],
     booleans: ["json", "help"],
@@ -729,6 +739,61 @@ async function runDev(
   }
 }
 
+async function runRemote(command: RemoteCommand, tokens: string[], deps: HxcCliDependencies) {
+  const stdout = deps.stdout ?? defaultStdout;
+  const stderr = deps.stderr ?? defaultStderr;
+  const json = tokens.includes("--json");
+  try {
+    const parsed = parseCommandArguments(command, tokens);
+    const flags = readSourceFlags(parsed);
+    let input;
+    if (command === "upload") {
+      if (parsed.positionals.length !== 1) throw new UsageError("Provide one HXC source folder or .hxc file");
+      const [source] = parsed.positionals;
+      const { mode } = inspectSource(source);
+      if (mode === "folder") {
+        assertFlagsForMode(mode, flags);
+        if (!flags.resourceVersion)
+          throw new UsageError("Pass --version for a source folder without manifest.json");
+        input = await resolveSource(source, mode, flags);
+      } else {
+        const original = await resolveSource(source, mode, {});
+        if (flags.categoryId && flags.categoryId !== original.identity.categoryId)
+          throw new UsageError("--category does not match the HXC manifest");
+        input = await prepareUpload(original, flags.resourceVersion, flags.minDesktopVersion);
+      }
+    } else if (parsed.positionals.length) {
+      throw new UsageError(command + " does not accept positional arguments");
+    }
+    const category = input?.identity.categoryId ?? flags.categoryId;
+    if (!category) throw new UsageError("Pass --category=<id>");
+    const result = await remoteHxc(command, category, parsed.values, parsed.flags.has("activate"), input, {
+      env: deps.env ?? process.env, signal: deps.signal, fetcher: deps.fetcher,
+    });
+    stdout(JSON.stringify({ ok: true, command, ...result }, null, json ? undefined : 2));
+    if (!json) {
+      const args = "--category=" + category;
+      if (command === "upload") {
+        if (result.minDesktopVersion) stdout("bun run hxc:review " + args + " --revision=" + result.revision);
+        else stdout("Draft saved. Upload again with --min-desktop and --revision=" + result.revision + " before review.");
+      }
+      if (command === "review") {
+        if (result.latestOnly) stdout("Publishing activates this package and removes previous releases.");
+        stdout("bun run hxc:publish " + args + " --revision=" + result.revision +
+          " --digest=" + result.digest + " --previous=" + result.previous + (result.latestOnly ? " --activate" : ""));
+      }
+      if (command === "publish" && !result.activated)
+        stdout("bun run hxc:activate " + args + " --digest=" + result.digest + " --previous=" + parsed.values.previous);
+    }
+    return 0;
+  } catch (error) {
+    const details = describeError(error);
+    if (json) stdout(JSON.stringify({ ok: false, command, error: details }));
+    else emitErrorDetails(stderr, details);
+    return error instanceof UsageError ? 2 : 1;
+  }
+}
+
 export async function runHxcCli(
   argv: string[],
   deps: HxcCliDependencies = {},
@@ -740,7 +805,7 @@ export async function runHxcCli(
     for (const line of usage) stdout(line);
     return 0;
   }
-  if (command !== "validate" && command !== "dev" && command !== "documents") {
+  if (!Object.prototype.hasOwnProperty.call(commandSpec, command)) {
     stderr(`Unknown command: ${command}`);
     stderr("Run with --help for usage.");
     return 2;
@@ -749,6 +814,8 @@ export async function runHxcCli(
     for (const line of usage) stdout(line);
     return 0;
   }
+  if (Object.prototype.hasOwnProperty.call(remoteCommands, command))
+    return runRemote(command as RemoteCommand, tokens, deps);
   if (command === "documents") {
     let parsed: ParsedCommand;
     try {

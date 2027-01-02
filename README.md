@@ -41,7 +41,7 @@ On **macOS and Linux**, the official one-line installer downloads the latest rel
 curl -fsSL https://hightex.jefyokta.dev/install.sh | bash
 ```
 
-On **Windows**, download and run the `.exe` installer from the [download page](https://hightex.jefyokta.dev/download). Manual macOS options (`.dmg` and Homebrew), manual Linux AppImage steps, installer flags, and troubleshooting are covered in the [installation guide](./docs/users/id/01-memulai/installation.md) (Bahasa Indonesia).
+On **Windows**, download and run the `.exe` installer from the [download page](https://hightex.jefyokta.dev/download). Manual macOS options (`.dmg` and Homebrew), manual Linux AppImage steps, installer flags, and troubleshooting are covered in the [installation guide](https://hightex.jefyokta.dev/docs/installation) (Bahasa Indonesia).
 
 ---
 

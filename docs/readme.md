@@ -1,4 +1,4 @@
 # Documentation
 
 - [Contributor documentation](./contributors/index.md)
-- [User documentation](./users/readme.md)
+- [User documentation](https://github.com/jefyokta/hightex-docs)

@@ -8,6 +8,7 @@ import type {
 } from "../../../shared/section-layout";
 import type { ChapterRenderContext } from "@/types/chapter-content";
 import type { ChapterSurface, ChapterSurfaceInput, MountChapterSurface } from "./chapter-surface";
+import type { PrefixPass, TablePrefix } from "@/pagination-engine/measurement/table-prefix";
 import { measureEditor } from "@/pagination-engine/measurement/measure-chapter";
 import { FlowCache } from "@/pagination-engine/flow/text-flow";
 import { applyPageGeometry } from "@/pagination-engine/options";
@@ -29,6 +30,7 @@ import { PaginationLayoutError } from "@/exception/pagination-layout-error";
 import { CategoryFormat } from "../category";
 
 interface ChapterLayoutInput {
+  incremental?: boolean;
   sectionId: string;
   source: ModelNode;
   model: DocumentRenderModel;
@@ -70,6 +72,7 @@ export class ChapterLayoutCompiler {
   );
   private readonly compiled = new Set<CompiledChapter>();
   private readonly flow = new FlowCache();
+  private prefix?: TablePrefix;
   private flowContext = "";
   private retained?: LayoutSurface;
   private surfaceEpoch = 0;
@@ -223,6 +226,7 @@ export class ChapterLayoutCompiler {
       await abortable(document.fonts.ready, job.signal);
       if (key !== this.flowContext) {
         this.flow.clear();
+        this.prefix = undefined;
         this.flowContext = key;
       }
       const plan = await this.paginate(chapter, input, job.signal, composition);
@@ -315,12 +319,16 @@ export class ChapterLayoutCompiler {
       signal.throwIfAborted();
       // Each recovery pass must independently measure the same source.
       const cache = convergence.retryOf ? new FlowCache() : this.flow;
+      // Both passes read the last converged revision, never each other.
+      const pass: PrefixPass | undefined = input.incremental && !convergence.retryOf
+        ? { previous: this.prefix } : undefined;
       const plan = await measureEditor(
         chapter.view,
         cache,
         signal,
         input.geometry,
         composition,
+        pass,
       );
       signal.throwIfAborted();
       if (!plan)
@@ -330,11 +338,15 @@ export class ChapterLayoutCompiler {
       chapter.applyLayout(input.source, plan);
       composition?.apply({ breaks: plan.breaks, generated: plan.generated });
       try {
-        if (convergence.record(plan) === "stable") return chapter.layout;
+        if (convergence.record(plan) === "stable") {
+          this.prefix = pass?.candidate;
+          return chapter.layout;
+        }
       } catch (error) {
         if (convergence.retryOf || !LayoutConvergenceError.isOscillation(error)) throw error;
         signal.throwIfAborted();
         this.flow.clear();
+        this.prefix = undefined;
         convergence = new LayoutConvergence(input.sectionId, error);
       }
     }
@@ -384,6 +396,7 @@ export class ChapterLayoutCompiler {
     this.session.dispose();
     this.clearSurface();
     this.flow.clear();
+    this.prefix = undefined;
     this.flowContext = "";
     for (const compiled of this.compiled) compiled.destroy();
   }

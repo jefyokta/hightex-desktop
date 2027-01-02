@@ -2,10 +2,12 @@
 const { app, BrowserWindow, ipcMain } = require("electron");
 const { auth, Client, StreamableHTTPClientTransport } = require("@modelcontextprotocol/client");
 const { createServer } = require("node:http");
-const { mkdtempSync, readFileSync, writeFileSync } = require("node:fs");
+const { mkdtempSync, writeFileSync } = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
-const ts = require("typescript");
+const { registerWritingHost, transpile } = require("./fixture-writing.cjs");
+const mcpUI = process.argv.includes("--mcp-ui");
+const protectionOnly = mcpUI || process.argv.includes("--protected-editing");
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "hightex-htx-writing-"));
 process.on("uncaughtException", error => { console.error(error); app.exit(1); });
@@ -13,16 +15,13 @@ app.setPath("userData", dir);
 app.disableHardwareAcceleration();
 const limit = setTimeout(() => { console.error("HTX fixture timed out"); app.exit(1); }, 90000);
 
-function transpile(file) {
-  return ts.transpileModule(readFileSync(path.join(__dirname, "../..", file + ".ts"), "utf8"), {
-    compilerOptions: { esModuleInterop: true, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-}
-
 const preload = path.join(dir, "writing.cjs");
-writeFileSync(preload, `(function(exports) { ${transpile("electron/preload/writing")} })({});
+writeFileSync(preload, `(function(exports) { ${protectionOnly ? "" : transpile("electron/preload/writing")} })({});
   const { contextBridge, ipcRenderer } = require("electron");
   contextBridge.exposeInMainWorld("fixture", {
+    protectionOnly: ${protectionOnly},
+    mcpUI: ${mcpUI},
+    press: (x,y) => ipcRenderer.invoke("fixture:press",x,y),
     call: call => ipcRenderer.invoke("fixture:call", call),
     signIn: () => ipcRenderer.invoke("fixture:sign-in"),
     agentConfig: () => ipcRenderer.invoke("fixture:agentConfig"),
@@ -32,45 +31,21 @@ writeFileSync(preload, `(function(exports) { ${transpile("electron/preload/writi
     closed: () => ipcRenderer.invoke("fixture:closed"),
   });`);
 
-// Substitute only the host's workspace/window registry and URL guard. The
-// fixture page is served over loopback instead of a registered workspace URL.
 function connect(win) {
   let client, endpoint, bearer;
-  const bindings = {
-    "../../transports/account-transport": {},
-    "../service/session-service": { SessionService: {} },
-    electron: { ...require("electron"), app: { getPath: () => dir, on: app.on.bind(app) }, dialog: {showMessageBox: async () => ({ response: 1 })} },
-    "../workspaces/runtime": { WorkspaceRuntime: { profile: { id: "test", type:"local" } } },
-    "../windows/editor-window": { EditorWindow: {
-      getFromWindow: w => w === win && { document: { id: "fixture" } },
-      get: id => id === "fixture" && win,
-    } },
-    "../utilities/ipc-main": { IPCMain: {
-      handle: (name, handler) => ipcMain.handle(name, async (...args) => {
-        const auth = await handler(...args);
-        if (name === "writing:start") {
-          endpoint = auth.url;
-          if ("token" in auth) throw Error("Unexpected credential");
-        }
-        if (name === "writing:manual") {
-          bearer = auth;
-          client = new Client({ name: "native-fixture", version: "1" });
-          await client.connect(new StreamableHTTPClientTransport(new URL(endpoint), {
-            requestInit: { headers: { Authorization: "Bearer " + bearer } },
-          }));
-        }
-        return auth;
-      }),
-    } },
-  };
-  function load(file) {
-    const exports = {};
-    const dependency = name => bindings[name] ??
-      (name.startsWith(".") ? load(path.join(path.dirname(file), name)) : require(name));
-    new Function("exports", "require", transpile(file))(exports, dependency);
-    return exports;
-  }
-  load("electron/handlers/writing-handler").registerWriting({}, 0);
+  registerWritingHost(win, dir, async (name, auth) => {
+    if (name === "writing:start") {
+      endpoint = auth.url;
+      if ("token" in auth) throw Error("Unexpected credential");
+    }
+    if (name === "writing:manual") {
+      bearer = auth;
+      client = new Client({ name: "native-fixture", version: "1" });
+      await client.connect(new StreamableHTTPClientTransport(new URL(endpoint), {
+        requestInit: { headers: { Authorization: "Bearer " + bearer } },
+      }));
+    }
+  });
   ipcMain.handle("fixture:sign-in", async () => {
     let registration, discovery, verifier, browser, tokens;
     const redirectUrl = "http://127.0.0.1:33418/";
@@ -148,6 +123,7 @@ import { MemoryRouter, createMemoryRouter, RouterProvider } from "react-router-d
 import { TooltipProvider } from "/src/components/ui/tooltip.tsx";
 import "/src/App.css";
 import "/src/css/workspace.css";
+let BubbleMenu;
 import { EditorPagination, paginationKey } from "/src/editor/pagination/index.ts";
 import "/src/css/editor.css";
 import "katex/dist/katex.min.css";
@@ -166,6 +142,12 @@ import { evaluateSelection } from "/src/editor/htx.ts";
 import { WritingSession } from "/src/mcp/session.ts";
 import { McpSettingsSection } from "/src/components/settings/mcp-settings.tsx";
 import { useWriting } from "/src/mcp/writing-control.tsx";
+import { useProtectedEditing } from "/src/components/editor/protected-editing.tsx";
+import { FormattingStrip } from "/src/components/editor/formatting-strip.tsx";
+import { PDFRequestStatus } from "/src/components/editor/pdf-request-status.tsx";
+import { ErrorProvider } from "/src/context/error-context.tsx";
+import { ErrorSlave } from "/src/slaves/error.tsx";
+import { ShouldNotified } from "/src/exception/interfaces/should-notified.ts";
 import { setCurrentLanguage } from "/src/utils/lang.ts";
 window.config={get:()=>({language:"en",editor:{}})};
 window.profile={get:()=>({name:"Tester",nim:"1"}),picture:()=>null};
@@ -200,7 +182,11 @@ const content=createRoot(document.getElementById("editor"));
 const toolbarState=React.createContext(null);
 function Toolbar(){
   React.useContext(toolbarState);
-  return React.createElement(React.Fragment,null,useWriting(id,editor,open)?.controls,editor && React.createElement(MathEditor,{editor}),React.createElement(Toaster,{position:"bottom-right"}));
+  const writing=useWriting(id,editor,open);
+  const blockEdit=useProtectedEditing(editor,writing?.review);
+  return React.createElement(React.Fragment,null,writing?.controls,editor && React.createElement(MathEditor,{editor}),React.createElement(Toaster,{position:"bottom-right"}),
+    fixture.protectionOnly && React.createElement(ErrorProvider,null,React.createElement(ErrorSlave),
+      React.createElement(FormattingStrip,{blockEdit},React.createElement("button",{onClick:()=>editor.commands.toggleBold()},"Bold"))));
 }
 const router=createMemoryRouter([{path:"*",element:React.createElement(Toolbar)}],{initialEntries:["/document/fixture/1"]});
 function renderToolbar(){
@@ -213,7 +199,10 @@ function ChapterView({chapter,pdf}) {
   const instance=useChapterEditor(chapter,{extensions,onUpdate:({editor})=>events.update({editor})});
   usePDFEditingLock(instance,pdf);
   React.useLayoutEffect(()=>{editor=instance},[instance]);
-  return React.createElement(EditorContent,{editor:instance});
+  return React.createElement(React.Fragment,null,React.createElement(EditorContent,{editor:instance}),
+    fixture.mcpUI && instance && React.createElement(BubbleMenu,{editor:instance}),
+    fixture.protectionOnly && pdf && React.createElement(PDFRequestStatus,{editor:instance,
+      request:{busy:true,phase:"capture",elapsedMs:0,diagnostics:[],cancel:()=>{}}}));
 }
 function renderChapter(pdf=false) {
   content.render(React.createElement(MemoryRouter,null,React.createElement(TooltipProvider,null,
@@ -232,6 +221,251 @@ async function open(key) {
   renderToolbar();
 }
 const text=()=>JSON.stringify(editor.getJSON());
+const fill=(el,value)=>{
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),"value").set.call(el,value);
+  el.dispatchEvent(new Event("input",{bubbles:true}));
+};
+async function checkMcpUI(chat){
+  const initial=text(), originalURL=location.href;
+  const ask=async(bubble=false)=>{
+    const from=editor.state.doc.firstChild.nodeSize+1;
+    editor.commands.setTextSelection({from,to:from+42});
+    editor.view.focus();
+    if(bubble){
+      await until(()=>document.querySelector(".selection-ask")?.getBoundingClientRect().width,"MCP in selection toolbar");
+      await wait(320);
+      await fixture.preview("selection-toolbar");
+      document.querySelector(".selection-ask").click();
+    }else editor.view.dom.dispatchEvent(new KeyboardEvent("keydown",{key:"i",metaKey:true,bubbles:true,cancelable:true}));
+    await until(()=>document.querySelector(".agent-ask"),"Open selection");
+    await wait(100);
+    return document.querySelector(".agent-ask");
+  };
+  setCurrentLanguage("id");
+  renderToolbar();
+  const form=await ask(true);
+  check(form.textContent.includes("Research methods") && document.activeElement===form.querySelector("input"),"Focused preview of selected text");
+  check(CSS.highlights.has("hightex-selection"),"Selection stays visible while typing");
+  check(!document.querySelector(".selection-bubble"),"Only one selection toolbar at a time");
+  await fixture.preview("mcp-selection");
+  form.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
+  await until(()=>!CSS.highlights.has("hightex-selection") && editor.view.hasFocus(),"Return to selection");
+  setCurrentLanguage("en");
+  renderToolbar();
+  const prompt=(await ask()).querySelector("input");
+  fill(prompt,"Explain this passage");
+  await click("Add to chat");
+  const composer=()=>document.querySelector(".agent-chat textarea");
+  await until(()=>composer()?.value==="Explain this passage" && button("Remove attachment"),"Stage prompt and passage");
+  check(!chat.sent && document.querySelector(".agent-composer").textContent.includes("Research methods"),"No implicit send");
+  await fixture.preview("chat-attachment");
+  const expand=document.querySelector(".agent-composer button[aria-expanded]");
+  expand.click();
+  await until(()=>document.querySelector(".agent-composer pre"),"Expand attachment");
+  await click("Remove attachment");
+  await click("Add context");
+  await until(()=>document.querySelector('[role="option"]'),"Context choices");
+  await fixture.preview("chat-context");
+  const picker=document.querySelector(".agent-composer input");
+  fill(picker,"Chapter 2");
+  await until(()=>document.querySelector('[role="option"]')?.textContent.includes("Chapter 2"),"Find chapter");
+  picker.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
+  await click("Remove Chapter 2");
+  fill(composer(),"");
+  await ask();
+  await click("Summarize");
+  await until(()=>chat.sent?.includes("read_attachment") && chat.sent.includes("Summarize"),"Send quick action");
+  const opened=[];
+  window.file={openExternal:async url=>{opened.push(url)}};
+  chat.receive("test",{state:chat.state,message:{role:"agent",agent:"Test agent",
+    text:"**Research methods**\n\nThe passage describes interviews and a survey. See [methodology](https://example.org/method) and [notes](http://example.org)."}});
+  await until(()=>document.querySelector(".chat-source"),"Source rendered");
+  check(document.querySelectorAll(".chat-source").length===1 && !document.querySelector(".agent-chat a"),"HTTPS only, no anchors");
+  document.querySelector(".chat-source").click();
+  check(opened.join()==="https://example.org/method" && location.href===originalURL,"Use external handler without navigating");
+  await fixture.preview("chat-reply");
+  await click("Document health");
+  await until(()=>button("Check again") && document.querySelector(".agent-finding"),"Local health results");
+  check(document.querySelectorAll("[data-health-group]").length===5 && !document.querySelector(".agent-chat a,.agent-chat summary"),"Button-based health groups");
+  const repeated=document.querySelector('[data-health-group="repeated"] button');
+  if(repeated.getAttribute("aria-expanded")!=="true")repeated.click();
+  await wait(170);
+  const row=document.querySelector('[data-health-group="repeated"] .agent-finding');
+  row.click();
+  await until(()=>row.getAttribute("aria-current")==="true","Visit a finding");
+  await fixture.preview("chat-health");
+  await click("Check again");
+  await until(()=>!row.isConnected && button("Check again"),"Fresh scan resets active result");
+  setCurrentLanguage("id");
+  renderToolbar();
+  await until(()=>button("Periksa lagi"),"Indonesian findings");
+  await fixture.preview("chat-pemeriksaan");
+  document.documentElement.classList.add("dark");
+  await fixture.compact(true);
+  await until(()=>innerWidth===360,"Compact window");
+  await wait(150);
+  await fixture.preview("compact-health");
+  const compactFinding=document.querySelector('[data-health-group="repeated"] .agent-finding');
+  compactFinding.click();
+  await until(()=>button("Kembali ke hasil pemeriksaan")?.getBoundingClientRect().top>innerHeight/2,"Reveal document under compact panel");
+  await fixture.preview("compact-location");
+  await click("Kembali ke hasil pemeriksaan");
+  check(document.activeElement===compactFinding,"Return focus to finding");
+  await click("Kembali ke chat");
+  await wait(100);
+  const panel=document.querySelector(".agent-chat");
+  check(panel.scrollWidth<=panel.clientWidth && button("Kirim").getBoundingClientRect().bottom<=innerHeight,"Compact controls fit");
+  await fixture.preview("compact-chat");
+  setCurrentLanguage("en");
+  renderToolbar();
+  await until(()=>button("Send"),"English chat");
+  window.file.openExternal=async()=>{throw Error("Fixture denied opening the browser")};
+  document.querySelector(".chat-source").click();
+  await until(()=>document.body.textContent.includes("The source could not be opened"),"Failed source handled locally");
+  check(text()===initial && location.href===originalURL,"No content or window change");
+  await fixture.compact(false);
+  window.writing.state=async()=>({settings:{mode:"readOnly"}});
+  chat.status(undefined);
+  await until(()=>!document.querySelector(".agent-chat") && innerWidth>800,"Session closed");
+  await click("MCP");
+  const trigger=document.querySelector('[role="combobox"][aria-label="Choose an agent"]');
+  trigger.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
+  await until(()=>document.querySelectorAll('[role="option"]').length===10,"Agent choices");
+  await wait(200);
+  await fixture.preview("agent-choices");
+  const codex=Array.from(document.querySelectorAll('[role="option"]')).find(el=>el.textContent.trim()==="Codex CLI");
+  codex.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
+  await until(()=>trigger.textContent.includes("Codex CLI") && !document.querySelector('[role="listbox"]'),"Select terminal agent");
+  await click("Access");
+  check(document.querySelector('input[value="readOnly"]').checked,"Read-only default preserved");
+  document.querySelector('input[value="interactive"]').click();
+  await wait(150);
+  await fixture.preview("enable");
+  return "MCP UI passed";
+}
+async function protectedEditing(){
+  // Simulate a workspace handoff without opening an agent connection.
+  let send;
+  const chat={state:{status:"waiting",agent:"Test agent",ticket:"example"}};
+  window.writing={
+    state:async()=>({settings:{mode:"workspace"},active:{documentId:id,session:"test",mode:"workspace",connected:true,
+      transfer:{request:"test",target:id,mode:"workspace"}}}),
+    ready:async()=>{},stop:async()=>{},memory:async()=>"",onStatus:()=>()=>{},
+    listen:listener=>{send=listener;return ()=>{send=undefined}},
+  };
+  if(fixture.mcpUI){
+    await import("/src/css/editor-chrome.css");
+    ({BubbleMenu}=await import("/src/components/editor/bubble-menu.tsx"));
+    const value="Research methods combine interviews and a survey to compare the two groups.";
+    await db.chapters.put({id:id+".1",content:[1,2].map(index=>({type:"paragraph",attrs:{id:"example-"+index},content:[{type:"text",text:value}]}))});
+    Object.assign(window.writing,{
+      onStatus:listener=>{chat.status=listener;return ()=>{chat.status=undefined}},
+      onChat:listener=>{chat.receive=listener;return ()=>{chat.receive=undefined}},
+      chatState:async()=>chat.state,
+      sendChat:async(key,ticket,text)=>{
+        chat.sent=text;
+        chat.receive(key,{state:{...chat.state,status:"replying",ticket},message:{role:"you",text}});
+        return true;
+      },
+    });
+  }
+  await db.documents.put({...owner.doc,id:"parent"});
+  Object.assign(owner.doc,{parentId:"parent",parentRevision:"base",branchName:"Working copy"});
+  await db.documents.put(owner.doc);
+  await open("1");
+  await until(()=>send,"Workspace attached");
+  if(fixture.mcpUI)return checkMcpUI(chat);
+  const tool=async(name,args={})=>{
+    const reply=await send("test",{name,args});
+    check(!reply.error,name+" "+reply.error);
+    return reply.result;
+  };
+  const key=(node,key,mods={})=>node.dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true,cancelable:true,...mods}));
+  const press=async node=>{
+    const rect=node.getBoundingClientRect();
+    await fixture.press(Math.round(rect.left+rect.width/2),Math.round(rect.top+Math.min(12,rect.height/2)));
+  };
+  const host=editor.view.dom.parentElement;
+  const start=text(), selection=editor.state.selection;
+  const notices=[];
+  window.addEventListener("error",event=>{
+    if(event.error instanceof ShouldNotified) notices.push(event.error);
+  });
+  setCurrentLanguage("id");
+  editor.view.focus();
+  const {revision}=await tool("read_chapter",{chapter:"1"});
+  const begin=draftId=>tool("begin_draft",{chapter:"1",draftId,action:"insert",revision});
+  await begin("locked");
+  await until(()=>document.querySelector(".mcp-draft") && editor.view.dom.inert,"Protected preview");
+  const warnings=()=>[...document.querySelectorAll('[data-sonner-toast][data-type=warning]:not([data-removed=true])')];
+  const field=document.createElement("textarea");
+  document.body.append(field);
+  field.focus();
+  check(key(field,"a") && key(host,"c",{metaKey:true}) && key(host,"ArrowRight"),"Other input, copy and navigation");
+  await wait(100);
+  check(!warnings().length,"No notice while reading");
+  await press(host);
+  await until(()=>button("Tinjau draf"),"Typing on protected paper shows action");
+  check(!key(host,"Delete") && !key(host,"b",{metaKey:true}) && !key(host,"a",{repeat:true}),"Blocked editing shortcuts");
+  check(!host.dispatchEvent(new ClipboardEvent("paste",{bubbles:true,cancelable:true})),"Blocked paste");
+  await wait(420);
+  check(notices.length===1 && warnings().length===1 && text()===start && !editor.isEditable,"One warning and untouched text");
+  check(warnings()[0].getBoundingClientRect().bottom < document.querySelector(".mcp-draft").getBoundingClientRect().top,
+    "Draft controls remain visible");
+  await fixture.preview("draft-lock");
+  await click("Tinjau draf");
+  check(document.activeElement.matches(".mcp-draft") && !editor.isEditable,"Review focuses panel without discarding");
+  await until(()=>!button("Tinjau draf"),"Dismissed action");
+  await click("Bold");
+  await until(()=>button("Tinjau draf"),"Toolbar warns too");
+  const stale=notices.at(-1).action.props.onClick;
+  renderChapter(true);
+  await until(()=>!editor.options.editable && document.querySelector("[data-document-compile-modal]"),"PDF lock");
+  const modal=document.querySelector("[data-document-compile-modal]");
+  check(!key(modal,"a"),"Editing blocked in PDF dialog");
+  await until(()=>modal.querySelector("[role=alert]")?.textContent.includes("PDF"),"PDF warning inside modal");
+  check(!modal.textContent.includes("Tinjau draf"),"No unlock during export");
+  await tool("cancel_draft",{draftId:"locked",revision:0});
+  await until(()=>!editor.view.dom.inert,"Review ended");
+  check(!editor.isEditable && text()===start && selection.eq(editor.state.selection),"PDF still owns lock and selection intact");
+  renderChapter();
+  await until(()=>editor.isEditable && !document.querySelector("[data-document-compile-modal]"),"Unlocked after PDF");
+  await begin("next");
+  await until(()=>document.querySelector(".mcp-draft"),"Second review");
+  stale();
+  check(!document.activeElement.matches(".mcp-draft"),"Old action cannot focus another draft");
+  // Hold the real workspace save at the chapter boundary while the user types.
+  const accept=current.acceptReview.bind(current);
+  let resume;
+  current.acceptReview=async prepare=>{
+    await new Promise(resolve=>{resume=resolve});
+    await accept(prepare);
+  };
+  await tool("append_draft",{draftId:"next",revision:0,markdown:"Saved revision"});
+  await tool("evaluate_draft",{draftId:"next",revision:1});
+  await until(()=>resume && document.querySelector(".mcp-draft")?.textContent.includes("Menerapkan"),"Saving draft");
+  await press(host);
+  await until(()=>warnings().some(el=>el.textContent.includes("selesai disimpan")),"Saving notice");
+  check(!notices.at(-1).action && !editor.isEditable,"No unlock while saving");
+  resume();
+  await until(()=>editor.isEditable && !document.querySelector(".mcp-draft"),"Saved workspace revision");
+  const revised=text();
+  check(revised.includes("Saved revision") && !JSON.stringify(await db.chapters.get("parent.1")??{}).includes("Saved revision"),"Working copy only");
+  await tool("request_review");
+  await click("Tinjau perubahan");
+  await until(()=>document.querySelector('[data-comparison-scroll=branch]'),"Comparison ready");
+  const pane=document.querySelector('[data-comparison-scroll=branch]');
+  await press(pane);
+  await until(()=>button("Kembali mengedit"),"Action inside comparison");
+  await wait(300);
+  await fixture.preview("comparison-lock");
+  await click("Kembali mengedit");
+  await until(()=>editor.view.hasFocus() && !document.querySelector("[role=dialog]"),"Return to editor");
+  check(!(await tool("get_document")).canWrite && text()===revised,"AI stays paused and original input is discarded");
+  editor.commands.insertContent("New");
+  check(text()!==revised && editor.commands.undo() && text()===revised,"New input and undo work");
+  return "Protected editing passed";
+}
 window.run=async()=>{
   const bib="@article{knuth2025,author={Knuth, Donald},title={Algorithms},journal={Example},year={2025}}";
   await db.documents.put(owner.doc);
@@ -241,6 +475,7 @@ window.run=async()=>{
     await db.chapters.put({id:id+"."+key,content:[{type:"paragraph",attrs:{id:"para-"+key},content:[{type:"text",text:value}]}]});
   }
   owner.category=(await window.hightex.categories())[0];
+  if(fixture.protectionOnly)return protectedEditing();
   await open("1");
   const initial=text();
   await until(()=>paginationKey.getState(editor.state)?.result && !paginationKey.getState(editor.state)?.pending,"Initial style capture before controls");
@@ -264,10 +499,6 @@ window.run=async()=>{
   if(text()!==initial) editor.commands.undo();
   check(text()===initial,"Restore code fixture");
 
-  const fill=(el,value)=>{
-    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),"value").set.call(el,value);
-    el.dispatchEvent(new Event("input",{bubbles:true}));
-  };
   const from=editor.state.doc.firstChild.nodeSize+5;
   editor.commands.setTextSelection(from);
   editFormula(editor,{mode:"block",latex:""});
@@ -662,7 +893,7 @@ window.run=async()=>{
   };
   await selectPanel("Document health");
   await until(()=>button("Check again"),"Local health scan");
-  check(document.querySelectorAll(".agent-chat details").length===5,"All health checks");
+  check(document.querySelectorAll(".agent-chat [data-health-group]").length===5,"All health checks");
   await fixture.preview("chat-health");
   await click("Back to chat");
   await selectPanel("Writing preferences");
@@ -1225,7 +1456,11 @@ app.whenReady().then(async () => {
   });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const win = new BrowserWindow({ show: false, width: 1040, height: 860, webPreferences: { preload, backgroundThrottling: false } });
-  connect(win);
+  if (!protectionOnly) connect(win);
+  else ipcMain.handle("fixture:press", async (_,x,y)=>{
+    for (const type of ["mouseDown","mouseUp"]) win.webContents.sendInputEvent({type,button:"left",clickCount:1,x,y});
+    for (const type of ["keyDown","char","keyUp"]) win.webContents.sendInputEvent({type,keyCode:"a"});
+  });
   let errors = 0;
   win.webContents.on("console-message", e => {
     if (e.level === "error") { ++errors; console.error(e.message); }
@@ -1243,12 +1478,21 @@ app.whenReady().then(async () => {
         'document.querySelector(".mcp-popup").getBoundingClientRect().toJSON()'
       );
       bounds = { x: 0, y: 0, width: Math.ceil(right) + 14, height: Math.ceil(bottom) + 18 };
+    } else if (view==="mcp-selection" || view==="selection-toolbar") {
+      const box=await win.webContents.executeJavaScript(
+        'document.querySelector(".agent-ask,.selection-bubble").getBoundingClientRect().toJSON()'
+      );
+      bounds={x:Math.floor(box.x)-36,y:Math.floor(box.y)-64,width:Math.ceil(box.width)+112,height:Math.ceil(box.height)+100};
+    } else if (view==="draft-lock") {
+      bounds = { x: 630, y: 0, width: 410, height: 170 };
+    } else if (view==="comparison-lock") {
+      bounds = { x: 0, y: 30, width: 1040, height: 240 };
     } else if (view?.startsWith("chat")) {
       bounds = { x: 630, y: 40, width: 410, height: 820 };
     }
     const screenshot = await win.webContents.capturePage(bounds);
     const file = path.join(dir, view ? view+".png" : "preview.png");
-    writeFileSync(file, screenshot.toPNG());
+    writeFileSync(file, (mcpUI ? screenshot.resize({width:bounds?.width ?? win.getContentSize()[0]}) : screenshot).toPNG());
     console.log(file);
   });
   try {

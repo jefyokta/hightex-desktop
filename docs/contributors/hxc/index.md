@@ -9,7 +9,7 @@ A category package describes the rules of an academic document format. It suppli
 | [Complete example](./example.md) | A thesis package with source files in Markdown and commands to assemble it |
 | [Admin and releases](./admin.md) | Authoring, validation, PDF review, activation, and compatibility checks |
 | [VS Code extension](./vscode.md) | Workspace-local commands for validation, diagnostics, and live preview |
-| [Desktop guide](../../users/id/format-naskah.md) | Choosing a format, checking for updates, and editing sheets |
+| [Desktop guide](https://hightex.jefyokta.dev/docs/format-naskah) | Choosing a format, checking for updates, and editing sheets |
 
 ## What belongs in the package
 

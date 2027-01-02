@@ -24,12 +24,18 @@ export interface DocumentStorage {
     chapter: HighTexChapter,
     prepare?: () => Promise<HighTexChapter["content"]>,
   ): Promise<HighTexChapter["content"]>;
+  scheduleAutosave?(id: string, persist: () => Promise<void>): Promise<void>;
   waitForChapter(id: string): Promise<void>;
   waitForDocument(documentId: string): Promise<void>;
 }
 
 export class Storage implements DocumentStorage {
   private static readonly stores = new WeakMap<HighTexDB, Storage>();
+  private readonly drafts = new Map<string, {
+    persist: () => Promise<void>;
+    flush: () => void;
+    saved: Promise<void>;
+  }>();
   private readonly chapterWrites = new Map<string, Promise<unknown>>();
   readonly documents: DocumentRepository;
   readonly chapters: ChapterRepository;
@@ -61,7 +67,42 @@ export class Storage implements DocumentStorage {
     },
   };
 
+  /** Only editor snapshots may supersede one another. A fixed window also
+   * commits during continuous typing. Review and explicit writes stay ordered. */
+  scheduleAutosave(id: string, persist: () => Promise<void>): Promise<void> {
+    const waiting = this.drafts.get(id);
+    if (waiting) {
+      waiting.persist = persist;
+      return waiting.saved;
+    }
+    let commit!: () => void;
+    const saved = new Promise<void>((resolve, reject) => {
+      commit = async () => {
+        try {
+          await draft.persist();
+          resolve();
+        } catch (error) {
+          reject(error);
+        }
+      };
+    });
+    const draft = {
+      persist,
+      saved,
+      flush: () => {
+        clearTimeout(timer);
+        this.drafts.delete(id);
+        // Enqueue setChapter synchronously before any subsequent direct write.
+        commit();
+      },
+    };
+    const timer = setTimeout(draft.flush, 120);
+    this.drafts.set(id, draft);
+    return saved;
+  }
+
   async setChapter(chapter: HighTexChapter, prepare?: () => Promise<HighTexChapter["content"]>) {
+    this.drafts.get(chapter.id)?.flush();
     const persist = () =>
       this.db.transaction(
         "rw",
@@ -89,15 +130,16 @@ export class Storage implements DocumentStorage {
   }
 
   async waitForChapter(chapterId: string): Promise<void> {
-    await this.chapterWrites.get(chapterId);
+    const draft = this.drafts.get(chapterId);
+    draft?.flush();
+    await (draft?.saved ?? this.chapterWrites.get(chapterId));
   }
 
   async waitForDocument(documentId: string): Promise<void> {
-    await Promise.all(
-      Array.from(this.chapterWrites)
-        .filter(([id]) => id.startsWith(`${documentId}.`))
-        .map(([, write]) => write),
-    );
+    const ids = new Set([...this.drafts.keys(), ...this.chapterWrites.keys()]);
+    await Promise.all(Array.from(ids)
+      .filter(id => id.startsWith(`${documentId}.`))
+      .map(id => this.waitForChapter(id)));
   }
 
   async getChapter(id: string) {

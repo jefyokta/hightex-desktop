@@ -1,226 +1,140 @@
-import Suggestion from "@tiptap/suggestion";
-import { createRenderer } from "../extensions/utilites";
-import { Editor } from "@tiptap/core";
-import { Range } from "@tiptap/react";
-import { Document } from "../document";
-import { renderNodeToText } from "@/components/editor/text-renderer";
+import { Extension, type Editor, type Range } from "@tiptap/core";
+import { PluginKey } from "@tiptap/pm/state";
+import Suggestion, { exitSuggestion } from "@tiptap/suggestion";
+import { shift } from "@floating-ui/dom";
 import { Counter } from "tjsn-parser";
+import { renderNodeToText } from "@/components/editor/text-renderer";
+import { t } from "@/utils/lang";
+import { formatReferenceLabel } from "@/document-content/reference-label";
+import { Document } from "../document";
+import { requestDiagram } from "../diagram/request";
+import { editFormula } from "../extensions/math/request";
+import { canInsert, insertionTarget, replaceCommand, requestPicker } from "./insertion";
+import { slashRenderer, type SlashItem } from "./slash-renderer";
 
-type SlashItem = {
-  label: string;
-  onClick: (range: Range, query: string) => void;
-};
+const key = new PluginKey("slashMenu");
+const references = {
+  img: "imageFigure",
+  table: "figureTable",
+  head: "head",
+  eq: "equation",
+} as const;
+type Shortcut = keyof typeof references;
 
-type SlashCommand = {
-  name: string;
-  match: (query: string) => boolean;
-  search: (query: string, editor: Editor) => SlashItem[] | Promise<SlashItem[]>;
-};
+async function referenceItems(editor: Editor, shortcut: Shortcut, query: string): Promise<SlashItem[]> {
+  const document = Document.instance;
+  if (!document) return [];
+  const keyword = query.slice(shortcut.length).replace(/^\./, "");
+  const rows = shortcut === "head"
+    ? (await document.getHeadings()).filter(row => row.level === 1 && row.chapterId === document.id + ".attachment")
+    : shortcut === "eq" ? await document.getEquations()
+    : shortcut === "img" ? await document.getImages()
+    : await document.getTables();
+  const items = await Promise.all(rows.map(async row => {
+    const number = shortcut === "head" ? Counter.getAlpha(Number(row.numbering)) : row.numbering;
+    const title = formatReferenceLabel(references[shortcut], number);
+    const caption = shortcut === "table" || shortcut === "img" ? await renderNodeToText(row.text ?? []) : "";
+    const label = caption ? title + " " + caption : title;
+    return {
+      label,
+      group: t("slash.references"),
+      run: (range: Range) => replaceCommand(editor, range).insertContent({
+        type: "refComponent",
+        attrs: { link: row.id, ref: references[shortcut] },
+      }).run(),
+    };
+  }));
+  return items.filter(item => item.label.toLowerCase().includes(keyword));
+}
 
-const commands: SlashCommand[] = [
-  {
-    name: "img",
-    match: (q) => q.startsWith("img"),
-    search: async (query, editor) => {
-      let keyword = query.slice(3).trim().toLowerCase();
-      if (keyword[0] == ".") {
-        keyword = keyword.slice(1);
+function commands(editor: Editor, query: string) {
+  const { nodes } = editor.schema;
+  const { $from } = editor.state.selection;
+  const body = $from.depth === 1 && $from.parent.type === nodes.paragraph;
+  const inline = (name: string) => nodes[name] &&
+    $from.parent.canReplaceWith($from.index(), $from.index(), nodes[name]);
+  const items: SlashItem[] = [];
+  const add = (label: string, keywords: string, run: SlashItem["run"], hint?: string) => {
+    if ((label + " " + keywords).toLowerCase().includes(query))
+      items.push({ label, group: t("slash.insert"), run, hint });
+  };
+  const trigger = (prefix: string) => (range: Range) =>
+    editor.commands.insertContentAt(range, prefix);
+
+  if (body) {
+    if (nodes.heading && editor.can().setHeading({ level: 1 }))
+      add(t("slash.heading"), "heading h1 judul", range => replaceCommand(editor, range).setHeading({ level: 1 }).run(), "#");
+    if (nodes.heading) {
+      add(t("editor.inline.toolbar_heading_2"), "subbab heading h2", range => replaceCommand(editor, range).setHeading({ level: 2 }).run(), "##");
+      add(t("editor.inline.toolbar_heading_3"), "subbab heading h3", range => replaceCommand(editor, range).setHeading({ level: 3 }).run(), "###");
+    }
+    if (nodes.orderedList)
+      add(t("editor.inline.toolbar_ordered_list"), "list daftar", range => replaceCommand(editor, range).toggleOrderedList().run(), "1.");
+    if (nodes.figureTable)
+      add(t("editor.inline.toolbar_table"), "tabel table", range => requestPicker(editor, "table", range));
+    if (nodes.table)
+      add(t("editor.inline.toolbar_grid"), "grid", range => requestPicker(editor, "grid", range));
+    if (nodes.imageFigure) {
+      add(t("editor.inline.toolbar_image"), "image gambar", range => replaceCommand(editor, range).addFigureImage("").run());
+      add(t("diagram.insert"), "diagram mermaid", range => void requestDiagram(editor, { range }));
+    }
+    if (nodes.blockMath)
+      add(t("editor.inline.toolbar_math"), "rumus math persamaan", range =>
+        editFormula(editor, { mode: "block", latex: "", target: insertionTarget(editor, range) }));
+    if (nodes.codeBlock)
+      add(t("slash.code"), "code kode", range => replaceCommand(editor, range).setCodeBlock().run());
+    if (nodes.horizontalRule)
+      add(t("slash.pageBreak"), "page halaman break", range => replaceCommand(editor, range).setHorizontalRule().run(), "---");
+  }
+  if (inline("mathInline"))
+    add(t("slash.inlineMath"), "rumus math inline", range =>
+      editFormula(editor, { mode: "inline", latex: "", target: insertionTarget(editor, range) }));
+  if (inline("cite"))
+    add(t("editor.inline.toolbar_citation"), "sitasi citation", range => requestPicker(editor, "citation", range), "@");
+  if (inline("variable"))
+    add(t("slash.variable"), "variabel variable symbol simbol", trigger("\\"), "\\");
+  if (inline("dots"))
+    add(t("slash.dots"), "dots titik", range => replaceCommand(editor, range).insertDots().run());
+  if (inline("hardBreak"))
+    add(t("slash.lineBreak"), "baris line break", range => replaceCommand(editor, range).setHardBreak().run(), "Shift+Enter");
+
+  if (inline("refComponent")) {
+    for (const shortcut of Object.keys(references) as Shortcut[]) {
+      const label = t(`slash.${shortcut}`);
+      if ((label + " " + shortcut).toLowerCase().includes(query)) {
+        items.push({ label, group: t("slash.references"), hint: "/" + shortcut, submenu: true, run: trigger("/" + shortcut) });
       }
+    }
+  }
+  return items;
+}
 
-      const allImages = (await Document.instance?.getImages()) || [];
-
-      const resolved = await Promise.all(
-        allImages
-          .filter((image) => {
-            const numbering = (image.numbering || "").toLowerCase();
-
-            const textMatch = (image.text || [])
-              .map((_n) => "")
-              .join(" ")
-              .toLowerCase();
-
-            return numbering.includes(keyword) || textMatch.includes(keyword);
-          })
-          .map(async (image) => {
-            const text = await renderNodeToText(image.text || []);
-
-            return {
-              label: image.numbering + " " + text,
-              onClick(range: Range) {
-                editor
-                  .chain()
-                  .focus()
-                  .deleteRange(range)
-                  .insertContent({
-                    type: "refComponent",
-                    attrs: {
-                      link: image.id,
-                      ref: "imageFigure",
-                    },
-                  })
-                  .run();
-              },
-            };
-          }),
-      );
-
-      return resolved;
-    },
+export const SlashMenu = Extension.create({
+  name: "slashMenu",
+  addProseMirrorPlugins() {
+    const editor = this.editor;
+    return [Suggestion<SlashItem>({
+      editor,
+      pluginKey: key,
+      char: "/",
+      floatingUi: { middleware: [shift({ padding: 12 })] },
+      allow: ({ state }) => !state.selection.$from.parent.type.spec.code && canInsert(editor),
+      shouldShow: ({ query }) => /^[\p{L}][\p{L}\d._-]*$|^$/u.test(query),
+      items: ({ query }) => {
+        const term = query.toLowerCase();
+        const shortcut = (Object.keys(references) as Shortcut[]).find(name =>
+          term === name || term.startsWith(name + ".") || (term.startsWith(name) && /^\d/.test(term.slice(name.length))),
+        );
+        if (shortcut && editor.schema.nodes.refComponent)
+          return referenceItems(editor, shortcut, term);
+        return commands(editor, term);
+      },
+      render: () => slashRenderer((item, range) => {
+        const state = key.getState(editor.state);
+        if (!state?.active || state.range.from !== range.from || state.range.to !== range.to || !canInsert(editor)) return;
+        if (!item.submenu) exitSuggestion(editor.view, key);
+        item.run(range);
+      }),
+    })];
   },
-
-  {
-    name: "table",
-    match: (q) => q.startsWith("table"),
-    search: async (query, editor) => {
-      let keyword = query.slice(5).trim().toLowerCase();
-      if (keyword[0] == ".") {
-        keyword = keyword.slice(1);
-      }
-
-      const alltables = (await Document.instance?.getTables()) || [];
-
-      const resolved = await Promise.all(
-        alltables
-          .filter((table) => {
-            const numbering = (table.numbering || "").toLowerCase();
-
-            const textMatch = (table.text || [])
-              .map((_n) => "")
-              .join(" ")
-              .toLowerCase();
-
-            return numbering.includes(keyword) || textMatch.includes(keyword);
-          })
-          .map(async (table) => {
-            const text = await renderNodeToText(table.text || []);
-
-            return {
-              label: table.numbering + " " + text,
-              onClick(range: Range) {
-                editor
-                  .chain()
-                  .focus()
-                  .deleteRange(range)
-                  .insertContent({
-                    type: "refComponent",
-                    attrs: {
-                      link: table.id,
-                      ref: "figureTable",
-                    },
-                  })
-                  .run();
-              },
-            };
-          }),
-      );
-
-      return resolved;
-    },
-  },
-  {
-    name: "head",
-    match: (q) => q.startsWith("head"),
-    search: async (query, editor) => {
-      let keyword = query.slice(4).toLowerCase();
-      if (keyword[0] == ".") {
-        keyword = keyword.slice(1);
-      }
-
-      const allHeads =
-        (await Document.instance?.getHeadings())?.filter(
-          (h) =>
-            h.chapterId === Document.instance?.id + ".attachment" &&
-            h.level === 1,
-        ) || [];
-
-      const resolver = await Promise.all(
-        allHeads.map((h) => {
-          return {
-            label: "Lampiran " + Counter.getAlpha(Number(h.numbering)),
-            onClick(range: Range) {
-              editor
-                .chain()
-                .focus()
-                .deleteRange(range)
-                .insertContent({
-                  type: "refComponent",
-                  attrs: {
-                    link: h.id,
-                    ref: "head",
-                  },
-                })
-                .run();
-            },
-          };
-        }),
-      );
-      return resolver;
-    },
-  },
-  {
-    name: "eq",
-    match: (q) => q.startsWith("eq"),
-    search: async (query, editor) => {
-      let keyword = query.slice(2).toLowerCase();
-      if (keyword[0] == ".") {
-        keyword = keyword.slice(1);
-      }
-      const allEqs = (await Document.instance?.getEquations()) || [];
-
-      const resolver = await Promise.all(
-        allEqs.map((h) => {
-          return {
-            label: "Persamaan " + h.numbering,
-            onClick(range: Range) {
-              editor
-                .chain()
-                .focus()
-                .deleteRange(range)
-                .insertContent({
-                  type: "refComponent",
-                  attrs: {
-                    link: h.id,
-                    ref: "equation",
-                  },
-                })
-                .run();
-            },
-          };
-        }),
-      );
-      return resolver;
-    },
-  },
-];
-
-const resolveSearch = async (query: string, editor: Editor) => {
-  const cmd = commands.find((c) => c.match(query));
-  if (!cmd) return [];
-  return await cmd.search(query, editor);
-};
-
-export const SlashSuggestion = (editor: Editor) =>
-  Suggestion({
-    char: "/",
-    editor,
-
-    shouldShow({ query }) {
-      return commands.some((c) => c.match(query));
-    },
-
-    items: async ({ query, editor }) => {
-      return await resolveSearch(query, editor);
-    },
-
-    render() {
-      return createRenderer({
-        onSelect(item, range) {
-          item.onClick(range);
-        },
-        header: {
-          title: "Figures in your documents",
-          subtitle: "Choose to reference them",
-        },
-      });
-    },
-  });
+});

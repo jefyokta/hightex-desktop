@@ -122,14 +122,12 @@ declare global {
     account: AccountAPI;
     snapshotPrint: SnapshotPrintAPI;
     session: {
-      signIn(email: string, password: string): Promise<AuthResult<User>>;
       browser: {
         start(): Promise<AuthResult<BrowserLoginState>>;
         status(): Promise<BrowserLoginState>;
         cancel(): Promise<void>;
       };
       user(): Promise<User | false>;
-      login(email: string, password: string): Promise<User | false>;
       logout(): Promise<{ revoked: boolean }>;
       onChange?: (cb: (u: User | false) => void) => () => void;
     };

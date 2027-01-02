@@ -3,11 +3,15 @@ import {
   CircleHelp,
   Bold,
   FileDown,
+  Save,
+  SaveAll,
+  Table,
   FileText,
   LoaderCircle,
   Heading2,
   Heading3,
   Image,
+  Network,
   Italic,
   ListOrdered,
   Quote,
@@ -26,10 +30,18 @@ import { useCurrentEditor } from "../../hooks/use-editor";
 import { useExpandableSidebar } from "@/hooks/use-expandable-sidebar";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { t } from "@/utils/lang";
+import { listenForPicker, replaceCommand, type InsertionTarget } from "@/editor/plugins/insertion";
+import { ReferencePickerDialog } from "@/components/citation/reference-picker-dialog";
 import { activeTable } from "@/editor/extensions/table/interaction";
 import { ToolbarButton as Button } from "./toolbar-button";
 import { useEditorState } from "@tiptap/react";
+import { isMac } from "@/utils/is-mac";
+import { useSaveDocument } from "@/hooks/use-save-document";
+import { reviewing } from "@/editor/review-state";
+import { getEditorChapter } from "@/editor/event";
+import type { PaletteAction } from "./palette-actions";
 import { TablePicker } from "./table-picker";
+import { requestDiagram } from "@/editor/diagram/request";
 import { editFormula } from "@/editor/extensions/math/request";
 import { useChapterStore } from "@/hooks/use-chapter";
 import { SettingModal } from "./settings-modal";
@@ -46,8 +58,8 @@ import { useDocumentPDFRequest } from "@/context/document-pdf-context";
 import { PaginationStatus } from "./pagination-status";
 import { CategoryEditorNavigation } from "@/editor/document/category-navigation";
 
-export const NavBar: React.FC<{ writing?: ReturnType<typeof useWriting>; findReplace: React.ReactNode; onFind(): void; searching: boolean }> = ({
-  writing, findReplace, onFind, searching,
+export const NavBar: React.FC<{ writing?: ReturnType<typeof useWriting>; blockEdit(): boolean; findReplace: React.ReactNode; onFind(): void; searching: boolean }> = ({
+  writing, blockEdit, findReplace, onFind, searching,
 }) => {
   useAppLanguage();
   const { editor } = useCurrentEditor();
@@ -67,6 +79,10 @@ export const NavBar: React.FC<{ writing?: ReturnType<typeof useWriting>; findRep
     ? activeDocument.branchName || activeDocument.title
     : undefined;
   const { open, content, setOpen, setContent } = useExpandableSidebar();
+  const [citationTarget, setCitationTarget] = useState<InsertionTarget>();
+  React.useEffect(() => {
+    if (editor) return listenForPicker(editor, "citation", setCitationTarget);
+  }, [editor]);
   const [openSetting, setOpenSetting] = useState(false);
   const [openBranchDialog, setOpenBranchDialog] = useState(false);
   const state = useEditorState({
@@ -88,11 +104,67 @@ export const NavBar: React.FC<{ writing?: ReturnType<typeof useWriting>; findRep
     }),
   });
 
+  const files = useSaveDocument(editor, chapter ?? null);
+  const pdf = useDocumentPDFRequest();
+  const table = React.useRef<HTMLButtonElement>(null);
+  const ready = () => !!chapter?.document.ready;
+  const writable = () => ready() && !chapter?.frozen && !chapter?.getVersion() &&
+    !!editor && !editor.isDestroyed && editor.isEditable && !reviewing(editor) &&
+    getEditorChapter(editor) === chapter && !editor.view.composing;
+  const canSave = () => ready() && !files.state.saving;
+  const canExport = () => !!pdf?.available && !pdf.busy;
+  const exportPDF = () => void pdf?.prepare("export");
+  const settingsDialog = () => setOpenSetting(true);
+  const insertImage = () => editor?.chain().focus().addFigureImage("").run();
+  const insertDiagram = () => editor && void requestDiagram(editor);
+  const insertMath = () => editor && editFormula(editor, { mode: "block", latex: "" });
+  const citations = (show: boolean) => {
+    setContent("citation");
+    setOpen(show);
+  };
+  const mod = isMac ? "⌘" : "Ctrl+";
+  const actions: PaletteAction[] = [
+    { id: "diagram", label: t("diagram.insert"), icon: Network, keywords: ["mermaid", "flowchart", "bagan"],
+      available: () => writable() && !!editor?.schema.nodes.imageFigure, run: insertDiagram },
+    { id: "image", label: t("editor.inline.toolbar_image"), icon: Image, keywords: ["gambar", "image", "foto"],
+      available: () => writable() && !!editor?.schema.nodes.imageFigure, run: insertImage },
+    { id: "table", label: t("editor.inline.toolbar_table"), icon: Table, keywords: ["tabel", "table"],
+      available: () => writable() && !!editor?.schema.nodes.figureTable,
+      run: () => {
+        table.current?.scrollIntoView({ block: "nearest", inline: "center" });
+        table.current?.click();
+      } },
+    { id: "math", label: t("editor.inline.toolbar_math"), icon: Sigma, keywords: ["rumus", "formula", "math", "latex"],
+      available: () => writable() && !!editor?.schema.nodes.blockMath, run: insertMath },
+    { id: "citation", label: t("editor.inline.toolbar_citation"), icon: Quote, keywords: ["sitasi", "citation", "referensi", "bibtex"],
+      available: writable, run: () => citations(true) },
+    { id: "find", label: t("editor.inline.toolbar_search_replace"), icon: Search, keywords: ["cari", "ganti", "find", "replace"],
+      available: () => !!editor && !editor.isDestroyed && !chapter?.frozen, shortcut: mod + "F", run: onFind },
+    { id: "settings", label: t("editor.inline.toolbar_settings"), icon: Settings, keywords: ["pengaturan", "settings"],
+      available: ready, run: settingsDialog },
+    { id: "save", label: t("editor.save.action"), icon: Save, keywords: ["simpan", "save"],
+      available: canSave, shortcut: mod + "S", run: () => void files.save() },
+    { id: "save-as", label: t("editor.save.as"), icon: SaveAll, keywords: ["simpan sebagai", "save as"],
+      available: canSave, shortcut: isMac ? "⇧⌘S" : "Ctrl+Shift+S", run: () => void files.save("save-as") },
+    { id: "pdf", label: t("dashboard.export_pdf"), icon: FileDown, keywords: ["ekspor", "export", "pdf"],
+      available: canExport, run: exportPDF },
+  ];
+
+  // Keep the MCP panels mounted when the formatting controls disappear between chapters.
   const fileActions = (
-    <div className="writing-tool-group writing-file-actions">
+    <div key="file-actions" className="writing-tool-group writing-file-actions">
       {writing?.controls}
       <PaginationStatus editor={editor} />
-      <DocumentPDFToolbarButton />
+      <Button
+        ref={pdf?.exportButton}
+        tour="editor-pdf"
+        data-editor-pdf-export
+        title={t("dashboard.export_pdf")}
+        icon={pdf?.busy ? LoaderCircle : FileDown}
+        aria-busy={Boolean(pdf?.busy)}
+        disabled={!canExport()}
+        onClick={exportPDF}
+      />
       <Button
         title={t("guide.replay")}
         icon={CircleHelp}
@@ -104,12 +176,10 @@ export const NavBar: React.FC<{ writing?: ReturnType<typeof useWriting>; findRep
         tour="editor-settings-trigger"
         title={t("editor.inline.toolbar_settings")}
         icon={Settings}
-        onClick={() => {
-          setOpenSetting(true);
-        }}
+        onClick={settingsDialog}
       />
       {chapter && (
-        <DocumentSaveActions editor={editor} chapter={chapter} />
+        <DocumentSaveActions controller={files} editor={editor} chapter={chapter} />
       )}
     </div>
   );
@@ -122,7 +192,7 @@ export const NavBar: React.FC<{ writing?: ReturnType<typeof useWriting>; findRep
         disabled={!navigation?.canGoBack}
         onClick={() => navigation?.back()}
       />
-      <ChapterNavigation />
+      <ChapterNavigation actions={actions} />
       {chapter && !chapter.getVersion() && CategoryEditorNavigation.sheetId(chapter) && (
         <Button
           title={t("editor.expandable.setting.title")}
@@ -158,7 +228,7 @@ export const NavBar: React.FC<{ writing?: ReturnType<typeof useWriting>; findRep
         <div className="writing-tools-row">
           {navigationTools}
 
-          <FormattingStrip>
+          <FormattingStrip blockEdit={blockEdit}>
             <ButtonGroup>
               <button
                 type="button"
@@ -262,16 +332,23 @@ export const NavBar: React.FC<{ writing?: ReturnType<typeof useWriting>; findRep
                 title={t("editor.inline.toolbar_math")}
                 icon={Sigma}
                 active={state?.isMath}
-                onClick={() => editFormula(editor, { mode: "block", latex: "" })}
+                onClick={insertMath}
               />
               <TablePicker editor={editor} grid active={state?.isGrid} />
-              <TablePicker editor={editor} active={state?.isTable && !state?.isGrid} />
+              <TablePicker trigger={table} editor={editor} active={state?.isTable && !state?.isGrid} />
+              {editor.schema.nodes.imageFigure && !chapter?.getVersion() && (
+                <Button
+                  title={t("diagram.insert")}
+                  icon={Network}
+                  onClick={insertDiagram}
+                />
+              )}
               <Button
                 tour="editor-image"
                 title={t("editor.inline.toolbar_image")}
                 icon={Image}
                 active={state?.isImage}
-                onClick={() => editor.chain().focus().addFigureImage("").run()}
+                onClick={insertImage}
               />
             </ButtonGroup>
 
@@ -282,10 +359,7 @@ export const NavBar: React.FC<{ writing?: ReturnType<typeof useWriting>; findRep
               active={open && content === "citation"}
               title={t("editor.inline.toolbar_citation")}
               icon={Quote}
-              onClick={() => {
-                setContent("citation");
-                setOpen(!open || content !== "citation");
-              }}
+              onClick={() => citations(!open || content !== "citation")}
             />
             <Button
               icon={Search}
@@ -302,6 +376,24 @@ export const NavBar: React.FC<{ writing?: ReturnType<typeof useWriting>; findRep
         {findReplace}
       </div>
       {settings}
+      {citationTarget && citationTarget.editor === editor && (
+        <ReferencePickerDialog
+          open
+          onOpenChange={open => {
+            if (!open) {
+              setCitationTarget(undefined);
+              if (!editor.isDestroyed) editor.commands.focus();
+            }
+          }}
+          onChoose={key => {
+            if (citationTarget.current()) {
+              replaceCommand(editor, citationTarget.range)
+                .insertContent({ type: "cite", attrs: { cite: key, citeA: false } }).run();
+            }
+            setCitationTarget(undefined);
+          }}
+        />
+      )}
       {chapter && editor && (
         <BranchManagerDialog
           reviewWorkspace={writing?.reviewWorkspace}
@@ -314,22 +406,6 @@ export const NavBar: React.FC<{ writing?: ReturnType<typeof useWriting>; findRep
     </>
   );
 };
-
-function DocumentPDFToolbarButton() {
-  const request = useDocumentPDFRequest();
-  return (
-    <Button
-      ref={request?.exportButton}
-      tour="editor-pdf"
-      data-editor-pdf-export
-      title={t("dashboard.export_pdf")}
-      icon={request?.busy ? LoaderCircle : FileDown}
-      aria-busy={Boolean(request?.busy)}
-      disabled={!request?.available || request.busy}
-      onClick={() => void request?.prepare("export")}
-    />
-  );
-}
 
 const ButtonGroup = ({ children }: PropsWithChildren) => (
   <div className="writing-tool-group">{children}</div>

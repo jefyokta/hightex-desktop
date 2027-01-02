@@ -4,6 +4,8 @@ import { assertSupportedContent, numberedListNode } from "../document-content";
 import { archiveChapterId, authoredChapterIds } from "./content-policy";
 import { CloudError } from "@/exception/cloud-error";
 import type { ImportedHighTex } from "@hightex/importer";
+import type { LocalDocumentArchive } from "./exporter";
+import { readImportModel } from "./import-model";
 import { aliasKey } from "../alias-key";
 import type { JSONContent } from "@tiptap/core";
 import { HighTexDB } from "@/editor/storage/hightex-db";
@@ -91,12 +93,14 @@ export const draftRevision = async (state: DraftState) => {
 
 /** Validate everything before opening a write transaction. Never warms an editor. */
 export const prepareDraftImport = async (
-  model: ImportedHighTex,
+  input: ImportedHighTex | LocalDocumentArchive,
   id: string,
   categories: Category[],
   prefix: string,
   options: { previousDocument?: HighTexDocument; deferCategoryResolution?: boolean } = {},
 ): Promise<PreparedDraft> => {
+  const local = "buffer" in input ? input : undefined;
+  const model = "buffer" in input ? readImportModel(input.buffer) : input;
   const categoryId = model.document.category;
   if (!categoryId) throw new CloudError("unknown_category");
   for (const chapter of model.chapters) assertSupportedContent(chapter.content);
@@ -116,9 +120,11 @@ export const prepareDraftImport = async (
   if (!categoryFormat && !categories.some(({ id }) => String(id) === categoryId))
     throw new CloudError("unknown_category");
   const images: ImageRecord[] = [];
+  // The portable format labels every visual as WebP, including older local PNG/SVG blobs.
+  const originals = new Map(local?.images.map(image => [image.id, image]));
   const imageKeys = new Map<string, string>();
   const blobs = new Map<Blob, string>();
-  const addImage = async (key: string, blob: Blob) => {
+  const addImage = (key: string, blob: Blob, source?: DiagramSource, missingVisual = false, createdAt = 0) => {
     const existing = blobs.get(blob);
     const imageId = existing ?? `${prefix}image${images.length}`;
     imageKeys.set(key, imageId);
@@ -126,15 +132,23 @@ export const prepareDraftImport = async (
       blobs.set(blob, imageId);
       images.push({
         id: imageId,
-        blob: blob.type === "image/webp" ? blob : await toWebPBlob(blob),
+        ...(source && { source }),
+        ...(missingVisual && { missingVisual }),
+        blob,
         documentId: id,
-        createdAt: 0,
+        createdAt,
       });
     }
   };
   for (const [key, asset] of Object.entries(model.images)) {
-    const blob = new Blob([new Uint8Array(asset.bytes)], { type: asset.mime });
-    await addImage(key, blob);
+    const original = originals.get(key);
+    const blob = original?.blob ?? new Blob([new Uint8Array(asset.bytes)], { type: asset.mime });
+    addImage(key, blob, model.sources?.[key], false, original?.createdAt);
+    imageKeys.set(`files/assets/images/${key}.webp`, imageKeys.get(key)!);
+  }
+  for (const [key, source] of Object.entries(model.sources ?? {})) {
+    if (imageKeys.has(key)) continue;
+    addImage(key, new Blob([], { type: "image/webp" }), source, true, originals.get(key)?.createdAt);
     imageKeys.set(`files/assets/images/${key}.webp`, imageKeys.get(key)!);
   }
   const inlineImages = async (node: JSONContent): Promise<void> => {
@@ -150,13 +164,11 @@ export const prepareDraftImport = async (
             source,
           );
         if (!match) throw new CloudError("invalid_archive");
-        await addImage(
-          source,
-          new Blob(
-            [Uint8Array.from(atob(match[2]), (char) => char.charCodeAt(0))],
-            { type: match[1] },
-          ),
+        const inline = new Blob(
+          [Uint8Array.from(atob(match[2]), (char) => char.charCodeAt(0))],
+          { type: match[1] },
         );
+        addImage(source, inline.type === "image/webp" ? inline : await toWebPBlob(inline));
       }
     }
     for (const child of node.content ?? []) await inlineImages(child);
@@ -196,7 +208,7 @@ export const prepareDraftImport = async (
         ...model.profile,
         ...(model.profilePicture
           ? {
-              picture: new Blob([new Uint8Array(model.profilePicture.bytes)], {
+              picture: local?.document.profile?.picture ?? new Blob([new Uint8Array(model.profilePicture.bytes)], {
                 type: model.profilePicture.mime,
               }),
             }
@@ -231,6 +243,11 @@ export const prepareDraftImport = async (
     })),
     graphs: [],
   };
+  // The importer defaults an absent English title to "". Preserve absence on local copies.
+  if (local) {
+    if ("altTitle" in local.document) state.document.altTitle = local.document.altTitle;
+    else Reflect.deleteProperty(state.document, "altTitle");
+  }
   if (
     new Set(state.chapters.map((chapter) => chapter.id)).size !==
     state.chapters.length

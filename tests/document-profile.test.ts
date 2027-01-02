@@ -1419,7 +1419,7 @@ test("local package import rejects v1 before changing stored documents", async (
   await expect(
     HighTexImporter.create(file, "/test/v1.hightex"),
   ).rejects.toMatchObject({
-    description: "Only HighTex v2 documents are supported.",
+    description: "Unsupported document version. Use HighTex v2, v3, or v4.",
   });
   expect(await captureDraft(db, "a")).toEqual(before);
 });

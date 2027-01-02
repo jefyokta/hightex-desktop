@@ -5,7 +5,7 @@ import { editorNotifications } from "@/editor/notifications";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { t } from "@/utils/lang";
 import { SchemaWritter } from "@/utils/htx/schema/schema-writter";
-import { Exporter } from "@/utils/htx/exporter";
+import { Exporter, type LocalDocumentArchive } from "@/utils/htx/exporter";
 import { archiveSha256, readImportModel } from "@/utils/htx/import-model";
 import { contentFingerprint } from "@/utils/htx/content-fingerprint";
 import { getWorkspaceAuthorProfile } from "@/utils/document-profile";
@@ -195,12 +195,12 @@ export async function createDocumentBranch(
       description: t("editor.branches.name_exists_description"),
     });
 
-  const { buffer, document } = await new Exporter(sourceDocumentId).buildExport();
-  const parentRevision = await documentBranchRevision(buffer);
+  const archive = await new Exporter(sourceDocumentId).buildExport();
+  const parentRevision = await documentBranchRevision(archive.buffer);
   const prepared = await prepareDocumentBranch(
-    document,
+    archive.document,
     name,
-    buffer,
+    archive,
     parentRevision,
   );
   const before = await captureDraft(db, prepared.state.document.id);
@@ -216,14 +216,13 @@ export async function createDocumentBranch(
 export async function prepareDocumentBranch(
   source: HighTexDocument,
   name: string,
-  buffer: Uint8Array,
+  archive: Uint8Array | LocalDocumentArchive,
   parentRevision?: string,
 ) {
-  const model = readImportModel(buffer);
   const id = crypto.randomUUID();
   const categories = await editorCatalog.list();
   const prepared = await prepareDraftImport(
-    model,
+    archive instanceof Uint8Array ? readImportModel(archive) : archive,
     id,
     categories,
     `branch_${id}_`,
@@ -310,10 +309,9 @@ export async function mergeDocumentBranch(
   };
   await verify();
   const branchArchive = await new Exporter(branch.id).buildExport();
-  const model = readImportModel(branchArchive.buffer);
   const categories = await editorCatalog.list();
   const prepared = await prepareDraftImport(
-    model,
+    branchArchive,
     main.id,
     categories,
     `merge_${main.id}_${crypto.randomUUID()}_`,
@@ -324,7 +322,7 @@ export async function mergeDocumentBranch(
   prepared.state.document.parentRevision = undefined;
   prepared.state.document.file = main.file;
   prepared.state.document.cloudAcademic = main.cloudAcademic;
-  await documentRecoveries.preserve(main, mainArchive.buffer);
+  await documentRecoveries.preserve(main, mainArchive);
   if (editorWindows.available && await editorWindows.isOpen(main.id))
     throw new ShouldNotified({ message: t("editor.branches.close_main"), description: t("editor.branches.close_main_description") });
   await installDraft(db, prepared, before, async () => {

@@ -33,9 +33,7 @@ const fixture = () => {
               token_type: "Bearer",
               expires_at: new Date(now + 86400000).toISOString(),
             }
-          : endpoint === "/login"
-            ? { data: { user, token: "direct-token" } }
-            : {},
+          : {},
   });
   let broadcasts = 0;
   let saveError: string | undefined;
@@ -97,7 +95,11 @@ test("browser login persists state across restart, consumes callback once, and a
   const client = f.rebuild();
   expect(client.status().status).toBe("waiting");
   expect((await client.callback(f.callback())).ok).toBe(true);
-  expect(new Headers(f.calls.at(-1)?.options?.headers).get("X-HighTex-Desktop-Platform")).toBe(process.platform);
+  expect(
+    new Headers(f.calls.at(-1)?.options?.headers).get(
+      "X-HighTex-Desktop-Platform",
+    ),
+  ).toBe(process.platform);
   expect(f.session().token).toBe("browser-token");
   expect(f.session().user?.role).toBeNull();
   expect((await client.callback(f.callback())).ok).toBe(false);
@@ -183,14 +185,19 @@ test("logout while exchange is pending prevents a late callback restoring the ac
   expect(await exchange).toMatchObject({ ok: false, error: "canceled" });
   expect(f.session().token).toBeUndefined();
 });
-test("direct login returns real user and logout clears locally before revoking its captured token", async () => {
+test("browser login returns real user and logout clears locally before revoking its captured token", async () => {
   const f = fixture();
-  expect((await f.client.login("s@test", "password")).ok).toBe(true);
-  expect(new Headers(f.calls.at(-1)?.options?.headers).get("X-HighTex-Desktop-Platform")).toBe(process.platform);
+  await f.client.start();
+  expect((await f.client.callback(f.callback())).ok).toBe(true);
+  expect(
+    new Headers(f.calls.at(-1)?.options?.headers).get(
+      "X-HighTex-Desktop-Platform",
+    ),
+  ).toBe(process.platform);
   f.respond(async (_, options) => {
     expect(f.session().token).toBeUndefined();
     expect(new Headers(options?.headers).get("Authorization")).toBe(
-      "Bearer direct-token",
+      "Bearer browser-token",
     );
     return { ok: true, status: 200, data: {} };
   });
@@ -199,15 +206,17 @@ test("direct login returns real user and logout clears locally before revoking i
 });
 test("offline logout reports unconfirmed server revocation but still clears local data", async () => {
   const f = fixture();
-  await f.client.login("s@test", "password");
+  await f.client.start();
+  await f.client.callback(f.callback());
   f.respond(async () => {
     throw Error("offline");
   });
   expect(await f.client.logout()).toEqual({ revoked: false });
   expect(f.session()).toEqual({});
 });
-test("direct logins superseded by another login cannot overwrite its account", async () => {
+test("a new browser transaction supersedes a pending exchange", async () => {
   const f = fixture();
+  await f.client.start();
   let finish!: (value: { ok: boolean; status: number; data: unknown }) => void;
   f.respond(
     async () =>
@@ -215,20 +224,26 @@ test("direct logins superseded by another login cannot overwrite its account", a
         finish = resolve;
       }),
   );
-  const old = f.client.login("a@test", "old");
+  const old = f.client.callback(f.callback());
   f.respond(async () => ({
     ok: true,
     status: 200,
-    data: { data: { user: { ...f.user, id: "other" }, token: "new" } },
+    data: { login_url: `http://local/auth/desktop?state=${"b".repeat(64)}` },
   }));
-  await f.client.login("b@test", "new");
+  await f.client.start();
   finish({
     ok: true,
     status: 200,
-    data: { data: { user: f.user, token: "old" } },
+    data: {
+      user: f.user,
+      access_token: "old",
+      token_type: "Bearer",
+      expires_at: new Date(Date.now() + 60000).toISOString(),
+    },
   });
-  expect((await old).ok).toBe(false);
-  expect(f.session().user?.id).toBe("other");
+  expect(await old).toMatchObject({ ok: false, error: "canceled" });
+  expect(f.session()).toEqual({});
+  expect(f.client.status().status).toBe("waiting");
 });
 
 test("logout with an unreadable token cannot claim server revocation for a cached account", async () => {
@@ -266,31 +281,33 @@ test("cancel still clears locally when revocation fails and does nothing when id
   expect(f.calls).toHaveLength(calls);
 });
 
-test("an account absent from the configured server is a failed login, not an unsupported workspace", async () => {
+test("the desktop only requests a browser transaction and exchanges the callback", async () => {
   const f = fixture();
-  f.respond(async () => ({
-    ok: false,
-    status: 404,
-    data: { message: "User not found" },
-  }));
-  expect(await f.client.login("missing@test", "password")).toEqual({
-    ok: false,
-    error: "invalid_credentials",
-  });
-  expect(f.calls.map((call) => call.endpoint)).toEqual(["/login"]);
+  await f.client.start();
   expect(f.session()).toEqual({});
+  await f.client.callback(f.callback());
+  expect(f.calls.map(({ endpoint }) => endpoint)).toEqual([
+    "/auth/desktop",
+    "/auth/desktop/exchange",
+  ]);
+  expect(JSON.parse(String(f.calls[1].options?.body))).toEqual({
+    state: "s".repeat(64),
+    code: "c".repeat(64),
+  });
 });
 
 test("login awaits workspace storage and reports a canceled workspace", async () => {
   const f = fixture();
   f.failSave("workspace_canceled");
-  expect(await f.client.login("student@test", "password")).toEqual({
+  await f.client.start();
+  expect(await f.client.callback(f.callback())).toEqual({
     ok: false,
     error: "workspace_canceled",
   });
   expect(f.session().token).toBeUndefined();
   expect(f.broadcasts()).toBe(0);
   f.failSave();
-  expect((await f.client.login("student@test", "password")).ok).toBe(true);
-  expect(f.session().token).toBe("direct-token");
+  await f.client.start();
+  expect((await f.client.callback(f.callback())).ok).toBe(true);
+  expect(f.session().token).toBe("browser-token");
 });

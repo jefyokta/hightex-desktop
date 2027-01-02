@@ -23,6 +23,7 @@ import {
 } from "../extensions/table";
 import { FigureTable } from "../extensions/figure-table";
 import { MathBlock, MathInline } from "../extensions/math";
+import { SlashMenu } from "../plugins/slash-suggestion";
 import { NodeShortcut } from "../extensions/node-shortcut";
 import { SearchReplace } from "../extensions/search-replace";
 import { CustomCodeBlock } from "../extensions/code-block";
@@ -119,6 +120,7 @@ export class ChapterExtensions {
       CustomCodeBlock,
       Dots,
       Variable,
+      SlashMenu,
       SearchReplace,
       ...(aliases
         ? [
@@ -145,6 +147,7 @@ export class ChapterExtensions {
       Subscript,
       Superscript,
       Variable,
+      SlashMenu,
       SearchReplace,
       Note,
       NodeIdentity,

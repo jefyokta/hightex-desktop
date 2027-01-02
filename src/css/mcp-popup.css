@@ -28,11 +28,17 @@ body [data-slot="popover-content"][data-editor-ui].mcp-popup {
 .agent-composer .agent-send:enabled:hover {
   background: var(--workspace-brand-hover, var(--primary));
 }
-.mcp-popup [data-slot=button][data-variant=default]:disabled {
+.mcp-popup [data-slot=button][data-variant=default]:disabled,
+.agent-composer .agent-send:disabled {
   background: var(--muted);
   color: var(--muted-foreground);
   opacity: 1;
 }
+.mcp-mode:has(:checked) {
+  border-color: color-mix(in srgb, var(--workspace-brand-text) 42%, transparent);
+  background: color-mix(in srgb, var(--workspace-brand) 10%, var(--popover));
+}
+.mcp-mode:has(:focus-visible) { outline: 2px solid var(--ring); }
 .mcp-popup [data-slot=select-trigger] { min-height: 2.5rem; }
 .mcp-guide { container-type: inline-size; }
 .mcp-guide .mcp-tabs[data-variant] {

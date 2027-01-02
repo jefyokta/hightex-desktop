@@ -39,6 +39,7 @@ dev-info.md
 # Independent libraries
 /packages/
 test.sh
+*.rest
 
 docs/contributors/editor-content-loss.md
 docs/contributors/pdf-generation-flow.md

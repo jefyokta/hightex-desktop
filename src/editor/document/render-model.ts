@@ -40,9 +40,10 @@ export async function documentRenderModel(
     variables: variables.map(({ name, value }) => ({ name, value })),
     images: Object.fromEntries(
       await Promise.all(
-        images.map(async ({ id, blob }) => [id, await binaryAsset(blob)]),
+        images.filter(image => !image.missingVisual).map(async ({ id, blob }) => [id, await binaryAsset(blob)]),
       ),
     ),
+    sources: Object.fromEntries(images.flatMap(({ id, source }) => source ? [[id, source]] : [])),
     profile,
     profilePicture: picture ? await binaryAsset(picture) : undefined,
   };

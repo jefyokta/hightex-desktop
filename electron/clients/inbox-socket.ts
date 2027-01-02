@@ -1,4 +1,5 @@
 import WebSocket from "ws";
+import { desktopSocketHeaders } from "./desktop-headers";
 
 export class InboxSocket {
   private socket?: WebSocket;
@@ -23,6 +24,7 @@ export class InboxSocket {
       if (this.closed) return;
       if (!ticket) return this.unavailable();
       const ws = new WebSocket(url, ["hightex", "ticket." + ticket], {
+        headers: desktopSocketHeaders,
         handshakeTimeout: 10000, maxPayload: 256, perMessageDeflate: false,
       });
       this.socket = ws;

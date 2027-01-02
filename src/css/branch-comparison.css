@@ -56,12 +56,14 @@
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.07);
   overflow-wrap: anywhere;
 }
-.comparison-chapter[data-comparison-focused] .page > .tiptap,
-.comparison-chapter[data-comparison-focused] .page p {
-  max-width: 100% !important;
-}
-.comparison-chapter[data-comparison-focused] .page figure figcaption {
-  width: 100% !important;
+@layer base {
+  .comparison-chapter[data-comparison-focused] .page > .tiptap,
+  .comparison-chapter[data-comparison-focused] .page p {
+    max-width: 100%;
+  }
+  .comparison-chapter[data-comparison-focused] .page figure figcaption {
+    width: 100%;
+  }
 }
 .comparison-chapter[data-comparison-focused] .page :is(figure, pre, .katex-display) {
   max-width: 100%;

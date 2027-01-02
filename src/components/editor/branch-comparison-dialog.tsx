@@ -19,6 +19,7 @@ export function BranchComparisonDialog({
   allowMerge = true,
   onMerged,
   onResume,
+  onReturnToEditor,
 }: {
   open: boolean;
   onOpenChange(open: boolean): void;
@@ -26,6 +27,7 @@ export function BranchComparisonDialog({
   allowMerge?: boolean;
   onMerged?(): void;
   onResume?(): void;
+  onReturnToEditor?(): void;
 }) {
   const [comparison, setComparison] = useState<DocumentComparison>();
   const [loading, setLoading] = useState(false);
@@ -117,6 +119,7 @@ export function BranchComparisonDialog({
     <DocumentComparisonDialog
       key={`${branchId}:${retry}`}
       open={open}
+      onReturnToEditor={merging || confirming ? undefined : onReturnToEditor}
       onOpenChange={next => { if (!merging) onOpenChange(next); }}
       action={eligible && (mode === "merge" || overwrite) && (
         <Button size="sm" className="ml-auto" variant={overwrite ? "destructive" : "default"}

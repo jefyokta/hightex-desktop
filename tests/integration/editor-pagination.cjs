@@ -16,7 +16,10 @@ const artifacts = mkdtempSync(path.join(os.tmpdir(), "hightex-pagination-"));
 app.setPath("userData", artifacts);
 app.disableHardwareAcceleration();
 let vite, server, win;
-const editorPDFTest = process.env.HIGHTEX_EDITOR_PDF_PIPELINE
+const mcpFindings = process.env.HIGHTEX_MCP_FINDINGS
+  ? require("./editor-mcp-findings.cjs").prepare(artifacts)
+  : undefined;
+const editorPDFTest = process.env.HIGHTEX_EDITOR_PDF_PIPELINE || process.env.HIGHTEX_EMPTY_IMAGE_PDF
   ? require("./editor-pdf-experimental.cjs").prepare({ root, artifacts })
   : undefined;
 const documentTests = process.env.HIGHTEX_PAGINATION_DOCUMENTS
@@ -39,11 +42,12 @@ const documentTests = process.env.HIGHTEX_PAGINATION_DOCUMENTS
                 : undefined,
     })
   : undefined;
-const twoChapters = process.env.HIGHTEX_CHAPTER_TABS || process.env.HIGHTEX_CHAPTER_RESUME || process.env.HIGHTEX_PAGINATION_RESPONSIVENESS || process.env.HIGHTEX_TABLE_REVEAL;
+const twoChapters = process.env.HIGHTEX_EMPTY_IMAGE_PDF || process.env.HIGHTEX_CHAPTER_TABS || process.env.HIGHTEX_CHAPTER_RESUME || process.env.HIGHTEX_PAGINATION_RESPONSIVENESS || process.env.HIGHTEX_TABLE_REVEAL;
 const html = `<!doctype html><body style="margin:0;background:#f1f3f5"><div id="root"></div><script type="module">
 import React from 'react';import {createRoot} from 'react-dom/client';
 import {useEditor,EditorContent} from '@tiptap/react';
 import {getSchema} from '@tiptap/core';
+${process.env.HIGHTEX_EDITOR_UX ? "import {toast} from 'sonner';window.notices=toast;" : ""}
 import {closeHistory,undoDepth,redoDepth} from '@tiptap/pm/history';
 import {EditorState,Plugin,PluginKey} from '@tiptap/pm/state';
 import {EditorView,Decoration,DecorationSet} from '@tiptap/pm/view';
@@ -81,6 +85,7 @@ paginationView.update=function(...args){window.workflowPaginationView=this;retur
 import {PaginationStatus} from '/src/components/editor/pagination-status.tsx';
 import {TooltipProvider} from '/src/components/ui/tooltip.tsx';
 import {MemoryRouter,Routes,Route,useNavigate,useLocation} from 'react-router-dom';
+${mcpFindings?.router ?? ""}
 import {Editor as ApplicationEditor} from '/src/pages/editor.tsx';
 import {EditorProvider,useCurrentEditor} from '/src/hooks/use-editor.tsx';
 import {useDocumentPDFRequest} from '/src/context/document-pdf-context.tsx';
@@ -137,7 +142,7 @@ window.updates=0;window.layouts=0;window.errors=[];
 import {DocumentPresentationError} from '/src/exception/document-presentation-error.ts';
 window.layoutNotices=[];
 window.addEventListener('error',event=>{
-  if (${Boolean(process.env.HIGHTEX_TABLE_PDF || process.env.HIGHTEX_FLOW_PDF)} && event.error instanceof DocumentPresentationError && event.error.id==='document-layout-notice') {
+  if (${Boolean(process.env.HIGHTEX_TABLE_PDF || process.env.HIGHTEX_FLOW_PDF || process.env.HIGHTEX_EMPTY_IMAGE_PDF)} && event.error instanceof DocumentPresentationError && event.error.id==='document-layout-notice') {
     window.layoutNotices.push(event.error.description);
     return;
   }
@@ -311,7 +316,8 @@ const deadline = setTimeout(
   },
   process.env.HIGHTEX_CORPUS_CURRENT
     ? 3600000
-    : process.env.HIGHTEX_SINGLE_PAGINATION ||
+    : mcpFindings ||
+        process.env.HIGHTEX_SINGLE_PAGINATION ||
         process.env.HIGHTEX_PAGINATION_BASELINE ||
         process.env.HIGHTEX_TABLE_PDF ||
         process.env.HIGHTEX_FLOW_PDF
@@ -391,6 +397,7 @@ app
       height: 950,
       webPreferences: {
         backgroundThrottling: false,
+        ...(mcpFindings ? { preload: mcpFindings.preload } : {}),
         ...(editorPDFTest ? { preload: editorPDFTest.preload } : {}),
       },
     });
@@ -416,6 +423,7 @@ app
         },
       );
     }
+    mcpFindings?.register(win);
     await win.loadURL("http://127.0.0.1:" + server.address().port + "/");
     if (process.env.HIGHTEX_PAGINATION_DEBUG) {
       win.webContents.debugger.attach("1.3");
@@ -443,6 +451,10 @@ app
       debugTimer.unref();
     }
     await until("window.ready&&window.editor");
+    if (mcpFindings) {
+      await mcpFindings.run({ execute, until, win });
+      return;
+    }
     if (process.env.HIGHTEX_PAGINATION_RESPONSIVENESS) {
       await require("./editor-pagination-responsiveness.cjs").run({ execute, until, editorPDFTest });
       return;
@@ -538,6 +550,10 @@ app
     }
     if (process.env.HIGHTEX_TABLE_REVEAL) {
       await require("./editor-table-reveal.cjs").run({ execute, until });
+      return;
+    }
+    if (process.env.HIGHTEX_EDITOR_UX) {
+      await require("./editor-ux.cjs").run({ execute, until, win, artifacts });
       return;
     }
     if (process.env.HIGHTEX_TABLE_UI) {
@@ -908,6 +924,11 @@ app
         artifacts,
         editorPDFTest,
       });
+      return;
+    }
+    if (process.env.HIGHTEX_EMPTY_IMAGE_PDF) {
+      editorPDFTest.connect(win.webContents.getURL());
+      await require("./editor-pdf-equivalence.cjs").imageStates({ execute, until, artifacts, editorPDFTest });
       return;
     }
     if (process.env.HIGHTEX_EDITOR_EQUIVALENCE) {

@@ -26,6 +26,7 @@ export async function contentFingerprint(
         | "aliases"
         | "chapters"
         | "images"
+        | "sources"
       >,
 ): Promise<string> {
   const model = input instanceof Uint8Array ? parseHighTex(input) : input;
@@ -52,6 +53,10 @@ export async function contentFingerprint(
       images[id] = await hashBytes(image.bytes);
     }
     entries["files/assets/images.json"] = images;
+  }
+
+  for (const [id, source] of Object.entries(model.sources ?? {})) {
+    entries[`files/assets/sources/${id}.mmd`] = source.content;
   }
 
   const jsonEntries = Object.entries(entries).sort(([a], [b]) => compare(a, b));

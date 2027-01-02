@@ -1,12 +1,12 @@
 export class ApplicationError extends Error {
   readonly name: string;
 
-  constructor(message?: string) {
+  constructor(message?: string, log = true) {
     super(message);
 
     this.name = this.constructor.name;
 
-    console.error(this)
+    if (log) console.error(this);
   }
   static normilize(err: unknown) {
     if (err instanceof Error) {

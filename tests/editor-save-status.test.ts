@@ -148,8 +148,8 @@ test("committed undo rechecks status after a stale read without hashing every ed
   });
   let initial = false, reads = 0;
   const pending: ReturnType<typeof deferred<ReturnType<typeof status>>>[] = [];
-  files.status = async () => {
-    if (++reads <= 2) return status(false);
+  files.status = () => {
+    if (++reads <= 2) return Promise.resolve(status(false));
     const result = deferred<ReturnType<typeof status>>();
     pending.push(result);
     return result.promise;

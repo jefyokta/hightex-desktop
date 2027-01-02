@@ -1,10 +1,17 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { AtSign, X } from "lucide-react";
+import { AtSign, BookOpen, BookText, CornerDownLeft, Heading, MessageSquareText, Table2, TextQuote, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { t } from "@/utils/lang";
 import type { Attachments } from "./attachments";
 import { sameLink, type ContextLink } from "./context";
+
+function ContextIcon({ link }: { link?: ContextLink }) {
+  const Icon = !link ? TextQuote : link.tool === "list_references" ? BookOpen :
+    link.tool === "list_comments" ? MessageSquareText : link.tool === "read_table" ? Table2 :
+      link.args.section !== undefined ? Heading : BookText;
+  return <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden/>;
+}
 
 type Props = {
   attachments?: Attachments;
@@ -31,7 +38,7 @@ export function ContextInput({ attachments, value, change, submit, children }: P
     return () => { current = false; };
   }, [active, attachments]);
   const options = query && choices ? [
-    { label: t("mcp.selectionName"), link: undefined, detail: undefined },
+    ...(attachments?.current ? [] : [{ label: t("mcp.selectionName"), link: undefined, detail: undefined }]),
     ...choices.filter(link => !attachments?.links.some(item => sameLink(item, link)))
       .map(link => ({ label: link.label, detail: link.detail, link })),
   ].filter(item => [item.label, item.detail].some(part => part?.toLowerCase().includes(query.text.toLowerCase()))) : [];
@@ -89,14 +96,14 @@ export function ContextInput({ attachments, value, change, submit, children }: P
   };
 
   return <>
-    {!!attachments?.links.length && <div className="flex flex-wrap gap-1 px-2 pt-2">
-      {attachments.links.map((link, i) => <button key={i} type="button" className="flex min-w-0 max-w-full items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs"
+    {!!attachments?.links.length && <div className="flex max-h-[16vh] flex-wrap gap-1 overflow-auto px-2 pt-2">
+      {attachments.links.map((link, i) => <button key={i} type="button" className="flex min-w-0 max-w-full items-center gap-1 rounded-md bg-muted px-2 py-1.5 text-xs hover:bg-accent"
         aria-label={t("mcp.removeLink", { label: link.label })} title={link.detail} onClick={() => attachments.toggle(link)}>
-        <span className="truncate">@{link.label}{link.args.section !== undefined && " · " + link.detail}</span><X size={13}/>
+        <ContextIcon link={link}/><span className="truncate">{link.label}{link.args.section !== undefined && " · " + link.detail}</span><X className="shrink-0" size={13}/>
       </button>)}
     </div>}
     <div className="relative">
-      {query && <div className="absolute inset-x-0 bottom-full z-10 flex max-h-[min(15rem,42vh)] flex-col rounded-lg border bg-popover p-1 text-xs shadow-md">
+      {query && <div className="absolute inset-x-0 bottom-full z-10 mb-1 flex max-h-[min(18rem,42vh)] flex-col rounded-xl border bg-popover p-1 text-[13px] shadow-lg">
         {query.picker && <input autoFocus aria-label={t("mcp.context")} placeholder={t("mcp.context")}
           className="mx-1 mb-1 shrink-0 border-b px-1 py-2 outline-none focus:border-ring"
           maxLength={80} aria-controls={id} aria-autocomplete="list"
@@ -106,9 +113,14 @@ export function ContextInput({ attachments, value, change, submit, children }: P
         <div role="listbox" aria-label={t("mcp.context")} id={id} className="min-h-0 overflow-auto overscroll-contain">
           {options.map(({ label, detail, link }, i) => <button key={i} type="button" id={id + i} tabIndex={-1}
             role="option" aria-selected={i === selected} onMouseDown={e => e.preventDefault()} onClick={() => void choose(link)}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-muted aria-selected:bg-accent">
-            <span className="truncate">{label}</span>
-            {detail && detail !== label && <span className="ml-auto truncate text-muted-foreground">{detail}</span>}
+            title={[label, detail].filter(Boolean).join(" · ")}
+            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-muted aria-selected:bg-accent">
+            <ContextIcon link={link}/>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium">{label}</span>
+              {detail && detail !== label && <span className="block truncate text-xs text-muted-foreground">{detail}</span>}
+            </span>
+            {i === selected && <CornerDownLeft aria-hidden className="size-3.5 text-muted-foreground"/>}
           </button>)}
           {!options.length && <p className="p-2 text-muted-foreground">{t(choices ? "mcp.noMatch" : "mcp.loading")}</p>}
         </div>

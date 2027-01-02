@@ -5,6 +5,7 @@ import { t, type LocaleKey } from "@/utils/lang";
 
 const front: Record<string, LocaleKey> = {
   "abstract-en": "writing.abstractEnglishHint",
+  "abstract-id": "writing.abstractHint",
   abstract: "writing.abstractHint",
   presentation: "writing.dedicationHint",
   foreword: "writing.forewordHint",
@@ -18,10 +19,18 @@ export function chapterPlaceholder(id: string, normal: boolean, attachment: bool
     addProseMirrorPlugins() {
       return [new Plugin({
         props: {
-          decorations: ({ doc }) => {
+          decorations: ({ doc, selection }) => {
             if (!this.editor.isEditable) return null;
             const first = doc.firstChild;
             const title = !attachment && first?.type.name === "heading" && first.attrs.level === 1;
+            const firstBody = title ? 1 : 0;
+            const { $from, empty } = selection;
+            if (empty && $from.depth === 1 && $from.index(0) > firstBody &&
+                $from.parent.type.name === "paragraph" && !$from.parent.content.size) {
+              return DecorationSet.create(doc, [
+                Decoration.node($from.before(), $from.after(), { "data-slash-hint": t("slash.hint") }),
+              ]);
+            }
             const body = doc.lastChild;
             if (doc.childCount !== (title ? 2 : 1) || body?.type.name !== "paragraph" || body.content.size) return null;
             return DecorationSet.create(doc, [

@@ -7,7 +7,7 @@ import { referenceLocations, scanChapters, textGroups, usages, walkBlocks, type 
 import { writingWarnings } from "./warnings";
 import type { Location } from "./collaboration";
 
-type Finding = { message: string; target?: Location };
+export type Finding = { message: string; target?: Location };
 export const groups = ["citations", "repeated", "variants", "format", "scanner"] as const;
 
 export async function inspectHealth(chapters: ChapterData[], keys: string[], revisions: Map<string, string>, signal: AbortSignal) {

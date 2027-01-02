@@ -2,6 +2,7 @@ import { useAppLanguage } from "@/hooks/use-app-language";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Braces, Check, LoaderCircle, Pencil, Plus, RotateCw, Trash2, X } from "lucide-react";
+import { EmptyState } from "@/components/dashboard/empty-state";
 import { TabHeader } from "./components/tab-header";
 import { Storage } from "@/editor/storage";
 import { useChapterStore } from "@/hooks/use-chapter";
@@ -171,6 +172,18 @@ export const VariableTab = () => {
             ? "empty"
             : undefined;
 
+  const createButton = (
+    <Button
+      onClick={() => setCreating(true)}
+      data-create-variable
+      className="w-full justify-center gap-2"
+      disabled={!documentId || loading || loadFailed}
+    >
+      <Plus className="size-4" />
+      {t("editor.inline.add_variable")}
+    </Button>
+  );
+
   return (
     <div data-tour="editor-variables" className="flex h-full min-h-0 flex-col">
       <TabHeader title={t("editor.inline.variables_title")} desc={t("editor.inline.variables_description")}>
@@ -242,15 +255,7 @@ export const VariableTab = () => {
             </div>
           </section>
         ) : (
-          <Button
-            onClick={() => setCreating(true)}
-            data-create-variable
-            className="w-full justify-center gap-2"
-            disabled={!documentId || loading || loadFailed}
-          >
-            <Plus className="size-4" />
-            {t("editor.inline.add_variable")}
-          </Button>
+          emptyState !== "empty" && createButton
         )}
       </div>
 
@@ -282,12 +287,12 @@ export const VariableTab = () => {
             </Button>
           </div>
         )}
-        {emptyState === "empty" && (
-          <div className="writing-panel-empty">
-            <Braces className="size-7" />
-            <p className="font-medium">{t("editor.inline.no_variables")}</p>
-            <p>{t("editor.inline.variable_empty_description")}</p>
-          </div>
+        {emptyState === "empty" && !creating && (
+          <EmptyState compact icon={<Braces />}
+            title={t("editor.inline.no_variables")}
+            description={t("editor.inline.variable_empty_description")}
+            action={createButton}
+          />
         )}
 
         {documentId && !loading && !loadFailed && sortedVars.map((variable) => {

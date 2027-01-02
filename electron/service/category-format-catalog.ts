@@ -1,4 +1,5 @@
 import { CategoryPackageStore } from "./category-package-store";
+import { desktopVersionHeaders } from "../clients/desktop-headers";
 import { CategoryFormat } from "../../src/document-engine/category";
 import { CategoryDesktopVersion } from "../../src/document-engine/category/desktop-version";
 import { CategoryDesktopUpdateRequired } from "../../src/exception/category-package-error";
@@ -287,7 +288,7 @@ export class CategoryFormatCatalog {
       const response = await this.request(url, {
         signal: AbortSignal.timeout(10000),
         redirect: "error",
-        headers: { "X-HighTex-Desktop-Version": CategoryDesktopVersion.current },
+        headers: desktopVersionHeaders,
       });
       const minimum = response.headers.get("X-HighTex-Min-Desktop-Version");
       if (response.status === 426 && CategoryDesktopVersion.isMinimum(minimum))

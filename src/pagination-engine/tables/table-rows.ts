@@ -5,6 +5,7 @@ import type { TableSource, PaginationTableRow } from "./table-source";
 
 /** Own frozen heights and their final recorded effects for one table. */
 export class TableRows {
+  private lockAll = false;
   readonly effects = new Map<number, NonNullable<PageLayout["rows"]>[number]>();
   constructor(
     private readonly snapshot: LayoutSnapshot,
@@ -33,11 +34,13 @@ export class TableRows {
 
   freeze() {
     if (this.effects.size) return;
-    // Always publish all heights. Independent rows already have these sizes
-    // in the measuring DOM, so only write a height there when the row grows.
-    const lockAll = this.needsRowLocks();
+    this.lockAll = this.needsRowLocks();
+    // A height write can redistribute spanning cells. Read the entire grid
+    // first, and never measure grids that fit on their opening page.
+    for (const row of this.source.rows)
+      row.height = row.element.getBoundingClientRect().height;
     for (const row of this.source.rows) {
-      if (lockAll) this.lock(row);
+      if (this.lockAll) this.lock(row);
       this.effects.set(row.from, {
         from: row.from,
         to: row.from + row.node.nodeSize,
@@ -47,11 +50,13 @@ export class TableRows {
   }
 
   refresh() {
-    for (const row of this.source.rows) {
-      row.height = row.element.getBoundingClientRect().height;
+    const heights = this.source.rows.map(row => row.element.getBoundingClientRect().height);
+    this.source.rows.forEach((row, index) => {
+      if (row.height === heights[index]) return;
+      row.height = heights[index];
       this.effects.get(row.from)!.height = row.height;
-      row.element.style.setProperty("--editor-row-height", `${row.height}px`);
-    }
+      this.lock(row);
+    });
   }
 
   grow(row: PaginationTableRow, changes: TableBreakChange[]): boolean {
@@ -60,7 +65,7 @@ export class TableRows {
       const element = this.snapshot.elements.get(cell.from)!;
       const box = element.getBoundingClientRect();
       let contentBottom = box.top;
-      for (const child of Array.from(element.children)) {
+      for (const child of element.children) {
         const bounds = child.getBoundingClientRect();
         contentBottom = Math.max(
           contentBottom,
@@ -72,14 +77,17 @@ export class TableRows {
         contentBottom -
         box.top +
         (parseFloat(getComputedStyle(element).paddingBottom) || 0);
-      const available = this.source.rows
-        .slice(cell.row, cell.end)
-        .reduce((sum, item) => sum + item.height, 0);
+      let available = 0;
+      for (let i = cell.row; i < cell.end; i++)
+        available += this.source.rows[i].height;
       growth = Math.max(growth, required - available);
     }
     if (growth > 0) {
       row.height += growth;
-      this.lock(row);
+      // Independent auto-height rows often grew with the inserted spacer.
+      // Publishing the height is still required, forcing a second layout isn't.
+      if (this.lockAll || row.element.getBoundingClientRect().height < row.height)
+        this.lock(row);
       this.effects.get(row.from)!.height = row.height;
       return true;
     }

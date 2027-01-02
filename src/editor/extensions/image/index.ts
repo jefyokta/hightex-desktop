@@ -10,7 +10,7 @@ import {
 import { ImageComponent } from "./image";
 import { Document } from "@/editor/document";
 import { DEFAULT_IMAGE_WIDTH, imageWidth } from "@/document-content/image-size";
-import { MISSING_IMAGE_SOURCE } from "@/document-content/image-fallback";
+import { emptyImageSource, MISSING_IMAGE_SOURCE } from "@/document-content/image-fallback";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -50,6 +50,7 @@ export const ResizableImage = Image.extend({
   selectable: false,
 
   renderHTML({ HTMLAttributes, node }) {
+    const width = imageWidth(node.attrs.width);
     return [
       "div",
       { class: "node-image relative group flex", id: node.attrs.id },
@@ -58,10 +59,10 @@ export const ResizableImage = Image.extend({
         mergeAttributes(HTMLAttributes, {
           id: null,
           "data-image-id": node.attrs["src"] as string | null,
-          width: String(imageWidth(node.attrs["width"])),
+          width: String(width),
           class: "h-auto",
-          src: MISSING_IMAGE_SOURCE,
-          alt: "Gambar tidak tersedia",
+          src: node.attrs.src ? MISSING_IMAGE_SOURCE : emptyImageSource(width),
+          alt: node.attrs.src ? "Gambar tidak tersedia" : "Gambar kosong",
         }),
       ],
     ];

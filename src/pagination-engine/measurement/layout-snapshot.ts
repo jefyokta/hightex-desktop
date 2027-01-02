@@ -10,7 +10,6 @@ import {
   editorNonContentSelector,
   paginationSpacer,
 } from "../presentation/decorations";
-import { PageImageSnapshot } from "./image-snapshot";
 import { freezeReadOnlyBoundary } from "../presentation/read-only-content";
 import { calibratePageMargin } from "./block-margin";
 import { textPoint, textPointRect } from "../flow/text-lines";
@@ -46,8 +45,8 @@ export class LayoutSnapshot {
   readonly left: number;
   readonly generated = new Map<string, HTMLElement>();
 
-  private copies = new Map<Node, Node>();
-  private authoredImages: ReadonlySet<HTMLImageElement>;
+  private copies = new Map<Element, Element>();
+  private readonly authoredImages = new Set<HTMLImageElement>();
 
   constructor(
     view: MeasurementView,
@@ -57,7 +56,21 @@ export class LayoutSnapshot {
     this.model = view.state.doc;
     const page = view.dom.closest<HTMLElement>(".page");
     if (!page || !view.dom.isConnected) throw Error("Editor is not mounted");
-    this.authoredImages = new Set(new PageImageSnapshot(view).images);
+    // Resolve each model node once. The copy pass uses image identity to
+    // preserve authored dimensions, then we bind the positions to the copies.
+    this.model.descendants((node, pos) => {
+      if (node.isText) return false;
+      const dom = view.nodeDOM(pos);
+      if (!(dom instanceof HTMLElement)) return true;
+      this.elements.set(pos, dom);
+      if (node.type.name === "image") {
+        const image = dom instanceof HTMLImageElement ? dom : dom.querySelector("img");
+        if (image) this.authoredImages.add(image);
+        if (image?.naturalWidth && image.naturalHeight)
+          this.images.set(pos, { width: image.naturalWidth, height: image.naturalHeight });
+      }
+      return true;
+    });
     this.host = page.cloneNode(false) as HTMLElement;
     this.host.removeAttribute("id");
     this.host.setAttribute("aria-hidden", "true");
@@ -74,7 +87,7 @@ export class LayoutSnapshot {
     if (composition) {
       if (!composition.body.contains(view.dom))
         throw Error("Composition does not own this editor");
-      const shell = this.copy(composition.element) as HTMLElement;
+      const shell = this.copy(composition.element, view);
       const body = this.copies.get(composition.body) as HTMLElement;
       // Reuse the canonical copy mapping of the editor after copying the shell.
       this.root = this.copies.get(view.dom) as HTMLElement;
@@ -84,7 +97,7 @@ export class LayoutSnapshot {
       for (const [slot, block] of composition.blocks)
         this.generated.set(slot, this.copies.get(block) as HTMLElement);
     } else {
-      this.root = this.copy(view.dom) as HTMLElement;
+      this.root = this.copy(view.dom, view);
       const wrapper = document.createElement("div");
       wrapper.append(this.root);
       this.host.append(wrapper);
@@ -94,63 +107,50 @@ export class LayoutSnapshot {
     const bounds = this.host.getBoundingClientRect();
     this.origin = bounds.top + geometry.margins.top;
     this.left = bounds.left;
-    this.model.descendants((node, pos) => {
-      if (node.isText) return false;
-      const dom = view.nodeDOM(pos);
-      const copy = dom && this.copies.get(dom);
+    for (const [pos, dom] of this.elements) {
+      const copy = this.copies.get(dom);
       if (copy instanceof HTMLElement) this.elements.set(pos, copy);
-      if (node.type.name === "image" && dom instanceof HTMLElement) {
-        const image =
-          dom instanceof HTMLImageElement ? dom : dom.querySelector("img");
-        if (image?.naturalWidth && image.naturalHeight)
-          this.images.set(pos, {
-            width: image.naturalWidth,
-            height: image.naturalHeight,
-          });
-      }
-      return true;
-    });
-    const walker = document.createTreeWalker(view.dom, NodeFilter.SHOW_TEXT);
-    let original: Node | null;
-    while ((original = walker.nextNode())) {
-      // A read-only editor marks its root non-editable. Only descendant atom
-      // views are opaque; authored text still needs the same line measurement.
-      const nonEditable = original.parentElement?.closest(
-        '[contenteditable="false"]',
-      );
-      if (
-        original.parentElement?.closest(editorNonContentSelector) ||
-        (nonEditable && nonEditable !== view.dom)
-      )
-        continue;
-      const copy = this.copies.get(original);
-      if (copy instanceof Text && copy.length)
-        this.runs.push({ from: view.posAtDOM(original, 0), node: copy });
+      else this.elements.delete(pos);
     }
+    this.authoredImages.clear();
     this.runs.sort((a, b) => a.from - b.from);
+    this.copies.clear();
   }
 
-  private copy(node: Node): Node | null {
-    if (node instanceof Element && node.matches(editorNonContentSelector))
-      return null;
+  private copy(node: HTMLElement, view: MeasurementView): HTMLElement {
+    if (node.matches(editorNonContentSelector)) throw Error("Invalid measurement root");
     // Native deep cloning avoids rebuilding every text/element subtree through
     // JS DOM mutations. Pair the trees once to retain exact source mappings.
-    const clone = node.cloneNode(true);
-    this.prepareCopy(node, clone);
+    const clone = node.cloneNode(true) as HTMLElement;
+    this.prepareCopy(node, clone, view, false);
     return clone;
   }
 
-  private prepareCopy(node: Node, clone: Node) {
+  private prepareCopy(
+    node: Element,
+    clone: Element,
+    view: MeasurementView,
+    inContent: boolean,
+  ) {
+    // Only descendant atom views are opaque. A read-only editor root is
+    // itself non-editable, and composition siblings have no model positions.
+    if (node === view.dom) inContent = true;
+    else if (inContent && node.getAttribute("contenteditable") === "false")
+      inContent = false;
     this.copies.set(node, clone);
     if (clone instanceof HTMLElement) {
       if (node instanceof HTMLElement && node.hasAttribute("contenteditable"))
         freezeReadOnlyBoundary(clone, getComputedStyle(node).whiteSpace);
-      clone.removeAttribute("id");
+      if (clone.hasAttribute("id")) clone.removeAttribute("id");
       // Decoration styles must disappear with their classes. Otherwise table
       // continuation HTML retains stale row heights and changes on every pass.
-      clearPaginationPresentation(clone);
-      if (!clone.className) clone.removeAttribute("class");
-      if (!clone.style.length) clone.removeAttribute("style");
+      const styled = clone.hasAttribute("style");
+      const classified = clone.hasAttribute("class");
+      if (styled || classified) {
+        clearPaginationPresentation(clone);
+        if (classified && !clone.className) clone.removeAttribute("class");
+        if (styled && !clone.style.length) clone.removeAttribute("style");
+      }
     }
     if (
       node instanceof HTMLImageElement &&
@@ -163,13 +163,18 @@ export class LayoutSnapshot {
         clone.style.aspectRatio = `${node.naturalWidth} / ${node.naturalHeight}`;
       clone.style.height = "auto";
     }
-    const children = Array.from(clone.childNodes);
-    Array.from(node.childNodes).forEach((child, index) => {
-      const copy = children[index];
-      if (child instanceof Element && child.matches(editorNonContentSelector))
-        copy.remove();
-      else this.prepareCopy(child, copy);
-    });
+    // Walk both trees once. Save the next sibling before removing a widget.
+    let copy = clone.firstChild;
+    for (let child = node.firstChild; child && copy; child = child.nextSibling) {
+      const next = copy.nextSibling;
+      if (child instanceof Element && copy instanceof Element) {
+        if (child.matches(editorNonContentSelector)) copy.remove();
+        else this.prepareCopy(child, copy, view, inContent);
+      } else if (inContent && copy instanceof Text && copy.length) {
+        this.runs.push({ from: view.posAtDOM(child, 0), node: copy });
+      }
+      copy = next;
+    }
   }
 
   /** Only visit runs owned by this textblock, avoiding a chapter-wide scan. */
@@ -189,7 +194,7 @@ export class LayoutSnapshot {
       yield this.runs[index];
   }
 
-  point(from: number): { node: Text; offset: number } | null {
+  point(from: number) {
     return textPoint(this.runs, from);
   }
 
@@ -203,8 +208,7 @@ export class LayoutSnapshot {
     if (point) {
       const right = point.node.splitText(point.offset);
       const run = { from, node: right };
-      const index = this.runs.findIndex((item) => item.node === point.node);
-      this.runs.splice(index + 1, 0, run);
+      this.runs.splice(point.index + 1, 0, run);
       right.before(spacer);
       return;
     }

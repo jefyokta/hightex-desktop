@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type PropsWithChildren } from "react
 import { t } from "@/utils/lang";
 
 // Keep navigation and file actions anchored when the writing tools overflow.
-export function FormattingStrip({ children }: PropsWithChildren) {
+export function FormattingStrip({ children, blockEdit }: PropsWithChildren<{ blockEdit(): boolean }>) {
   const strip = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
 
@@ -44,7 +44,13 @@ export function FormattingStrip({ children }: PropsWithChildren) {
         <ChevronLeft />
       </button>
       <div className="writing-scrollport" ref={strip}>
-        <div data-tour="editor-formatting" className="writing-groups">{children}</div>
+        <div data-tour="editor-formatting" className="writing-groups" onClickCapture={event => {
+          const button = (event.target as Element).closest("button");
+          if (!button || !event.currentTarget.contains(button) ||
+              button.dataset.tour === "branch-manager-trigger" || !blockEdit()) return;
+          event.preventDefault();
+          event.stopPropagation();
+        }}>{children}</div>
       </div>
       <button
         type="button"

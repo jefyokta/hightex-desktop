@@ -810,3 +810,96 @@ describe("live HTML dev", () => {
     });
   });
 });
+
+describe("HXC Web maintenance", () => {
+  const env = { HIGHTEX_HXC_SERVER: "https://example.test", HIGHTEX_HXC_TOKEN: "test-only" };
+  const digest = "a".repeat(64);
+
+  test("uploads an older archive with updated versions and keeps the local source unchanged", async () => {
+    await withTemp(async root => {
+      const file = join(root, "test.hxc");
+      const bytes = categoryFixture(7, "1.0.0");
+      writeFileSync(file, bytes);
+      const capture = io();
+      let upload: RequestInit | undefined;
+      const fetcher = async (url: string, init: RequestInit) => {
+        expect(url).toBe(env.HIGHTEX_HXC_SERVER + "/api/v2/category-formats/7/draft");
+        upload = init;
+        return Response.json({ categoryId: 7, revision: 4, minDesktopVersion: "1.12.0" });
+      };
+      const code = await runHxcCli(["upload", file, "--version=1.0.1", "--min-desktop=1.12.0", "--revision=3"],
+        { ...capture.deps, env, fetcher });
+      expect(code).toBe(0);
+      expect(upload?.redirect).toBe("error");
+      expect(new Headers(upload?.headers).get("Authorization")).toBe("Bearer test-only");
+      const form = upload?.body as FormData;
+      expect(form.get("revision")).toBe("3");
+      const archive = await (form.get("archive") as Blob).arrayBuffer();
+      const { CategoryArchive } = await import("../src/document-engine/category/archive");
+      expect((await CategoryArchive.read(new Uint8Array(archive))).manifest).toMatchObject({
+        categoryId: 7, resourceVersion: "1.0.1", minDesktopVersion: "1.12.0",
+      });
+      expect(readFileSync(file).equals(bytes)).toBe(true);
+      expect(capture.stdout.at(-1)).toContain("hxc:review --category=7 --revision=4");
+    });
+  });
+
+  test("checks server review bytes, saves once and prints the explicit latest-only command", async () => {
+    await withTemp(async root => {
+      const file = join(root, "review.hxc");
+      const bytes = categoryFixture(7, "1.0.1");
+      const sha = new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+      const capture = io();
+      let reviewed = digest;
+      const fetcher = async () => new Response(bytes, { headers: {
+        "X-HighTex-Format-Digest": reviewed, "X-HighTex-Previous-Digest": "none", "X-HighTex-Latest-Only": "true",
+      } });
+      const run = () => runHxcCli(["review", "--category=7", "--revision=2", "--out=" + file],
+        { ...capture.deps, env, fetcher });
+      expect(await run()).toBe(1);
+      expect(existsSync(file)).toBe(false);
+      reviewed = sha;
+      expect(await run()).toBe(0);
+      expect(readFileSync(file).equals(bytes)).toBe(true);
+      expect(capture.stdout.at(-1)).toContain("--digest=" + sha + " --previous=none --activate");
+      expect(await run()).toBe(1);
+    });
+  });
+
+  test("publish never activates implicitly and activate never clears a release", async () => {
+    const calls: unknown[] = [];
+    const capture = io();
+    const fetcher = async (url: string, init: RequestInit) => {
+      const payload = JSON.parse(String(init.body));
+      calls.push([url.split("/").at(-1), payload]);
+      return Response.json({ categoryId: 7, digest, activated: payload.activate ?? true });
+    };
+    const run = (...args: string[]) => runHxcCli([...args, "--category=7", "--previous=none"], { ...capture.deps, env, fetcher });
+    expect(await run("activate")).toBe(2);
+    expect(await run("publish", "--revision=1", "--digest=" + digest)).toBe(0);
+    expect(capture.stdout.at(-1)).toContain("hxc:activate");
+    expect(await run("activate", "--digest=" + digest)).toBe(0);
+    expect(calls).toEqual([
+      ["publish", { revision: 1, digest, previous: null, activate: false }],
+      ["activate", { digest, previous: null }],
+    ]);
+  });
+
+  test("rejects unsafe destinations, missing tokens and invalid flags before sending a request", async () => {
+    const capture = io();
+    let requests = 0;
+    const fetcher = async () => {
+      requests++;
+      return Response.json({ message: "Draft changed" }, { status: 422 });
+    };
+    const args = ["status", "--category=7", "--json"];
+    for (const config of [{ ...env, HIGHTEX_HXC_SERVER: "http://example.test" }, { ...env, HIGHTEX_HXC_TOKEN: "" }])
+      expect(await runHxcCli(args, { ...capture.deps, env: config, fetcher })).toBe(2);
+    expect(await runHxcCli(["publish", "--category=7", "--revision=1", "--digest=" + digest],
+      { ...capture.deps, env, fetcher })).toBe(2);
+    expect(requests).toBe(0);
+    expect(await runHxcCli(args, { ...capture.deps, env, fetcher })).toBe(1);
+    expect(capture.stdout.at(-1)).toContain("Draft changed");
+    expect(capture.stdout.join("")).not.toContain(env.HIGHTEX_HXC_TOKEN);
+  });
+});

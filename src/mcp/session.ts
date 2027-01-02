@@ -71,7 +71,7 @@ export class WritingSession {
     readonly memory: (value?: string) => Promise<string> = async () => "",
   ) {}
 
-  health(signal: AbortSignal) {
+  async health(signal: AbortSignal) {
     return documentHealth(this.live(), AbortSignal.any([this.cancellation.signal, signal]));
   }
 

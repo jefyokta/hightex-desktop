@@ -63,14 +63,16 @@ function ConnectionSteps({ connection, client, onClientChange, shell, setShell }
   const setup = clientSetup(client, connection.url, shell, manual);
   return <>
     {interactive && <label className="flex items-center gap-2 pt-3 text-xs">
-      <input type="checkbox" className="accent-foreground" checked={useToken} onChange={e => setUseToken(e.target.checked)}/>
+      <input type="checkbox" className="accent-foreground" checked={useToken} onChange={e => setUseToken(e.target.checked)} />
       {t("mcp.useToken")}
     </label>}
     <div className="mcp-options">
       <div>
         <span>{t("writing.client")}</span>
         <Select value={client} onValueChange={id => onClientChange(id as ClientId)}>
-          <SelectTrigger aria-label={t("writing.client")}><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={t("writing.client")}>
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent position="popper">
             {Object.entries(clients).map(([id, name]) => <SelectItem value={id} key={id}>{name}</SelectItem>)}
           </SelectContent>

@@ -1,5 +1,6 @@
 import { editorClipboard } from "@/workspaces/editor/clipboard";
 import type { Editor } from "@tiptap/core";
+import { TextSelection } from "@tiptap/pm/state";
 import { closeHistory } from "@tiptap/pm/history";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MathfieldElement } from "mathlive";
@@ -99,7 +100,8 @@ function FormulaDialog({editor, request, close}: {editor: Editor; request: Pendi
   }, [visual]);
 
   const apply = (remove = false) => {
-    if (editor.isDestroyed || !editor.isEditable || editor.state.doc !== state.doc) {
+    if (editor.isDestroyed || !editor.isEditable || editor.state.doc !== state.doc ||
+        (request.target && !request.target.current())) {
       toast.error(t("writing.mathConflict"));
       return;
     }
@@ -110,7 +112,8 @@ function FormulaDialog({editor, request, close}: {editor: Editor; request: Pendi
     } else {
       const type = state.schema.nodes[block ? "blockMath" : "mathInline"];
       if (!type) return;
-      tr.setSelection(state.selection).replaceSelectionWith(type.create({ latex }), false);
+      const range = request.target?.range;
+      tr.setSelection(range ? TextSelection.create(state.doc, range.from, range.to) : state.selection).replaceSelectionWith(type.create({ latex }), false);
     }
     if (tr.docChanged) {
       editor.view.dispatch(tr.scrollIntoView());

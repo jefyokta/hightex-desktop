@@ -9,6 +9,7 @@ import { EditorPagination } from "./pagination";
 import { EditorContentError } from "@/exception/editor-content-error";
 
 export { EditorContent } from "@tiptap/react";
+export { DiagramEditor } from "./diagram/dialog";
 export { MathEditor } from "./extensions/math/math-editor";
 export { TableMenu } from "./components/table-menu";
 

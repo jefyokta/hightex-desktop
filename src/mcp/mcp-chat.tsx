@@ -107,6 +107,7 @@ export function useMcpChat(session: string | undefined, owner?: WritingSession, 
       empty={<section className="flex min-h-full flex-col items-center justify-center gap-3 px-3 text-center">
         <MessageSquareText className="size-8 text-muted-foreground" />
         <strong>{t(listening ? "writing.chatFirst" : "writing.chatStart")}</strong>
+        {listening && <p className="text-xs leading-relaxed text-muted-foreground">{t("mcp.contextHint")}</p>}
         {!listening && <>
           <p className="text-xs leading-relaxed text-muted-foreground">{t("writing.chatHelp")}</p>
           {copyPrompt}

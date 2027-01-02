@@ -5,6 +5,19 @@ import { accountRequest } from "../../electron/transports/account-transport";
 import { ServerUrl } from "../../electron/url/server-url";
 const server = ServerUrl.instance;
 const base = server.api.href;
+assert.ok(
+  ["127.0.0.1", "localhost", "[::1]"].includes(server.api.hostname),
+  "local-only integration test",
+);
+const {
+  HIGHTEX_TEST_EMAIL: email,
+  HIGHTEX_TEST_PASSWORD: password,
+  HIGHTEX_TEST_TOTP: code,
+} = process.env;
+assert.ok(
+  email && password && code,
+  "Supply a local test account and fresh TOTP",
+);
 let pending: PendingBrowserLogin | undefined;
 let session: { user?: User; token?: string } = {};
 let loginURL = "";
@@ -57,16 +70,30 @@ try {
       "X-XSRF-TOKEN": decodeURIComponent(jar.get("XSRF-TOKEN") ?? ""),
     },
     body: new URLSearchParams({
-      email: "12250314612@students.uin-suska.ac.id",
-      password: "jepiokta123",
+      email,
+      password,
+      next: loginURL,
       ...(csrf ? { _token: csrf } : {}),
     }),
   });
+  assert.equal(login.status, 302);
   assert.equal(
-    [200, 204, 302, 303].includes(login.status),
-    true,
-    `Web login HTTP ${login.status}`,
+    login.headers.get("Location"),
+    server.resolve("/two-factor").href,
   );
+  assert.equal(session.token, undefined);
+  const challenge = await web(server.resolve("/two-factor").href);
+  assert.equal(challenge.status, 200);
+  const verified = await web(server.resolve("/two-factor").href, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-XSRF-TOKEN": decodeURIComponent(jar.get("XSRF-TOKEN") ?? ""),
+    },
+    body: JSON.stringify({ code }),
+  });
+  assert.equal(verified.status, 302);
+  assert.equal(verified.headers.get("Location"), loginURL);
   const consent = await web(loginURL);
   assert.equal(consent.status, 200);
   const consentPage = await consent.text();
@@ -102,6 +129,7 @@ try {
   console.log(
     JSON.stringify({
       browserAuthHTTP: "passed",
+      twoFactor: true,
       startAuthorizeExchange: true,
       replayRejected: true,
       serverTokenRevoked: true,

@@ -1,335 +1,193 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Search,
-  X,
-  ChevronUp,
-  ChevronDown,
-  CaseSensitive,
-  Replace,
-  ReplaceAll,
-  ArrowLeftRight,
-} from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useEditorState } from "@tiptap/react";
+import { CaseSensitive, ChevronDown, ChevronRight, ChevronUp, Replace, Search, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCurrentEditor } from "@/hooks/use-editor";
+import { useAppLanguage } from "@/hooks/use-app-language";
 import { t } from "@/utils/lang";
-import { AnimatePresence, motion } from "motion/react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+import { ToolbarButton } from "./toolbar-button";
 
 type FindReplaceBarProps = {
+  blockEdit(): boolean;
   visible: boolean;
   showReplace: boolean;
   onClose: () => void;
   onToggleReplace: () => void;
 };
 
-export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
+export function FindReplaceBar({
+  blockEdit,
   visible,
   showReplace,
   onClose,
   onToggleReplace,
-}) => {
+}: FindReplaceBarProps) {
+  useAppLanguage();
+  const reduceMotion = useReducedMotion();
   const { editor } = useCurrentEditor();
-
-  const [searchTerm, setSearchTerm] = useState("");
   const [replaceTerm, setReplaceTerm] = useState("");
-  const [caseSensitive, setCaseSensitive] = useState(false);
-  const [resultCount, setResultCount] = useState(0);
-  const [currentIndex, setCurrentIndex] = useState(-1);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const search = useEditorState({
+    editor,
+    selector: ({ editor }) => {
+      const storage = editor?.storage.searchReplace;
+      return {
+        term: storage?.searchTerm ?? "",
+        caseSensitive: storage?.caseSensitive ?? false,
+        current: (storage?.currentIndex ?? -1) + 1,
+        total: storage?.results.length ?? 0,
+      };
+    },
+  });
 
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const prevVisibleRef = useRef(false);
-
-  useEffect(() => {
-    if (!editor) return;
-
-    const updateCounts = () => {
-      const storage = (editor.storage as any)?.searchReplace;
-      setResultCount(storage?.results?.length ?? 0);
-      setCurrentIndex(storage?.currentIndex ?? -1);
-    };
-
-    editor.on("transaction", updateCounts);
-    updateCounts();
-
+  useLayoutEffect(() => {
+    if (!visible || !editor) return;
+    searchInput.current?.focus();
+    searchInput.current?.select();
     return () => {
-      editor.off("transaction", updateCounts);
+      if (!editor.isDestroyed) editor.commands.clearSearch();
     };
-  }, [editor]);
+  }, [editor, visible]);
 
-  useEffect(() => {
-    if (visible) {
-      searchInputRef.current?.focus();
-    }
-  }, [visible]);
+  if (!editor || !search) return null;
 
-  // Clear highlights once on close so a hidden bar leaves subsequent searches alone.
-  useEffect(() => {
-    if (!editor) return;
+  const { term, caseSensitive, current, total } = search;
+  const count = t("editor.findReplace.matchCount", {
+    current: String(current),
+    total: String(total),
+  });
 
-    if (visible) {
-      if (searchTerm) {
-        editor.commands.setSearchTerm(searchTerm);
-      } else {
-        editor.commands.clearSearch();
-      }
-    } else if (prevVisibleRef.current) {
-      editor.commands.clearSearch();
-    }
-
-    prevVisibleRef.current = visible;
-  }, [searchTerm, visible, editor]);
-
-  useEffect(() => {
-    if (!editor || !visible) return;
-    editor.commands.setCaseSensitive(caseSensitive);
-  }, [caseSensitive, editor, visible]);
-
-  const handleNext = useCallback(() => {
-    editor?.commands.nextSearchResult();
-  }, [editor]);
-
-  const handlePrev = useCallback(() => {
-    editor?.commands.previousSearchResult();
-  }, [editor]);
-
-  const handleReplace = useCallback(() => {
-    editor?.commands.replaceCurrentResult(replaceTerm);
-  }, [editor, replaceTerm]);
-
-  const handleReplaceAll = useCallback(() => {
-    editor?.commands.replaceAllResults(replaceTerm);
-  }, [editor, replaceTerm]);
-
-  const handleClose = useCallback(() => {
-    setSearchTerm("");
-    editor?.commands.clearSearch();
+  function close() {
     onClose();
     requestAnimationFrame(() => {
       if (editor && !editor.isDestroyed) editor.commands.focus();
     });
-  }, [editor, onClose]);
+  }
 
-  const handleSearchKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.nativeEvent.isComposing) return;
-      if (e.key === "Enter") {
-        e.preventDefault();
-        if (e.shiftKey) {
-          handlePrev();
-        } else {
-          handleNext();
-        }
-      }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        handleClose();
-      }
-    },
-    [handleNext, handlePrev, handleClose],
-  );
-
-  const handleReplaceKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.nativeEvent.isComposing) return;
-      if (e.key === "Enter") {
-        e.preventDefault();
-        handleReplace();
-      }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        handleClose();
-      }
-    },
-    [handleReplace, handleClose],
-  );
-
-  if (!editor) return null;
+  function replaceCurrent() {
+    if (total && !blockEdit()) editor?.commands.replaceCurrentResult(replaceTerm);
+  }
 
   return (
     <AnimatePresence>
       {visible && (
         <motion.div
-          initial={{ opacity: 0, y: -12, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -12, scale: 0.97 }}
-          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: reduceMotion ? 0 : 0.15 }}
           data-find-replace
           role="search"
           aria-label={t("editor.findReplace.find")}
-          className="
-            writing-context mx-auto mt-2 flex w-[min(100%,21cm)] flex-col gap-2
-            rounded-lg p-3
-          "
+          className="writing-context mx-auto mt-2 flex w-[min(100%,21cm)] flex-col gap-1.5 rounded-lg p-2"
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+          }}
         >
-          <div className="flex items-center gap-1.5 max-sm:flex-wrap">
-            <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onKeyDown={handleSearchKeyDown}
-              placeholder={t("editor.findReplace.find")}
-              aria-label={t("editor.findReplace.find")}
-              className="
-                flex-1 min-w-0
-                bg-transparent
-                text-[13px]
-                text-foreground
-                placeholder:text-muted-foreground
-                outline-none
-                border-b border-transparent
-                focus:border-border
-                transition-colors
-                py-1 px-1
-              "
-            />
-
-            {searchTerm && (
-              <span
-                className="text-[11px] text-muted-foreground whitespace-nowrap tabular-nums px-1 max-sm:order-last max-sm:basis-full"
-                aria-live="polite"
-              >
-                {resultCount > 0
-                  ? t("editor.findReplace.matchCount", {
-                      current: String(currentIndex + 1),
-                      total: String(resultCount),
-                    })
-                  : t("editor.findReplace.noResultsInChapter")}
-              </span>
-            )}
-
-            <BarButton
-              title={t("editor.findReplace.caseSensitive")}
-              active={caseSensitive}
-              onClick={() => setCaseSensitive((v) => !v)}
-            >
-              <CaseSensitive className="w-3.5 h-3.5" />
-            </BarButton>
-
-            <BarButton
-              title={`${t("editor.inline.previous")} (Shift+Enter)`}
-              onClick={handlePrev}
-              disabled={resultCount === 0}
-            >
-              <ChevronUp className="w-3.5 h-3.5" />
-            </BarButton>
-
-            <BarButton
-              title={`${t("editor.inline.next")} (Enter)`}
-              onClick={handleNext}
-              disabled={resultCount === 0}
-            >
-              <ChevronDown className="w-3.5 h-3.5" />
-            </BarButton>
-
-            <BarButton
+          <div className="flex items-center gap-1">
+            <ToolbarButton
+              icon={showReplace ? ChevronDown : ChevronRight}
               title={t("editor.findReplace.replace")}
-              active={showReplace}
+              aria-expanded={showReplace}
               onClick={onToggleReplace}
-            >
-              <ArrowLeftRight className="w-3.5 h-3.5" />
-            </BarButton>
-
-            <BarButton
-              title={`${t("editor.inline.close")} (Esc)`}
-              onClick={handleClose}
-            >
-              <X className="w-3.5 h-3.5" />
-            </BarButton>
+            />
+            <div className="find-field">
+              <Search aria-hidden className="size-4 shrink-0" />
+              <input
+                ref={searchInput}
+                type="text"
+                spellCheck={false}
+                value={term}
+                onChange={(event) => editor.commands.setSearchTerm(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                  event.preventDefault();
+                  if (event.shiftKey) editor.commands.previousSearchResult();
+                  else editor.commands.nextSearchResult();
+                }}
+                placeholder={t("editor.findReplace.find")}
+                aria-label={t("editor.findReplace.find")}
+              />
+              <span role="status" className="shrink-0 whitespace-nowrap text-xs tabular-nums">
+                {term && (total ? (
+                  <>
+                    <span aria-hidden title={count}>{current} / {total}</span>
+                    <span className="sr-only">{count}</span>
+                  </>
+                ) : t("editor.findReplace.noResults"))}
+              </span>
+              {term && (
+                <ToolbarButton
+                  icon={X}
+                  className="size-6"
+                  title={t("editor.palette.clear")}
+                  onClick={() => {
+                    editor.commands.clearSearch();
+                    searchInput.current?.focus();
+                  }}
+                />
+              )}
+              <ToolbarButton
+                icon={CaseSensitive}
+                className="size-7"
+                title={t("editor.findReplace.caseSensitive")}
+                active={caseSensitive}
+                onClick={() => editor.commands.setCaseSensitive(!caseSensitive)}
+              />
+            </div>
+            <ToolbarButton
+              icon={ChevronUp}
+              title={`${t("editor.inline.previous")} (Shift+Enter)`}
+              onClick={() => editor.commands.previousSearchResult()}
+              disabled={!total}
+            />
+            <ToolbarButton
+              icon={ChevronDown}
+              title={`${t("editor.inline.next")} (Enter)`}
+              onClick={() => editor.commands.nextSearchResult()}
+              disabled={!total}
+            />
+            <span className="mx-0.5 h-4 w-px bg-border" />
+            <ToolbarButton icon={X} title={`${t("editor.inline.close")} (Esc)`} onClick={close} />
           </div>
-
-          <AnimatePresence>
-            {showReplace && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.15, ease: "easeInOut" }}
-                className="overflow-hidden"
+          {showReplace && (
+            <div className="flex items-center gap-1 pl-9">
+              <div className="find-field">
+                <Replace aria-hidden className="size-4 shrink-0" />
+                <input
+                  type="text"
+                  value={replaceTerm}
+                  onChange={(event) => setReplaceTerm(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                    event.preventDefault();
+                    replaceCurrent();
+                  }}
+                  placeholder={t("editor.findReplace.replacement")}
+                  aria-label={t("editor.findReplace.replacement")}
+                />
+              </div>
+              <button type="button" className="find-action" disabled={!total} onClick={replaceCurrent}>
+                {t("editor.findReplace.replace")}
+              </button>
+              <button
+                type="button"
+                className="find-action"
+                disabled={!total}
+                title={t("editor.findReplace.replaceAll")}
+                onClick={() => {
+                  if (!blockEdit()) editor.commands.replaceAllResults(replaceTerm);
+                }}
               >
-                <div className="flex items-center gap-1.5 pt-1 border-t border-border">
-                  <Replace className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-
-                  <input
-                    type="text"
-                    value={replaceTerm}
-                    onChange={(e) => setReplaceTerm(e.target.value)}
-                    onKeyDown={handleReplaceKeyDown}
-                    placeholder={t("editor.findReplace.replace")}
-                    aria-label={t("editor.findReplace.replace")}
-                    className="
-                      flex-1 min-w-0
-                      bg-transparent
-                      text-[13px]
-                      text-foreground
-                      placeholder:text-muted-foreground
-                      outline-none
-                      border-b border-transparent
-                      focus:border-border
-                      transition-colors
-                      py-1 px-1
-                    "
-                  />
-
-                  <BarButton
-                    title={t("editor.findReplace.replace")}
-                    onClick={handleReplace}
-                    disabled={resultCount === 0}
-                  >
-                    <Replace className="w-3.5 h-3.5" />
-                  </BarButton>
-
-                  <BarButton
-                    title={t("editor.findReplace.replaceAll")}
-                    onClick={handleReplaceAll}
-                    disabled={resultCount === 0}
-                  >
-                    <ReplaceAll className="w-3.5 h-3.5" />
-                  </BarButton>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                {t("editor.findReplace.replaceAllShort")}
+              </button>
+            </div>
+          )}
         </motion.div>
       )}
     </AnimatePresence>
   );
-};
-
-const BarButton: React.FC<{
-  onClick: () => void;
-  title?: string;
-  disabled?: boolean;
-  active?: boolean;
-  children: React.ReactNode;
-}> = ({ onClick, title, disabled, active, children }) => {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          aria-label={title}
-          aria-pressed={active}
-          onClick={onClick}
-          disabled={disabled}
-          className={`
-            flex items-center justify-center
-            size-8 shrink-0 focus-visible:outline-2 focus-visible:outline-ring
-            rounded-md
-            transition-colors duration-100
-            disabled:opacity-30 disabled:cursor-not-allowed
-            ${
-              active
-                ? "bg-(--workspace-selection) text-(--workspace-selection-ink)"
-                : "text-muted-foreground hover:bg-(--tool-hover) hover:text-foreground"
-            }
-          `}
-        >
-          {children}
-        </button>
-      </TooltipTrigger>
-      {title && <TooltipContent>{title}</TooltipContent>}
-    </Tooltip>
-  );
-};
+}

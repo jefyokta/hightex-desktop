@@ -183,10 +183,18 @@ const imageIdentities = async (model: DocumentRenderModel) => {
   const records = new Map<string, unknown>();
   const assets = new Map<string, DocumentAsset>();
   for (const [id, image] of Object.entries(model.images)) {
-    const hash = await digest(image.bytes);
+    const visual = await digest(image.bytes);
+    const source = model.sources?.[id];
+    const hash = source ? await digest(new TextEncoder().encode(JSON.stringify([visual, source.format, source.content]))) : visual;
     identities.set(id, hash);
     assets.set(hash, image);
     records.set(hash, { mime: image.mime, bytes: image.bytes.byteLength });
+  }
+  for (const [id, source] of Object.entries(model.sources ?? {})) {
+    if (identities.has(id)) continue;
+    const hash = await digest(new TextEncoder().encode(JSON.stringify([null, source.format, source.content])));
+    identities.set(id, hash);
+    records.set(hash, { missingVisual: true });
   }
   return { identities, records, assets };
 };

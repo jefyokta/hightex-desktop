@@ -1,25 +1,29 @@
-/* Experimental indexes; legacy TOC presentation stays with toc.css. */
-.document-template-content .toc-number {
-  min-width: max-content;
-  padding-inline-end: 0.5em;
-}
-.document-template-content :is(.toc-number, .toc-text, .toc-page) {
-  font-weight: normal;
-}
-.document-template-content
-  .toc-row:not(.sub):not(.subsub)
-  :is(.toc-number, .toc-text, .toc-page) {
-  font-weight: bold;
-}
-.document-template-content .toc-dots {
-  display: inline-block;
-  vertical-align: baseline;
-  text-align: right;
-  font-weight: normal;
-  font-style: normal;
-}
-.document-template-content
-  .toc-row:not(.sub):not(.subsub):not([data-section-group="appendix"])
-  .toc-text {
-  text-transform: uppercase;
+/* Unlayered HXC rules override index defaults regardless of selector specificity. */
+@import "./toc.css" layer(base);
+
+@layer base {
+  .document-template-content .toc-number {
+    min-width: max-content;
+    padding-inline-end: 0.5em;
+  }
+  .document-template-content :is(.toc-number, .toc-text, .toc-page) {
+    font-weight: normal;
+  }
+  .document-template-content
+    .toc-row:not(.sub):not(.subsub)
+    :is(.toc-number, .toc-text, .toc-page) {
+    font-weight: bold;
+  }
+  .document-template-content .toc-dots {
+    display: inline-block;
+    vertical-align: baseline;
+    text-align: right;
+    font-weight: normal;
+    font-style: normal;
+  }
+  .document-template-content
+    .toc-row:not(.sub):not(.subsub):not([data-section-group="appendix"])
+    .toc-text {
+    text-transform: uppercase;
+  }
 }

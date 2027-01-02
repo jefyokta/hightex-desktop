@@ -1,6 +1,6 @@
 import { RecoveryRepository } from "../../storage/recovery-repository";
 import type { Observer } from "../../storage/observe";
-import { Exporter } from "@/utils/htx/exporter";
+import { Exporter, type LocalDocumentArchive } from "@/utils/htx/exporter";
 import {
   documentBranchRevision,
   prepareDocumentBranch,
@@ -21,17 +21,17 @@ export class DocumentRecoveries {
 
   async preserve(
     source: HighTexDocument,
-    bytes: Uint8Array,
+    archive: Uint8Array | LocalDocumentArchive,
     signal?: AbortSignal,
   ): Promise<RecoveryDocument> {
     const repository = new RecoveryRepository();
-    const revision = await documentFileRevision(bytes);
+    const revision = await documentFileRevision(archive instanceof Uint8Array ? archive : archive.buffer);
     const createdAt = Date.now();
     const date = new Date(createdAt);
     const pad = (value: number) => String(value).padStart(2, "0");
     const timestamp = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}.${pad(date.getMinutes())}.${pad(date.getSeconds())}`;
     const name = `${t("open_file.recovery_branch")} · ${timestamp}`;
-    const prepared = await prepareDocumentBranch(source, name, bytes);
+    const prepared = await prepareDocumentBranch(source, name, archive);
     prepared.state.document.recovery = {
       sourceDocumentId: source.id,
       sourceTitle: source.title,

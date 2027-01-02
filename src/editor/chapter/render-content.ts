@@ -108,6 +108,8 @@ export function resolveChapterContent(
     root.querySelectorAll<HTMLImageElement>("img").forEach((image) => {
       if (image.matches(editorNonContentSelector)) return;
       const key = image.getAttribute("data-image-id") ?? "";
+      // A newly inserted figure already carries the shared empty-image SVG.
+      if (!key && image.closest(".node-image")) return;
       const url = images.url(key);
       if (url) image.src = url;
       else {

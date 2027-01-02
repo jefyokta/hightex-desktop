@@ -1,9 +1,9 @@
-type InboxFilter = "all" | "guidance" | "hightex";
+type InboxFilter = "all" | "guidance" | "academic" | "hightex";
 type InboxKind =
   | "submission.created" | "submission.assigned" | "submission.on_review"
   | "submission.reviewed" | "submission.comment" | "revision.created"
   | "revision.open" | "revision.ready" | "revision.resolved" | "revision.reply"
-  | "announcement";
+  | "announcement" | "academic";
 
 interface InboxItem {
   id: string;

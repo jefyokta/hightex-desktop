@@ -1,3 +1,4 @@
+import { editorWindows } from "@/workspaces/editor/windows";
 import { HighTexDB } from "@/editor/storage/hightex-db";
 
 export type CleanProgressStart = {
@@ -71,8 +72,15 @@ export async function* cleanUnusedProgress(): AsyncGenerator<
   }
 
   const allImages = await db.images.toArray();
+  // Undo and pending pastes can still refer to records absent from stored chapters.
+  let editing = false;
+  if (editorWindows.available) {
+    for (const id of docs) {
+      if (await editorWindows.isOpen(id)) { editing = true; break; }
+    }
+  }
   const unusedImages = allImages
-    .filter((img) => !usedImages.has(img.id) || !docs.has(img.documentId))
+    .filter((img) => !editing && !usedImages.has(img.id))
     .map((i) => i.id);
 
   yield {

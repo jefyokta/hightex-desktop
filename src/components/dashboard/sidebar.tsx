@@ -133,7 +133,7 @@ export const Sidebar = ({
           )}
         </section>
       </div>
-      <div className="shrink-0 space-y-1 px-1 pt-2">
+      <div data-sidebar-footer className="shrink-0 space-y-1 px-1 pt-2">
         <button
           type="button"
           className="workspace-nav-item"

@@ -55,6 +55,7 @@ export class DocumentImageObserver {
                     images.map(async (image) => ({
                       id: image.id,
                       type: image.blob.type,
+                      source: image.source,
                       hash: await sha256Bytes(
                         new Uint8Array(await image.blob.arrayBuffer()),
                       ),

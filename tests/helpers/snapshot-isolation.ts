@@ -27,6 +27,42 @@ export async function snapshotIsolation(schema: Schema) {
   document.body.append(page);
   const hosts = document.querySelectorAll("[data-pagination-measure]").length;
   try {
+    // A composition can contain unrelated text, adjacent controls and opaque
+    // atom views. Only authored text may be resolved through posAtDOM.
+    const shell = document.createElement("section");
+    shell.innerHTML = '<header>Generated</header><div><div contenteditable="false">' +
+      '<p>abc<span data-editor-ui>control</span><i data-editor-page-break>gap</i>' +
+      '<span contenteditable="false"><b>atom</b></span><em>defghi</em></p></div></div>';
+    page.append(shell);
+    const body = shell.querySelector("div")!;
+    const dom = body.firstElementChild as HTMLElement;
+    const isolated = new LayoutSnapshot({
+      dom,
+      state: { doc: source },
+      nodeDOM: () => null,
+      posAtDOM(node) {
+        if (node.textContent === "abc") return 1;
+        if (node.textContent === "defghi") return 5;
+        throw Error("Non-source text mapped into editor content");
+      },
+    }, DEFAULT_PAGINATION, {
+      element: shell, body, definition: {},
+      blocks: new Map([["header", shell.querySelector("header")!]]),
+    });
+    try {
+      isolated.spacer(7, 25);
+      isolated.spacer(2, 30);
+      if (isolated.runs.map(run => run.from).join(",") !== "1,2,5,7" ||
+          isolated.root.querySelectorAll("[data-editor-page-break]").length !== 2 ||
+          isolated.root.querySelector("[data-editor-ui]") ||
+          isolated.generated.get("header")?.textContent !== "Generated" ||
+          isolated.point(8)?.node.data !== "fghi")
+        throw Error("Lost source positions while copying the layout surface");
+    } finally {
+      isolated.destroy();
+      shell.remove();
+    }
+
     const initial = new LayoutSnapshot(view);
     const position = initial.runs[40].from;
     initial.destroy();

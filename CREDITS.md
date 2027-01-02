@@ -37,6 +37,8 @@ Thank you to the authors and maintainers of the libraries and tools used by High
 | [Radix UI](https://radix-ui.com/primitives)                                                  | Underlying primitives for UI components |
 | [Lucide](https://lucide.dev/)                                                                | Interface icons                         |
 | [Geist via Fontsource](https://fontsource.org/fonts/geist)                                   | Interface typography                    |
+| [Mermaid](https://github.com/mermaid-js/mermaid)                                             | Offline diagram rendering               |
+| [jSquash](https://github.com/jamsinclair/jSquash)                                           | Lossless WebP encoding for diagrams     |
 | [KaTeX](https://katex.org/)                                                                  | Mathematical notation                   |
 | [Paged.js](https://pagedmedia.org/) and [pdf-lib](https://pdf-lib.js.org/)                   | Document pagination and PDF processing  |
 | [Citation.js](https://citation.js.org/) and `bibtex.js`                                      | Citation and bibliography handling      |

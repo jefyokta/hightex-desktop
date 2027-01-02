@@ -16,6 +16,8 @@
 .mcp-scroll { overflow: auto; max-height: 36vh; overscroll-behavior: contain; }
 .mcp-source { white-space: pre-wrap; max-height: 30vh; overflow: auto; line-height: 1.55; }
 
+::highlight(hightex-selection) { background-color: rgb(166 222 34 / 34%); }
+
 /* Change only paint. Keep the final line breaks and positions while typing. */
 ::highlight(hightex-draft-pending) {
   color: transparent;
@@ -56,8 +58,30 @@
   overflow-wrap: anywhere;
 }
 .agent-chat > header { flex: none; }
-.agent-chat details[open] > summary svg { transform: rotate(180deg); }
-.agent-chat :is(button,summary):focus-visible {
+.agent-channels { flex: none; }
+.agent-channels button[aria-pressed=true] {
+  background: var(--popover);
+  color: var(--foreground);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .08);
+}
+.agent-finding {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: .625rem .75rem;
+  font-size: .8125rem;
+  line-height: 1.55;
+  border-left: 2px solid var(--border);
+  margin-bottom: .5rem;
+  border-radius: 0 .5rem .5rem 0;
+}
+.agent-finding:hover { background: var(--muted); }
+.agent-finding[aria-current=true], .agent-composer [role=option][aria-selected=true] {
+  background: color-mix(in srgb, var(--workspace-brand) 15%, var(--popover));
+}
+.agent-finding[aria-current=true] { border-color: var(--workspace-brand-text); }
+.agent-composer [role=option][aria-selected=true] svg { color: var(--workspace-brand-text); }
+.agent-chat button:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
@@ -75,9 +99,10 @@
   flex: none;
 }
 .agent-composer:focus-within {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 16%, transparent);
+  border-color: var(--workspace-brand-text);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--workspace-brand) 20%, transparent);
 }
+.agent-ask .agent-composer > input:focus-visible { outline: none; }
 .agent-composer textarea {
   display: block;
   width: 100%;
@@ -100,8 +125,8 @@
   font-size: .8rem;
   font-weight: 500;
 }
-.agent-log { flex: 1; min-height: 5rem; overflow: auto; overscroll-behavior: contain; }
-.agent-log { scrollbar-width: thin; }
+.agent-log { flex: 1; min-height: 5rem; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.agent-log [data-author=agent] > strong { color: var(--workspace-brand-text); font-weight: 600; }
 .agent-log > div { margin-block: 1rem; white-space: pre-wrap; line-height: 1.55; }
 .agent-log > div:first-child { margin-top: .25rem; }
 .agent-log [data-author=you] {
@@ -148,6 +173,9 @@ body:has(.agent-chat) .mcp-draft { left: calc(50% - 12rem); width: min(46rem, ca
   body:has(.agent-chat) [data-sonner-toaster][data-x-position="right"] { right: 24.5rem; }
 }
 @media (width < 820px) {
+  .agent-chat:has(.agent-return) { top: auto; padding: .375rem; }
+  .agent-chat:has(.agent-return) > header,
+  .agent-chat:has(.agent-return) > .agent-panel > :not(.agent-return) { display: none; }
   body:has(.agent-chat) .mcp-draft { left: 50%; width: 94vw; }
   body:has(.agent-chat) [data-sonner-toaster][data-y-position="bottom"] { bottom: 10rem; }
 }
@@ -165,7 +193,17 @@ body:has(.agent-chat) .mcp-draft { left: calc(50% - 12rem); width: min(46rem, ca
 .chat-markdown :is(h1,h2) { font-size: 1rem; }
 .chat-markdown ul { list-style: disc; padding-left: 1.4em; }
 .chat-markdown ol { list-style: decimal; padding-left: 1.4em; }
-.chat-markdown a { text-decoration: underline; text-underline-offset: .2em; color: var(--primary); }
+.chat-source {
+  display: inline;
+  vertical-align: baseline;
+  text-align: inherit;
+  overflow-wrap: anywhere;
+  color: var(--workspace-brand-text);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.chat-source:hover { text-decoration-thickness: 2px; }
+.chat-source > svg { display: inline; margin-left: .2em; vertical-align: baseline; }
 .chat-markdown blockquote { border-left: 3px solid var(--border); padding-left: .75rem; color: var(--muted-foreground); }
 .chat-markdown table { font-size: .8125rem; width: 100%; }
 .chat-markdown :is(th,td) { border: 1px solid var(--border); padding: .375rem .5rem; min-width: 5rem; }

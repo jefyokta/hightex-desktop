@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/dashboard/empty-state";
 import { TabHeader } from "./components/tab-header";
 import { BookMarked, Plus, Quote, Search } from "lucide-react";
 import { useRef, useState } from "react";
@@ -110,15 +111,22 @@ export function Citation() {
         )}
 
         {!loading && !error && filtered.length === 0 && (
-          <div role="status" className="writing-panel-empty">
-            <BookMarked className="size-7" />
-
-            <h2 className="font-medium">
-              {t(query.trim() ? "editor.findReplace.noResults" : "editor.expandable.citation.empty")}
-            </h2>
-
-            {!query.trim() && <p>{t("editor.expandable.citation.empty_description")}</p>}
-          </div>
+          <EmptyState compact role="status"
+            icon={query.trim() ? <Search /> : <BookMarked />}
+            title={t(query.trim() ? "editor.findReplace.noResults" : "editor.expandable.citation.empty")}
+            description={query.trim()
+              ? t("editor.palette.noMatch", { query: query.trim() })
+              : t("editor.expandable.citation.empty_description")}
+            action={query.trim() ? (
+              <Button size="sm" variant="outline" onClick={() => setQuery("")}>
+                {t("editor.palette.clear")}
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => bibtex.setOpen(true)}>
+                <Plus /> {t("editor.palette.bibtex")}
+              </Button>
+            )}
+          />
         )}
 
         {!loading && error && (
@@ -154,7 +162,7 @@ export function Citation() {
         )}
       </div>
       <div className="flex shrink-0 flex-wrap gap-1 bg-card px-3 py-3">
-        <Button
+        {(!!filtered.length || !!query.trim()) && <Button
           size="sm"
           variant="ghost"
           className="min-w-fit flex-1 gap-1.5 rounded-md px-2 text-xs whitespace-nowrap"
@@ -163,7 +171,7 @@ export function Citation() {
         >
           <Plus className="size-4 shrink-0" />
           {t("citation.add_reference")}
-        </Button>
+        </Button>}
         <Button
           size="sm"
           variant="ghost"

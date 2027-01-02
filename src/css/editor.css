@@ -1,252 +1,251 @@
 @import "./../assets/fonts/style.css";
-@import "./variable.css";
-@import "./table.css";
-@import "./list.css";
-@import "./editor-code.css";
+@import "./variable.css" layer(base);
+@import "./table.css" layer(base);
+@import "./list.css" layer(base);
+@import "./editor-code.css" layer(base);
 @import "./editor-pagination.css";
 @import "./editor-affordances.css";
 @import "./editor-table-controls.css";
 
-figcaption {
-  font-size: 12pt;
+@layer base {
+  figcaption {
+    font-size: 12pt;
+  }
+
+  .page h1 {
+    position: relative;
+    font-size: 14pt;
+    font-weight: 700;
+    text-align: center;
+    counter-reset: h2-counter fig-counter caption-counter;
+    counter-increment: h1-counter;
+    margin-bottom: 10pt;
+    margin-top: 10pt;
+  }
+
+  .page h4 {
+    text-align: justify;
+  }
+
+  .page h1::before {
+    content: "BAB " counter(h1-counter) "\A";
+    font-weight: bold;
+    white-space: pre-line;
+  }
+
+  .page h2 {
+    font-size: 12pt;
+    font-weight: 600;
+    margin-bottom: 4pt;
+    display: list-item;
+    list-style: none;
+    counter-increment: h2-counter;
+    counter-reset: h3-counter;
+  }
+
+  .page figure[data-type="figureTable"] figcaption {
+    width: 15cm;
+    text-align: center;
+    counter-increment: caption-counter;
+    margin-bottom: 7pt;
+  }
+
+  .page figure[data-type="figureTable"] figcaption::before {
+    content: "Tabel " counter(h1-counter) "." counter(caption-counter) ". ";
+    font-weight: bold;
+  }
+
+  figure[data-type="imageFigure"] .node-image {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .tiptap figure[data-type="imageFigure"] img {
+    margin-inline: auto;
+  }
+
+  .node-image {
+    width: max-content;
+  }
+
+  .tiptap
+    :is([data-type="ref-component"], a[data-ref]):is(
+      [data-status="missing"],
+      [data-status="error"]
+    ) {
+    color: var(--editor-missing-reference, #dc2626);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .page figure {
+    margin-top: 7pt;
+    margin-bottom: 7pt;
+  }
+
+  .page figure[data-type="imageFigure"] {
+    text-align: center;
+    align-items: center;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .page figure[data-type="figureTable"] {
+    font-size: 10pt;
+  }
+
+  .page h4,
+  .page h4 *,
+  .page h4 p {
+    text-indent: 0;
+  }
+
+  .page h2::before {
+    content: counter(h1-counter) "." counter(h2-counter) " ";
+    font-weight: bold;
+  }
+
+  .page h3::before {
+    content: counter(h1-counter) "." counter(h2-counter) "." counter(h3-counter)
+      " ";
+    font-weight: bold;
+  }
+
+  .page h3 {
+    font-size: 12pt;
+    font-weight: 600;
+    margin-bottom: 3pt;
+    display: list-item;
+    list-style: none;
+    counter-increment: h3-counter;
+  }
+
+  .page figcaption {
+    counter-increment: fig-counter;
+    text-align: center;
+    margin-top: 5pt;
+  }
+
+  .page figcaption::before {
+    content: attr(data-label) " ";
+    font-weight: bold;
+  }
+
+  .page .tiptap > p {
+    text-indent: 1.27cm;
+    margin-top: 0;
+    margin-bottom: 0.5em;
+    text-align: justify;
+  }
+
+  .ProseMirror p {
+    max-width: 15cm;
+    text-align: justify;
+
+    overflow-wrap: break-word;
+  }
+
+  .page > .tiptap {
+    max-width: 15cm;
+  }
+
+  .tiptap {
+    margin: 0;
+    padding: 0;
+    min-height: max-content;
+  }
+
+  .page {
+    width: 21cm;
+    min-height: 29.7cm;
+    background: var(--editor-paper, white);
+    color: var(--editor-ink, black);
+    padding: 3cm;
+    font-family: "Times New Roman", serif;
+    line-height: 1.5;
+    overflow-y: hidden;
+    box-sizing: border-box;
+    page-break-after: always;
+    font-size: 12pt;
+    position: relative;
+    counter-reset: h1-counter var(--start-counter, 0);
+  }
+
+  .page-break {
+    position: relative;
+    height: 20px;
+    width: 100%;
+    border-top: 1px dashed #ccc;
+    margin: 10px 0;
+  }
+
+  .page cite {
+    font-style: normal;
+    padding-inline: 2px;
+  }
 }
 
-.page h1 {
-  font-size: 14pt;
-  font-weight: 700;
-  text-align: center;
-  counter-reset: h2-counter fig-counter caption-counter;
-  counter-increment: h1-counter;
-  margin-bottom: 10pt;
-  margin-top: 10pt;
-}
+/* Chapter and grid variants override ordinary defaults, below scoped HXC rules. */
+@layer hightex-variants {
+  .attachment-chapter figure[data-type="figureTable"] figcaption::before {
+    content: "Tabel " counter(h1-counter, upper-alpha) "."
+      counter(caption-counter) ". ";
+    font-weight: bold;
+  }
 
-.page h4 {
-  text-align: justify;
-}
+  .attachment-chapter figure[data-type="imageFigure"] figcaption::before {
+    content: "Gambar " counter(h1-counter, upper-alpha) "." counter(fig-counter)
+      ". ";
+    font-weight: bold;
+  }
 
-.page h1::before {
-  content: "BAB " counter(h1-counter) "\A";
-  font-weight: bold;
-  white-space: pre-line;
-}
+  /* JS owns caption identity; source and continuation copies carry the same label. */
+  .tiptap
+    figure:is([data-type="figureTable"], [data-type="imageFigure"])
+    figcaption[data-label]::before {
+    content: attr(data-label) " ";
+  }
 
-.page h2 {
-  font-size: 12pt;
-  font-weight: 600;
-  margin-bottom: 4pt;
-  display: list-item;
-  list-style: none;
-  counter-increment: h2-counter;
-  counter-reset: h3-counter;
-}
+  .attachment-chapter {
+    counter-reset: h1-counter 0;
+  }
 
-.page figure[data-type="figureTable"] figcaption {
-  width: 15cm !important;
-  text-align: center;
-  counter-increment: caption-counter;
-  margin-bottom: 7pt;
-}
+  .attachment-chapter h1::before {
+    content: "LAMPIRAN " counter(h1-counter, upper-alpha) "\A";
+  }
 
-.page figure[data-type="figureTable"] figcaption::before {
-  content: "Tabel " counter(h1-counter) "." counter(caption-counter) ". ";
-  font-weight: bold;
-}
+  .attachment-chapter h1::after {
+    content: "";
+  }
 
-.attachment-chapter figure[data-type="figureTable"] figcaption::before {
-  content: "Tabel " counter(h1-counter, upper-alpha) "."
-    counter(caption-counter) ". " !important;
-  font-weight: bold;
-}
+  .static-chapter :is(h1, h2, h3)::before {
+    content: "";
+  }
 
-figure[data-type="imageFigure"] .node-image {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-}
+  .static-chapter h1 {
+    text-transform: uppercase;
+  }
 
-.tiptap figure[data-type="imageFigure"] img {
-  margin-inline: auto;
-}
+  .abstract-en {
+    font-style: italic;
+  }
 
-.node-image {
-  width: max-content;
-}
+  .abstract p {
+    text-indent: 0;
+  }
 
-.tiptap
-  :is([data-type="ref-component"], a[data-ref]):is(
-    [data-status="missing"],
-    [data-status="error"]
-  ) {
-  color: #dc2626 !important;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
+  .calendar * {
+    border: 0;
+  }
 
-.page figure {
-  margin-top: 7pt;
-  margin-bottom: 7pt;
-}
+  .node-grid * {
+    border: 0;
+  }
 
-.page figure[data-type="imageFigure"] {
-  text-align: center;
-  align-items: center;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.attachment-chapter figure[data-type="imageFigure"] figcaption::before {
-  content: "Gambar " counter(h1-counter, upper-alpha) "." counter(fig-counter)
-    ". " !important;
-  font-weight: bold;
-}
-
-.page figure[data-type="figureTable"] {
-  font-size: 10pt;
-}
-
-.page h4,
-.page h4 *,
-.page h4 p {
-  text-indent: 0 !important;
-}
-
-.page h2::before {
-  content: counter(h1-counter) "." counter(h2-counter) " ";
-  font-weight: bold;
-}
-
-.page h3::before {
-  content: counter(h1-counter) "." counter(h2-counter) "." counter(h3-counter)
-    " ";
-  font-weight: bold;
-}
-
-.page h3 {
-  font-size: 12pt;
-  font-weight: 600;
-  margin-bottom: 3pt;
-  display: list-item;
-  list-style: none;
-  counter-increment: h3-counter;
-}
-
-.page figcaption {
-  counter-increment: fig-counter;
-  text-align: center;
-  margin-top: 5pt;
-}
-
-.page figcaption::before {
-  content: attr(data-label) " ";
-  font-weight: bold;
-}
-
-/* JS owns caption identity; source and continuation copies carry the same label. */
-
-.tiptap
-  figure:is([data-type="figureTable"], [data-type="imageFigure"])
-  figcaption[data-label]::before {
-  content: attr(data-label) " " !important;
-}
-
-.page-break {
-  width: 21cm;
-  height: 6cm;
-  margin-left: -4cm;
-  position: relative;
-}
-
-.page .tiptap > p {
-  text-indent: 1.27cm;
-  margin-top: 0;
-  margin-bottom: 0.5em;
-  text-align: justify;
-}
-
-.ProseMirror p {
-  max-width: 15cm;
-  text-align: justify;
-
-  overflow-wrap: break-word;
-}
-
-.page > .tiptap {
-  max-width: 15cm !important;
-}
-
-.tiptap {
-  margin: 0;
-  padding: 0;
-}
-
-.page {
-  width: 21cm;
-  min-height: 29.7cm;
-  background: var(--editor-paper, white);
-  color: var(--editor-ink, black);
-  padding: 3cm;
-  font-family: "Times New Roman", serif;
-  line-height: 1.5;
-  overflow-y: hidden;
-  box-sizing: border-box;
-  page-break-after: always;
-  font-size: 12pt;
-  position: relative;
-  counter-reset: h1-counter var(--start-counter, 0);
-}
-
-.attachment-chapter {
-  counter-reset: h1-counter 0 !important;
-}
-
-.attachment-chapter h1::before {
-  content: "LAMPIRAN " counter(h1-counter, upper-alpha) "\A" !important;
-}
-
-.tiptap {
-  min-height: max-content;
-}
-
-
-
-.page-break {
-  height: 20px;
-  width: 100%;
-  border-top: 1px dashed #ccc;
-  margin: 10px 0;
-}
-
-.page cite {
-  font-style: normal;
-  padding-inline: 2px;
-}
-
-.page h1 {
-  position: relative;
-}
-
-.attachment-chapter h1::after {
-  content: "" !important;
-}
-
-.static-chapter :is(h1, h2, h3)::before {
-  content: "" !important;
-}
-
-.static-chapter h1 {
-  text-transform: uppercase;
-}
-
-.abstract-en {
-  font-style: italic !important;
-}
-
-.abstract p {
-  text-indent: 0 !important;
-}
-
-.calendar * {
-  border: 0 !important;
+  .node-grid {
+    display: block;
+    font-size: 12pt;
+  }
 }

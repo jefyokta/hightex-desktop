@@ -2,7 +2,6 @@ import { useIPC } from "@/hooks/use-ipc";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { useAuthModal } from "../context/auth-modal-context";
-import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { t } from "@/utils/lang";
 import { toast } from "sonner";
@@ -16,10 +15,7 @@ import {
 
 export const LoginModal = () => {
   const { loginOpen, closeLogin } = useAuthModal();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState<"direct" | "browser">();
   const [browser, setBrowser] = useState<BrowserLoginState>({ status: "idle" });
   const [error, setError] = useState<string>();
   const operation = useRef(false);
@@ -32,9 +28,7 @@ export const LoginModal = () => {
   }, [closeLogin]);
   useEffect(() => {
     if (!loginOpen) {
-      setPassword("");
       setBusy(false);
-      setPending(undefined);
       setError(undefined);
       return;
     }
@@ -57,29 +51,22 @@ export const LoginModal = () => {
       generation.current += 1;
     };
   }, [loginOpen, completeLogin]);
-  const run = async (kind: "direct" | "browser" | "cancel") => {
+  const run = async (kind: "browser" | "cancel") => {
     if (operation.current) return;
     operation.current = true;
     const request = generation.current;
     setBusy(true);
     setError(undefined);
-    if (kind !== "cancel") setPending(kind);
     try {
       if (kind === "cancel") {
         await useIPC("session").session.browser.cancel();
         setBrowser({ status: "idle" });
         return;
       }
-      const result =
-        kind === "browser"
-          ? await useIPC("session").session.browser.start()
-          : await useIPC("session").session.signIn(email, password);
+      const result = await useIPC("session").session.browser.start();
       if (request !== generation.current) return;
       if (!result.ok) setError(t(`desktop_auth.errors.${result.error}`));
-      else if (kind === "direct") {
-        setPassword("");
-        completeLogin();
-      } else setBrowser(result.data as BrowserLoginState);
+      else setBrowser(result.data);
     } catch {
       if (request === generation.current)
         setError(t("desktop_auth.errors.request_failed"));
@@ -87,7 +74,6 @@ export const LoginModal = () => {
       operation.current = false;
       if (request === generation.current) {
         setBusy(false);
-        setPending(undefined);
       }
     }
   };
@@ -150,51 +136,10 @@ export const LoginModal = () => {
               disabled={busy}
               onClick={() => void run("browser")}
             >
-              {busy && pending === "browser" && (
-                <LoaderCircle className="size-4 animate-spin" />
-              )}
+              {busy && <LoaderCircle className="size-4 animate-spin" />}
               {t("desktop_auth.browser")}
             </Button>
           )}
-          <form
-            className="space-y-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void run("direct");
-            }}
-          >
-            <Input
-              value={email}
-              type="email"
-              autoComplete="username"
-              placeholder={t("desktop_auth.email")}
-              aria-label={t("desktop_auth.email")}
-              required
-              disabled={busy || waiting}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-            <Input
-              value={password}
-              type="password"
-              autoComplete="current-password"
-              placeholder={t("desktop_auth.password")}
-              aria-label={t("desktop_auth.password")}
-              required
-              disabled={busy || waiting}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-            <Button
-              type="submit"
-              variant="outline"
-              className="w-full"
-              disabled={busy || waiting}
-            >
-              {busy && pending === "direct" && (
-                <LoaderCircle className="size-4 animate-spin" />
-              )}
-              {t("desktop_auth.direct")}
-            </Button>
-          </form>
           <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             <span>{t("desktop_auth.register_prompt")}</span>
             <button
@@ -204,11 +149,13 @@ export const LoginModal = () => {
             >
               {t("desktop_auth.register")}
             </button>
-            <span aria-hidden="true" className="text-muted-foreground/60">·</span>
+            <span aria-hidden="true" className="text-muted-foreground/60">
+              ·
+            </span>
             <button
               type="button"
               className="font-medium text-foreground underline underline-offset-3 hover:text-foreground/80"
-              onClick={() => void openSite("/login")}
+              onClick={() => void openSite("/forgot-password")}
             >
               {t("desktop_auth.recover")}
             </button>

@@ -64,7 +64,13 @@ export function tableWidthBudget(table: HTMLTableElement) {
         parseFloat(style.borderLeftWidth) +
         parseFloat(style.borderRightWidth)
       : 0;
-  return parseFloat(style.width) - insets;
+  const available = parseFloat(style.width) - insets;
+  // Chromium can expand a fixed-layout table past max-width to fit explicit
+  // <col> widths. Apply the HXC limit before distributing the column budget.
+  const limit = getComputedStyle(table).maxWidth;
+  if (limit.endsWith("%")) return Math.min(available, available * parseFloat(limit) / 100);
+  if (limit.endsWith("px")) return Math.min(available, parseFloat(limit));
+  return available;
 }
 
 /** Preserve measured columns when a table is split or its body is absent. */

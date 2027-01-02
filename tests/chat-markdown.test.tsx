@@ -25,7 +25,22 @@ test("chat supports code, math and tables with copy controls", () => {
 test("untrusted markdown has no embedded resources, executable markup or internal links", () => {
   const html = render("![alt](https://example.org/image) [local](file:///tmp/example) [bad](javascript:alert) [ok](https://example.org)\n\n<script>unsafe()</script>\n\n$\\includegraphics{https://example.org/image}$");
   expect(html).not.toMatch(/<img|<script|file:|javascript:/);
-  expect(html).toContain('href="https://example.org"');
+  expect(html).not.toMatch(/<a\b|\shref=/);
+  expect(html).toContain('class="chat-source" title="https://example.org/"');
+});
+
+test("chat links use the external HTTPS action and never navigate the editor", () => {
+  const html = render("[insecure](http://example.org) [secret](https://user:pass@example.org) [here](#part) [local](/editor) https://example.org/source");
+  expect(html).not.toMatch(/<a\b|\shref=|user:pass/);
+  expect(html.match(/class="chat-source"/g)).toHaveLength(1);
+  expect(html).toContain("insecure secret here local");
+  expect(html).toContain('title="https://example.org/source"');
+});
+
+test("linked formulas never nest copy buttons inside the source action", () => {
+  const html = render("[$x^2$](https://example.org)");
+  expect(html).toContain("katex");
+  expect(html.match(/<button/g)).toHaveLength(2);
 });
 
 test("incomplete formulas and invalid LaTeX fall back to readable source", () => {

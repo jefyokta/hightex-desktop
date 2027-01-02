@@ -1,4 +1,4 @@
-import { askSelection } from "@/editor/context-menu/selection-action";
+import { askSelection, selectionMenuKey } from "@/editor/context-menu/selection-action";
 import { editFormula } from "@/editor/extensions/math/request";
 import { CellSelection } from "@tiptap/pm/tables";
 import { t } from "@/utils/lang";
@@ -30,7 +30,6 @@ import {
   type MathTransformMode,
 } from "@/editor/utils/transform-math";
 
-const selectionMenuKey = "selectionBubbleMenu";
 const bubbleMenuOptions = { placement: "bottom" as const };
 
 type TabsEntry = Record<
@@ -216,11 +215,12 @@ export const BubbleMenu: React.FC<BubbleProps> = ({ editor }) => {
 
             <BubbleGroup>
               {askSelection.has(editor) && <ToolbarButton
+                className="selection-ask w-auto gap-1 px-2 text-xs font-medium text-(--workspace-brand-text)"
                 onMouseDown={event => event.preventDefault()}
                 title={t("mcp.askSelection")}
                 icon={MessageSquareText}
                 onClick={() => askSelection.get(editor)?.()}
-              />}
+              ><span>{t("mcp.ask")}</span></ToolbarButton>}
               <ToolbarButton
                 onMouseDown={event => event.preventDefault()}
                 title={t("writing.evaluate")}

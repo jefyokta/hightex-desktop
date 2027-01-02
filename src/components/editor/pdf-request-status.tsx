@@ -35,6 +35,7 @@ import { truncate } from "@/utils/truncate";
 import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import "@/css/document-notifications.css";
 import { toast } from "sonner";
+import { useProtectedDialog } from "./protected-editing";
 
 /** One modal for the active request; completed results use existing notifications. */
 export function PDFRequestStatus({
@@ -45,6 +46,7 @@ export function PDFRequestStatus({
   editor?: Editor;
 }) {
   useAppLanguage();
+  const protection = useProtectedDialog(editor && request.busy ? "pdf" : undefined);
   const [details, setDetails] = useState(false);
   const { navigate, openSource, onCloseAutoFocus } = usePaginationNavigation(
     editor ?? undefined,
@@ -144,6 +146,7 @@ export function PDFRequestStatus({
       }}
     >
       <DialogContent
+        {...protection.events}
         onCloseAutoFocus={onCloseAutoFocus}
         data-document-compile-modal
         showCloseButton={!request.busy}
@@ -165,6 +168,7 @@ export function PDFRequestStatus({
         <DialogDescription className="sr-only">
           {t("editor.pagination.pdf_modal_description")}
         </DialogDescription>
+        {protection.message}
         <PDFRequestCard
           onOpenSource={openSource}
           request={{

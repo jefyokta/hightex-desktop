@@ -11,7 +11,7 @@ Chair and examiner assignments now belong to `AuthorProfile.committee`:
 }
 ```
 
-The type and validation contract come from `@hightex/importer` 0.2.0.
+The committee contract was introduced in `@hightex/importer` 0.2.0.
 Directory IDs are optional, and NIP/NIK remains a string to preserve leading
 zeros. Advisor fields retain their existing representation. Faculty officials,
 internship settings, and dates remain in document configuration.
@@ -66,8 +66,10 @@ Legacy cloud data can still supply names. Faculty officials remain in config.
 ## Importer package
 
 Importer source lives in the sibling `../hightex-impoter` repository. Desktop
-uses the published npm package `@hightex/importer@0.2.0`; archive schema stays
-at version 2. A clean checkout does not require the sibling repository.
+uses the published npm package `@hightex/importer@0.4.0` for v2, v3 and v4
+archives. A clean checkout does not require the sibling repository or a local
+tarball. The desktop override keeps HTX 0.3.0 on the same installed importer
+until the published HTX dependency catches up.
 
 To prepare a later importer change, bump its package version, run its
 typecheck/tests/build, publish the new package, and update the desktop dependency:

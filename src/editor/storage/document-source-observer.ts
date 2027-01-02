@@ -3,7 +3,7 @@ import { onAuthorChange } from "@/workspaces/editor/identity";
 import { liveQuery } from "dexie";
 import { ReferenceRepository } from "./reference-repository";
 import { HighTexDB } from "./hightex-db";
-import { contentAssets } from "@/utils/content-assets";
+import { contentAssets, LayoutChapterIndex } from "@/utils/content-assets";
 import { isStaticVar } from "@/utils/is-static-var";
 import { DocumentImageObserver } from "./document-image-observer";
 import { editorNotifications } from "@/editor/notifications";
@@ -56,6 +56,7 @@ export function observeDocumentSources(
     failed,
     options.compareContent !== false,
   );
+  let index: LayoutChapterIndex | undefined;
   const subscription = liveQuery(() =>
     db.transaction(
       "r",
@@ -65,7 +66,9 @@ export function observeDocumentSources(
           .where("id")
           .startsWithAnyOf(ids.map((id) => `${id}.`))
           .toArray();
-        const assets = contentAssets(chapters);
+        const assets = options.chapterBuffer
+          ? (index ??= new LayoutChapterIndex()).read(chapters, options.chapterBuffer.id)
+          : { chapters, ...contentAssets(chapters) };
         const [documents, references, aliases, variables] = await Promise.all([
           db.documents.bulkGet(ids),
           repository.documentRecords(assets.references, Boolean(options.chapterBuffer)),
@@ -78,7 +81,7 @@ export function observeDocumentSources(
         ]);
         return {
           documents,
-          chapters,
+          chapters: assets.chapters,
           references,
           aliases,
           variables,
@@ -120,7 +123,7 @@ export function observeDocumentSources(
           // each save; different key order can only cause a safe invalidation.
           const chapters = buffer
             ? snapshot.chapters.map((chapter) =>
-                chapter.id === buffer.id &&
+                chapter.id === buffer.id && "content" in chapter &&
                 JSON.stringify(chapter.content) ===
                   JSON.stringify(buffer.content())
                   ? { id: chapter.id, content: "current editor buffer" }

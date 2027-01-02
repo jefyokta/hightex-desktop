@@ -11,7 +11,9 @@ import {
 import { useChapterNavigation } from "@/hooks/use-editor-navigation";
 import { t } from "@/utils/lang";
 
-export const ChapterNavigation = () => {
+import type { PaletteAction } from "./palette-actions";
+
+export const ChapterNavigation = ({ actions }: { actions?: PaletteAction[] }) => {
   useAppLanguage();
   const { chapter, index, previous, following, canBack, canNext, back, next } =
     useChapterNavigation();
@@ -33,7 +35,7 @@ export const ChapterNavigation = () => {
       aria-label={t("editor.chapter_navigation.label")}
       className="flex shrink-0 items-center"
     >
-      <ChapterPicker />
+      <ChapterPicker actions={actions} />
       <Tooltip>
         <TooltipTrigger asChild>
           <span className="inline-flex">

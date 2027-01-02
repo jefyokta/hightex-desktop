@@ -47,7 +47,7 @@ export class EditorLayoutSource {
   >();
   private theme: MutationObserver;
 
-  constructor() {
+  constructor(private readonly authoredBuffer: () => { id: string; content: unknown } | undefined) {
     this.theme = new MutationObserver(() => this.presentationChanged());
     this.theme.observe(document.documentElement, {
       attributes: true,
@@ -80,7 +80,12 @@ export class EditorLayoutSource {
       {
         chapterBuffer: {
           id: chapter.getId(),
-          content: () => this.buffer?.toJSON().content,
+          // Compare the saved title and trailing block, even if the category
+          // projects a different heading into the live editor.
+          content: () => {
+            const current = this.authoredBuffer();
+            return current?.id === chapter.getId() ? current.content : undefined;
+          },
         },
       },
     );

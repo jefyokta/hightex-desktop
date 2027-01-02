@@ -3,6 +3,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { siApple, siLinux, siClaude, siGooglegemini, siGithubcopilot, siAndroid, siCursor, siOpencode } from "simple-icons";
 import { Monitor, Plug, SquareTerminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { t, type LocaleKey } from "@/utils/lang";
@@ -45,10 +46,9 @@ export function Address({ url }: { url: string }) {
   return <div className="flex flex-wrap items-center justify-between gap-3">
     <Endpoint url={url} />
     {/^https?:\/\/\d/.test(url) && !url.startsWith("http://127.") &&
-      <details className="text-xs">
-        <summary className="cursor-pointer">{t("mcp.qr")}</summary>
+      <Disclosure label={t("mcp.qr")} triggerClassName="text-xs">
         <QRCodeSVG size={112} value={url} marginSize={4} title={url}/>
-      </details>}
+      </Disclosure>}
   </div>;
 }
 

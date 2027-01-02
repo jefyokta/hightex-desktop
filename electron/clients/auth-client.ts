@@ -1,8 +1,9 @@
 import { ServerUrl } from "../url/server-url";
+import { desktopPlatformHeaders } from "./desktop-headers";
 
 const loginHeaders = {
   "Content-Type": "application/json",
-  "X-HighTex-Desktop-Platform": process.platform,
+  ...desktopPlatformHeaders,
 };
 
 interface AuthTransport {
@@ -217,46 +218,6 @@ export class AuthClient {
         return this.failure("invalid_response");
       const user = parseAccountUser(data.user);
       await this.transport.save(user, data.access_token, data.expires_at);
-      this.state = { status: "authenticated" };
-      await this.transport.broadcast();
-      return { ok: true, data: user };
-    } catch (cause) {
-      return this.current(generation, server)
-        ? this.failure(this.errorCode(cause))
-        : { ok: false, error: "canceled" };
-    }
-  }
-  async login(email: string, password: string): Promise<AuthResult<User>> {
-    this.cancel();
-    const generation = this.generation,
-      server = this.transport.serverUrl(),
-      started = this.now();
-    try {
-      const response = await this.transport.request(server, "/login", {
-        method: "POST",
-        headers: loginHeaders,
-        body: JSON.stringify({ email, password, exp: 30 * 86400 }),
-      });
-      if (!this.current(generation, server))
-        return { ok: false, error: "canceled" };
-      if (!response.ok)
-        return this.failure(
-          response.status === 403
-            ? "forbidden"
-            : [401, 404, 422].includes(response.status)
-              ? "invalid_credentials"
-              : "request_failed",
-        );
-      const data = (response.data as { data: { user: unknown; token: string } })
-        .data;
-      const user = parseAccountUser(data.user);
-      if (typeof data.token !== "string" || !data.token)
-        return this.failure("invalid_response");
-      await this.transport.save(
-        user,
-        data.token,
-        new Date(started + 30 * 86400000).toISOString(),
-      );
       this.state = { status: "authenticated" };
       await this.transport.broadcast();
       return { ok: true, data: user };

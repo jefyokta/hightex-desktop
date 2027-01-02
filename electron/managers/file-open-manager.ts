@@ -24,10 +24,6 @@ export class FileOpenManager {
     );
   }
 
-  static isDocumentFile(filepath: string) {
-    return filepath.endsWith(".hightex");
-  }
-
   bootstrap(app: Electron.App) {
     const lock = app.requestSingleInstanceLock();
 

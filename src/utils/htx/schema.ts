@@ -1,6 +1,6 @@
 import { SchemaWritter } from "./schema/schema-writter";
 
-/** Only JSON archives with a pinned category package use manifest v3. */
+/** JSON uses v4 for diagram sources and v3 for a category pin alone. */
 export class Schema {
   public readonly writter: SchemaWritter;
   constructor(format: ContentFormat = "json") {
@@ -11,7 +11,8 @@ export class Schema {
     doc: HighTexDocument,
     format: ContentFormat = "json",
     categoryFormat?: CategoryPackageIdentity,
-  ): HighTexManifestV2 | HighTexManifestV3 {
+    hasSources = false,
+  ): HighTexManifestV2 | HighTexManifestV3 | HighTexManifestV4 {
     const document = {
       id: doc.id,
       title: {
@@ -24,6 +25,13 @@ export class Schema {
         en: doc.keywords.english,
       },
     };
+    if (format === "json" && hasSources) {
+      const pin = categoryFormat && { resourceVersion: categoryFormat.resourceVersion, digest: categoryFormat.digest };
+      return {
+        format, schema_version: 4, version: 4,
+        document: { ...document, ...(pin && { categoryFormat: pin }) },
+      };
+    }
     if (format === "json" && categoryFormat) {
       const { resourceVersion, digest } = categoryFormat;
       return {

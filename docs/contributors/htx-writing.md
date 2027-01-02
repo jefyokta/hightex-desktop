@@ -26,7 +26,7 @@ For Cloud profiles, the configured HTTPS API must implement `POST auth/confirm-p
 
 ## Client setup
 
-In **Settings → MCP → Setup guide**, the **Connection** tab offers five CLI registrations and three editor configurations. Expand each step to inspect the copied command or JSON. The **Agent prompts** tab contains the read-only connection test, MCP chat prompt and writing instructions. Click the endpoint in the header to copy its URL. See the [user guide](../users/id/02-format-dan-referensi/htx-mcp.md) for commands, client scopes, reconnecting and removal.
+In **Settings → MCP → Setup guide**, the **Connection** tab offers five CLI registrations and three editor configurations. Expand each step to inspect the copied command or JSON. The **Agent prompts** tab contains the read-only connection test, MCP chat prompt and writing instructions. Click the endpoint in the header to copy its URL. See the [user guide](https://hightex.jefyokta.dev/docs/htx-mcp) for commands, client scopes, reconnecting and removal.
 
 `src/mcp/client-setup.ts` uses OAuth by default on loopback and HTTPS. The VS Code Copilot Global entry uses `mcpServers.hightex` with the URL, HTTP transport and tools. Omit authorization headers so the client can discover OAuth. Each session needs fresh consent.
 

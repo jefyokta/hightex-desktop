@@ -18,7 +18,7 @@ export interface DocumentAsset {
 /** Rendering needs document content, without an archive/importer envelope. */
 export type DocumentRenderModel = Pick<
   ImportedHighTex,
-  "document" | "config" | "references" | "variables" | "aliases" | "profile"
+  "sources" | "document" | "config" | "references" | "variables" | "aliases" | "profile"
 > & {
   chapters: { id: string; content: HighTexChapter["content"] }[];
   images: Record<string, DocumentAsset>;

@@ -40,6 +40,7 @@ export const ErrorSlave: React.FC = () => {
           description: truncate(error.description, 100),
           id: error.id,
           action: error.action,
+          position: error.position,
         },
       );
       clear(id);

@@ -1,7 +1,18 @@
 /* Editor UI paints outside content without changing wrapping or box metrics. */
 
+.tiptap.ProseMirror-focused p[data-slash-hint]::before {
+  content: attr(data-slash-hint);
+  color: var(--muted-foreground);
+  position: absolute;
+  pointer-events: none;
+  font-style: normal;
+  font-weight: normal;
+  text-indent: 0;
+}
+
 .tiptap p:first-of-type::before {
-  color: #adb5bd;
+  color: #687380;
+  .dark & { color: #a2adba; }
   content: attr(data-placeholder);
   float: left;
   height: 0;
@@ -90,14 +101,14 @@
     mix-blend-mode: normal;
   }
 
-  .dark [data-editor-canvas] :is([data-type="ref-component"], a[data-ref]):is(
-    [data-status="missing"], [data-status="error"]
-  ) {
-    color: #fca5a5 !important;
+  .dark [data-editor-canvas] {
+    --editor-missing-reference: #fca5a5;
   }
 
-  .dark [data-editor-canvas] cite[data-citation-status] {
-    color: inherit;
+  @layer hightex-variants {
+    .dark [data-editor-canvas] cite[data-citation-status] {
+      color: inherit;
+    }
   }
 
   .dark [data-editor-canvas] cite[data-citation-status]:hover {
@@ -120,7 +131,7 @@
 
 .search-highlight-active {
   background-color: #fb923c;
-  color: white;
+  color: #431407;
   border-radius: 2px;
   box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.4);
 }
@@ -131,7 +142,7 @@
 }
 
 :is(.dark) .search-highlight-active {
-  background-color: #ea580c;
+  background-color: #c2410c;
   color: white;
   box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.5);
 }

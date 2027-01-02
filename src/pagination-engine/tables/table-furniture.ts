@@ -55,6 +55,8 @@ export function tableFurniture(
   if (headerCount && repeatTableHeader) {
     const headerTable = table.cloneNode(false) as HTMLTableElement;
     headerTable.style.width = `${bounds.width}px`;
+    // The repeated header's container already has the capped table width.
+    headerTable.style.maxWidth = "none";
     const columns = table.querySelector("colgroup");
     if (columns) headerTable.append(copyTableColumns(columns));
     const body = document.createElement("tbody");

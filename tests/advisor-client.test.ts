@@ -246,6 +246,30 @@ test("directory connects queue documents to active mentorship owners, without in
   expect(f.posts).toHaveLength(0);
 });
 
+test("directory keeps document order per student when cached submissions leave the queue", async () => {
+  const f = fixture();
+  const first = f.documents[0];
+  f.documents.push({
+    ...first,
+    id: "second-doc",
+    title: "Second title",
+    submission: [{ ...first.submission[0], id: 101, document_id: "second-doc" }],
+  });
+
+  const directory = data(await f.client.directory());
+  const expected = [
+    { id: "student-doc", title: "Student A thesis" },
+    { id: "second-doc", title: "Second title" },
+  ];
+  expect(directory.students[0].documents).toEqual(expected);
+  expect(directory.students[1].documents.map((doc) => doc.id)).toEqual(["other-doc"]);
+
+  first.submission[0].status = "reviewed";
+  const restored = data(await f.rebuild().directory());
+  expect(restored.students[0].documents).toEqual(expected);
+  expect(restored.queue.map((item) => item.documentId)).not.toContain("student-doc");
+});
+
 test("a completed document can be learned by explicit ID and survives a client restart", async () => {
   const f = fixture();
   const history = data(

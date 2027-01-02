@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { type Ref, useEffect, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { createTable } from "@tiptap/extension-table";
-import { Grid3X3, Table } from "lucide-react";
+import { LayoutGrid, TableProperties } from "lucide-react";
+import { canInsert, listenForPicker, replaceCommand, type InsertionTarget } from "@/editor/plugins/insertion";
 import { createFigureTable } from "@/editor/utils/create-figure-table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,8 @@ import { ToolbarButton } from "./toolbar-button";
 const side = 8;
 const maxCells = 10000;
 
-export function TablePicker({ editor, grid = false, active }: {
+export function TablePicker({ editor, grid = false, active, trigger }: {
+  trigger?: Ref<HTMLButtonElement>;
   editor: Editor;
   grid?: boolean;
   active?: boolean;
@@ -27,24 +29,35 @@ export function TablePicker({ editor, grid = false, active }: {
     && +rows * +columns <= maxCells;
   const previewRows = hover === undefined ? +rows : Math.floor(hover / side) + 1;
   const previewCols = hover === undefined ? +columns : hover % side + 1;
+  const [target, setTarget] = useState<InsertionTarget>();
+  const changeOpen = (next: boolean, command?: InsertionTarget) => {
+    if (next) {
+      setRows("3");
+      setColumns("3");
+      setHover(undefined);
+    }
+    setTarget(command);
+    setOpen(next);
+  };
+  useEffect(() => listenForPicker(editor, grid ? "grid" : "table", command => {
+    changeOpen(true, command);
+  }), [editor, grid]);
+
   const insert = (height: number, width: number) => {
-    if (!editor.isEditable || editor.isDestroyed) return;
+    if (!open || !canInsert(editor) || (target && (target.editor !== editor || !target.current()))) {
+      changeOpen(false);
+      return;
+    }
     const node = grid ? createTable(editor.schema, height, width, false)
       : createFigureTable(height, width, t("editor.tableTools.caption"));
-    if (editor.chain().focus().insertContent(node).run()) setOpen(false);
+    const chain = target ? replaceCommand(editor, target.range) : editor.chain().focus();
+    if (chain.insertContent(node).run()) changeOpen(false);
   };
   return (
-    <Popover open={open} onOpenChange={next => {
-      if (next) {
-        setRows("3");
-        setColumns("3");
-        setHover(undefined);
-      }
-      setOpen(next);
-    }}>
+    <Popover open={open && (!target || target.editor === editor)} onOpenChange={changeOpen}>
       <PopoverTrigger asChild>
-        <ToolbarButton tour={grid ? "editor-grid" : "editor-table"}
-          title={kind} icon={grid ? Grid3X3 : Table} active={active || open} />
+        <ToolbarButton ref={trigger} tour={grid ? "editor-grid" : "editor-table"}
+          title={kind} icon={grid ? LayoutGrid : TableProperties} active={active || open} />
       </PopoverTrigger>
       <PopoverContent data-editor-ui data-table-picker={grid ? "grid" : "table"}
         aria-label={title} className="max-h-(--radix-popover-content-available-height) w-56 overflow-y-auto p-2.5"

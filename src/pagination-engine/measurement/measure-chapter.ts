@@ -7,6 +7,7 @@ import {
   type MeasurementView,
   type MeasurementComposition,
 } from "./layout-snapshot";
+import { TablePrefix, type PrefixPass } from "./table-prefix";
 import { paginateTable } from "../tables/paginate-table";
 import { fitAtomicContent } from "./fit-content";
 import { DEFAULT_PAGINATION, type PaginationGeometry } from "../options";
@@ -22,16 +23,20 @@ export async function measureEditor(
   signal: AbortSignal,
   geometry: PaginationGeometry = DEFAULT_PAGINATION,
   composition?: MeasurementComposition,
+  prefix?: PrefixPass,
 ): Promise<PageLayout | null> {
   if (!view.dom.isConnected || !view.dom.getBoundingClientRect().width)
     return null;
   const snapshot = new LayoutSnapshot(view, geometry, composition);
   try {
     const flow = new FlowLayout(snapshot, cache, layoutCheckpoint(signal));
-    return await new ChapterFlow(flow, signal).measure(composition?.definition.headingAnchor);
+    const plan = await new ChapterFlow(flow, signal).measure(composition?.definition.headingAnchor, prefix);
+    if (plan) return plan;
+    signal.throwIfAborted();
   } finally {
     snapshot.destroy();
   }
+  return measureEditor(view, cache, signal, geometry, composition);
 }
 
 interface PositionedNode {
@@ -48,7 +53,7 @@ class ChapterFlow {
     private readonly signal: AbortSignal,
   ) {}
 
-  async measure(headingAnchor?: string): Promise<PageLayout> {
+  async measure(headingAnchor?: string, pass?: PrefixPass): Promise<PageLayout | null> {
     const { snapshot, layout, checkpoint } = this.flow;
     const { model } = snapshot;
     const first = model.firstChild;
@@ -58,7 +63,13 @@ class ChapterFlow {
     await this.fitContent();
     const generated = new GeneratedFlow(snapshot, checkpoint);
     this.pending = await generated.collect("before");
-    await this.visitChildren(model, 0);
+    // A table consumes all pending leading units. Only resume at such a
+    // boundary, and never skip a generated opening.
+    const prefix = pass && !this.pending.length ? TablePrefix.start(this.flow) : undefined;
+    const resume = prefix && pass?.previous ? prefix.resume(this.flow, pass.previous) : 0;
+    if (resume === null) return null;
+    await this.visitChildren(model, 0, resume, prefix);
+    if (pass) pass.candidate = prefix;
     this.pending.push(...(await generated.collect("after")));
     await this.flow.apply(this.pending);
     this.signal.throwIfAborted();
@@ -86,13 +97,19 @@ class ChapterFlow {
     }
   }
 
-  private async visitChildren(parent: ModelNode, start: number): Promise<void> {
+  private async visitChildren(parent: ModelNode, start: number, resume = 0, prefix?: TablePrefix): Promise<void> {
     let pos = start;
     for (const node of parent.content.content) {
+      if (pos < resume) {
+        pos += node.nodeSize;
+        continue;
+      }
       const listItem = pos === start && parent.type.name === "listItem"
         ? { node: parent, pos: start - 1 }
         : undefined;
       await this.visit(node, pos, listItem);
+      if (prefix && this.flow.snapshot.completedTables.has(pos))
+        prefix.record(this.flow, pos, pos + node.nodeSize);
       pos += node.nodeSize;
     }
   }

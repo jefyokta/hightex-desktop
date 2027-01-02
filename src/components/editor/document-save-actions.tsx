@@ -10,7 +10,8 @@ import {
 } from "lucide-react";
 import type { Editor } from "@tiptap/core";
 import type { Chapter } from "@/editor/chapter";
-import { useSaveDocument } from "@/hooks/use-save-document";
+import { LocalSaveStatus } from "./local-save-status";
+import type { useSaveDocument } from "@/hooks/use-save-document";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import { isMac } from "@/utils/is-mac";
 import { t } from "@/utils/lang";
@@ -30,15 +31,14 @@ import {
 export function DocumentSaveActions({
   editor,
   chapter,
+  controller,
 }: {
+  controller: ReturnType<typeof useSaveDocument>;
   editor: Editor | null;
   chapter: Chapter;
 }) {
   useAppLanguage();
-  const { save, reload, refresh, locate, reveal, state } = useSaveDocument(
-    editor,
-    chapter,
-  );
+  const { save, reload, refresh, locate, reveal, state } = controller;
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const presentation = describeSaveState(state);
@@ -60,6 +60,7 @@ export function DocumentSaveActions({
 
   return (
     <>
+      <LocalSaveStatus chapter={chapter} />
       <div
         data-writing-save
         data-ui-tone={presentation.tone}

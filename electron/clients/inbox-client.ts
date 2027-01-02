@@ -2,7 +2,7 @@ const kinds = new Set<InboxKind>([
   "submission.created", "submission.assigned", "submission.on_review",
   "submission.reviewed", "submission.comment", "revision.created",
   "revision.open", "revision.ready", "revision.resolved", "revision.reply",
-  "announcement",
+  "announcement", "academic",
 ]);
 
 export class InboxContract {
@@ -15,7 +15,7 @@ export class InboxContract {
   }
 
   static query(input: InboxQuery) {
-    if (!input || !["all", "guidance", "hightex"].includes(input.filter) ||
+    if (!input || !["all", "guidance", "academic", "hightex"].includes(input.filter) ||
       (input.before !== undefined && !this.cursor(input.before)))
       throw new Error("Invalid inbox query");
     const params = new URLSearchParams({ filter: input.filter });
@@ -35,15 +35,17 @@ export class InboxContract {
       if (!this.id(id) || !kinds.has(kind) || typeof read !== "boolean" ||
         typeof createdAt !== "string" || !Number.isFinite(Date.parse(createdAt)))
         throw new Error("Invalid notification");
-      if (kind === "announcement") {
+      if (kind === "announcement" || kind === "academic") {
         if (typeof title !== "string" || title.length > 480 || target !== null)
-          throw new Error("Invalid announcement");
+          throw new Error("Invalid notice");
       } else if (title !== null || !target || !this.id(target.submissionId) ||
         typeof target.documentId !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(target.documentId))
         throw new Error("Invalid notification target");
-      return { id, kind, title, createdAt, read, target: target && {
-        documentId: target.documentId, submissionId: target.submissionId,
-      } };
+      return { id, kind, title, createdAt, read,
+        target: target && {
+          documentId: target.documentId, submissionId: target.submissionId,
+        },
+      };
     });
     return { accountId, items, unreadCount: page.unreadCount, nextBefore: page.nextBefore,
       through: page.through, realtime: page.realtime };

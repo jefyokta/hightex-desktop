@@ -42,12 +42,14 @@ export const ReviewLock = Extension.create({
 
 export class ReviewState {
   readonly base: EditorState;
+  readonly hadFocus: boolean;
   presentation?: ReviewPresentation;
   projecting = false;
   private visible: PMNode;
   constructor(private editor: Editor) {
     if (active.has(editor)) throw Error("Review already active");
     this.base = editor.state;
+    this.hadFocus = editor.view.hasFocus();
     this.visible = this.base.doc;
     active.set(editor, this);
     editor.view.dom.inert = true;

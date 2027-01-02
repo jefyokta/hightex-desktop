@@ -1,8 +1,18 @@
 import { uniqId } from "@/utils/uniq-id";
 import { RegisterMainError } from "@/decorators/error-name";
 import { ThrowByMain } from "./throw-by-main";
+import type { ExternalToast } from "sonner";
 
 export type NotificationErrorLevel = "warning" | "error";
+
+type NotificationOptions = {
+  message: string;
+  description: string;
+  action?: React.ReactNode;
+  id?: string;
+  log?: boolean;
+  position?: ExternalToast["position"];
+};
 
 @RegisterMainError("ShouldNotified")
 export class ShouldNotified<
@@ -13,40 +23,24 @@ export class ShouldNotified<
   public description!: string;
   private _id!: string;
   readonly action?: React.ReactNode;
+  readonly position?: ExternalToast["position"];
 
   public get id() {
     return this._id;
   }
 
   constructor(desc: string, action?: React.ReactNode, id?: string);
-  constructor(options: {
-    message: string;
-    description: string;
-    action?: React.ReactNode;
-    id?: string;
-  });
-  constructor(optOrDesc: any, action?: any, id?: any) {
-    let msg = "";
-    let desc = "";
-    let act = action;
-    let finalId = id;
-
-    if (typeof optOrDesc === "object" && optOrDesc !== null) {
-      msg = optOrDesc.message;
-      desc = optOrDesc.description;
-      act = optOrDesc.action;
-      finalId = optOrDesc.id;
-    } else {
-      desc = optOrDesc;
-      msg = "Something Went Wrong";
-    }
-
-    super(msg);
-
-    this.message = msg;
-    this.description = desc;
-    this.action = act;
-    this._id = finalId || uniqId();
+  constructor(options: NotificationOptions);
+  constructor(input: string | NotificationOptions, action?: React.ReactNode, id?: string) {
+    const options: NotificationOptions = typeof input === "string"
+      ? { message: "Something Went Wrong", description: input, action, id }
+      : input;
+    super(options.message, options.log);
+    this.message = options.message;
+    this.description = options.description;
+    this.action = options.action;
+    this.position = options.position;
+    this._id = options.id || uniqId();
 
     this.level = "warning" as TLevel;
   }

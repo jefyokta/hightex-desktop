@@ -36,6 +36,7 @@ export function useWriting(id: string | undefined, editor: Editor | null, naviga
   useAppLanguage();
   const live = useRef({ editor, navigate });
   const active = useRef<Connection>();
+  const draftPanel = useRef<HTMLElement>(null);
   const scope = useRef<object>();
   const latestStatus = useRef<{ active?: McpStatus }>();
   const [state, setState] = useState<McpState>();
@@ -247,8 +248,8 @@ export function useWriting(id: string | undefined, editor: Editor | null, naviga
       <legend className="sr-only">{t("writing.access")}</legend>
       {writingModes.map(value => {
         const disabled = value === "workspace" && !!(data?.recovery || (data?.parentId && !data.parentRevision));
-        return <label key={value} className="flex cursor-pointer items-start gap-3 rounded-md p-2 hover:bg-muted has-[:checked]:bg-muted has-[:disabled]:opacity-50">
-          <input className="mt-1 accent-foreground" type="radio" name="writing-mode" value={value}
+        return <label key={value} className="mcp-mode flex cursor-pointer items-start gap-3 rounded-lg border border-transparent p-2.5 hover:bg-muted has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+          <input className="mt-0.5 size-4 shrink-0 accent-(--workspace-brand-text)" type="radio" name="writing-mode" value={value}
             checked={value === mode} disabled={disabled} onChange={() => setMode(value)} />
           <span className="min-w-0 text-sm font-medium">{t(`writing.${value}`)}
             <span className="mt-0.5 block text-xs font-normal leading-relaxed text-muted-foreground">
@@ -354,15 +355,30 @@ export function useWriting(id: string | undefined, editor: Editor | null, naviga
     {chat}
     {owner?.collaboration.pending && <InteractionPanel key={owner.collaboration.pending.id} owner={owner}/>}
     {owner?.mode === "workspace" && <BranchComparisonDialog branchId={id} open={comparing} allowMerge={!settings.dirty && !settings.saving}
+      onReturnToEditor={() => {
+        if (active.current?.owner === owner && editor && live.current.editor === editor &&
+            !editor.isDestroyed && editor.isEditable && editor.view.dom.isConnected) editor.view.focus();
+      }}
       onResume={() => { if (owner.setReview(false)) setComparing(false); }}
       onOpenChange={setComparing} onMerged={() => stop()} />}
     {owner && <DraftNavigation owner={owner} />}
     {owner?.draft && createPortal(
       "review" in owner.draft
-        ? <DraftPanel key={owner.draft.begin.draftId} owner={owner} draft={owner.draft} />
+        ? <DraftPanel key={owner.draft.begin.draftId} owner={owner} draft={owner.draft} panel={draftPanel} />
         : <MetadataPanel key={owner.draft.begin.draftId} owner={owner} draft={owner.draft} />, document.body)}
   </>;
-  return { controls, reviewWorkspace: owner?.mode === "workspace" ? compare : undefined };
+  const draft = owner?.draft;
+  return {
+    controls, reviewWorkspace: owner?.mode === "workspace" ? compare : undefined,
+    review: draft && "review" in draft ? {
+      state: draft.review,
+      saving: draft.status === "applying",
+      focus() {
+        if (active.current?.owner.draft !== draft || !draft.review.current || draft.status === "applying") return;
+        draftPanel.current?.focus({ preventScroll: true });
+      },
+    } : undefined,
+  };
 }
 
 function DraftNavigation({ owner }: { owner: WritingSession }) {

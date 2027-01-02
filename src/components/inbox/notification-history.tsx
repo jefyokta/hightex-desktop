@@ -48,7 +48,8 @@ export function NotificationHistory() {
     return <p className="text-sm text-muted-foreground">{t("inbox.unavailable")}</p>;
   const visible = extra?.accountId === page?.accountId && extra ? extra : filter === "all" ? page : undefined;
   const items = inbox.online ? visible?.items : page?.items.filter(item =>
-    filter === "all" || (filter === "hightex") === (item.kind === "announcement"));
+    filter === "all" || (filter === "guidance" ? !!item.target :
+      item.kind === (filter === "hightex" ? "announcement" : "academic")));
   const before = visible?.nextBefore;
   return (
     <Page
@@ -63,7 +64,7 @@ export function NotificationHistory() {
           className="workspace-segments"
           data-tour="inbox-filters"
         >
-          {(["all", "guidance", "hightex"] as const).map(value => (
+          {(["all", "guidance", "academic", "hightex"] as const).map(value => (
             <button
               key={value}
               type="button"

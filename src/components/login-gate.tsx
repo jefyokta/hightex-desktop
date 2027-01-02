@@ -37,7 +37,7 @@ export const LoginGate = ({ compact = false }: { compact?: boolean }) => {
         )}
       </p>
       {local ? (
-        <Button asChild className="mt-6">
+        <Button asChild className="workspace-primary mt-6">
           <Link to="/workspaces">{t("workspace_profiles.title")}</Link>
         </Button>
       ) : online ? (

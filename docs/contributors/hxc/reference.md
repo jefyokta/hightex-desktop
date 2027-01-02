@@ -259,6 +259,40 @@ The merge order is application options → `defaults` → group → section. Eac
 
 List a shared stylesheet such as `styles/document.css` in `presentation.documentStyles` to style chapter content and generated sheets in the editor and its PDF export. Select a minimum Desktop release that supports `documentStyles`. Use `presentation.templateStyles` for rules specific to package markup. Those rules stop at the editable composition body. Use flat CSS rules and image URLs relative to the CSS file, and reference declared font families as `var(--hxc-font-<name>)`. Set page geometry and numbering through the presentation options. Scoped CSS rejects at-rules, nested rules, CSS escapes, HTML delimiters, and unsupported image or binding functions. `print.styles` remains the list of category stylesheets validated and embedded for category print output. [Presentation resolver](../../../src/document-engine/category/presentation.ts), [CSS and font validator](../../../src/document-engine/category/styles.ts), [pagination defaults](../../../src/pagination-engine/options.ts), [placement defaults](../../../src/pagination-engine/presentation/page-number.ts).
 
+### Overriding Desktop styles
+
+Use ordinary selectors in `documentStyles` for chapter text, headings, captions and tables. The same rules apply when HighTex measures the document for PDF export. To cap the width of a table, use `max-width` with a percentage or a length that resolves to pixels. HighTex fits the columns within that limit and the available space while preserving the saved column widths.
+
+```css
+h2 { font-size: 13pt; }
+table { max-width: 95%; }
+table p { font-size: 11pt; }
+figcaption { text-align: left; }
+```
+
+Keep Desktop content defaults in the CSS `base` layer. Use `hightex-variants` for defaults that take precedence over the general rules, such as appendix labels and borderless grids. Both layers yield to scoped HXC rules. Reserve `!important` for internal layout constraints such as measured page gaps and fitted image dimensions.
+
+Use `templateStyles` for generated rows, profile photos and bibliography entries. The profile picture class applies to the image inserted into the CV's `profilePicture` slot. A template can still set the size of the surrounding frame. Normal CSS specificity applies between HXC rules, including rules from `documentStyles`.
+
+```css
+.hxc-abbreviation-row { line-height: 1.75; }
+.hxc-profile-picture { object-fit: contain; }
+.csl-entry { text-indent: -1cm; padding-left: 1cm; }
+.bibliography-warning { color: #974115; }
+```
+
+### Styling generated indexes
+
+Ordinary rules in `templateStyles` override the built-in index defaults in the editor and PDF.
+
+The table of contents and the lists of figures and tables share the same row classes. To change only the table of contents, give its template root a class such as `contents` and use it in the stylesheet.
+
+```css
+.contents .toc-row { margin-top: 3px; }
+.contents .toc-text { font-weight: normal; text-transform: none; }
+.contents .toc-page { font-weight: bold; }
+```
+
 ## Citation
 
 | `citation.mode` | Required resources | Inline behavior |

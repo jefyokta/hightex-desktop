@@ -46,9 +46,19 @@ test("notifications open the matching submission, review, revisions or announcem
     "revision.ready": base + "?panel=revisions",
     "revision.resolved": base + "?panel=revisions",
     announcement: null,
+    academic: null,
   };
   for (const kind of Object.keys(paths) as InboxKind[]) {
-    const target = kind === "announcement" ? null : item.target;
+    const target = paths[kind] === null ? null : item.target;
     expect(InboxAction.path({ ...item, kind, target })).toBe(paths[kind]);
+  }
+});
+
+test("academic notices have a dedicated filter and cannot target a document", () => {
+  const academic = { ...item, kind: "academic", title: "Jadwal ujian", target: null };
+  expect(InboxContract.query({ filter: "academic" })).toBe("notifications?filter=academic");
+  expect(InboxContract.page({ ...response, items: [academic] }, "4").items).toEqual([academic]);
+  for (const invalid of [{ ...academic, title: null }, { ...academic, target: item.target }]) {
+    expect(() => InboxContract.page({ ...response, items: [invalid] }, "4")).toThrow();
   }
 });

@@ -1,5 +1,6 @@
-import { Extension } from "@tiptap/core";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { type Editor, Extension } from "@tiptap/core";
+import type { Node } from "@tiptap/pm/model";
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 export interface SearchReplaceStorage {
@@ -12,9 +13,14 @@ export interface SearchReplaceStorage {
 export const searchReplacePluginKey = new PluginKey("searchReplace");
 
 declare module "@tiptap/core" {
+  interface Storage {
+    searchReplace: SearchReplaceStorage;
+  }
+
   interface Commands<ReturnType> {
     searchReplace: {
-      setSearchTerm: (term: string) => ReturnType;
+      searchSelection: () => ReturnType;
+      setSearchTerm: (term: string, from?: number) => ReturnType;
       setCaseSensitive: (value: boolean) => ReturnType;
       nextSearchResult: () => ReturnType;
       previousSearchResult: () => ReturnType;
@@ -26,7 +32,7 @@ declare module "@tiptap/core" {
 }
 
 function findMatches(
-  doc: any,
+  doc: Node,
   searchTerm: string,
   caseSensitive: boolean,
 ): { from: number; to: number }[] {
@@ -36,7 +42,7 @@ function findMatches(
 
   const term = caseSensitive ? searchTerm : searchTerm.toLowerCase();
 
-  doc.descendants((node: any, pos: number) => {
+  doc.descendants((node, pos) => {
     if (!node.isText || !node.text) return;
 
     const text = caseSensitive ? node.text : node.text.toLowerCase();
@@ -59,7 +65,7 @@ function findMatches(
 }
 
 function createDecorations(
-  doc: any,
+  doc: Node,
   storage: SearchReplaceStorage,
 ): DecorationSet {
   const { searchTerm, results, currentIndex } = storage;
@@ -92,8 +98,18 @@ function createDecorations(
   return DecorationSet.create(doc, decorations);
 }
 
+function revealCurrentResult(editor: Editor, storage: SearchReplaceStorage) {
+  const target = storage.results[storage.currentIndex];
+  if (!target) return;
+  requestAnimationFrame(() => {
+    if (!editor.isDestroyed && storage.results[storage.currentIndex] === target) {
+      scrollToResult(editor, target);
+    }
+  });
+}
+
 function scrollToResult(
-  editor: any,
+  editor: Editor,
   result: { from: number; to: number },
 ): void {
   try {
@@ -112,6 +128,9 @@ function scrollToResult(
             chrome.getBoundingClientRect().bottom - scrollRect.top + 24,
           )
         : 120;
+      if (coords.top >= scrollRect.top + clearance && coords.bottom <= scrollRect.bottom - 24) {
+        return;
+      }
       const targetY =
         coords.top - scrollRect.top + mainScroll.scrollTop - clearance;
 
@@ -139,46 +158,43 @@ export const SearchReplace = Extension.create<object, SearchReplaceStorage>({
 
   addCommands() {
     return {
+      searchSelection:
+        () =>
+        ({ state, commands }) => {
+          const selection = state.selection;
+          if (!(selection instanceof TextSelection) || selection.empty) return false;
+
+          // Match the same text runs as findMatches, excluding inline objects and breaks.
+          const { $from, $to, from, to } = selection;
+          if (!$from.sameParent($to)) return false;
+          const { node, offset } = $from.parent.childAfter($from.parentOffset);
+          if (!node?.isText || $to.parentOffset > offset + node.nodeSize) return false;
+          const term = state.doc.textBetween(from, to);
+          if (!term.trim() || /[\r\n]/.test(term)) return false;
+          return commands.setSearchTerm(term, from);
+        },
+
       setSearchTerm:
-        (term: string) =>
+        (term, from) =>
         ({ tr, dispatch, editor }) => {
+          if (!dispatch) return true;
           const s = this.storage;
           s.searchTerm = term;
           s.results = findMatches(tr.doc, term, s.caseSensitive);
-          s.currentIndex = s.results.length > 0 ? 0 : -1;
-
-          if (dispatch) {
-            tr.setMeta(searchReplacePluginKey, { type: "setSearchTerm" });
-          }
-
-          if (s.results.length > 0) {
-            requestAnimationFrame(() => {
-              scrollToResult(editor, s.results[0]);
-            });
-          }
-
+          const selected = from === undefined ? -1 : s.results.findIndex(match => match.from === from);
+          s.currentIndex = s.results.length ? Math.max(0, selected) : -1;
+          tr.setMeta(searchReplacePluginKey, { type: "setSearchTerm" });
+          revealCurrentResult(editor, s);
           return true;
         },
 
       setCaseSensitive:
-        (value: boolean) =>
-        ({ tr, dispatch, editor }) => {
+        (value) =>
+        ({ commands, dispatch }) => {
+          if (!dispatch) return true;
           const s = this.storage;
           s.caseSensitive = value;
-          s.results = findMatches(tr.doc, s.searchTerm, value);
-          s.currentIndex = s.results.length > 0 ? 0 : -1;
-
-          if (dispatch) {
-            tr.setMeta(searchReplacePluginKey, { type: "setCaseSensitive" });
-          }
-
-          if (s.results.length > 0) {
-            requestAnimationFrame(() => {
-              scrollToResult(editor, s.results[0]);
-            });
-          }
-
-          return true;
+          return commands.setSearchTerm(s.searchTerm, s.results[s.currentIndex]?.from);
         },
 
       nextSearchResult:
@@ -193,12 +209,7 @@ export const SearchReplace = Extension.create<object, SearchReplaceStorage>({
             tr.setMeta(searchReplacePluginKey, { type: "next" });
           }
 
-          const target = s.results[s.currentIndex];
-          if (target) {
-            requestAnimationFrame(() => {
-              scrollToResult(editor, target);
-            });
-          }
+          revealCurrentResult(editor, s);
 
           return true;
         },
@@ -216,12 +227,7 @@ export const SearchReplace = Extension.create<object, SearchReplaceStorage>({
             tr.setMeta(searchReplacePluginKey, { type: "previous" });
           }
 
-          const target = s.results[s.currentIndex];
-          if (target) {
-            requestAnimationFrame(() => {
-              scrollToResult(editor, target);
-            });
-          }
+          revealCurrentResult(editor, s);
 
           return true;
         },
@@ -257,12 +263,7 @@ export const SearchReplace = Extension.create<object, SearchReplaceStorage>({
             }
             tr.setMeta(searchReplacePluginKey, { type: "replace" });
 
-            if (newResults.length > 0 && s.currentIndex >= 0) {
-              const target = newResults[s.currentIndex];
-              requestAnimationFrame(() => {
-                scrollToResult(editor, target);
-              });
-            }
+            revealCurrentResult(editor, s);
           }
 
           return true;
@@ -347,7 +348,7 @@ export const SearchReplace = Extension.create<object, SearchReplaceStorage>({
               );
               if (s.results.length === 0) {
                 s.currentIndex = -1;
-              } else if (s.currentIndex >= s.results.length) {
+              } else if (s.currentIndex < 0 || s.currentIndex >= s.results.length) {
                 s.currentIndex = 0;
               }
               return createDecorations(newState.doc, s);

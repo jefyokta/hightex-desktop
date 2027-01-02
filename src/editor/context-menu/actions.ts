@@ -5,6 +5,7 @@ import type {
 } from "./contracts";
 import { DefaultNodeAction } from "./actions/default-node-action";
 import { ImageFigureAction } from "./actions/image-figure-action";
+import { DiagramAction } from "./actions/diagram-action";
 import { ImageAction } from "./actions/image-action";
 import { FigureTableAction } from "./actions/figure-table-action";
 import { BlockMathAction } from "./actions/block-math-action";
@@ -17,6 +18,7 @@ import { ListItemAction } from "./actions/list-item-action";
 export class ContextMenuActions {
   constructor(
     private readonly providers: readonly ContextMenuActionProvider[] = [
+      new DiagramAction(),
       new ImageFigureAction(),
       new ImageAction(),
       new FigureTableAction(),

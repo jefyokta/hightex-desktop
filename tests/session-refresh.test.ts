@@ -156,25 +156,19 @@ test("an old /me result cannot restore a user after logout or overwrite a new ac
   }
 });
 
-test("failed /me broadcasts cleared state and IPC login returns its real result", async () => {
+test("failed /me broadcasts cleared state and IPC exposes only browser sign-in", async () => {
   const failed = harness(async () => {
     throw Object.assign(new Error("Expired"), { response: { status: 401 } });
   });
   expect(await failed.handler.user()).toBe(false);
   expect(failed.state.user).toBeUndefined();
   expect(failed.sent[failed.sent.length - 1]).toBe(false);
-  const loggedInUser = { ...failed.actor, id: "signed-in" };
-  const login = harness(async () => ({
-    data: { user: loggedInUser, token: "new-token" },
-  }));
-  login.handler.register();
-  const result = await login.channels.get("session:login")!(
-    undefined,
-    "advisor@example.test",
-    "test-password",
-  );
-  expect(result).toEqual(loggedInUser);
-  expect(login.state.token).toBe("new-token");
+  failed.handler.register();
+  expect(failed.channels.has("session:login")).toBe(false);
+  expect(failed.channels.has("session:sign-in")).toBe(false);
+  expect(failed.channels.has("session:browser:start")).toBe(true);
+  expect(failed.channels.has("session:browser:status")).toBe(true);
+  expect(failed.channels.has("session:browser:cancel")).toBe(true);
 });
 
 test("network failures and /me permission errors preserve the cached session without a request loop", async () => {

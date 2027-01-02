@@ -1,5 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import { useAppLanguage } from "@/hooks/use-app-language";
+import { isMac } from "@/utils/is-mac";
 import { t } from "@/utils/lang";
 import { ToolbarButton } from "./toolbar-button";
 
@@ -8,11 +9,13 @@ export const ZoomUI = ({
   visible,
   onZoomIn,
   onZoomOut,
+  onReset,
 }: {
   zoom: number;
   visible: boolean;
   onZoomIn: () => void;
   onZoomOut: () => void;
+  onReset: () => void;
 }) => {
   useAppLanguage();
   return (
@@ -25,9 +28,18 @@ export const ZoomUI = ({
     >
       <div data-zoom-controls aria-hidden={!visible} className="flex items-center gap-1 writing-context rounded-lg p-1">
         <ToolbarButton tabIndex={visible ? 0 : -1} icon={Minus} title={t("editor.inline.zoom_out")} onClick={onZoomOut} />
-        <div className="w-12 text-center text-xs tabular-nums text-muted-foreground">
+        <button
+          type="button"
+          tabIndex={visible ? 0 : -1}
+          aria-label={t("editor.inline.zoom_reset")}
+          aria-keyshortcuts="Control+0 Meta+0"
+          title={`${t("editor.inline.zoom_reset")} (${isMac ? "⌘" : "Ctrl+"}0)`}
+          className="h-8 w-12 rounded-md text-center text-xs tabular-nums hover:bg-(--tool-hover) focus-visible:outline-2 focus-visible:outline-ring"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={onReset}
+        >
           {Math.round(zoom * 100)}%
-        </div>
+        </button>
         <ToolbarButton tabIndex={visible ? 0 : -1} icon={Plus} title={t("editor.inline.zoom_in")} onClick={onZoomIn} />
       </div>
     </div>

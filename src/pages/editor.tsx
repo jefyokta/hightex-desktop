@@ -1,4 +1,4 @@
-import { EditorContent, MathEditor, TableMenu, useEditingChapter } from "@/editor/react";
+import { EditorContent, DiagramEditor, MathEditor, TableMenu, useEditingChapter } from "@/editor/react";
 import {
   EditorSession,
   chapterLabel,
@@ -21,6 +21,7 @@ import React, {
   useState,
 } from "react";
 import { useWriting } from "@/mcp/writing-control";
+import { useProtectedEditing } from "@/components/editor/protected-editing";
 import { NavBar } from "../components/editor/navbar";
 
 import "./../css/editor.css";
@@ -86,7 +87,7 @@ export const Editor: React.FC = () => {
 };
 
 const DocumentEditorBody: React.FC = () => {
-  const { zoom, showZoomUI, containerRef, zoomIn, zoomOut } = useZoom();
+  const { zoom, showZoomUI, containerRef, zoomIn, zoomOut, resetZoom } = useZoom();
 
   const { id, version, chapter } = useParams<EditorParams>();
   const navigate = useNavigate();
@@ -110,6 +111,7 @@ const DocumentEditorBody: React.FC = () => {
   const writing = useWriting(version ? undefined : id, editor, key => {
     if (id) navigate(editorChapterPath(id, key));
   });
+  const blockEdit = useProtectedEditing(editor, writing?.review);
   const [, refreshMetadata] = useState(0);
   const chapterId = `${id}.${chapter ?? "1"}${version ? `.${version}` : ""}`;
   const sheet = loadedChapter ? session.sheet(chapterId) : undefined;
@@ -324,11 +326,14 @@ const DocumentEditorBody: React.FC = () => {
   }, []);
 
   const openFind = useCallback(() => {
+    if (!editor || editor.isDestroyed || editor.view.composing) return;
+    if (!document.activeElement?.closest("[data-find-replace]")) {
+      editor.commands.searchSelection();
+    }
     setShowFind(true);
     const input = document.querySelector<HTMLInputElement>("[data-find-replace] input");
-    input?.focus();
-    input?.select();
-  }, []);
+    if (input) requestAnimationFrame(() => input.select());
+  }, [editor]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -368,10 +373,12 @@ const DocumentEditorBody: React.FC = () => {
       >
         <NavBar
           writing={writing}
+          blockEdit={blockEdit}
           onFind={openFind}
           searching={showFind}
           findReplace={
             <FindReplaceBar
+              blockEdit={blockEdit}
               visible={showFind}
               showReplace={showReplace}
               onClose={handleClose}
@@ -429,6 +436,7 @@ const DocumentEditorBody: React.FC = () => {
             visible={showZoomUI}
             onZoomIn={zoomIn}
             onZoomOut={zoomOut}
+            onReset={resetZoom}
           />
 
           <div
@@ -571,6 +579,7 @@ const EditorComponent = ({
           />
         </SectionCompositionEditor>
         {!composite && chapter.getDecorator()}
+        <DiagramEditor editor={editor} />
         <MathEditor editor={editor} />
         <BubbleMenu editor={editor} />
         <TableMenu editor={editor} />

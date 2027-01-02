@@ -1,3 +1,4 @@
+import { diagramViews, requestDiagram } from "@/editor/diagram/request";
 import { useReviewPresentation } from "@/editor/review-state";
 import { useAppLanguage } from "@/hooks/use-app-language";
 import {
@@ -12,12 +13,12 @@ import { createImageResource } from "@/workspaces/editor/images";
 import { ImageIsInFigure } from "@/exception/image-is-in-figure";
 import type { ChapterControlProps } from "@/editor/chapter/content-node-view";
 import {
+  Workflow,
   GalleryThumbnails,
   Image as ImageIcon,
   Images,
   Loader2,
   Upload,
-  Trash,
   X,
 } from "lucide-react";
 import {
@@ -35,7 +36,7 @@ import { ShouldNotified } from "@/exception/interfaces/should-notified";
 import { ApplicationError } from "@/exception/interfaces/application-error";
 import { toast } from "sonner";
 import { t } from "@/utils/lang";
-import { MISSING_IMAGE_SOURCE } from "@/document-content/image-fallback";
+import { emptyImageSource, MISSING_IMAGE_SOURCE } from "@/document-content/image-fallback";
 import { imageWidth } from "@/document-content/image-size";
 import { paginationReport } from "@/editor/pagination/report-error";
 import { unwrapImageFigure } from "../image-figure/unwrap";
@@ -63,12 +64,29 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
   const [load, setLoad] = useState<LoadState>({ status: "idle" });
 
   const image = content.querySelector("img")!;
+  const [editableSource, setEditableSource] = useState<string>();
+  const edit = useCallback(() => {
+    const pos = getPos();
+    if (pos !== undefined) void requestDiagram(editor, { pos });
+  }, [editor, getPos]);
+  const canEditDiagram = !!dbId && dbId === editableSource && !preview && editor.isEditable;
+  useEffect(() => {
+    if (!canEditDiagram) return;
+    diagramViews.set(content, { id: dbId, missing: load.status !== "ready" });
+    image.addEventListener("dblclick", edit);
+    return () => {
+      diagramViews.delete(content);
+      image.removeEventListener("dblclick", edit);
+    };
+  }, [canEditDiagram, dbId, content, image, edit, load.status]);
   const resizing = useRef(false);
   useLayoutEffect(() => {
     let active = true;
     content.dataset.imageStatus = "loading";
-    image.src = load.status === "ready" ? load.resource.url : MISSING_IMAGE_SOURCE;
-    image.alt = load.status === "ready" ? "" : "Gambar tidak tersedia";
+    const ready = load.status === "ready";
+    const src = !dbId ? emptyImageSource(width) : ready ? load.resource.url : MISSING_IMAGE_SOURCE;
+    if (image.getAttribute("src") !== src) image.src = src;
+    image.alt = !dbId ? "Gambar kosong" : ready ? "" : "Gambar tidak tersedia";
     const unavailable = () =>
       setLoad({ status: "error", message: "Gambar tidak tersedia" });
     image.addEventListener("error", unavailable);
@@ -77,7 +95,7 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
         () => {
           if (active)
             content.dataset.imageStatus =
-              load.status === "ready" ? "ready" : "missing";
+              !dbId ? "empty" : ready ? "ready" : "missing";
         },
         () => {
           if (active) unavailable();
@@ -87,9 +105,10 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
       active = false;
       image.removeEventListener("error", unavailable);
     };
-  }, [content, image, load]);
+  }, [content, image, load, dbId, width]);
 
   useEffect(() => {
+    setEditableSource(undefined);
     if (!dbId) {
       setLoad({ status: "idle" });
       return;
@@ -119,9 +138,11 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
     let current: ReturnType<typeof createImageResource> | undefined;
     const stop = dbId.startsWith("data:")
       ? undefined
-      : assets.watchImage(dbId, {
-          next: (blob) => {
+      : assets.watchImageRecord(dbId, {
+          next: (record) => {
             if (cancelled) return;
+            setEditableSource(record?.source ? dbId : undefined);
+            const blob = record?.missingVisual ? undefined : record?.blob;
             try {
               const previous = current;
               current = blob ? createImageResource(blob) : undefined;
@@ -151,11 +172,6 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
       current?.release();
     };
   }, [dbId, editor, updateAttributes, asset]);
-
-  const handleDelete = useCallback(async () => {
-    if (dbId !== null) await Storage.instance.assets.removeImage(dbId);
-    deleteNode();
-  }, [dbId, deleteNode]);
 
   const handleCopy = useCallback(async () => {
     if (load.status !== "ready") return;
@@ -222,18 +238,57 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
 
   const handleUpload = useCallback(
     async (file: File) => {
-      const documentId: string = Document.instance!.id;
+      if (editor.isDestroyed || !editor.isEditable || preview || !Document.instance) return;
+      const start = getPos();
+      if (start === undefined) return;
+      const original = editor.state.doc.nodeAt(start);
+      if (!original) return;
+      const documentId = Document.instance.id;
       try {
         const id = await convertImage(file, documentId);
+        const pos = getPos();
+        if (pos === undefined || editor.isDestroyed || !editor.isEditable ||
+            Document.instance?.id !== documentId || editor.state.doc.nodeAt(pos) !== original) return;
         updateAttributes({ src: id });
       } catch (err) {
         if (err instanceof ImageConvertError) {
-          setLoad({ status: "error", message: err.message });
+          toast.error(err.message);
         } else throw err;
       }
     },
-    [editor, updateAttributes],
+    [editor, getPos, preview, updateAttributes],
   );
+
+  if (preview || !editor.isEditable) return null;
+
+  const picker = (
+    <input
+      type="file"
+      accept="image/*"
+      className="sr-only"
+      onChange={(event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file) void handleUpload(file);
+        event.target.value = "";
+      }}
+    />
+  );
+
+  if (!dbId) {
+    return (
+      <div className="relative mx-auto h-full max-w-full" style={{ width }}>
+        <label data-empty-image className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-md px-2 pt-16 text-center font-sans text-xs font-medium text-slate-700 hover:bg-slate-400/10 focus-within:ring-2">
+          {picker}
+          {t("editor.inline.image_choose")}
+        </label>
+        <div className="absolute right-1 top-1">
+          <IconBtn tooltip={t("editor.inline.delete")} variant="danger" onClick={deleteNode}>
+            <X className="size-4" />
+          </IconBtn>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -244,7 +299,7 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
           onToFigure={toFigure}
           onToImage={toImage}
           inFigure={inFigure}
-          onDeleteImage={handleDelete}
+          onEdit={canEditDiagram ? edit : undefined}
           onDeleteNode={deleteNode}
         />
       ) : (
@@ -254,20 +309,14 @@ export const ImageComponent: React.FC<ChapterControlProps> = ({
             contentEditable={false}
             className="absolute top-2 left-2 flex items-center gap-2 editor-hover-controls"
           >
+            {canEditDiagram && <IconBtn tooltip={t("diagram.recover")} onClick={edit}>
+              <Workflow className="size-4" />
+            </IconBtn>}
             {load.status === "loading" && (
               <Loader2 className="size-4 animate-spin" />
             )}
             <label className="cursor-pointer rounded border border-border bg-popover px-2 py-1 text-sm text-popover-foreground focus-within:ring-2">
-              <input
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={(event: ChangeEvent<HTMLInputElement>) => {
-                  const file = event.target.files?.[0];
-                  if (file) void handleUpload(file);
-                  event.target.value = "";
-                }}
-              />
+              {picker}
               <span className="flex items-center gap-1">
                 <Upload className="size-4" />
                 {t("editor.inline.image_drop")}
@@ -293,7 +342,7 @@ interface ReadyViewProps {
   onToFigure: () => void;
   onToImage: () => void;
   inFigure: boolean;
-  onDeleteImage: () => void;
+  onEdit?: () => void;
   onDeleteNode: () => void;
 }
 
@@ -303,7 +352,7 @@ const ReadyView: React.FC<ReadyViewProps> = ({
   onToFigure,
   onToImage,
   inFigure,
-  onDeleteImage,
+  onEdit,
   onDeleteNode,
 }) => (
   <>
@@ -330,13 +379,9 @@ const ReadyView: React.FC<ReadyViewProps> = ({
           <GalleryThumbnails className="w-4 h-4" />
         </IconBtn>
       )}
-      <IconBtn
-        tooltip={t("editor.context_menu.delete_image")}
-        variant="danger-soft"
-        onClick={onDeleteImage}
-      >
-        <Trash className="w-4 h-4" />
-      </IconBtn>
+      {onEdit && <IconBtn tooltip={t("diagram.edit")} onClick={onEdit}>
+        <Workflow className="size-4" />
+      </IconBtn>}
       <IconBtn
         tooltip={t("editor.inline.delete")}
         variant="danger"
@@ -348,13 +393,11 @@ const ReadyView: React.FC<ReadyViewProps> = ({
   </>
 );
 
-type BtnVariant = "default" | "danger-soft" | "danger";
+type BtnVariant = "default" | "danger";
 
 const VARIANT_CLS: Record<BtnVariant, string> = {
   default:
     "border-border bg-muted text-foreground hover:bg-accent",
-  "danger-soft":
-    "border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive/20",
   danger:
     "border-destructive bg-destructive text-white hover:bg-destructive/90",
 };

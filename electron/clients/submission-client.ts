@@ -1,4 +1,16 @@
 import { createHash, randomUUID } from "node:crypto";
+import {
+  documentSubmissions,
+  id,
+  parseRecipients,
+  parseSingleSubmission,
+  parseSubmissionComments,
+  parseSubmissionList,
+  record,
+  text,
+} from "./submission-response";
+
+export { parseSubmissionComments, parseSubmissionList };
 
 interface SessionCredentials {
   serverUrl: string;
@@ -13,160 +25,12 @@ interface SubmissionTransport {
   ): Promise<{ ok: boolean; status: number; data: unknown; headers: Headers }>;
 }
 
-const record = (value: unknown): Record<string, unknown> => {
-  if (!value || typeof value !== "object" || Array.isArray(value))
-    throw new Error("Invalid response");
-  return value as Record<string, unknown>;
-};
-const id = (value: unknown) => {
-  const result =
-    typeof value === "number" && Number.isSafeInteger(value)
-      ? String(value)
-      : value;
-  if (typeof result !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(result))
-    throw new Error("Invalid ID");
-  return result;
-};
-const text = (value: unknown) => (typeof value === "string" ? value : null);
-function guidanceCard(raw: unknown): GuidanceCardEntry {
-  const value = record(raw);
-  if (value.stage != null && value.stage !== "proposal" && value.stage !== "defense")
-    throw Error("Invalid B2 stage");
-  for (const [key, max] of [["chapters", 100], ["summary", 1000]] as const) {
-    const field = value[key];
-    if (field != null && (typeof field !== "string" || [...field].length > max))
-      throw Error("Invalid B2 content");
-  }
-  return { stage: value.stage ?? null, chapters: text(value.chapters), summary: text(value.summary) };
-}
-const roles = (value: unknown): Record<string, string> => {
-  if (value == null) return {};
-  const result = record(value);
-  if (Object.values(result).some((label) => typeof label !== "string"))
-    throw new Error("Invalid recipient roles");
-  return result as Record<string, string>;
-};
-
-export const parseSubmissionComments = (
-  value: unknown,
-  submissionId: string,
-): SubmissionComment[] => {
-  if (value === undefined) return [];
-  if (!Array.isArray(value)) throw new Error("Invalid comments");
-  return value.map((value) => {
-    const comment = record(value);
-    if (
-      id(comment.submission_id) !== submissionId ||
-      typeof comment.comment !== "string"
-    )
-      throw new Error("Invalid comment");
-    return {
-      id: id(comment.id),
-      text: comment.comment,
-      author: comment.commentator
-        ? text(record(comment.commentator).name)
-        : null,
-      authorId: comment.advisor_id == null ? null : id(comment.advisor_id),
-      createdAt: text(comment.created_at),
-    };
-  });
-};
-
-// Api/Submission::index returns a list for advisors and { document } for students.
-export const parseSubmissionList = (
-  value: unknown,
-): Omit<SubmissionList, "session"> => {
-  const response = record(value);
-  const data = response.data;
-  const audience = Array.isArray(data) ? "advisor" : "student";
-  const documents =
-    audience === "advisor"
-      ? (data as unknown[])
-      : [record(data).document].filter((document) => document !== null);
-  const items = documents.flatMap((value) => {
-    const document = record(value);
-    const documentId = id(document.id);
-    if (!Array.isArray(document.submission))
-      throw new Error("Invalid submissions");
-    const author = document.author_data ? record(document.author_data) : null;
-    return document.submission.map((value): SubmissionSummary => {
-      const submission = record(value);
-      if (id(submission.document_id) !== documentId)
-        throw new Error("Document mismatch");
-      const status = submission.status;
-      if (
-        status !== "waiting_for_review" &&
-        status !== "on_review" &&
-        status !== "reviewed"
-      )
-        throw new Error("Unknown status");
-      return {
-        id: id(submission.id),
-        ...(submission.can_assign_recipient === true && { canReassign: true }),
-        ...(submission.request_id != null && { requestId: id(submission.request_id) }),
-        documentId,
-        title: text(document.title) ?? "",
-        studentName: text(author?.name),
-        ownerId:
-          document.author == null
-            ? null
-            : id(
-                typeof document.author === "object"
-                  ? record(document.author).id
-                  : document.author,
-              ),
-        recipientId:
-          submission.recipient_id == null ? null : id(submission.recipient_id),
-        recipientName: text(submission.recipient_name),
-        recipientRoles: roles(submission.recipient_roles),
-        snapshotPurgedAt: text(submission.snapshot_purged_at),
-        status,
-        createdAt: text(submission.created_at),
-        reviewedAt: text(submission.reviewed_at),
-        ...(submission.guidance_card == null ? {} : { guidanceCard: guidanceCard(submission.guidance_card) }),
-        comments: parseSubmissionComments(
-          submission.comment,
-          id(submission.id),
-        ),
-      };
-    });
-  });
-  const ready = response.ready_revision_submissions;
-  const result: Omit<SubmissionList, "session"> = { audience, items };
-  if (ready !== undefined) {
-    if (audience !== "advisor" || !Array.isArray(ready))
-      throw new Error("Invalid revision work");
-    const readyRevisionSubmissionIds = [...new Set(ready.map(id))];
-    if (
-      readyRevisionSubmissionIds.some(
-        (value) => !items.some((item) => item.id === value),
-      )
-    )
-      throw new Error("Revision work is outside the inbox");
-    result.readyRevisionSubmissionIds = readyRevisionSubmissionIds;
-  }
-  const work = response.student_revision_work;
-  if (work !== undefined) {
-    if (audience !== "student")
-      throw new Error("Invalid student revision work");
-    if (work === null) result.studentRevisionWork = null;
-    else {
-      const target = record(work);
-      const documentId = id(target.document_id),
-        submissionId = id(target.submission_id);
-      if (
-        !items.some(
-          (item) =>
-            item.documentId === documentId &&
-            item.id === submissionId &&
-            item.recipientId,
-        )
-      )
-        throw new Error("Student revision work is outside the history");
-      result.studentRevisionWork = { documentId, submissionId };
-    }
-  }
-  return result;
+const statusCodes: Partial<Record<number, SubmissionErrorCode>> = {
+  401: "not_authenticated",
+  403: "forbidden",
+  404: "not_found",
+  409: "active_submission",
+  422: "invalid_document",
 };
 
 export class SubmissionClient {
@@ -198,16 +62,39 @@ export class SubmissionClient {
     return { ok: true, data: { ...this.current! } };
   }
 
+  private sessionFor(sessionId: string): SubmissionResult<ReviewSession> {
+    const context = this.context();
+    if (context.ok && sessionId !== context.data.sessionId)
+      return { ok: false, error: { code: "session_changed" } };
+    return context;
+  }
+
   private isCurrent(session: ReviewSession) {
     const current = this.context();
     return current.ok && current.data.sessionId === session.sessionId;
+  }
+
+  private requestFailure(
+    session: ReviewSession,
+    received = false,
+  ): SubmissionResult<never> {
+    if (!this.isCurrent(session))
+      return { ok: false, error: { code: "session_changed" } };
+    return {
+      ok: false,
+      error: { code: received ? "invalid_response" : "request_failed" },
+    };
   }
 
   private failure(status: number, data?: unknown): SubmissionResult<never> {
     if (status === 409 && data && typeof data === "object") {
       const conflict = record(data);
       const code = conflict.code;
-      if (code === "daily_limit" || code === "cloud_changed" || code === "active_submission") {
+      if (
+        code === "daily_limit" ||
+        code === "cloud_changed" ||
+        code === "active_submission"
+      ) {
         const retry = text(conflict.retry_at);
         return {
           ok: false,
@@ -232,28 +119,15 @@ export class SubmissionClient {
       if (errors && typeof errors === "object" && "recipient_id" in errors)
         return { ok: false, error: { code: "invalid_recipient", status } };
     }
-    const code =
-      status === 401
-        ? "not_authenticated"
-        : status === 403
-          ? "forbidden"
-          : status === 404
-            ? "not_found"
-            : status === 409
-              ? "active_submission"
-              : status === 422
-                ? "invalid_document"
-                : "request_failed";
+    const code = statusCodes[status] ?? "request_failed";
     return { ok: false, error: { code, status } };
   }
 
   async recipients(input: {
     sessionId: string;
   }): Promise<SubmissionResult<SubmissionRecipients>> {
-    const context = this.context();
+    const context = this.sessionFor(input?.sessionId);
     if (!context.ok) return context;
-    if (input?.sessionId !== context.data.sessionId)
-      return { ok: false, error: { code: "session_changed" } };
     let received = false;
     try {
       const response = await this.transport.request("/submission/recipients");
@@ -261,39 +135,10 @@ export class SubmissionClient {
       if (!this.isCurrent(context.data))
         return { ok: false, error: { code: "session_changed" } };
       if (!response.ok) return this.failure(response.status, response.data);
-      const data = record(response.data).data;
-      if (!Array.isArray(data)) throw new Error("Invalid recipients");
-      const items = data.map((value) => {
-        const recipient = record(value);
-        const recipientId = id(recipient.id);
-        if (
-          !/^[1-9][0-9]*$/.test(recipientId) ||
-          typeof recipient.name !== "string" ||
-          !recipient.name.trim()
-        )
-          throw new Error("Invalid recipient");
-        return {
-          id: recipientId,
-          name: recipient.name,
-          roles: roles(recipient.roles),
-          ...(typeof recipient.retry_at === "string" && Number.isFinite(Date.parse(recipient.retry_at))
-            ? { retryAt: recipient.retry_at } : {}),
-        };
-      });
-      if (new Set(items.map((item) => item.id)).size !== items.length)
-        throw new Error("Duplicate recipients");
+      const items = parseRecipients(response.data);
       return { ok: true, data: { session: context.data, items } };
     } catch {
-      return {
-        ok: false,
-        error: {
-          code: !this.isCurrent(context.data)
-            ? "session_changed"
-            : received
-              ? "invalid_response"
-              : "request_failed",
-        },
-      };
+      return this.requestFailure(context.data, received);
     }
   }
 
@@ -323,14 +168,7 @@ export class SubmissionClient {
         return { ok: false, error: { code: "invalid_response" } };
       }
     } catch {
-      return {
-        ok: false,
-        error: {
-          code: this.isCurrent(context.data)
-            ? "request_failed"
-            : "session_changed",
-        },
-      };
+      return this.requestFailure(context.data);
     }
   }
 
@@ -383,14 +221,7 @@ export class SubmissionClient {
         },
       };
     } catch {
-      return {
-        ok: false,
-        error: {
-          code: this.isCurrent(context.data)
-            ? "request_failed"
-            : "session_changed",
-        },
-      };
+      return this.requestFailure(context.data);
     }
   }
 
@@ -398,10 +229,8 @@ export class SubmissionClient {
     sessionId: string;
     documentId: string;
   }): Promise<SubmissionResult<SubmissionHistory>> {
-    const context = this.context();
+    const context = this.sessionFor(input?.sessionId);
     if (!context.ok) return context;
-    if (input?.sessionId !== context.data.sessionId)
-      return { ok: false, error: { code: "session_changed" } };
     let received = false;
     try {
       id(input.documentId);
@@ -422,28 +251,17 @@ export class SubmissionClient {
           documentId: input.documentId,
           ownerId: id(document.author),
           title: text(document.title) ?? "",
-          items: parseSubmissionList({ data: { document } }).items,
+          items: documentSubmissions(document),
         },
       };
     } catch {
-      return {
-        ok: false,
-        error: {
-          code: this.isCurrent(context.data)
-            ? received
-              ? "invalid_response"
-              : "request_failed"
-            : "session_changed",
-        },
-      };
+      return this.requestFailure(context.data, received);
     }
   }
 
   async reassign(input: SubmissionReassignment): Promise<SubmissionResult<string>> {
-    const context = this.context();
+    const context = this.sessionFor(input?.sessionId);
     if (!context.ok) return context;
-    if (input?.sessionId !== context.data.sessionId)
-      return { ok: false, error: { code: "session_changed" } };
     try {
       const submissionId = id(input.submissionId);
       if (!/^[1-9][0-9]*$/.test(input.recipientId))
@@ -458,12 +276,15 @@ export class SubmissionClient {
         return { ok: false, error: { code: "session_changed" } };
       if (!response.ok) return this.failure(response.status, response.data);
       const assigned = record(record(response.data).data);
-      if (id(assigned.document_id) !== input.documentId || id(assigned.id) !== submissionId ||
-          id(assigned.recipient_id) !== input.recipientId)
+      if (
+        id(assigned.document_id) !== input.documentId ||
+        id(assigned.id) !== submissionId ||
+        id(assigned.recipient_id) !== input.recipientId
+      )
         return { ok: false, error: { code: "invalid_response" } };
       return { ok: true, data: submissionId };
     } catch {
-      return { ok: false, error: { code: this.isCurrent(context.data) ? "request_failed" : "session_changed" } };
+      return this.requestFailure(context.data);
     }
   }
 
@@ -474,10 +295,8 @@ export class SubmissionClient {
     documentId: string;
     recipientId: string;
   }): Promise<SubmissionResult<SubmissionSummary>> {
-    const context = this.context();
+    const context = this.sessionFor(input?.sessionId);
     if (!context.ok) return context;
-    if (input?.sessionId !== context.data.sessionId)
-      return { ok: false, error: { code: "session_changed" } };
     try {
       id(input.documentId);
       if (!/^[1-9][0-9]*$/.test(input.recipientId ?? ""))
@@ -498,26 +317,20 @@ export class SubmissionClient {
       if (!response.ok) return this.failure(response.status, response.data);
       const submission = record(record(response.data).data);
       const document = record(submission.document);
-      if (![200, 201].includes(response.status) || id(document.id) !== input.documentId)
-        throw new Error("Document mismatch");
-      const items = parseSubmissionList({
-        data: { document: { ...document, submission: [submission] } },
-      }).items;
       if (
-        items[0]?.requestId !== input.requestId ||
-        (response.status === 201 && items[0].recipientId !== input.recipientId)
+        ![200, 201].includes(response.status) ||
+        id(document.id) !== input.documentId
+      )
+        throw new Error("Document mismatch");
+      const receipt = parseSingleSubmission(document, submission);
+      if (
+        receipt?.requestId !== input.requestId ||
+        (response.status === 201 && receipt.recipientId !== input.recipientId)
       )
         throw new Error("Submission receipt mismatch");
-      return { ok: true, data: items[0] };
+      return { ok: true, data: receipt };
     } catch {
-      return {
-        ok: false,
-        error: {
-          code: this.isCurrent(context.data)
-            ? "request_failed"
-            : "session_changed",
-        },
-      };
+      return this.requestFailure(context.data);
     }
   }
 
@@ -526,10 +339,8 @@ export class SubmissionClient {
     documentId: string;
     submissionId: string;
   }): Promise<SubmissionResult<SubmissionDetail>> {
-    const context = this.context();
+    const context = this.sessionFor(input?.sessionId);
     if (!context.ok) return context;
-    if (input?.sessionId !== context.data.sessionId)
-      return { ok: false, error: { code: "session_changed" } };
     let received = false;
     try {
       id(input.submissionId);
@@ -552,9 +363,7 @@ export class SubmissionClient {
       return {
         ok: true,
         data: {
-          submission: parseSubmissionList({
-            data: { document: { ...document, submission: [submission] } },
-          }).items[0],
+          submission: parseSingleSubmission(document, submission),
           comments: parseSubmissionComments(
             submission.comment,
             input.submissionId,
@@ -562,16 +371,7 @@ export class SubmissionClient {
         },
       };
     } catch {
-      return {
-        ok: false,
-        error: {
-          code: this.isCurrent(context.data)
-            ? received
-              ? "invalid_response"
-              : "request_failed"
-            : "session_changed",
-        },
-      };
+      return this.requestFailure(context.data, received);
     }
   }
 }

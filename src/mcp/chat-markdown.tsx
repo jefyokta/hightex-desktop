@@ -1,12 +1,13 @@
-import { memo } from "react";
+import { createContext, memo, useContext } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import type { Element, ElementContent } from "hast";
-import { Copy } from "lucide-react";
+import { Copy, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { editorReferences } from "@/workspaces/editor/references";
+import { referenceSourceUrl } from "@/utils/reference-details";
 import { t } from "@/utils/lang";
 import { copy } from "./copy-action";
 import "katex/dist/katex.css";
@@ -25,7 +26,10 @@ function annotation(node: Element): string | undefined {
   }
 }
 
+const InsideSource = createContext(false);
+
 function CopyButton({ value, label }: { value: string; label: string }) {
+  if (useContext(InsideSource)) return null;
   return <button type="button" className="chat-copy" aria-label={label} title={label}
     onClick={() => void copy(value)}><Copy size={13} aria-hidden /></button>;
 }
@@ -33,11 +37,15 @@ function CopyButton({ value, label }: { value: string; label: string }) {
 const components: Components = {
   img: ({ alt }) => <>{alt}</>,
   a: ({ href, children }) => {
-    if (!href || !/^https?:\/\//i.test(href)) return <>{children}</>;
-    return <a href={href} title={href} onClick={event => {
-      event.preventDefault();
-      void editorReferences.openSource(href).catch(error => toast.error(String(error)));
-    }} onAuxClick={event => event.preventDefault()}>{children}</a>;
+    const url = href && /^https:\/\//i.test(href) && referenceSourceUrl(href);
+    if (!url) return <>{children}</>;
+    return <button type="button" className="chat-source" title={url} onClick={async () => {
+      try {
+        await editorReferences.openSource(url);
+      } catch {
+        toast.error(t("citation.viewer.open_failed"), { id: "chat-source-error" });
+      }
+    }}><InsideSource.Provider value>{children}</InsideSource.Provider><ExternalLink size={12} aria-hidden /></button>;
   },
   table: ({ children }) => <div className="chat-overflow"><table>{children}</table></div>,
   pre: ({ node, children }) => {

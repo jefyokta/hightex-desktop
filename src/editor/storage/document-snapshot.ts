@@ -77,10 +77,13 @@ export async function readDocumentSnapshot(
           .equals(documentId)
           .filter((variable) => !isStaticVar(variable.name))
           .toArray(),
+        // A live editor may already reference a revision awaiting chapter autosave.
+        // Portable snapshots must exclude detached source code retained for undo.
         images: await db.images
           .filter(
             (image) =>
-              image.documentId === documentId || assets.images.has(image.id),
+              assets.images.has(image.id) ||
+              ((options.liveEditor || !image.source) && image.documentId === documentId),
           )
           .toArray(),
       };

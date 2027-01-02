@@ -12,15 +12,6 @@
   overflow-wrap: anywhere;
 }
 
-.node-grid * {
-  border: 0 !important;
-}
-
-.node-grid {
-  display: block !important;
-  font-size: 12pt !important;
-}
-
 figure[data-type="figureTable"] table:not([data-type="grid"]) {
   margin-inline: auto;
 }
@@ -36,7 +27,7 @@ figure[data-type="figureTable"] table:not([data-type="grid"]) {
 }
 
 .page table {
-  max-width: 15cm !important;
+  max-width: 15cm;
   border-bottom: 1px solid black;
   position: relative;
 }
@@ -131,7 +122,7 @@ figure[data-type="figureTable"] table {
 }
 
 .dark .tiptap tr:has(.table-header-like) {
-  border-bottom: 1px solid white !important;
+  border-bottom: 1px solid white;
 }
 
 .tiptap tr:has(th[rowspan]:not([rowspan="1"])) {
@@ -155,7 +146,7 @@ figure[data-type="figureTable"] table {
 }
 
 .page table p {
-  font-size: 10pt !important;
+  font-size: 10pt;
 }
 
 .tiptap td[tableheaderlike="1"] {

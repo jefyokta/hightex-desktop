@@ -1,3 +1,4 @@
+import { localAutosave } from "./event/local-autosave";
 import { reviewing } from "@/editor/review-state";
 import type { Editor } from "@tiptap/core";
 import type { Chapter } from "./chapter";
@@ -71,6 +72,7 @@ export async function flushDocumentChanges(
     if (!boundTo(editor, chapter)) throw Error(t("editor.save.not_ready"));
     await events.update({ editor });
   }
+  await localAutosave(chapter.document).retry();
   await chapter.document.storage.waitForDocument(documentId);
 }
 

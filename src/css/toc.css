@@ -12,18 +12,18 @@
   color: inherit;
 
   padding: 1px 0;
-  margin-top: 1em !important;
+  margin-top: 1em;
 
   break-inside: avoid;
 }
 
 .toc-row.sub {
-  margin-top: 0.5em !important;
+  margin-top: 0.5em;
   padding-left: var(--toc-h1-number-width, 2.25em);
 }
 
 .toc-row.subsub {
-  margin-top: 0.5em !important;
+  margin-top: 0.5em;
   padding-left: calc(
     var(--toc-h1-number-width, 2.25em) + var(--toc-h2-number-width, 2.5em)
   );
@@ -89,8 +89,4 @@
 .sub .toc-page,
 .subsub .toc-page {
   font-weight: normal;
-}
-
-.toc-row:not(.sub):not(.subsub) {
-  margin-top: 0.5em;
 }

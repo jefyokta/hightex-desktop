@@ -38,7 +38,7 @@ export class DocumentAgent {
         return this.valid() && result.response === 1;
       };
       const approved = await ask(id
-        ? "Jalankan program ini sebagai agen? Program memiliki akses akun lokal Anda dan dapat mengirim naskah ke penyedianya."
+        ? "Jalankan program ini sebagai agen? Program memiliki akses akun lokal Anda dan dapat mengirim dokumen ke penyedianya."
         : "Run this agent? The program has your local account privileges and may send the document to its provider.",
         JSON.stringify([config.executable, ...config.args]));
       if (!approved) return "denied";

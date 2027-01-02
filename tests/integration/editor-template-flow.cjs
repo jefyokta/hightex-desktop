@@ -2,6 +2,24 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
+function indexFormat() {
+  const { strToU8, strFromU8, zipSync } = require("fflate");
+  const files = require("../helpers/category-archive.cjs").categoryFixtureFiles();
+  const format = JSON.parse(strFromU8(files["format.json"]));
+  const manifest = JSON.parse(strFromU8(files["manifest.json"]));
+  manifest.assets.push("presentation.json", "index.css");
+  files["manifest.json"] = strToU8(JSON.stringify(manifest));
+  files["format.json"] = strToU8(JSON.stringify({ ...format, presentation: "presentation.json" }));
+  files["presentation.json"] = strToU8(JSON.stringify({ paper: "A4", templateStyles: ["index.css"] }));
+  files["index.css"] = strToU8(`
+    h1 { font-size: 20px }
+    .toc-row { margin-top: 3px }
+    .toc-text { font-weight: normal; text-transform: none }
+    .toc-page { font-weight: bold }
+  `);
+  return Buffer.from(zipSync(files)).toString("base64");
+}
+
 exports.runIndexPresentation = async ({
   execute,
   artifacts,
@@ -10,12 +28,13 @@ exports.runIndexPresentation = async ({
 }) => {
   const report = await execute(`
     setPages(false);await waitSaved();
-    const {DocumentIndex}=await import('/src/document-engine/indexes/document-index.tsx');
+    const {DocumentIndex,categoryIndexEntries}=await import('/src/document-engine/indexes/document-index.tsx');
+    const {CategoryFormat}=await import('/src/document-engine/category/index.ts');
     const {outlineTitle}=await import('/src/document-engine/indexes/outline-title.ts');
     const {editorSectionOutline}=await import('/src/document-engine/renderers/editor-outline.ts');
     const {TemplateSectionRenderer}=await import('/src/document-engine/renderers/template.ts');
     const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
-    await import('/src/css/document-template.css');await import('/src/css/toc.css');
+    await import('/src/css/document-template.css');
     const heading=document.createElement('h1');heading.id='rich-heading';
     heading.innerHTML='Judul <strong>tebal <em>italic</em></strong> <u>garis</u> <s>coret</s> <code>kode</code> <a id="nested-link" href="#other" style="font-weight:bold;font-style:italic;text-decoration:underline">tautan</a><span data-editor-ui>CONTROL</span>';
     const source=heading.outerHTML,title=outlineTitle(heading);
@@ -28,8 +47,16 @@ exports.runIndexPresentation = async ({
       {id:'appendix',text:'Lampiran mixed Case',titleHTML:'Lampiran <em>mixed Case</em>',group:'appendix',number:'Lampiran A',level:1,kind:'heading'}]);
     const results=[],task=new AbortController();
     window.indexPresentationSurfaces=[];
-    for(const margin of [30,55]) {
+    const bytes=Uint8Array.from(atob("${indexFormat()}"),c=>c.charCodeAt(0));
+    const format=await CategoryFormat.read(bytes,await CategoryFormat.identify(bytes));
+    const templates=format.templates({print:{}},document);
+    const measure=async(margin,hxc=false)=>{
       const section={id:'toc',kind:'template',numbering:'roman',title:'DAFTAR ISI',index:'toc',html:''};
+      if(hxc){
+        const entries=document.createElement('template');
+        entries.setAttribute(categoryIndexEntries,'');
+        section.indexTemplate={html:templates.index("contents",[entries]).outerHTML};
+      }
       section.html=index.html(section,new Map([['abstract-heading','ix'],['rich-heading','1'],['long-title','8'],['third-level','9'],['appendix','A - 1']]));
       const renderer=new TemplateSectionRenderer(paginationGeometry({margins:{left:margin,right:margin}}),{data:async url=>url});
       const rendered=await renderer.render(section,{runId:'index-presentation',signal:task.signal});
@@ -39,21 +66,32 @@ exports.runIndexPresentation = async ({
           ? `if(margin===30){
         const {captureDocumentContexts}=await import('/src/document-export/snapshot/capture-contexts.ts');
         const {DocumentResources}=await import('/src/document-engine/resources/document-resources.ts');
-        window.indexPresentationSnapshot=await captureDocumentContexts(rendered.pages,{documentId:'fixture',title:'Index presentation',author:'Fixture',sourceHash:'a'.repeat(64),planHash:'b'.repeat(64),sections:[{id:'toc',firstPage:1,pages:rendered.pages.length,labels:rendered.pages.map((_,index)=>String(index+1))}]},new DocumentResources(task.signal),'',task.signal);
+        const resources=new DocumentResources(task.signal,hxc?format.identity.digest:undefined);
+        window[hxc?'indexHxcSnapshot':'indexPresentationSnapshot']=await captureDocumentContexts(rendered.pages,{
+          documentId:'fixture',title:'Index presentation',author:'Fixture',sourceHash:'a'.repeat(64),planHash:'b'.repeat(64),
+          sections:[{id:'toc',firstPage:1,pages:rendered.pages.length,labels:rendered.pages.map((_,index)=>String(index+1))}]
+        },resources,'',task.signal);
       }`
           : ""
       }
-      if(margin===30){paper.style.cssText+=';position:absolute;left:0;top:0';document.body.append(paper);indexPresentationSurfaces.push(rendered)}
+      if(margin===30&&!hxc){paper.style.cssText+=';position:absolute;left:0;top:0';document.body.append(paper);indexPresentationSurfaces.push(rendered)}
       const content=rendered.pages[0].content;
-      results.push({margin,pages:rendered.pages.length,rows:Array.from(content.querySelectorAll('.toc-row'),row=>{
+      results.push({margin,hxc,titleSize:getComputedStyle(content.querySelector('#toc')).fontSize,pages:rendered.pages.length,rows:Array.from(content.querySelectorAll('.toc-row'),row=>{
         const text=row.querySelector('.toc-text'),dots=row.querySelector('.toc-dots'),inner=row.querySelector('.toc-inner'),page=row.querySelector('.toc-page');
         const dot=dots.getBoundingClientRect(),box=inner.getBoundingClientRect(),number=page.getBoundingClientRect();
         const range=document.createRange();range.selectNodeContents(dots);const ink=range.getBoundingClientRect();
         return {id:row.dataset.headingId,html:text.innerHTML,weight:getComputedStyle(text).fontWeight,numberWeight:getComputedStyle(page).fontWeight,background:getComputedStyle(dots).backgroundImage,dots:dots.textContent.length,inkInside:ink.right<=dot.right+0.5&&ink.left>=dot.left-0.5,
+          spacing:getComputedStyle(row).marginTop,transform:getComputedStyle(text).textTransform,
           aligned:Math.abs(dot.right-box.right)<1,noOverlap:dot.right<=number.left+0.5,sameLine:dot.top<number.bottom&&dot.bottom>number.top};
       })});
-      if(margin!==30)rendered.destroy();
-    }
+      if(margin!==30||hxc)rendered.destroy();
+    };
+    const unmount=format.mountStyle(document);
+    try {
+      await measure(30);
+      await measure(55);
+      await measure(30,true);
+    } finally { unmount?.(); templates.dispose(); }
     return {title,abstract:abstractEntry.titleHTML,sourceUnchanged:source===heading.outerHTML,results};
   `);
   fs.writeFileSync(
@@ -73,13 +111,14 @@ exports.runIndexPresentation = async ({
   assert.ok(report.title.titleHTML.includes("<em>italic</em>"));
   assert.ok(report.title.titleHTML.includes("<em>tautan</em>"));
   assert.equal(report.abstract, "<em>Abstract</em>");
-  for (const result of report.results)
+  for (const result of report.results) {
+    assert.equal(result.titleSize, result.hxc ? "20px" : "16px");
     for (const row of result.rows) {
-      const weight = ["long-title", "third-level"].includes(row.id)
-        ? "400"
-        : "700";
-      assert.equal(row.weight, weight);
-      assert.equal(row.numberWeight, weight);
+      const subheading = ["long-title", "third-level"].includes(row.id);
+      assert.equal(row.spacing, result.hxc ? "3px" : subheading ? "8px" : "16px");
+      assert.equal(row.weight, result.hxc || subheading ? "400" : "700");
+      assert.equal(row.numberWeight, result.hxc || !subheading ? "700" : "400");
+      if (row.id === "rich-heading") assert.equal(row.transform, result.hxc ? "none" : "uppercase");
       assert.equal(row.aligned, true, JSON.stringify(row));
       assert.equal(row.noOverlap, true, JSON.stringify(row));
       assert.equal(row.sameLine, true, JSON.stringify(row));
@@ -87,6 +126,7 @@ exports.runIndexPresentation = async ({
       assert.ok(row.dots >= 3);
       assert.equal(row.inkInside, true, JSON.stringify(row));
     }
+  }
   if (editorPDFTest) {
     editorPDFTest.connect(win.webContents.getURL());
     const snapshot = await execute("return indexPresentationSnapshot");
@@ -99,6 +139,18 @@ exports.runIndexPresentation = async ({
     });
     assert.ok(text.includes("ABSTRACT"));
     assert.ok(/\.{3}/.test(text.replace(/\s/g, "")));
+    let printSpacing;
+    editorPDFTest.inspectPrint(async (host) => {
+      printSpacing = await host.webContents.executeJavaScript(`
+        Array.from(document.querySelectorAll(".toc-row"), row => getComputedStyle(row).marginTop)
+      `);
+    });
+    const custom = await editorPDFTest.generate(await execute("return indexHxcSnapshot"), 4);
+    editorPDFTest.inspectPrint(undefined);
+    assert.deepEqual(printSpacing, report.results.find(result => result.hxc).rows.map(row => row.spacing));
+    const customFile = path.join(artifacts, "index-hxc.pdf");
+    fs.writeFileSync(customFile, custom.bytes);
+    assert.ok(execFileSync("pdftotext", ["-layout", customFile, "-"], { encoding: "utf8" }).includes("Abstract"));
     execFileSync(
       "pdftoppm",
       [
@@ -146,7 +198,7 @@ exports.run = async ({ execute, artifacts }) => {
     const {TemplateSectionRenderer}=await import('/src/document-engine/renderers/template.ts');
     const {paginationGeometry}=await import('/src/pagination-engine/options.ts');
     const {templateFlowInput}=await import('/tests/helpers/template-flow-input.tsx');
-    await import('/src/css/document-template.css');await import('/src/css/toc.css');await import('/src/css/bibliography.css');
+    await import('/src/css/document-template.css');await import('/src/css/bibliography.css');
     const geometry=paginationGeometry(),task=new AbortController(),timer=setTimeout(()=>task.abort(Error('Template fixture deadline')),25000),reports=[];
     try {
       for(const variant of ['index','tall-index','bibliography','abbreviations']) {

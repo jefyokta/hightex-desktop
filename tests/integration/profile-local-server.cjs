@@ -1,7 +1,7 @@
 // Opt-in: actual built desktop + ../hightex Laravel server. Uses temporary desktop storage.
 // The existing local demo account is used; profile content is saved unchanged.
-const { app, BrowserWindow } = require("electron");
-const { mkdtempSync, readFileSync, writeFileSync } = require("node:fs");
+const { app, BrowserWindow, shell } = require("electron");
+const { mkdtempSync, writeFileSync } = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
@@ -22,13 +22,34 @@ assert.ok(
   ["127.0.0.1", "localhost", "[::1]"].includes(configured.hostname),
   "local-only integration test",
 );
-const fixture = readFileSync(path.join(__dirname, "local-server.ts"), "utf8");
-const demo = /role: "student",\s*email: "([^"]+)",\s*password: "([^"]+)"/.exec(
-  fixture,
+const browserLogin = require("./browser-login.cjs");
+const {
+  HIGHTEX_TEST_EMAIL: email,
+  HIGHTEX_TEST_PASSWORD: password,
+  HIGHTEX_TEST_TOTP: code,
+} = process.env;
+assert.ok(
+  email && password && code,
+  "Supply an enrolled local account and fresh TOTP",
 );
-assert.ok(demo, "existing local demo credentials are available");
-const email = process.env.HIGHTEX_TEST_EMAIL || demo[1];
-const password = process.env.HIGHTEX_TEST_PASSWORD || demo[2];
+let browserUrl;
+shell.openExternal = async (url) => {
+  assert.equal(new URL(url).origin, configured.origin);
+  browserUrl = url;
+};
+async function signIn() {
+  browserUrl = undefined;
+  const request = await execute("window.session.browser.start()");
+  assert.equal(request.ok, true);
+  const callback = await browserLogin(browserUrl, email, password, (setup) => {
+    assert.equal(setup, false, "Enroll the local fixture first");
+    return code;
+  });
+  app.emit("open-url", { preventDefault() {} }, callback);
+  await until(
+    "window.session.browser.status().then(value => value.status === 'authenticated')",
+  );
+}
 let mainWindow, failure;
 app.on("web-contents-created", (_, contents) => {
   contents.openDevTools = () => {};
@@ -48,7 +69,9 @@ async function until(code) {
   const deadline = Date.now() + 30000;
   while (
     !mainWindow ||
-    !(await execute(`Boolean(${code})`).catch(() => false))
+    !(await execute(`(async () => Boolean(await (${code})))()`).catch(
+      () => false,
+    ))
   ) {
     if (failure) throw failure;
     if (Date.now() > deadline) throw Error("Timed out: " + code);
@@ -66,21 +89,7 @@ const profileCV = '[role="textbox"][aria-labelledby="cloud-cv-label"]';
   const pending = await execute("window.workspaces.beginCloudBinding('local')");
   assert.equal(pending.profiles[0].type, "local");
   assert.equal(pending.profiles[0].pendingCloudBinding, true);
-  await until(
-    "document.querySelector('input[type=email]') && document.querySelector('input[type=password]')",
-  );
-  await execute(`(()=>{
-    for (const [type,value] of ${JSON.stringify([
-      ["email", email],
-      ["password", password],
-    ])}) {
-      const input=document.querySelector('input[type='+type+']');
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);
-      input.dispatchEvent(new Event('input',{bubbles:true}));
-    }
-    document.querySelector('input[type=password]').closest('form').requestSubmit();
-  })()`);
-  await until("!document.querySelector('input[type=password]')");
+  await signIn();
   const state = await execute("window.workspaces.state()");
   const active = state.profiles.find(
     (profile) => profile.id === state.activeId,
@@ -118,10 +127,7 @@ const profileCV = '[role="textbox"][aria-labelledby="cloud-cv-label"]';
   );
   const cachedAfterLogout = await execute("window.profile.get()");
   assert.equal(cachedAfterLogout.name, user.name);
-  const relogin = await execute(
-    `window.session.signIn(${JSON.stringify(email)},${JSON.stringify(password)})`,
-  );
-  assert.equal(relogin.ok, true);
+  await signIn();
   await until(
     `document.querySelector(${JSON.stringify(profileCV)})?.isContentEditable`,
   );

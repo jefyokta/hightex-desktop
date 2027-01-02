@@ -211,6 +211,21 @@ describe("isolated snapshot reader and renderer", () => {
     expect(snapshot.variable("cv")).toBe("");
   });
 
+  test("v4 review uses the stored visual even with invalid Mermaid syntax", async () => {
+    const files = entries();
+    const file = zipSync({
+      ...files,
+      "manifest.json": encode({
+        ...JSON.parse(new TextDecoder().decode(files["manifest.json"])),
+        schema_version: 4, version: 4,
+      }),
+      "files/assets/sources/shared.mmd": strToU8("flowchart TD\n A["),
+    });
+    const snapshot = await readSnapshot(file, source(file));
+    expect(await snapshot.images.get("shared")?.text()).toBe("image A");
+    expect(snapshot.originalFile()).toEqual(file);
+  });
+
   test("a v3 review retains the submitted pin and original bytes", async () => {
     const pin = { resourceVersion: "1.0.0", digest: "e".repeat(64) };
     const file = zipSync({

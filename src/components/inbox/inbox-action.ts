@@ -10,6 +10,7 @@ const actions = {
   "revision.ready": "revisions",
   "revision.resolved": "revisions",
   announcement: "announcement",
+  academic: "academic",
 } as const satisfies Record<InboxKind, string>;
 
 export class InboxAction {
@@ -19,7 +20,7 @@ export class InboxAction {
 
   static path(item: InboxItem) {
     const action = actions[item.kind];
-    if (action === "announcement") return null;
+    if (action === "announcement" || action === "academic") return null;
     if (!item.target) throw new Error("Missing notification target");
     const { documentId, submissionId } = item.target;
     const base = `/dashboard/submissions/${encodeURIComponent(documentId)}/${encodeURIComponent(submissionId)}`;

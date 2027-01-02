@@ -1,3 +1,4 @@
+import * as autosave from "../src/editor/event/local-autosave";
 import * as reviewState from "../src/editor/review-state";
 import { expect, test } from "bun:test";
 import type { Editor, JSONContent } from "@tiptap/core";
@@ -11,6 +12,7 @@ import { Schema } from "@tiptap/pm/model";
 
 function loadSource<T>(file: string, modules: Record<string, unknown>): T {
   const sandbox = {
+    setTimeout, clearTimeout,
     exports: {} as T,
     require: (name: string) => modules[name],
   };
@@ -101,6 +103,7 @@ function editorFixture() {
   const source = loadSource<typeof import("../src/editor/event")>(
     "../src/editor/event/index.ts",
     {
+      "./local-autosave": autosave,
       "@/editor/review-state": reviewState,
       "../extensions/uuid/normalize-editor": {
         ensureUniqueId: () => normalizeUpdate?.(),
@@ -436,4 +439,93 @@ test("editing the body keeps the authored H1 in both the saved and buffered sour
   await f.events.update({ editor: f.editor });
   expect(f.writes).toEqual([[stored, ...paragraph("Body")]]);
   expect(f.getEditorChapterBuffer(f.editor)?.content).toEqual(f.writes[0]);
+});
+
+test("local status follows the newest revision and isolates document failures", async () => {
+  const document = {};
+  const status = autosave.localAutosave(document);
+  const other = autosave.localAutosave({});
+  const first = deferred<void>();
+  const second = deferred<void>();
+  const older = status.write("a", { content: [], persist: () => first.promise });
+  const latest = status.write("a", { content: [], persist: () => second.promise });
+  first.resolve();
+  await older;
+  expect(status.read()).toBe("pending");
+  second.reject(Error("Disk full"));
+  await expect(latest).rejects.toThrow("Disk full");
+  await status.write("b", { content: [], persist: async () => {} });
+  expect(autosave.localAutosave(document).read()).toBe("failed");
+  expect(other.read()).toBe("saved");
+  await status.write("a", { content: [], persist: async () => {} });
+  expect(status.read()).toBe("saved");
+  await status.retry();
+  expect(status.unsaved("a")).toBeUndefined();
+});
+
+test("slow local writes show progress once and retry only the failed source", async () => {
+  const status = new autosave.LocalAutosave();
+  const states: string[] = [];
+  const unsubscribe = status.subscribe(() => states.push(status.read()));
+  let attempts = 0;
+  const pending = deferred<void>();
+  const write = status.write("a", {
+    content: paragraph("Draft"),
+    persist: async () => { if (++attempts === 1) await pending.promise; },
+  });
+  await Bun.sleep(550);
+  expect(status.read()).toBe("saving");
+  pending.reject(Error("Disk full"));
+  await expect(write).rejects.toThrow("Disk full");
+  expect(status.unsaved("a")).toEqual(paragraph("Draft"));
+  await status.retry();
+  unsubscribe();
+  expect(states).toEqual(["pending", "saving", "failed", "pending", "saved"]);
+  expect(attempts).toBe(2);
+});
+
+test("autosave flushes only the latest immutable snapshot per chapter before reading", async () => {
+  const { storage, transactions, stored } = storageFixture();
+  const enqueue = (id: string, text: string) =>
+    storage.scheduleAutosave(id, async () => {
+      await storage.setChapter({ id, content: paragraph(text) });
+    });
+  const first = enqueue("doc.1", "First");
+  const last = enqueue("doc.1", "Last");
+  const other = enqueue("doc.2", "Other");
+  expect(transactions).toHaveLength(0);
+  const read = storage.waitForChapter("doc.1");
+  expect(transactions).toHaveLength(1);
+  const exportReady = storage.waitForDocument("doc");
+  expect(transactions).toHaveLength(2);
+  transactions.forEach(gate => gate.resolve());
+  await Promise.all([first, last, other, read, exportReady]);
+  expect(stored.get("doc.1")?.content).toEqual(paragraph("Last"));
+  expect(stored.get("doc.2")?.content).toEqual(paragraph("Other"));
+});
+
+test("a review follows a pending autosave even if that save fails", async () => {
+  const { storage, transactions, stored } = storageFixture();
+  const id = "doc.1";
+  const save = storage.scheduleAutosave(id, async () => {
+    await storage.setChapter({ id, content: paragraph("Draft") });
+  });
+  const review = storage.setChapter({ id, content: [] }, async () => paragraph("Review"));
+  expect(transactions).toHaveLength(1);
+  transactions[0].reject(new Error("Quota"));
+  await expect(save).rejects.toThrow("Quota");
+  expect(transactions).toHaveLength(2);
+  transactions[1].resolve();
+  await review;
+  expect(stored.get(id)?.content).toEqual(paragraph("Review"));
+});
+
+test("the autosave window commits without an explicit flush", async () => {
+  const { storage } = storageFixture();
+  const written: number[] = [];
+  const pending = [1, 2, 3].map(value => storage.scheduleAutosave("doc.1", async () => {
+    written.push(value);
+  }));
+  await Promise.all(pending);
+  expect(written).toEqual([3]);
 });

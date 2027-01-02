@@ -57,6 +57,113 @@ const object = (value: unknown): Record<string, unknown> => {
   return value as Record<string, unknown>;
 };
 
+function validArchiveBytes(file: unknown): file is Uint8Array {
+  return (
+    file instanceof Uint8Array &&
+    file.length > 0 &&
+    file.length <= 64 * 1024 * 1024
+  );
+}
+
+function validatePushInput(input: CloudPushInput) {
+  if (
+    !validId(input.document?.id) ||
+    !validArchiveBytes(input.file) ||
+    typeof input.message !== "string" ||
+    [...input.message].length > 255 ||
+    (input.force !== undefined && typeof input.force !== "boolean")
+  )
+    return fail("invalid_request");
+  if (input.document.config.intern) return fail("kp_unsupported");
+}
+
+function currentCommit(list: CommitListResponse) {
+  return list.commits.find((commit) => commit.type === "current");
+}
+
+function checkPushTarget(
+  input: CloudPushInput,
+  current: CommitListResponse["commits"][number] | undefined,
+) {
+  if ((current?.document_id ?? null) !== input.expectedServerDocumentId)
+    return fail("cloud_changed");
+  if (
+    input.force &&
+    (!current || input.expectedCloudSha256 !== current.sha256)
+  )
+    return fail("cloud_changed");
+}
+
+function pushRequest(
+  input: CloudPushInput,
+  file: Uint8Array<ArrayBuffer>,
+  config: ReturnType<typeof parseHighTex>["config"],
+  sha256: string,
+  base?: string,
+): RequestInit {
+  const doc = input.document;
+  const form = new FormData();
+  form.append("thesis_dates", JSON.stringify(thesisDatesFromArchive(config)));
+  form.append(
+    "file",
+    new Blob([file], { type: "application/x-hightex" }),
+    `${doc.id}.hightex`,
+  );
+  const headers: Record<string, string> = {
+    "X-HighTex-SHA256": sha256,
+    "X-HighTex-Refresh-Archive": "1",
+    "X-Document-Title": encodeURIComponent(doc.title),
+    "X-Document-En-Title": encodeURIComponent(doc.altTitle || doc.title),
+    "X-Document-Category-ID": String(doc.category),
+    "X-Document-Keywords-ID": encodeURIComponent(
+      doc.keywords.indonesian.join(","),
+    ),
+    "X-Document-Keywords-EN": encodeURIComponent(
+      doc.keywords.english.join(","),
+    ),
+    "X-HighTex-Commit-Message": encodeURIComponent(input.message),
+  };
+  headers["X-HighTex-Base-SHA256"] = base ?? "0".repeat(64);
+  if (input.force) headers["X-HighTex-Force"] = "true";
+  return { method: "POST", body: form, headers };
+}
+
+function pushResponse(
+  response: Response,
+  sha256: string,
+): Extract<CloudPushResult, { status: "conflict" }> | {
+  status: "accepted";
+  changed: boolean;
+  datesPending: boolean;
+} {
+  const result = object(response.data);
+  if (
+    response.status === 409 &&
+    result.error === "conflict" &&
+    validHash(result.sha256)
+  )
+    return {
+      status: "conflict",
+      sha256: result.sha256,
+      strategy:
+        result.conflict_strategy === "prefer_server" ||
+        result.conflict_strategy === "prefer_desktop"
+          ? result.conflict_strategy
+          : "manual",
+      requiresPull:
+        result.requires_pull === true ||
+        result.conflict_strategy === "prefer_server",
+    };
+  if (!response.ok) return failResponse(response);
+  if (result.sha256 !== sha256 || typeof result.changed !== "boolean")
+    return fail("invalid_response");
+  return {
+    status: "accepted",
+    changed: result.changed,
+    datesPending: result.thesis_dates_pending === true,
+  };
+}
+
 export class CloudSyncClient {
   private credentials?: Credentials;
   private current?: CloudSession;
@@ -182,9 +289,7 @@ export class CloudSyncClient {
     const sha256 = response.headers.get("X-HighTex-SHA256")?.toLowerCase();
     const serverDocumentId = response.headers.get("X-Document-ID");
     if (
-      !(response.data instanceof Uint8Array) ||
-      !response.data.length ||
-      response.data.length > 64 * 1024 * 1024 ||
+      !validArchiveBytes(response.data) ||
       !validHash(sha256) ||
       serverDocumentId !== input.serverDocumentId
     )
@@ -248,12 +353,7 @@ export class CloudSyncClient {
 
   async backup(sessionId: string, file: Uint8Array) {
     const session = this.require(sessionId);
-    if (
-      !(file instanceof Uint8Array) ||
-      !file.length ||
-      file.length > 64 * 1024 * 1024
-    )
-      return fail("invalid_request");
+    if (!validArchiveBytes(file)) return fail("invalid_request");
     const path = await this.transport.backup(session, file);
     this.require(sessionId);
     return path;
@@ -262,17 +362,8 @@ export class CloudSyncClient {
   async push(input: CloudPushInput): Promise<CloudPushResult> {
     this.require(input.sessionId);
     if (this.writing) return fail("busy");
-    if (
-      !validId(input.document?.id) ||
-      !(input.file instanceof Uint8Array) ||
-      !input.file.length ||
-      input.file.length > 64 * 1024 * 1024 ||
-      typeof input.message !== "string" ||
-      [...input.message].length > 255 ||
-      (input.force !== undefined && typeof input.force !== "boolean")
-    )
-      return fail("invalid_request");
-    if (input.document.config.intern) return fail("kp_unsupported");
+    validatePushInput(input);
+
     this.writing = true;
     try {
       input = {
@@ -280,26 +371,20 @@ export class CloudSyncClient {
         file: new Uint8Array(input.file),
         document: structuredClone(input.document),
       };
+
       const category = await this.transport.category(input.document);
       this.require(input.sessionId);
       if (!category) return fail("unknown_category");
       if (category.variant === "intern") return fail("kp_unsupported");
-      const current = (await this.list(input.sessionId)).commits.find(
-        (commit) => commit.type === "current",
-      );
-      if ((current?.document_id ?? null) !== input.expectedServerDocumentId)
-        return fail("cloud_changed");
-      if (
-        input.force &&
-        (!current || input.expectedCloudSha256 !== current.sha256)
-      )
-        return fail("cloud_changed");
+
+      const current = currentCommit(await this.list(input.sessionId));
+      checkPushTarget(input, current);
       await this.transport.validatePush?.(input, current?.document_id ?? null);
       this.require(input.sessionId);
       const binding = this.binding(input.sessionId, input.document.id);
-      const linked =
-        binding?.serverDocumentId === current?.document_id && Boolean(current);
-      let base = linked ? binding!.baseSha256 : undefined;
+      const linked = current && binding?.serverDocumentId === current.document_id;
+      let base = linked ? binding?.baseSha256 : undefined;
+
       if (current && (!linked || input.force)) {
         if (
           (!linked && !input.replace) ||
@@ -316,81 +401,39 @@ export class CloudSyncClient {
         )
           return fail("cloud_changed");
         await this.backup(input.sessionId, previous.file);
-        const observed = (await this.list(input.sessionId)).commits.find(
-          (item) => item.type === "current",
-        );
+        const observed = currentCommit(await this.list(input.sessionId));
         if (
           observed?.document_id !== current.document_id ||
           observed.sha256 !== current.sha256
         )
           return fail("cloud_changed");
-        if (!linked) base = current.sha256!;
+        if (!linked) base = current.sha256 ?? undefined;
       }
+
       const file = new Uint8Array(input.file);
       const snapshot = parseHighTex(file);
       const sha256 = await contentFingerprint(snapshot);
-      const doc = input.document;
-      const form = new FormData();
-      form.append("thesis_dates", JSON.stringify(thesisDatesFromArchive(snapshot.config)));
-      form.append(
-        "file",
-        new Blob([file], { type: "application/x-hightex" }),
-        `${doc.id}.hightex`,
-      );
-      const headers: Record<string, string> = {
-        "X-HighTex-SHA256": sha256,
-        "X-HighTex-Refresh-Archive": "1",
-        "X-Document-Title": encodeURIComponent(doc.title),
-        "X-Document-En-Title": encodeURIComponent(doc.altTitle || doc.title),
-        "X-Document-Category-ID": String(doc.category),
-        "X-Document-Keywords-ID": encodeURIComponent(
-          doc.keywords.indonesian.join(","),
-        ),
-        "X-Document-Keywords-EN": encodeURIComponent(
-          doc.keywords.english.join(","),
-        ),
-        "X-HighTex-Commit-Message": encodeURIComponent(input.message),
-      };
-      headers["X-HighTex-Base-SHA256"] = base ?? "0".repeat(64);
-      if (input.force) headers["X-HighTex-Force"] = "true";
+      const document = input.document;
+      const request = pushRequest(input, file, snapshot.config, sha256, base);
       this.require(input.sessionId);
-      const response = await this.transport.request("/v2/documents/push", {
-        method: "POST",
-        body: form,
-        headers,
-      });
+      const response = await this.transport.request("/v2/documents/push", request);
       this.require(input.sessionId);
-      const result = object(response.data);
-      if (
-        response.status === 409 &&
-        result.error === "conflict" &&
-        validHash(result.sha256)
-      )
-        return {
-          status: "conflict",
-          sha256: result.sha256,
-          strategy: result.conflict_strategy === "prefer_server" || result.conflict_strategy === "prefer_desktop"
-            ? result.conflict_strategy : "manual",
-          requiresPull: result.requires_pull === true || result.conflict_strategy === "prefer_server",
-        };
-      if (!response.ok) return failResponse(response);
-      if (result.sha256 !== sha256 || typeof result.changed !== "boolean")
-        return fail("invalid_response");
+      const result = pushResponse(response, sha256);
+      if (result.status === "conflict") return result;
+
       // The first push omits the server document ID. The current commit supplies it.
-      const latest = (await this.list(input.sessionId)).commits.find(
-        (commit) => commit.type === "current",
-      );
+      const latest = currentCommit(await this.list(input.sessionId));
       if (
         !latest ||
         latest.sha256 !== sha256 ||
         (current && latest.document_id !== current.document_id)
       )
         return fail("cloud_changed");
-      this.saveBinding(input.sessionId, doc.id, latest.document_id, sha256);
+      this.saveBinding(input.sessionId, document.id, latest.document_id, sha256);
       return {
         status: "saved",
         changed: result.changed,
-        ...(result.thesis_dates_pending === true && { datesPending: true }),
+        ...(result.datesPending && { datesPending: true }),
         sha256,
         serverDocumentId: latest.document_id,
       };

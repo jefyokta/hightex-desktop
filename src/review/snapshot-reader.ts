@@ -148,7 +148,7 @@ export const readSnapshot = async (
   if (web && source.kind === "local")
     throw new SnapshotReadError("unsupported_format");
   const version = manifest.schema_version ?? manifest.version;
-  const desktop = !web && (version === 2 || version === 3);
+  const desktop = !web && (version === 2 || version === 3 || version === 4);
   if (
     (!web && !desktop) ||
     (desktop &&
@@ -160,7 +160,7 @@ export const readSnapshot = async (
   if (desktop && manifest.format !== undefined && manifest.format !== "json")
     throw new SnapshotReadError("unsupported_format");
   let categoryFormat: DocumentCategoryFormatIdentity | undefined;
-  if (desktop && version === 3) {
+  if (desktop && (version === 3 || version === 4)) {
     try {
       categoryFormat = DocumentCategoryFormat.archiveIdentity(parseHighTex(bytes).manifest);
     } catch {

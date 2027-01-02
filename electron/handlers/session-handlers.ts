@@ -77,14 +77,6 @@ export class SessionHandler {
       return false;
     }
   }
-  public static async login(
-    email: string,
-    password: string,
-  ): Promise<User | false> {
-    const result = await desktopAuth.login(email, password);
-    return result.ok ? result.data : false;
-  }
-
   static register() {
     SessionService.onExpired = () => {
       desktopAuth.cancel();
@@ -93,17 +85,7 @@ export class SessionHandler {
     IPCMain.handle("session:browser:start", () => desktopAuth.start());
     IPCMain.handle("session:browser:status", () => desktopAuth.status());
     IPCMain.handle("session:browser:cancel", () => desktopAuth.cancel());
-    IPCMain.handle("session:sign-in", (_, email: string, password: string) =>
-      desktopAuth.login(email, password),
-    );
     IPCMain.handle("session:user", () => SessionHandler.user());
-
-    IPCMain.handle(
-      "session:login",
-      (_event, email: string, password: string) => {
-        return SessionHandler.login(email, password);
-      },
-    );
 
     IPCMain.handle("session:logout", () => desktopAuth.logout());
   }
